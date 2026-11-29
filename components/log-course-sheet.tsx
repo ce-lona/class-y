@@ -7,7 +7,7 @@ import { LogCourseForm } from "@/components/log-course-form";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** „Kurs eintragen“: Drawer rechts auf dem Desktop, Bottom-Sheet auf dem Telefon. */
 export function LogCourseSheet() {

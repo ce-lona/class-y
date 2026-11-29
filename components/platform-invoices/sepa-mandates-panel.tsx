@@ -8,7 +8,7 @@ import { useActiveSepaMandates } from "@/hooks/useSepaMandates";
 import { formatIban } from "@/lib/creditNotes";
 import { downloadCsv } from "@/lib/csv";
 import { fillTemplate as fill, formatDateDE, todayISO } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const S = t.platformInvoices.sepa;
 

@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { gdprErrorMessage } from "@/components/privacy/company-privacy-panel";
 import { useCancelCompanyDeletion, useScheduleCompanyDeletion } from "@/hooks/useGdpr";
 import type { Company } from "@/lib/companies";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 function formatDateTimeDE(value: string) {
-  return new Date(value).toLocaleDateString("de-DE", {
+  return new Date(value).toLocaleDateString(intlLocale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

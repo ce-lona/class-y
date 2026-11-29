@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function TrainerLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();

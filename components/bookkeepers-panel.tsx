@@ -15,7 +15,7 @@ import {
 } from "@/hooks/useBookkeepers";
 import type { CompanyBookkeeper } from "@/lib/bookkeepers";
 import { fillTemplate, formatDateDE, getInitials } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const B = t.bookkeepers;
 

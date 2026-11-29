@@ -3,7 +3,7 @@
 import { SupportInbox } from "@/components/help/support-inbox";
 import { SupportRecipientsCard } from "@/components/help/support-recipients-card";
 import { PlatformPage } from "@/components/platform/platform-page";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function SupportPage() {
   return (

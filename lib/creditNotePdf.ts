@@ -2,7 +2,8 @@ import { A4_HEIGHT, fitImage, PdfDocument, type PdfJpeg } from "@/lib/pdf";
 import { formatEuro, formatMonthDE } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE, formatTimeShort, getIsoWeekday } from "@/lib/format";
 import { formatIban, type BillingAddress, type BillingDocument, type BillingLine } from "@/lib/creditNotes";
-import { t } from "@/i18n/de";
+// Dokumente bleiben unabhängig von der UI-Sprache Deutsch.
+import { de as t } from "@/i18n/de";
 
 /**
  * PDFs für Gutschrift, Stornogutschrift und Tätigkeitsnachweis – ausschließlich aus dem

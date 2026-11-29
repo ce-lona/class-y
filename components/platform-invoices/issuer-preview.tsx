@@ -1,7 +1,7 @@
 import { PaperLines, PreviewFrame } from "@/components/forms/document-preview";
 import { formatIban } from "@/lib/creditNotes";
 import { fillTemplate } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const P = t.forms.preview;
 

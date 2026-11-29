@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAuthListener } from "@/hooks/useAuth";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { OnboardingHost } from "@/components/help/onboarding-host";
+import { LocaleGate } from "@/components/locale-gate";
 
 function AuthListener() {
   useAuthListener();
@@ -17,8 +18,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthListener />
-      <AppShell>{children}</AppShell>
-      <OnboardingHost />
+      <LocaleGate>
+        <AppShell>{children}</AppShell>
+        <OnboardingHost />
+      </LocaleGate>
     </QueryClientProvider>
   );
 }

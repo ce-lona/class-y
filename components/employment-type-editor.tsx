@@ -24,7 +24,7 @@ import {
   type EmploymentTypeChangeRequest,
 } from "@/lib/employmentType";
 import { fillTemplate } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const E = t.employmentType;
 const UNRESOLVED = "unresolved";
@@ -117,7 +117,7 @@ export function EmploymentTypeEditor({
             {fillTemplate(E.openRequestText, {
               requested: employmentTypeLabel(request.requested_type),
               current: employmentTypeLabel(request.current_type),
-              date: new Date(request.created_at).toLocaleDateString("de-DE"),
+              date: new Date(request.created_at).toLocaleDateString(intlLocale()),
             })}
           </p>
           {request.note && (

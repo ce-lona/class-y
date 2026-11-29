@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { useStudioColleagues } from "@/hooks/useCourseSessions";
 import type { ParticipantsMode } from "@/lib/courseSettings";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Teilnehmerzahl als Text (leer = keine Angabe) → Zahl oder null. */
 export function parseParticipants(value: string): number | null {

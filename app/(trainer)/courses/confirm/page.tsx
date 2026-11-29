@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLogCourseSession, useTrainerStudios, useTrainerStudioSlots } from "@/hooks/useCourseSessions";
 import { useMySubstitutions } from "@/hooks/useSubstitutions";
 import { formatTimeShort } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /**
  * Ziel der Push-Aktionen „Gegeben“ / „Ausgefallen“: erfasst den Kurs mit der Sitzung der Person

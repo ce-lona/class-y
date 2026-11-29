@@ -6,7 +6,7 @@ import { getInitials } from "@/lib/format";
 import { useCompanyAdmins } from "@/hooks/useCompanyAdmins";
 import { useAuthStore } from "@/store/authStore";
 import { matchesSearch, NoSearchResults, SearchInput } from "@/components/list-toolbar";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Company-Admins der gewählten Company (Bereich „Admins“ im Team-Tab). */
 export function CompanyAdminsPanel({ companyId }: { companyId: string }) {

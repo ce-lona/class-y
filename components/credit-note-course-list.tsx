@@ -8,7 +8,7 @@ import { formatEuro } from "@/lib/billingExport";
 import type { BillingDocument } from "@/lib/creditNotes";
 import { downloadCsv } from "@/lib/csv";
 import { fillTemplate as fill, formatDateDE, formatTimeShort } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const T = t.billingBlocks.trainer;
 

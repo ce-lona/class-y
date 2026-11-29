@@ -34,7 +34,7 @@ import type { Studio } from "@/lib/studios";
 import { getCourseTypeAccent } from "@/lib/format";
 import { courseTypeSchema, type CourseTypeFormInput } from "@/lib/validators";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 function StudioScopePicker({
   studios,

@@ -3,7 +3,7 @@
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { useStudios } from "@/hooks/useStudios";
 import { ALL_STUDIOS, useStudioFilterStore } from "@/store/studioFilterStore";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /**
  * Globaler Studio-Filter der gewählten Company (Sidebar). Gilt für Übersicht, Kurse, Kurspläne,

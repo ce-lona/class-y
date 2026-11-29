@@ -8,7 +8,7 @@ import { useChangeTeamMemberRole } from "@/hooks/useTeam";
 import { ASSIGNABLE_ROLES, type AssignableRole, type TeamMember, type TeamRole } from "@/lib/team";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const roleLabel: Record<TeamRole, string> = {
   company_admin: t.team.roleAdmin,

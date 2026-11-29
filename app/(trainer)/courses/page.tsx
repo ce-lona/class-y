@@ -86,7 +86,7 @@ import { CourseTypeIcon } from "@/components/course-type-icon";
 import { PeriodControl } from "@/components/period-control";
 import { DEFAULT_PERIOD, getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 
 interface WeekSlotOccurrence {

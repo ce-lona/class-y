@@ -46,7 +46,7 @@ import { formatAddress } from "@/lib/address";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { profileSchema, type ProfileFormInput } from "@/lib/validators";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 function normalizeCountry(country: string | null | undefined): ProfileCountry {
   return country === "AT" || country === "CH" ? country : "DE";
@@ -380,7 +380,7 @@ function MyContractCard({
   const confirmConsent = useConfirmCreditNoteConsent();
   const isOffer = c.status === "pending";
   const gaps = gapChecks(c.master_data_gaps).map((key) => t.contractBoard.drawer.checkLabels[key]);
-  const amount = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(
+  const amount = new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "EUR" }).format(
     Number(c.rate_amount)
   );
   const model =
@@ -406,7 +406,7 @@ function MyContractCard({
           label: M.checkConfirmed,
           detail: c.confirmed_at
             ? fillTemplate(t.creditNotes.confirmedAt, {
-                date: new Date(c.confirmed_at).toLocaleDateString("de-DE"),
+                date: new Date(c.confirmed_at).toLocaleDateString(intlLocale()),
               })
             : t.creditNotes.waitingConfirmation,
         },

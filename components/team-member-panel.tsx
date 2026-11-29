@@ -27,7 +27,7 @@ import type { TeamMember, TeamRole } from "@/lib/team";
 import { fillTemplate, getInitials } from "@/lib/format";
 import { slugify } from "@/lib/gdpr";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const roleLabel: Record<TeamRole, string> = {
   company_admin: t.team.roleAdmin,

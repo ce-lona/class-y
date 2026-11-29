@@ -33,7 +33,7 @@ import { useCompanyContracts } from "@/hooks/useContracts";
 import { ALL_STUDIOS } from "@/store/studioFilterStore";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export interface NavItem {
   href: string;

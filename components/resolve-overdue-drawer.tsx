@@ -26,7 +26,7 @@ import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import type { MonitoringRow } from "@/lib/monitoring";
 import { fillTemplate, formatDateDE, formatTimeShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const R = t.resolveOverdue;
 /** Auswahlwert „beide“ bei Team Teach im Plan. */

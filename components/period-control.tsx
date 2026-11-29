@@ -17,7 +17,7 @@ import {
 import { toLocalISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 type StepUnit = Exclude<PeriodUnit, "custom">;
 

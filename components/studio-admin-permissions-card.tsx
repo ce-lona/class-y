@@ -9,7 +9,7 @@ import {
 } from "@/hooks/useStudioAdminPermissions";
 import type { PermissionLevel, StudioAdminPermissions } from "@/lib/studioAdminPermissions";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const levelLabels: Record<PermissionLevel, string> = {
   allowed: t.roleModel.levelAllowed,

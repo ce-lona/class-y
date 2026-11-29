@@ -28,7 +28,7 @@ import {
   type PdfPreviewItem,
 } from "@/lib/pdfPreview";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export type { PdfFile, PdfPreviewItem } from "@/lib/pdfPreview";
 

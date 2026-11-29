@@ -6,8 +6,8 @@ Web-App für Gyms/Studios und ihre Trainer:innen, um gegebene Kurse zu tracken, 
 Monitoring-Übersicht zu geben und (Phase 2, später) Gutschriften/Belege automatisiert
 abzuwickeln. Als PWA über die Website installierbar (kein App-Store-Vertrieb) — Trainer:innen
 nutzen sie primär mobil (Kurse eintragen unterwegs), Studios primär am Desktop (Verwaltung/
-Monitoring). UI-Sprache ist Deutsch (analog `i18n/de.ts` bei classy), es gibt aktuell keine
-weiteren Sprachen. Code ist Englisch.
+Monitoring). UI-Sprache ist Deutsch, umschaltbar auf Englisch (Benutzermenü, gespeichert in `profiles.locale`).
+Code ist Englisch.
 
 Nicht zu verwechseln mit dem separaten, bestehenden Projekt `classy` (ohne Bindestrich) unter
 `../classy` — beide Projekte existieren parallel.
@@ -47,7 +47,11 @@ ausschließlich von Company-Admins gepflegt, Trainer sehen sie nur lesend.
 
 ## Konventionen (analog classy, sobald Code existiert)
 
-- Alle sichtbaren Texte über `t.*` aus `i18n/de.ts`, keine Hardcoded-Strings in Komponenten.
+- Alle sichtbaren Texte über `t.*` (`import { t } from "@/i18n"`), keine Hardcoded-Strings in
+  Komponenten. Neue Texte kommen in `i18n/de.ts` (bzw. `de-*.ts`) und in `i18n/en.ts` (bzw.
+  `en-*.ts`); TypeScript meldet fehlende englische Texte. Gutschrift-/Rechnungs-PDFs bleiben Deutsch
+  und lesen `de` direkt. Texte, die schon auf dem Server sichtbar sind (Login, Startseite), erst
+  beim Rendern lesen, nicht in Konstanten auf Modulebene (Details in `i18n/index.ts`).
 - Datenzugriff läuft immer über `lib/*.ts`, nie direkter Supabase-Call aus Komponenten/Hooks —
   Hooks in `hooks/` wrappen `lib/`-Funktionen mit TanStack Query.
 - Nach mutierenden Aktionen: `queryClient.invalidateQueries`/`refetchQueries` mit passendem
@@ -81,7 +85,7 @@ ausschließlich von Company-Admins gepflegt, Trainer sehen sie nur lesend.
 - `lib/` — Datenzugriff/Logik ohne React-Bindung (`supabase.ts`, `courses.ts`, `plans.ts`, …)
 - `store/` — Zustand-Stores
 - `constants/` — statische Werte
-- `i18n/de.ts` — alle UI-Texte zentral
+- `i18n/` — alle UI-Texte zentral (`de.ts` Original, `en.ts` Englisch, `index.ts` liefert `t`)
 - `supabase/migrations/` — SQL-Migrationen inkl. RLS
 - `public/manifest.json` + Service Worker — PWA-Installierbarkeit
 - `e2e/` — Playwright-Tests

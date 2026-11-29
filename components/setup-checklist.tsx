@@ -11,7 +11,7 @@ import { useCompanyContracts } from "@/hooks/useContracts";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const hiddenKey = (companyId: string) => `class-y:setup-hidden:${companyId}`;
 

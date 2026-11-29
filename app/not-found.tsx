@@ -3,13 +3,15 @@ import Link from "next/link";
 import { House } from "lucide-react";
 import { ErrorState } from "@/components/error-state";
 import { buttonVariants } from "@/components/ui/button";
-import { t } from "@/i18n/de";
+import { getServerT } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: `${t.errors.notFoundTitle} · ${t.common.appName}`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getServerT();
+  return { title: `${t.errors.notFoundTitle} · ${t.common.appName}` };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getServerT();
   return (
     <ErrorState
       code={t.errors.notFoundCode}

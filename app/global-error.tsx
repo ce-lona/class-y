@@ -6,7 +6,7 @@ import { House, RotateCcw } from "lucide-react";
 import { ErrorState } from "@/components/error-state";
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 

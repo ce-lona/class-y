@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useMyBillingDetails, useSaveMyBillingDetails } from "@/hooks/useCreditNotes";
 import { creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
 import { billingDetailsSchema, type BillingDetailsFormInput } from "@/lib/validators";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Eigene Abrechnungsdaten (IBAN, Steuernummer, USt-IdNr.) im Profil – nur für die Person selbst sichtbar. */
 export function BillingDetailsSection() {

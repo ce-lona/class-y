@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { chaptersForRole, type HandbookChapter } from "@/constants/help";
 import type { HelpRole } from "@/hooks/useWorkspace";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const chapterTexts = t.help.handbook.chapters;
 

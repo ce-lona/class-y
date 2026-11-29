@@ -5,12 +5,12 @@ import { useTheme } from "next-themes"
 import { Monitor, Sun, Moon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { t } from "@/i18n/de"
+import { t } from "@/i18n"
 
 const options = [
-  { value: "system", label: t.theme.system, icon: Monitor },
-  { value: "light", label: t.theme.light, icon: Sun },
-  { value: "dark", label: t.theme.dark, icon: Moon },
+  { value: "system", icon: Monitor },
+  { value: "light", icon: Sun },
+  { value: "dark", icon: Moon },
 ] as const
 
 // true im Browser, false beim Server-Rendering, ohne setState im Effect.
@@ -41,24 +41,27 @@ function ThemeToggle({
         className
       )}
     >
-      {options.map(({ value, label, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          title={label}
-          aria-label={label}
-          aria-pressed={mounted && theme === value}
-          onClick={() => setTheme(value)}
-          className={cn(
-            "flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground",
-            withLabels ? "h-8 gap-1.5 px-3 text-sm font-semibold" : "size-7",
-            mounted && theme === value && "bg-card text-foreground shadow-sm"
-          )}
-        >
-          <Icon className="size-4" />
-          {withLabels && <span>{label}</span>}
-        </button>
-      ))}
+      {options.map(({ value, icon: Icon }) => {
+        const label = t.theme[value]
+        return (
+          <button
+            key={value}
+            type="button"
+            title={label}
+            aria-label={label}
+            aria-pressed={mounted && theme === value}
+            onClick={() => setTheme(value)}
+            className={cn(
+              "flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground",
+              withLabels ? "h-8 gap-1.5 px-3 text-sm font-semibold" : "size-7",
+              mounted && theme === value && "bg-card text-foreground shadow-sm"
+            )}
+          >
+            <Icon className="size-4" />
+            {withLabels && <span>{label}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }

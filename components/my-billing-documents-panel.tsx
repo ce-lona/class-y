@@ -17,9 +17,9 @@ import {
   useMyBillingDocuments,
 } from "@/hooks/useCreditNotes";
 import { creditNoteErrorCode, type MyBillingDocument } from "@/lib/creditNotes";
-import { formatEuro, formatMonthDE } from "@/lib/billingExport";
+import { formatEuro, formatMonth } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const C = t.creditNotes;
 
@@ -72,7 +72,7 @@ function CommentDrawer({
       <form onSubmit={onSubmit} className="space-y-4">
         {document && (
           <p className="text-sm text-muted-foreground">
-            {documentTitle(document)} · {document.company_name} · {formatMonthDE(document.month.slice(0, 7))}
+            {documentTitle(document)} · {document.company_name} · {formatMonth(document.month.slice(0, 7))}
           </p>
         )}
         <div className="grid gap-2">
@@ -124,7 +124,7 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
   const previewItems: PdfPreviewItem[] = [...open, ...rest].map((d) => ({
     id: `billing-document:${d.id}`,
     title: documentTitle(d),
-    subtitle: [d.company_name, d.studio_name, formatMonthDE(d.month.slice(0, 7))].filter(Boolean).join(" · "),
+    subtitle: [d.company_name, d.studio_name, formatMonth(d.month.slice(0, 7))].filter(Boolean).join(" · "),
     load: () => buildBillingDocumentPdfFile(d.id),
   }));
 
@@ -181,7 +181,7 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
                 )}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {[d.company_name, d.studio_name, formatMonthDE(d.month.slice(0, 7))].filter(Boolean).join(" · ")}
+                {[d.company_name, d.studio_name, formatMonth(d.month.slice(0, 7))].filter(Boolean).join(" · ")}
               </p>
             </div>
             <div className="text-right">
@@ -254,7 +254,7 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
                     <PaidBadge paidAt={d.paid_at} />
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {[d.company_name, d.studio_name, formatMonthDE(d.month.slice(0, 7))]
+                    {[d.company_name, d.studio_name, formatMonth(d.month.slice(0, 7))]
                       .filter(Boolean)
                       .join(" · ")}
                     {" · "}

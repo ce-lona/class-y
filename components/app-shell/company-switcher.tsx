@@ -11,7 +11,7 @@ import { useCompanyStore } from "@/store/companyStore";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Ab so vielen Companies gibt es für Plattform-Admins die Plattform-Übersicht als Start. */
 export const PLATFORM_OVERVIEW_THRESHOLD = 20;

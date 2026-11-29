@@ -8,7 +8,7 @@ import { WeeklyTimetable, type TimetableSlot } from "@/components/weekly-timetab
 import { useAuthStore } from "@/store/authStore";
 import { useTrainerStudioSlots } from "@/hooks/useCourseSessions";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function TrainerSchedulePage() {
   const session = useAuthStore((s) => s.session);

@@ -6,7 +6,7 @@ import { Building2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { isBookkeeperPath } from "@/lib/billingAccess";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function StudioAdminLayout({
   children,

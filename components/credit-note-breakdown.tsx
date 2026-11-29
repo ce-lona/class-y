@@ -1,8 +1,8 @@
-import { formatEuro, formatMonthDE } from "@/lib/billingExport";
+import { formatEuro, formatMonth } from "@/lib/billingExport";
 import type { BillingExtras, BillingPurpose } from "@/lib/creditNotes";
 import { fillTemplate as fill } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const B = t.billingBlocks.breakdown;
 
@@ -24,7 +24,7 @@ export function documentBreakdownLines(doc: {
   const coordination = e.coordination ?? [];
 
   if (e.summary) {
-    lines.push([fill(B.summary, { label: e.summary.label, month: formatMonthDE(doc.month.slice(0, 7)) }), e.summary.amount]);
+    lines.push([fill(B.summary, { label: e.summary.label, month: formatMonth(doc.month.slice(0, 7)) }), e.summary.amount]);
   } else if (doc.purpose === "coordination") {
     for (const c of coordination) lines.push([fill(B.coordination, { studio: c.studio }), Number(c.amount)]);
   } else {

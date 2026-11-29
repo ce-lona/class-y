@@ -31,7 +31,7 @@ import { formatIban } from "@/lib/creditNotes";
 import {
   downloadFile,
   formatEuro,
-  formatMonthDE,
+  formatMonth,
   getDefaultBillingMonth,
   getRecentMonths,
   isMonthOpen,
@@ -48,7 +48,7 @@ import {
 } from "@/lib/paymentRun";
 import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const P = t.billingBlocks.payment;
 
@@ -101,7 +101,7 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
     return buildPaymentRun(documents.data ?? [], skipped, today);
   }, [documents.data, preview.data, today]);
 
-  const monthLabel = formatMonthDE(month);
+  const monthLabel = formatMonth(month);
   const reference = (tr: PaymentTransfer) =>
     tr.offsetNumbers.length > 0
       ? fill(P.referenceOffset, {
@@ -187,12 +187,12 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
           }}
         >
           <SelectTrigger aria-label={t.billing.monthLabel} className="min-w-40">
-            <SelectValue>{(value: string) => formatMonthDE(value)}</SelectValue>
+            <SelectValue>{(value: string) => formatMonth(value)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {months.map((m) => (
               <SelectItem key={m} value={m}>
-                {formatMonthDE(m)}
+                {formatMonth(m)}
               </SelectItem>
             ))}
           </SelectContent>

@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { ChevronsUpDown, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
-import { useMyProfile } from "@/hooks/useProfile";
+import { useMyProfile, useUpdateMyLocale } from "@/hooks/useProfile";
 import { signOut } from "@/lib/auth";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { getPreferredLocale, LOCALES, persistLocale, t, type Locale } from "@/i18n";
 
 const themes = [
   { value: "light", label: t.theme.light, Icon: Sun },
@@ -17,7 +17,7 @@ const themes = [
   { value: "system", label: t.theme.system, Icon: Monitor },
 ] as const;
 
-/** Avatar unten in der Sidebar: Profil, Darstellung (Hell/Dunkel/System), Abmelden. */
+/** Avatar unten in der Sidebar: Profil, Darstellung (Hell/Dunkel/System), Sprache, Abmelden. */
 export function UserMenu({
   roleLabel,
   collapsed,
@@ -33,6 +33,26 @@ export function UserMenu({
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<React.CSSProperties>({});
+  const [localeError, setLocaleError] = useState(false);
+  const updateLocale = useUpdateMyLocale();
+  const currentLocale = getPreferredLocale();
+
+  async function chooseLocale(locale: Locale) {
+    if (locale === currentLocale || updateLocale.isPending) return;
+    setLocaleError(false);
+    try {
+      await updateLocale.mutateAsync(locale);
+    } catch (error) {
+      // Ohne Spalte profiles.locale (Migration noch nicht eingespielt) gilt die Wahl nur lokal.
+      if (profile && "locale" in profile) {
+        console.error(error);
+        setLocaleError(true);
+        return;
+      }
+    }
+    // Reload, damit auch einmalig berechnete Texte umschalten. Ohne Cookie schaltet nur diese Seite.
+    if (persistLocale(locale)) window.location.reload();
+  }
   const ref = useRef<HTMLButtonElement>(null);
 
   const name = profile?.full_name || session?.user.email || "";
@@ -119,6 +139,31 @@ export function UserMenu({
                 {label}
               </button>
             ))}
+            <div className="px-2 pt-2 pb-1 text-xs font-bold text-muted-foreground">
+              {t.userMenu.language}
+            </div>
+            {LOCALES.map((locale) => (
+              <button
+                key={locale}
+                type="button"
+                role="menuitemradio"
+                lang={locale}
+                aria-checked={currentLocale === locale}
+                disabled={updateLocale.isPending}
+                onClick={() => chooseLocale(locale)}
+                className={cn(itemClass, currentLocale === locale && "bg-accent text-accent-foreground")}
+              >
+                <span className="grid size-4 place-items-center text-[10px] font-extrabold uppercase">
+                  {locale}
+                </span>
+                {t.languages[locale]}
+              </button>
+            ))}
+            {localeError && (
+              <p role="alert" className="px-2 pt-1 text-xs text-destructive">
+                {t.userMenu.languageError}
+              </p>
+            )}
             <div className="my-1 border-t border-border" />
             <button type="button" role="menuitem" onClick={() => signOut()} className={itemClass}>
               <LogOut className="size-4" />

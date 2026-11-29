@@ -51,7 +51,7 @@ import { cn } from "@/lib/utils";
 import { CourseTypeIcon } from "@/components/course-type-icon";
 import { DateInput } from "@/components/ui/date-input";
 import { TimeInput } from "@/components/ui/time-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 type LogMode = "planned" | "adhoc";
 

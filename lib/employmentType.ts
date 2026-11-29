@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export const EMPLOYMENT_TYPES = ["freelancer", "minijob", "festangestellt"] as const;
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];

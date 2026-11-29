@@ -16,7 +16,7 @@ import { CoursePlanEditor } from "@/components/course-plan-editor";
 import { useCoursePlans, usePlanSlots } from "@/hooks/useCoursePlans";
 import type { CoursePlan } from "@/lib/coursePlans";
 import { formatDateDE } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 function formatPlanLabel(plan: CoursePlan): string {
   const from = formatDateDE(plan.valid_from);

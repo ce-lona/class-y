@@ -1,5 +1,5 @@
 import { fillTemplate, toLocalISO } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export type PeriodUnit = "day" | "week" | "month" | "quarter" | "year" | "custom";
 

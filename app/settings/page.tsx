@@ -24,7 +24,7 @@ import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
 import { useBillingSettings } from "@/hooks/useCreditNotes";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 type Section = "company" | "studios" | "courseTypes" | "courses" | "permissions" | "billing" | "privacy" | "log";
 

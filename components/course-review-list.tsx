@@ -11,7 +11,7 @@ import { useCourseReviews, useReviewCourseSessions } from "@/hooks/useCourseRevi
 import type { CourseReview, ReviewReason, ReviewStatus } from "@/lib/courseReviews";
 import { fillTemplate, formatShortDayMonth, formatTimeShort, getIsoWeekday } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 import { isMonthInvoicedError } from "@/lib/platformInvoices";
 
 const R = t.reviews;

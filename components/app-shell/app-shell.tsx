@@ -16,7 +16,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useViewSession } from "@/hooks/useViewAs";
 import { ViewAsBar } from "@/components/app-shell/view-as-bar";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
 

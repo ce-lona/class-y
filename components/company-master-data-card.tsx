@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { useCompany, useUpdateCompanyMasterData } from "@/hooks/useCompanies";
 import { formatIban, isValidIban } from "@/lib/creditNotes";
 import type { Company, CompanyMasterData } from "@/lib/companies";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const M = t.companyMasterData;
 const F = t.forms.company;

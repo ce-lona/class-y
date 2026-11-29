@@ -6,7 +6,7 @@ import { canReadCompanyBilling } from "@/lib/billingAccess";
 import { useCompanyPlatformInvoices, useCorrectionRequests } from "@/hooks/usePlatformInvoices";
 import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
 import { SepaMandateCard } from "@/components/platform-invoices/sepa-mandate-card";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.platformInvoices;
 

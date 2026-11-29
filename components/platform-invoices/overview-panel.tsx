@@ -28,7 +28,7 @@ import {
   useReissuePlatformInvoice,
   useResolvePlatformInvoiceCorrection,
 } from "@/hooks/usePlatformInvoices";
-import { formatEuro, formatMonthDE } from "@/lib/billingExport";
+import { formatEuro, formatMonth } from "@/lib/billingExport";
 import { fillTemplate, formatDateDE } from "@/lib/format";
 import { platformInvoiceLineLabel } from "@/lib/platformInvoicePdf";
 import {
@@ -40,7 +40,7 @@ import {
   type PlatformInvoicePreview,
 } from "@/lib/platformInvoices";
 import { MonthInput } from "@/components/ui/date-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.platformInvoices;
 
@@ -174,7 +174,7 @@ function PreviewRow({ row, month, colSpan }: { row: PlatformInvoiceOverviewRow; 
     const confirmed = window.confirm(
       fillTemplate(L.issueConfirm, {
         company: row.company_name,
-        month: formatMonthDE(month.slice(0, 7)),
+        month: formatMonth(month.slice(0, 7)),
         total: formatEuro(Number(preview.total)),
       }),
     );
@@ -203,7 +203,7 @@ function PreviewRow({ row, month, colSpan }: { row: PlatformInvoiceOverviewRow; 
         {
           id: `platform-invoice:${existingInvoice.id}`,
           title: `${L.overviewInvoice} ${existingInvoice.number}`,
-          subtitle: [row.company_name, formatMonthDE(month.slice(0, 7))].join(" · "),
+          subtitle: [row.company_name, formatMonth(month.slice(0, 7))].join(" · "),
           load: () => buildPlatformInvoicePdfFile(existingInvoice),
         },
       ],

@@ -5,7 +5,7 @@ import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { matchesSearch } from "@/components/list-toolbar";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export interface TrainerOption {
   id: string;

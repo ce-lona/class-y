@@ -45,7 +45,7 @@ import { CompanyOffboardingCard } from "@/components/privacy/company-offboarding
 import { CompanyPrivacyPanel } from "@/components/privacy/company-privacy-panel";
 import { formatAddress } from "@/lib/address";
 import { getInitials } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const isDev = process.env.NODE_ENV === "development";
 

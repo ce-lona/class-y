@@ -27,12 +27,12 @@ import { useCourseTypes, useReviewCourseType } from "@/hooks/useCourseTypes";
 import { useBillingComments, useBillingDocuments } from "@/hooks/useCreditNotes";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
-import { formatMonthDE, getDefaultBillingMonth } from "@/lib/billingExport";
+import { formatMonth, getDefaultBillingMonth } from "@/lib/billingExport";
 import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
 import { fillTemplate, formatShortDayMonth, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
 import type { MonitoringRow, MonitoringStatus } from "@/lib/monitoring";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 interface Task {
   id: string;
@@ -315,7 +315,7 @@ export default function OverviewPage() {
         action: <ActionLink href="/billing">{t.overview.actionBilling}</ActionLink>,
       });
     }
-    const monthName = formatMonthDE(billingMonth);
+    const monthName = formatMonth(billingMonth);
     const hasDocuments = !!documents && documents.length > 0;
     if (hasDocuments || hasBillableSessions) {
       tasks.push({
@@ -375,7 +375,7 @@ export default function OverviewPage() {
     );
   }
 
-  const todayLabel = new Date().toLocaleDateString("de-DE", {
+  const todayLabel = new Date().toLocaleDateString(intlLocale(), {
     weekday: "long",
     day: "2-digit",
     month: "2-digit",

@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { countryOptions, type AddressInput } from "@/lib/validators";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export function AddressFields<T extends AddressInput>({
   register,
@@ -30,13 +30,17 @@ export function AddressFields<T extends AddressInput>({
         <Select value={field.value} onValueChange={field.onChange}>
           <SelectTrigger id="country" className="w-full">
             <SelectValue>
-              {(value: string) => countryOptions.find((option) => option.value === value)?.label}
+              {(value: string) =>
+                countryOptions.some((option) => option.value === value)
+                  ? t.countries[value as keyof typeof t.countries]
+                  : undefined
+              }
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {countryOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {option.label}
+                {t.countries[option.value]}
               </SelectItem>
             ))}
           </SelectContent>

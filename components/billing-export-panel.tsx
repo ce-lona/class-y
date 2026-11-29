@@ -31,7 +31,7 @@ import {
   downloadFile,
   formatEuro,
   formatHours,
-  formatMonthDE,
+  formatMonth,
   getDefaultBillingMonth,
   getRecentMonths,
   isMonthOpen,
@@ -40,7 +40,7 @@ import {
 } from "@/lib/billingExport";
 import { formatShortDayMonth, formatTimeShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const ALL = "all";
 
@@ -193,7 +193,7 @@ export function BillingExportPanel({
       {
         // Daten können sich ändern: jede Vorschau ist ein eigenes Dokument.
         id: `billing-export:${Date.now()}`,
-        title: `${t.billing.title} ${formatMonthDE(month)}`,
+        title: `${t.billing.title} ${formatMonth(month)}`,
         subtitle: [companyName, filterLabel].filter(Boolean).join(" · "),
         load: async () => ({ bytes, fileName }),
       },
@@ -222,12 +222,12 @@ export function BillingExportPanel({
 
           <Select value={month} onValueChange={(v) => v && setMonth(v)}>
             <SelectTrigger aria-label={t.billing.monthLabel} className="min-w-40">
-              <SelectValue>{(value: string) => formatMonthDE(value)}</SelectValue>
+              <SelectValue>{(value: string) => formatMonth(value)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {months.map((m) => (
                 <SelectItem key={m} value={m}>
-                  {formatMonthDE(m)}
+                  {formatMonth(m)}
                 </SelectItem>
               ))}
             </SelectContent>

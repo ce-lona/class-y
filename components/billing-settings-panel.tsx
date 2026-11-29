@@ -17,7 +17,7 @@ import { creditNoteErrorCode } from "@/lib/creditNotes";
 import { fillTemplate } from "@/lib/format";
 import { addressFields } from "@/lib/validators";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const settingsSchema = z.object({
   mode: z.enum(["manual", "scheduled"]),

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { Lock } from "lucide-react";
-import { formatMonthDE } from "@/lib/billingExport";
+import { formatMonth } from "@/lib/billingExport";
 import { fillTemplate } from "@/lib/format";
 import type { PlatformInvoice } from "@/lib/platformInvoices";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.platformInvoices;
 
@@ -35,7 +35,7 @@ export function InvoicedMonthNotice({
         <p className="text-muted-foreground">
           {invoice
             ? fillTemplate(L.lockBody, {
-                month: formatMonthDE(invoice.period_month.slice(0, 7)),
+                month: formatMonth(invoice.period_month.slice(0, 7)),
                 number: invoice.number,
               })
             : L.lockBodyGeneral}

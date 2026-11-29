@@ -11,7 +11,7 @@ import { TOURS } from "@/constants/help";
 import { useAuthStore } from "@/store/authStore";
 import { useTourStore } from "@/store/tourStore";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function HelpPage() {
   const router = useRouter();

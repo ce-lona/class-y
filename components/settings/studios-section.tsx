@@ -26,7 +26,7 @@ import { useActiveCoursePlan, usePlanSlots } from "@/hooks/useCoursePlans";
 import { createStudioSchema, type CreateStudioInput } from "@/lib/validators";
 import { formatAddress } from "@/lib/address";
 import type { Studio } from "@/lib/studios";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 function PlanStatusBadge({ studioId }: { studioId: string }) {
   const { data: plan, isLoading } = useActiveCoursePlan(studioId);
@@ -42,7 +42,7 @@ function PlanStatusBadge({ studioId }: { studioId: string }) {
     );
   }
 
-  const since = new Date(plan.valid_from).toLocaleDateString("de-DE", {
+  const since = new Date(plan.valid_from).toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "short",
   });

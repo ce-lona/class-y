@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { checkIban, formatIbanInput, type BankInfo, type IbanCheck } from "@/lib/bankCodes";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const I = t.forms.iban;
 

@@ -6,7 +6,7 @@ import { TOURS } from "@/constants/help";
 import type { HelpRole } from "@/hooks/useWorkspace";
 import { useTourStore } from "@/store/tourStore";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const PAD = 4;
 const GAP = 12;

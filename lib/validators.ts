@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const email = z.string().min(1, t.auth.emailRequired).email(t.auth.emailInvalid);
 // Muss zu minimum_password_length in supabase/config.toml (bzw. dem Dashboard) passen.
@@ -23,6 +23,7 @@ export const resetPasswordSchema = z
   });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
+// Anzeige über t.countries[value]; label bleibt als deutscher Fallback.
 export const countryOptions = [
   { value: "DE", label: "Deutschland" },
   { value: "AT", label: "Österreich" },

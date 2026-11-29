@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { fillTemplate } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Leiste für die Mehrfachauswahl, unten an der Tabelle klebend. */
 export function BulkBar({

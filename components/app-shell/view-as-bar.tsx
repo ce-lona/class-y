@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useEndViewAs, useStartViewAs, useViewSession } from "@/hooks/useViewAs";
 import { fillTemplate } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 /** Leiste „Ansicht als Company-Admin · nur lesend · Beenden“, solange die Ansicht aktiv ist. */
 export function ViewAsBar() {
@@ -14,7 +14,7 @@ export function ViewAsBar() {
   const end = useEndViewAs();
   if (!session) return null;
   const name = myCompanies.find((c) => c.id === session.company_id)?.name ?? "";
-  const until = new Date(session.expires_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const until = new Date(session.expires_at).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
   return (
     <div
       role="status"

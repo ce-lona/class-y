@@ -12,7 +12,7 @@ import {
   unsubscribeDevice,
 } from "@/lib/push";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Profil: Schalter „Push nach Kursende“ (pro Gerät abonnieren, global an/aus). */
 export function PushPreferenceSection() {

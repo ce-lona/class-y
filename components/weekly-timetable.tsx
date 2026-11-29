@@ -5,7 +5,7 @@ import { AlertTriangle, Building2, Clock, MapPin } from "lucide-react";
 import { fillTemplate, formatTimeShort, getCourseTypeAccent, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CourseTypeIcon } from "@/components/course-type-icon";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Markierung im Bearbeiten-Modus (Kursplan-Version gegenüber der aktiven Version). */
 export type SlotMarker = "new" | "changed";

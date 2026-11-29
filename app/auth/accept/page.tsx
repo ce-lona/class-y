@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { KeyRound, MailCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { t } from "@/i18n/de";
+import { getServerT } from "@/i18n/server";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -17,6 +17,7 @@ function first(value: string | string[] | undefined): string {
  */
 export default async function AcceptLinkPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
+  const t = await getServerT();
   const code = first(params.code);
   const tokenHash = first(params.token_hash);
   const type = first(params.type);

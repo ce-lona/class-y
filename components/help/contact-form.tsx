@@ -13,7 +13,7 @@ import {
   type SupportTopic,
 } from "@/lib/support";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const TOPICS: SupportTopic[] = ["question", "problem", "idea", "other"];
 

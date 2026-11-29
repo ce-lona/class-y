@@ -6,7 +6,7 @@ import { CalendarCheck, CalendarRange, Plus, Receipt, User } from "lucide-react"
 import { isActive, type NavItem } from "@/components/app-shell/sidebar";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const left: NavItem[] = [
   { href: "/courses", label: t.shell.bottomWeek, icon: CalendarCheck, exact: true },

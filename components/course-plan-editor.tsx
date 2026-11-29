@@ -33,7 +33,7 @@ import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, todayISO
 import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
 import { TimeInput } from "@/components/ui/time-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 

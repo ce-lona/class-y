@@ -11,7 +11,7 @@ import {
   useRemovePlatformAdmin,
 } from "@/hooks/usePlatformAdmins";
 import { useAuthStore } from "@/store/authStore";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Plattform-Einstellungen: weitere Plattform-Admins (z. B. Mitarbeiter:innen) verwalten. */
 export function PlatformAdminsCard() {

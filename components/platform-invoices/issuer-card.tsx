@@ -24,7 +24,7 @@ import { formatIban, isValidIban, normalizeIban } from "@/lib/creditNotes";
 import { fillTemplate } from "@/lib/format";
 import type { PlatformInvoiceIssuer } from "@/lib/platformInvoices";
 import { addressFields } from "@/lib/validators";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.platformInvoices;
 const M = t.companyMasterData;

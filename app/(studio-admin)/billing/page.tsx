@@ -9,7 +9,7 @@ import { BillingPayrollPanel } from "@/components/billing-payroll-panel";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { canReadCompanyBilling } from "@/lib/billingAccess";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const TABS: BillingTab[] = ["documents", "payment", "payroll", "export"];
 

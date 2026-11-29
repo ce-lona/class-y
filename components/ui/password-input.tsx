@@ -4,7 +4,7 @@ import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Passwortfeld mit Auge-Button zum Anzeigen/Verbergen. */
 function PasswordInput({ className, ...props }: Omit<React.ComponentProps<"input">, "type">) {

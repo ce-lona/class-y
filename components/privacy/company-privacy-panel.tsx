@@ -13,7 +13,7 @@ import {
 } from "@/hooks/useGdpr";
 import { slugify, type CompanyPerson, type ExportFormat } from "@/lib/gdpr";
 import { getInitials } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export function gdprErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : (error as { message?: string })?.message;

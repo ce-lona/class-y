@@ -25,7 +25,7 @@ import { useActiveCoursePlan, usePlanSlots } from "@/hooks/useCoursePlans";
 import { createStudioSchema, type CreateStudioInput } from "@/lib/validators";
 import { formatAddress } from "@/lib/address";
 import { formatDateDE, getInitials } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 function normalizeCountry(country: string | null | undefined): "DE" | "AT" | "CH" {
   return country === "AT" || country === "CH" ? country : "DE";
@@ -73,7 +73,7 @@ export default function StudioDetailPage({
 
   if (!studio) return null;
 
-  const createdAt = new Date(studio.created_at).toLocaleDateString("de-DE", {
+  const createdAt = new Date(studio.created_at).toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",

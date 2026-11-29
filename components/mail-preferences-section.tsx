@@ -5,7 +5,7 @@ import { CheckCircle2, Mail } from "lucide-react";
 import { useMyProfile, useUpdateMyMailPreferences } from "@/hooks/useProfile";
 import type { MailPreferences } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const OPTIONS: { key: keyof MailPreferences; label: string; hint: string }[] = [
   {

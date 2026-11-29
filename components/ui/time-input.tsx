@@ -5,7 +5,7 @@ import { Popover } from "@base-ui/react/popover";
 import { Clock } from "lucide-react";
 import { fieldClass, popupClass } from "@/components/ui/date-input";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /*
  * Eigenes Uhrzeitfeld statt <input type="time">: Das native Feld zeigt in einem englischen

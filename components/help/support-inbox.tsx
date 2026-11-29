@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useRecentSupportMessages } from "@/hooks/useSupport";
 import type { SupportMailStatus } from "@/lib/support";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const statusClass: Record<SupportMailStatus, string> = {
   pending: "bg-muted text-muted-foreground",
@@ -15,7 +15,7 @@ const statusClass: Record<SupportMailStatus, string> = {
 };
 
 function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("de-DE", {
+  return new Date(value).toLocaleString(intlLocale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

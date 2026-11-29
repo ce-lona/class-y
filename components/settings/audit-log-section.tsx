@@ -7,12 +7,12 @@ import { useAuditLog } from "@/hooks/useAuditLog";
 import type { AuditArea } from "@/lib/auditLog";
 import { downloadCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const AREAS: AuditArea[] = ["contract", "plan", "course_type", "permissions", "team", "billing", "studio", "platform"];
 
 function formatStamp(iso: string) {
-  return new Date(iso).toLocaleString("de-DE", {
+  return new Date(iso).toLocaleString(intlLocale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

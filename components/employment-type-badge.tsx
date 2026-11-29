@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { employmentTypeLabel } from "@/lib/employmentType";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const E = t.employmentType;
 

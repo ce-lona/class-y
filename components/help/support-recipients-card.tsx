@@ -9,7 +9,7 @@ import {
   useRemoveSupportRecipient,
   useSupportRecipients,
 } from "@/hooks/useSupport";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

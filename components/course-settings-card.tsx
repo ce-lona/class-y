@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useCourseSettings, useSaveCourseSettings } from "@/hooks/useCourseSettings";
 import type { CourseSettings, ParticipantsMode } from "@/lib/courseSettings";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const T = t.courseSettings;
 

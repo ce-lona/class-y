@@ -10,7 +10,7 @@ import { useTourStore } from "@/store/tourStore";
 import { useMyProfile } from "@/hooks/useProfile";
 import { useMarkOnboardingSeen } from "@/hooks/useSupport";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 // Auf diesen Seiten nie den Willkommens-Dialog zeigen (Login, Passwort, Rechtstexte).
 const quietPrefixes = [

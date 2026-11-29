@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import type { HelpRole } from "@/hooks/useWorkspace";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const steps = t.help.tour.steps;
 

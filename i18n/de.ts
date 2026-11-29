@@ -1,7 +1,7 @@
 import { companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
 
-export const t = {
+export const de = {
   common: {
     appName: "class-y",
     loading: "Lädt…",
@@ -221,6 +221,18 @@ export const t = {
     label: "Konto-Menü",
     profile: "Profil",
     appearance: "Darstellung",
+    language: "Sprache",
+    languageError: "Die Sprache konnte nicht gespeichert werden.",
+  },
+  // Sprachnamen stehen in beiden Sprachen in ihrer eigenen Schreibweise.
+  languages: {
+    de: "Deutsch",
+    en: "English",
+  },
+  countries: {
+    DE: "Deutschland",
+    AT: "Österreich",
+    CH: "Schweiz",
   },
   period: {
     label: "Zeitraum",
@@ -1959,7 +1971,7 @@ export const t = {
         },
         profile: {
           title: "Profil",
-          text: "Klick auf deinen Avatar unten links: Dort findest du dein Profil mit Stammdaten und Verträgen, die Darstellung (Hell/Dunkel) und Abmelden.",
+          text: "Klick auf deinen Avatar unten links: Dort findest du dein Profil mit Stammdaten und Verträgen, die Darstellung (Hell/Dunkel), die Sprache und Abmelden.",
         },
         companies: {
           title: "Plattform-Übersicht",

@@ -13,10 +13,10 @@ import {
 } from "@/hooks/useBillingRules";
 import { useBillingPreview } from "@/hooks/useCreditNotes";
 import { billingBlocksErrorCode, type ContractBillingOptions, type CreditNoteForm } from "@/lib/billingRules";
-import { formatMonthDE, getDefaultBillingMonth } from "@/lib/billingExport";
+import { formatMonth, getDefaultBillingMonth } from "@/lib/billingExport";
 import type { CompanyContract } from "@/lib/contracts";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const T = t.billingBlocks;
 
@@ -186,7 +186,7 @@ function OptionsForm({
           )}
           {previewRow && previewRow.course_count + (previewRow.extras.coordination?.length ?? 0) > 0 && (
             <CreditNoteBreakdown
-              title={`${T.deduction.previewTitle} ${formatMonthDE(month)}`}
+              title={`${T.deduction.previewTitle} ${formatMonth(month)}`}
               lines={documentBreakdownLines({
                 net: previewRow.net,
                 course_count: previewRow.course_count,

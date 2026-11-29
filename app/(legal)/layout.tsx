@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { LegalLinks } from "@/components/legal-links";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 // Öffentliche Rechtstexte: ohne Login erreichbar, deshalb eigene Gruppe ohne Auth-Guard.
 export default function LegalLayout({ children }: { children: React.ReactNode }) {

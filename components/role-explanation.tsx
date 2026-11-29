@@ -9,7 +9,7 @@ import {
 } from "@/lib/studioAdminPermissions";
 import type { TeamRole } from "@/lib/team";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const r = t.roles;
 

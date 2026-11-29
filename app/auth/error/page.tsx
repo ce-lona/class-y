@@ -2,9 +2,10 @@ import Link from "next/link";
 import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
-import { t } from "@/i18n/de";
+import { getServerT } from "@/i18n/server";
 
-export default function AuthErrorPage() {
+export default async function AuthErrorPage() {
+  const t = await getServerT();
   return (
     <div className="flex flex-1 flex-col bg-background">
       <header className="flex h-16 items-center px-5 sm:px-10">

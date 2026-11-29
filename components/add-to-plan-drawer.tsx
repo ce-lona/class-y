@@ -13,7 +13,7 @@ import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import type { CourseReview } from "@/lib/courseReviews";
 import { fillTemplate, formatTimeShort, getIsoWeekday } from "@/lib/format";
 import { TimeInput } from "@/components/ui/time-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const R = t.reviews;
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;

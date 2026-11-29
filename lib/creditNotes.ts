@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /**
  * Gutschriften (Freiberufler:innen), Stornogutschriften und Tätigkeitsnachweise (Angestellte).

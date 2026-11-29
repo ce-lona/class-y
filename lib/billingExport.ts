@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatDateDE, formatTimeShort, getIsoWeekday, toLocalISO } from "@/lib/format";
 import { A4_HEIGHT, PdfDocument } from "@/lib/pdf";
 import { employmentTypeLabel } from "@/lib/employmentType";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 export type BillingScope = "company" | "mine";
 export type BillingCategory =
@@ -146,9 +146,19 @@ export function isMonthOpen(month: string, now = new Date()): boolean {
   return toLocalISO(now) <= toLocalISO(lastDay);
 }
 
+/** Monat auf Deutsch, für Gutschriften/Rechnungen (bleiben unabhängig von der UI-Sprache Deutsch). */
 export function formatMonthDE(month: string): string {
+  return formatMonthIn(month, "de-DE");
+}
+
+/** Monat in der aktiven UI-Sprache. */
+export function formatMonth(month: string): string {
+  return formatMonthIn(month, intlLocale());
+}
+
+function formatMonthIn(month: string, locale: string): string {
   const [y, m] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(
     new Date(y, m - 1, 1)
   );
 }
@@ -430,7 +440,7 @@ export function buildBillingPdf(
   meta: { month: string; companyName: string; filterLabel?: string | null }
 ): Uint8Array {
   const pdf = new PdfDocument();
-  const monthLabel = formatMonthDE(meta.month);
+  const monthLabel = formatMonth(meta.month);
   const c = t.billing.cols;
   let y = 0;
 

@@ -18,7 +18,7 @@ import {
   type ContractMasterDataFormInput,
 } from "@/lib/validators";
 import { fillTemplate as fill } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /**
  * Vertragsannahme mit Pflicht-Stammdaten (und bei Freiberufler:innen Zustimmung zum

@@ -3,7 +3,8 @@ import { formatEuro } from "@/lib/billingExport";
 import { formatIban } from "@/lib/creditNotes";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import type { PlatformInvoice, PlatformInvoiceLine, PlatformInvoiceParty } from "@/lib/platformInvoices";
-import { t } from "@/i18n/de";
+// Dokumente bleiben unabhängig von der UI-Sprache Deutsch.
+import { de as t } from "@/i18n/de";
 
 /**
  * PDF der class-y-Rechnung an eine Company – ausschließlich aus dem gespeicherten Snapshot,

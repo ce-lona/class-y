@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMyProfile, updateMyMailPreferences, updateMyProfile } from "@/lib/profiles";
+import {
+  getMyProfile,
+  updateMyLocale,
+  updateMyMailPreferences,
+  updateMyProfile,
+  type Profile,
+} from "@/lib/profiles";
 
 export function useMyProfile() {
   return useQuery({
@@ -27,6 +33,19 @@ export function useUpdateMyMailPreferences() {
     onSuccess: (profile) => {
       queryClient.setQueryData(["profile", "me"], profile);
       queryClient.invalidateQueries({ queryKey: ["profile", "me"] });
+    },
+  });
+}
+
+/** Speichert die UI-Sprache im Profil. Umschalten (Cookie + Reload) übernimmt der Aufrufer. */
+export function useUpdateMyLocale() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateMyLocale,
+    onSuccess: (_data, locale) => {
+      queryClient.setQueryData<Profile>(["profile", "me"], (profile) =>
+        profile ? { ...profile, locale } : profile,
+      );
     },
   });
 }

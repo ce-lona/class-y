@@ -23,7 +23,7 @@ import { CompanyBadge } from "@/components/app-shell/company-badge";
 import { SearchInput, matchesSearch } from "@/components/list-toolbar";
 import { usePlatformCompanyOverview } from "@/hooks/usePlatformOverview";
 import { useCompanyStore } from "@/store/companyStore";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 type OverviewFilter = "all" | "open" | "pinned" | "new" | "deletion";
 

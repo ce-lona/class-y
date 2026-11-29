@@ -23,12 +23,13 @@ import { useMyCompanies, useMyCompany } from "@/hooks/useCompanyAdmins";
 import { PLATFORM_OVERVIEW_THRESHOLD } from "@/components/app-shell/company-switcher";
 import { useMyContracts } from "@/hooks/useContracts";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
+// Texte erst beim Rendern lesen, damit sie der aktiven Sprache folgen (siehe i18n/index.ts).
 const features = [
-  { icon: Calendar, title: t.landing.feature1Title, text: t.landing.feature1Text },
-  { icon: Users, title: t.landing.feature2Title, text: t.landing.feature2Text },
-  { icon: LayoutGrid, title: t.landing.feature3Title, text: t.landing.feature3Text },
+  { icon: Calendar, title: () => t.landing.feature1Title, text: () => t.landing.feature1Text },
+  { icon: Users, title: () => t.landing.feature2Title, text: () => t.landing.feature2Text },
+  { icon: LayoutGrid, title: () => t.landing.feature3Title, text: () => t.landing.feature3Text },
 ];
 
 export default function Home() {
@@ -163,14 +164,14 @@ export default function Home() {
         <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 sm:grid-cols-3">
           {features.map(({ icon: Icon, title, text }) => (
             <div
-              key={title}
+              key={title()}
               className="rounded-xl border border-border bg-card p-6 transition-colors hover:border-primary-300 dark:hover:border-primary-700"
             >
               <div className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary dark:bg-primary-900/40">
                 <Icon className="size-5" strokeWidth={1.75} />
               </div>
-              <h3 className="mb-2 font-heading text-base font-bold">{title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+              <h3 className="mb-2 font-heading text-base font-bold">{title()}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{text()}</p>
             </div>
           ))}
         </div>

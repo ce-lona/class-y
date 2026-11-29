@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { Check } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /**
  * Gemeinsames Formular-Layout: eine Karte mit Abschnitten, durch Linien getrennt.

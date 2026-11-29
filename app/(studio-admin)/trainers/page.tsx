@@ -66,7 +66,7 @@ import {
 } from "@/lib/validators";
 import { ContractBoard, type ContractFilter } from "@/components/contract-board";
 import { DateInput } from "@/components/ui/date-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 type TeamSection = "all" | "admins" | "bookkeepers" | "contracts" | "coordinators";
 type AddKind = "admin" | "coordinator" | "bookkeeper" | "trainer";

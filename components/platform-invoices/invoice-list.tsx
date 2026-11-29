@@ -13,7 +13,7 @@ import {
   useRequestPlatformInvoiceCorrection,
   useSetPlatformInvoicePaid,
 } from "@/hooks/usePlatformInvoices";
-import { downloadFile, formatEuro, formatMonthDE } from "@/lib/billingExport";
+import { downloadFile, formatEuro, formatMonth } from "@/lib/billingExport";
 import { fillTemplate, formatDateDE, todayISO } from "@/lib/format";
 import { getPlatformLogo } from "@/lib/companyLogo";
 import { buildPlatformInvoicePdf } from "@/lib/platformInvoicePdf";
@@ -24,7 +24,7 @@ import {
   type PlatformInvoice,
   type PlatformInvoiceCorrectionRequest,
 } from "@/lib/platformInvoices";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.platformInvoices;
 
@@ -79,7 +79,7 @@ function CorrectionRequestDrawer({
       <form onSubmit={onSubmit} className="space-y-4">
         {invoice && (
           <p className="text-sm text-muted-foreground">
-            {invoice.number} · {formatMonthDE(invoice.period_month.slice(0, 7))} · {formatEuro(invoice.total)}
+            {invoice.number} · {formatMonth(invoice.period_month.slice(0, 7))} · {formatEuro(invoice.total)}
           </p>
         )}
         <div className="grid gap-2">
@@ -154,7 +154,7 @@ export function PlatformInvoiceList({
         title: `${invoice.kind === "cancellation" ? L.kindCancellation : L.overviewInvoice} ${invoice.number}`,
         subtitle: [
           showCompany ? invoice.snapshot.recipient.display_name : null,
-          formatMonthDE(invoice.period_month.slice(0, 7)),
+          formatMonth(invoice.period_month.slice(0, 7)),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -202,7 +202,7 @@ export function PlatformInvoiceList({
             <TableRow key={invoice.id}>
               <TableCell className="font-medium tabular-nums">{invoice.number}</TableCell>
               {showCompany && <TableCell>{invoice.snapshot.recipient.display_name}</TableCell>}
-              <TableCell>{formatMonthDE(invoice.period_month.slice(0, 7))}</TableCell>
+              <TableCell>{formatMonth(invoice.period_month.slice(0, 7))}</TableCell>
               <TableCell className="tabular-nums">{formatDateDE(invoice.issue_date)}</TableCell>
               <TableCell className="tabular-nums">
                 {invoice.kind === "invoice" ? formatDateDE(invoice.due_date) : "–"}

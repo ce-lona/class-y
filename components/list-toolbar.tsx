@@ -2,7 +2,7 @@
 
 import { Building2, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Normalisierter Vergleich für Listen-Suchen (Groß-/Kleinschreibung, Umlaute bleiben erhalten). */
 export function matchesSearch(query: string, ...values: (string | null | undefined)[]): boolean {

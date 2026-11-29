@@ -24,7 +24,7 @@ import {
 } from "@/lib/employmentType";
 import type { MyContract } from "@/lib/contracts";
 import { fillTemplate } from "@/lib/format";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const E = t.employmentType;
 
@@ -88,7 +88,7 @@ export function EmploymentTypeRequestSection({
           <span>
             {fillTemplate(E.requestPending, {
               type: employmentTypeLabel(pending.requested_type),
-              date: new Date(pending.created_at).toLocaleDateString("de-DE"),
+              date: new Date(pending.created_at).toLocaleDateString(intlLocale()),
             })}
           </span>
           <Button

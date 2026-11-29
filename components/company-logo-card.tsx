@@ -5,7 +5,7 @@ import { CheckCircle2, ImageIcon, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCompany, useCompanyLogoBlob, useRemoveCompanyLogo, useUploadCompanyLogo } from "@/hooks/useCompanies";
 import { CompanyLogoError, LOGO_ACCEPTED_TYPES } from "@/lib/companyLogo";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.companyLogo;
 

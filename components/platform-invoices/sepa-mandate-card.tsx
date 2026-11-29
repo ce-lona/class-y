@@ -20,7 +20,7 @@ import { isValidIban, normalizeIban } from "@/lib/creditNotes";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import { platformInvoiceErrorCode } from "@/lib/platformInvoices";
 import { maskIbanShort, type SepaCreditor } from "@/lib/sepaMandates";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const S = t.platformInvoices.sepa;
 const M = t.companyMasterData;

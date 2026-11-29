@@ -6,7 +6,7 @@ import * as Sentry from "@sentry/nextjs";
 import { House, RotateCcw } from "lucide-react";
 import { ErrorState } from "@/components/error-state";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function Error({
   error,

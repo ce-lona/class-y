@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useMyBillingCompanies } from "@/hooks/useBillingExport";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 function TrainerBillingContent() {
   const router = useRouter();

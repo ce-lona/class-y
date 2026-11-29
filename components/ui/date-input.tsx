@@ -5,7 +5,7 @@ import { Popover } from "@base-ui/react/popover";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDateDE, toLocalISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /*
  * Eigene Datums-/Monatsfelder statt <input type="date|month">: Die nativen Felder zeigen

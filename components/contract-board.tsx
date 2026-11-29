@@ -41,7 +41,7 @@ import {
 import { EMPLOYMENT_TYPES, employmentTypeLabel } from "@/lib/employmentType";
 import { fillTemplate, formatDateDE, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const B = t.contractBoard;
 

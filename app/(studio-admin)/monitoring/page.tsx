@@ -38,7 +38,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SearchInput, matchesSearch } from "@/components/list-toolbar";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 type MonitoringTab = "courses" | "review";
 

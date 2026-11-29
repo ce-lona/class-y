@@ -14,7 +14,7 @@ import { sortTeam, type TeamMember, type TeamRole } from "@/lib/team";
 import type { CompanyContract } from "@/lib/contracts";
 import { fillTemplate, formatDateDE, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 type RoleFilter = "all" | TeamRole | "pending";
 

@@ -17,7 +17,7 @@ import {
 } from "@/lib/platformInvoices";
 import { todayISO } from "@/lib/format";
 import { MonthInput } from "@/components/ui/date-input";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.platformInvoices;
 

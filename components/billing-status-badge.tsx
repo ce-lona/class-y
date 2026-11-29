@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import type { BillingDocumentKind, BillingDocumentStatus } from "@/lib/creditNotes";
 import { fillTemplate, formatDateDE } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const STYLES: Record<BillingDocumentStatus, string> = {
   open: "bg-link-500/15 text-link-600 dark:text-link-400",

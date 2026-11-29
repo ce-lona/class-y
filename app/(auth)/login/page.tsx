@@ -15,7 +15,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { signIn } from "@/lib/auth";
 import { loginSchema, type LoginInput } from "@/lib/validators";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function LoginPage() {
   const router = useRouter();

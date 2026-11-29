@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useIsPlatformAdmin } from "@/hooks/useRoles";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 /** Rahmen für Plattform-Seiten: nur Plattform-Admins, sonst zurück zur Startseite. */
 export function PlatformPage({

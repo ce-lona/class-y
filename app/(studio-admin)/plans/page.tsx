@@ -15,7 +15,7 @@ import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyActiveSlots } from "@/hooks/useCoursePlans";
 import type { Studio } from "@/lib/studios";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 function AllStudiosTimetable({
   companyId,

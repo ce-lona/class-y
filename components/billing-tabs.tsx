@@ -2,7 +2,7 @@
 
 import { Euro, FileSpreadsheet, Receipt, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export type BillingTab = "documents" | "payment" | "payroll" | "export";
 

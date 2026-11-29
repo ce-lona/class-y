@@ -6,7 +6,7 @@ import { PlatformInvoiceList } from "@/components/platform-invoices/invoice-list
 import { PlatformInvoiceOverviewPanel } from "@/components/platform-invoices/overview-panel";
 import { SepaMandatesPanel } from "@/components/platform-invoices/sepa-mandates-panel";
 import { useAllPlatformInvoices } from "@/hooks/usePlatformInvoices";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const L = t.platformInvoices;
 

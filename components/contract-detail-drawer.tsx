@@ -22,7 +22,7 @@ import { isArchived, type BillingCheck, type NextStep } from "@/lib/contractWork
 import type { EmploymentTypeChangeRequest } from "@/lib/employmentType";
 import { fillTemplate, formatDateDE } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const B = t.contractBoard;
 const D = B.drawer;
@@ -31,7 +31,7 @@ const D = B.drawer;
 export type DrawerFocus = "employment" | "supplier" | null;
 
 function formatTimestamp(iso: string): string {
-  return new Date(iso).toLocaleDateString("de-DE", {
+  return new Date(iso).toLocaleDateString(intlLocale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

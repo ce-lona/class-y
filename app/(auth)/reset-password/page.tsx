@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { updatePassword } from "@/lib/auth";
 import { isPasswordPwned } from "@/lib/passwordBreach";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/validators";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function ResetPasswordPage() {
   const router = useRouter();

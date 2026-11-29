@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import type { BillingCheck, CheckKey } from "@/lib/contractWorkflow";
 import { employmentTypeLabel } from "@/lib/employmentType";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const B = t.contractBoard;
 
@@ -65,7 +65,7 @@ export function SmallBusinessChip() {
 }
 
 export function formatRateAmount(amount: number): string {
-  return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(
+  return new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "EUR" }).format(
     Number(amount)
   );
 }

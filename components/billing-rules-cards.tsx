@@ -33,7 +33,7 @@ import { formatIban, isValidIban } from "@/lib/creditNotes";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import { parseRateAmount } from "@/lib/validators";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 const T = t.billingBlocks;
 

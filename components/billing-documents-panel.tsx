@@ -59,14 +59,14 @@ import { getBillingDocumentLogo } from "@/lib/companyLogo";
 import {
   downloadFile,
   formatEuro,
-  formatMonthDE,
+  formatMonth,
   getDefaultBillingMonth,
   getRecentMonths,
   isMonthOpen,
 } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const C = t.creditNotes;
 
@@ -170,7 +170,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
         .map((d) => ({
           id: `billing-document:${d.id}`,
           title: `${kindLabel(d.kind)} ${d.number ?? fill(C.version, { version: d.version })}`,
-          subtitle: [d.trainer_name, d.studio_name, formatMonthDE(month)].filter(Boolean).join(" · "),
+          subtitle: [d.trainer_name, d.studio_name, formatMonth(month)].filter(Boolean).join(" · "),
           load: () => buildBillingDocumentPdfFile(d.id, d.trainer_name),
         })),
     [docs, month],
@@ -237,12 +237,12 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
             }}
           >
             <SelectTrigger aria-label={t.billing.monthLabel} className="min-w-40">
-              <SelectValue>{(value: string) => formatMonthDE(value)}</SelectValue>
+              <SelectValue>{(value: string) => formatMonth(value)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {months.map((m) => (
                 <SelectItem key={m} value={m}>
-                  {formatMonthDE(m)}
+                  {formatMonth(m)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -275,7 +275,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
         <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <h2 className="font-heading text-lg font-bold">{formatMonthDE(month)}</h2>
+              <h2 className="font-heading text-lg font-bold">{formatMonth(month)}</h2>
               <p className="text-sm text-muted-foreground">
                 {lastIssue
                   ? [
@@ -373,7 +373,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
           {/* Vorschau */}
           <div className="mt-5 border-t border-border pt-4">
             <p className="mb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-              {fill(C.previewTitle, { month: formatMonthDE(month) })}
+              {fill(C.previewTitle, { month: formatMonth(month) })}
             </p>
             {preview.isLoading ? (
               <p className="text-sm text-muted-foreground">{t.common.loading}</p>
@@ -485,7 +485,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                         number: c.document_number ?? fill(C.version, { version: c.document_version }),
                       })}
                       {" · "}
-                      {new Date(c.created_at).toLocaleDateString("de-DE")}
+                      {new Date(c.created_at).toLocaleDateString(intlLocale())}
                     </span>
                   </p>
                   <p className="text-sm whitespace-pre-line">„{c.body}“</p>
@@ -494,7 +494,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                       {C.resolved}{" "}
                       {fill(C.resolvedBy, {
                         name: c.resolved_by_name ?? "",
-                        date: new Date(c.resolved_at).toLocaleDateString("de-DE"),
+                        date: new Date(c.resolved_at).toLocaleDateString(intlLocale()),
                       })}
                     </p>
                   )}
@@ -524,7 +524,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
         <div className="mb-3 flex items-center gap-2">
           <FileText className="size-4 text-primary" />
           <h2 className="font-heading text-lg font-bold">
-            {fill(C.documentsTitle, { month: formatMonthDE(month) })}
+            {fill(C.documentsTitle, { month: formatMonth(month) })}
           </h2>
         </div>
         {documents.isLoading ? (
@@ -643,7 +643,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
 
 /** Wer hat storniert/ersetzt bzw. das Storno oder die neue Version erstellt, und wann. */
 function ChangeNote({ doc }: { doc: BillingDocumentListItem }) {
-  const day = (ts: string) => new Date(ts).toLocaleDateString("de-DE");
+  const day = (ts: string) => new Date(ts).toLocaleDateString(intlLocale());
   let text: string | null = null;
   if ((doc.status === "cancelled" || doc.status === "superseded") && doc.changed_at) {
     text = fill(doc.status === "cancelled" ? C.cancelledBy : C.supersededBy, {

@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resetPassword } from "@/lib/auth";
 import { forgotPasswordSchema, type ForgotPasswordInput } from "@/lib/validators";
-import { t } from "@/i18n/de";
+import { t } from "@/i18n";
 
 export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);

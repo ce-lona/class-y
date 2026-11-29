@@ -26,18 +26,18 @@ import { useCompanyContracts } from "@/hooks/useContracts";
 import { usePaymentSettings } from "@/hooks/usePaymentSettings";
 import { isBillingReadOnly } from "@/lib/billingAccess";
 import type { ManagedCompany } from "@/lib/companyAdmins";
-import { formatEuro, formatMonthDE, getDefaultBillingMonth, getRecentMonths } from "@/lib/billingExport";
+import { formatEuro, formatMonth, getDefaultBillingMonth, getRecentMonths } from "@/lib/billingExport";
 import { downloadCsv } from "@/lib/csv";
 import { fillTemplate as fill } from "@/lib/format";
 import { payrollCsvRows, type PayrollRow } from "@/lib/payroll";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n/de";
+import { intlLocale, t } from "@/i18n";
 
 const L = t.billingBlocks.payroll;
 const TYPES = ["minijob", "festangestellt"] as const;
 
 const de2 = (n: number) =>
-  new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
 function typeLabel(type: string): string {
   return t.contracts.employmentTypes[type as keyof typeof t.contracts.employmentTypes] ?? type;
@@ -83,12 +83,12 @@ export function BillingPayrollPanel({ company }: { company: ManagedCompany }) {
         <div className="flex flex-wrap items-center gap-2.5">
           <Select value={month} onValueChange={(v) => v && setMonth(v)}>
             <SelectTrigger aria-label={t.billing.monthLabel} className="min-w-40">
-              <SelectValue>{(value: string) => formatMonthDE(value)}</SelectValue>
+              <SelectValue>{(value: string) => formatMonth(value)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {months.map((m) => (
                 <SelectItem key={m} value={m}>
-                  {formatMonthDE(m)}
+                  {formatMonth(m)}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import type { Locale } from "@/i18n";
 
 export type ProfileCountry = "DE" | "AT" | "CH";
 
@@ -20,6 +21,8 @@ export interface Profile {
   mail_correction_request: boolean;
   /** Push „Kurs gegeben?“ 15 Minuten nach Kursende (Phase 3). */
   push_course_end: boolean;
+  /** UI-Sprache, im Benutzermenü umschaltbar. */
+  locale: Locale;
   created_at: string;
 }
 
@@ -115,4 +118,18 @@ export async function updateMyMailPreferences(input: MailPreferences): Promise<P
     .single();
   if (error) throw error;
   return data as Profile;
+}
+
+export async function updateMyLocale(locale: Locale): Promise<void> {
+  const supabase = createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
+    throw userError ?? new Error("not_authenticated");
+  }
+
+  const { error } = await supabase.from("profiles").update({ locale }).eq("id", user.id);
+  if (error) throw error;
 }
