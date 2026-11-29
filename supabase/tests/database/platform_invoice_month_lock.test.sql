@@ -158,7 +158,7 @@ insert into tmp_lock (k, id) select 'inv2', issue_platform_invoice('00000000-000
 select is((select snapshot->'counts'->>'freelancers' from platform_invoices where id = pg_temp.id('inv2')), '3',
   'Neue Rechnung zählt die nachgereichte Person');
 
-update company_platform_pricing set freelancer_fee = 5 where company_id = '00000000-0000-0000-0000-00000000e090';
+update company_platform_pricing set freelancer_fee = freelancer_fee + 1 where company_id = '00000000-0000-0000-0000-00000000e090';
 insert into tmp_lock (k, id) select 'inv3', reissue_platform_invoice(pg_temp.id('inv2'));
 select is((select status from platform_invoices where id = pg_temp.id('inv2')), 'cancelled',
   'Neu ausstellen storniert die bisherige Rechnung');

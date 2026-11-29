@@ -220,10 +220,10 @@ export interface CompanyPlatformPricing {
 
 /** Listenpreise laut Pricing-Entscheidung vom 29.11.2026, als Vorschlag im Formular. */
 export const DEFAULT_PRICING = {
-  base_fee: 29,
+  base_fee: 22,
   extra_studio_fee: 19,
-  freelancer_fee: 4,
-  employee_fee: 2,
+  freelancer_fee: 2.5,
+  employee_fee: 1.25,
   discount_label: "Beta-Rabatt",
   discount_percent: 0,
   discount_until: null,

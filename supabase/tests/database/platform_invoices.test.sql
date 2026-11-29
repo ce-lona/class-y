@@ -88,7 +88,7 @@ select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', 
   '{"studios": 2, "employees": 1, "freelancers": 2, "employees_statement": 0}'::jsonb,
   'Zählt Studios und aktive Personen je Art (Absage zählt nicht)');
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
-  58.00::numeric, 'Listenpreis: 29 + 19 + 2 × 4 + 1 × 2');
+  47.25::numeric, 'Listenpreis: 22 + 19 + 2 × 2,50 + 1 × 1,25');
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'problems')
           ?& array['issuer_incomplete', 'pricing_missing'],
   'Ohne Absenderdaten und Preise kann nicht ausgestellt werden');
@@ -101,10 +101,10 @@ insert into company_platform_pricing (company_id, billing_start, discount_percen
 values ('00000000-0000-0000-0000-00000000f090', pg_temp.m(), 37, pg_temp.m(), 20);
 
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
-  36.54::numeric, 'Beta-Rabatt 37 %: 58,00 − 21,46');
+  29.77::numeric, 'Beta-Rabatt 37 %: 47,25 − 17,48');
 select is((select l->>'amount' from jsonb_array_elements(
              get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines') l
-           where l->>'key' = 'discount'), '-21.46', 'Rabatt ist eine eigene Zeile');
+           where l->>'key' = 'discount'), '-17.48', 'Rabatt ist eine eigene Zeile');
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
              (pg_temp.m() + interval '1 month')::date)->'lines'->-1->>'percent')::numeric,
   20::numeric, 'Nach Ablauf gilt der Folgerabatt');
@@ -119,7 +119,7 @@ insert into tmp_inv (k, id) select 'inv', issue_platform_invoice('00000000-0000-
 select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
   'CY-' || extract(year from current_date) || '-0001', 'Fortlaufende Nummer mit Präfix');
 select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
-  36.54::numeric, 'Betrag wird gespeichert');
+  29.77::numeric, 'Betrag wird gespeichert');
 select is((select snapshot->'recipient'->>'name' from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
   'Rechnung GmbH & Co. KG', 'Empfänger ist die vollständige Firmierung');
 select throws_ok($$ select issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m()) $$,
@@ -157,7 +157,7 @@ select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 insert into tmp_inv (k, id) select 'storno', cancel_platform_invoice((select id from tmp_inv where k = 'inv'));
 select is((select status from platform_invoices where id = (select id from tmp_inv where k = 'inv')), 'cancelled',
   'Original ist storniert');
-select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'storno')), -36.54::numeric,
+select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'storno')), -29.77::numeric,
   'Stornorechnung mit negativem Betrag');
 select lives_ok($$ select issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m()) $$,
   'Nach Storno kann der Monat neu abgerechnet werden');
