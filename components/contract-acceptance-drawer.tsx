@@ -8,6 +8,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddressFields } from "@/components/address-fields";
+import { IbanField } from "@/components/forms/iban-field";
 import { useMyProfile } from "@/hooks/useProfile";
 import { useAcceptContractWithMasterData, useMyBillingDetails } from "@/hooks/useCreditNotes";
 import { creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
@@ -134,16 +135,13 @@ export function ContractAcceptanceDrawer({
           {errors.street && <p className="text-sm text-destructive">{errors.street.message}</p>}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="iban">{t.creditNotes.ibanLabel}</Label>
-          <Input
-            id="iban"
-            autoComplete="off"
-            placeholder="DE00 0000 0000 0000 0000 00"
-            {...register("iban")}
-          />
-          {errors.iban && <p className="text-sm text-destructive">{errors.iban.message}</p>}
-        </div>
+        <IbanField
+          id="iban"
+          label={t.creditNotes.ibanLabel}
+          registration={register("iban")}
+          error={errors.iban?.message}
+          savedValue={details?.iban}
+        />
 
         {isFreelancer && (
           <>

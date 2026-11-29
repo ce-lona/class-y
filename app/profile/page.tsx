@@ -16,13 +16,13 @@ import {
   User,
   X,
 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { AddressFields } from "@/components/address-fields";
+import { FormField, FormFooter, FormSection, FormToggleCard } from "@/components/forms/form-section";
 import {
   ContractStatusBadge,
   formatContractTerms,
@@ -77,6 +77,8 @@ function MyProfileSection({ userEmail }: { userEmail: string | undefined }) {
       kleinunternehmer: true,
     },
   });
+
+  const kleinunternehmer = useWatch({ control, name: "kleinunternehmer" });
 
   useEffect(() => {
     if (!profile) return;
@@ -143,7 +145,7 @@ function MyProfileSection({ userEmail }: { userEmail: string | undefined }) {
         )}
       </div>
 
-      <div className="p-5 sm:p-6">
+      <div className={editing && profile ? undefined : "p-5 sm:p-6"}>
         {saved && !editing && (
           <div className="mb-5 flex items-center gap-2 rounded-lg bg-success-bg px-3.5 py-2.5 text-sm font-medium text-success">
             <CheckCircle2 className="size-4 shrink-0" />
@@ -156,85 +158,43 @@ function MyProfileSection({ userEmail }: { userEmail: string | undefined }) {
         ) : isError ? (
           <p className="text-sm text-destructive">{t.common.error}</p>
         ) : editing ? (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                <User className="size-3.5" />
-                <span>{t.profile.contactGroup}</span>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="profile-full-name">{t.profile.fullName}</Label>
-                  <Input
-                    id="profile-full-name"
-                    autoComplete="name"
-                    {...register("full_name")}
-                  />
-                  {errors.full_name && (
-                    <p className="text-sm text-destructive">{errors.full_name.message}</p>
-                  )}
-                </div>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="divide-y divide-border">
+            <FormSection icon={User} title={t.profile.contactGroup}>
+              <FormField id="profile-full-name" label={t.profile.fullName} span={7} error={errors.full_name?.message}>
+                <Input id="profile-full-name" autoComplete="name" {...register("full_name")} />
+              </FormField>
+              <FormField id="profile-phone" label={t.profile.phone} span={5}>
+                <Input id="profile-phone" type="tel" autoComplete="tel" {...register("phone")} />
+              </FormField>
+            </FormSection>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="profile-phone">{t.profile.phone}</Label>
-                  <Input
-                    id="profile-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    {...register("phone")}
-                  />
-                </div>
-              </div>
-            </div>
+            <FormSection icon={MapPin} title={t.profile.addressGroup}>
+              <AddressFields register={register} control={control} variant="grid" />
+            </FormSection>
 
-            <div className="space-y-3 border-t border-border pt-5">
-              <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                <MapPin className="size-3.5" />
-                <span>{t.profile.addressGroup}</span>
-              </div>
-              <AddressFields register={register} control={control} />
-            </div>
+            <FormSection icon={Receipt} title={t.profile.taxGroup}>
+              <FormToggleCard
+                id="profile-kleinunternehmer"
+                label={t.profile.kleinunternehmer}
+                description={t.profile.kleinunternehmerHint}
+                checked={!!kleinunternehmer}
+                {...register("kleinunternehmer")}
+              />
+            </FormSection>
 
-            <div className="space-y-3 border-t border-border pt-5">
-              <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                <Receipt className="size-3.5" />
-                <span>{t.profile.taxGroup}</span>
-              </div>
-              <label
-                htmlFor="profile-kleinunternehmer"
-                className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-background/60 p-3.5 transition-colors hover:border-primary-300 dark:hover:border-primary-700"
-              >
-                <input
-                  id="profile-kleinunternehmer"
-                  type="checkbox"
-                  className="mt-0.5 size-4 rounded border-input accent-primary"
-                  {...register("kleinunternehmer")}
-                />
-                <div className="space-y-0.5">
-                  <span className="text-sm font-medium">{t.profile.kleinunternehmer}</span>
-                  <p className="text-xs text-muted-foreground">
-                    {t.profile.kleinunternehmerHint}
-                  </p>
-                </div>
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-              <Button
-                type="submit"
-                disabled={isSubmitting || updateProfile.isPending}
-                className="gap-1.5"
-              >
-                <Check className="size-4" />
-                <span>{t.common.save}</span>
-              </Button>
+            <FormFooter
+              message={
+                updateProfile.isError ? <span className="text-destructive">{t.profile.saveError}</span> : undefined
+              }
+            >
               <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
                 {t.common.cancel}
               </Button>
-              {updateProfile.isError && (
-                <p className="text-sm text-destructive">{t.profile.saveError}</p>
-              )}
-            </div>
+              <Button type="submit" disabled={isSubmitting || updateProfile.isPending} className="gap-1.5">
+                <Check className="size-4" />
+                <span>{t.common.save}</span>
+              </Button>
+            </FormFooter>
           </form>
         ) : (
           <div className="space-y-5">

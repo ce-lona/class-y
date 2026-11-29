@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Coins, Percent, Plus, Timer, Trash2, UserCog, Wallet } from "lucide-react";
 import { z } from "zod";
+import { IbanField, useBankAutofill } from "@/components/forms/iban-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -795,10 +796,11 @@ export function PayerAccountCard({ companyId }: { companyId: string }) {
   const { data: rules } = useBillingRules(companyId);
   const save = useSaveBillingRules(companyId);
   const [saved, setSaved] = useState(false);
-  const { register, handleSubmit, reset, formState } = useForm<PayerForm>({
+  const { register, handleSubmit, reset, getValues, setValue, formState } = useForm<PayerForm>({
     resolver: zodResolver(payerSchema),
     defaultValues: { payer_name: "", payer_iban: "", payer_bic: "" },
   });
+  const onBank = useBankAutofill(getValues, setValue, "payer_bic");
   useEffect(() => {
     if (!rules) return;
     reset({
@@ -835,13 +837,16 @@ export function PayerAccountCard({ companyId }: { companyId: string }) {
           <Input id="payer_name" maxLength={70} {...register("payer_name")} />
         </div>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-          <div className="space-y-1.5">
-            <Label htmlFor="payer_iban">{T.payer.ibanLabel}</Label>
-            <Input id="payer_iban" autoComplete="off" {...register("payer_iban")} />
-            {formState.errors.payer_iban && (
-              <p className="text-xs text-destructive">{formState.errors.payer_iban.message}</p>
-            )}
-          </div>
+          <IbanField
+            id="payer_iban"
+            label={T.payer.ibanLabel}
+            className="col-span-1 sm:col-span-1"
+            registration={register("payer_iban")}
+            error={formState.errors.payer_iban?.message}
+            savedValue={rules?.payer_iban}
+            autofillsBank
+            onBank={onBank}
+          />
           <div className="space-y-1.5">
             <Label htmlFor="payer_bic">{T.payer.bicLabel}</Label>
             <Input id="payer_bic" autoComplete="off" {...register("payer_bic")} />

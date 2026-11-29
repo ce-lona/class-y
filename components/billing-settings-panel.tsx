@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, Building2, CheckCircle2, Mail, Receipt } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, Mail, MapPin, Receipt } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddressFields } from "@/components/address-fields";
+import { FormField, FormFooter, FormHeader, FormSection, FormSections } from "@/components/forms/form-section";
 import { useBillingSettings, useSaveBillingSettings } from "@/hooks/useCreditNotes";
 import { useUpdateCompanyAddress } from "@/hooks/useCompanies";
 import type { ManagedCompany } from "@/lib/companyAdmins";
@@ -107,45 +108,48 @@ export function CompanyAddressCard({ company, canEdit }: { company: ManagedCompa
       city: clean(values.city),
       country: values.country,
     });
+    reset(values);
     setSaved(true);
   }
 
   return (
-    <section id="company-address" className="rounded-xl border border-border bg-card p-5 sm:p-6">
-      <div className="mb-4 flex items-start gap-3.5">
-        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
-          <Building2 className="size-4" />
-        </div>
-        <div>
-          <h2 className="font-heading text-lg font-bold">{t.creditNotes.companyAddressTitle}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t.creditNotes.companyAddressHint}</p>
-        </div>
-      </div>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <fieldset disabled={!canEdit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="company-name">{t.creditNotes.companyNameLabel}</Label>
-            <Input id="company-name" {...register("name")} />
-            {formState.errors.name && (
-              <p className="text-sm text-destructive">{formState.errors.name.message}</p>
+    <section id="company-address" className="space-y-4">
+      <FormHeader icon={Building2} title={t.creditNotes.companyAddressTitle} description={t.creditNotes.companyAddressHint} />
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <fieldset disabled={!canEdit} className="min-w-0">
+          <FormSections>
+            <FormSection icon={MapPin} title={t.forms.issuer.address} description={t.forms.issuer.addressHint}>
+              <FormField id="company-name" label={t.creditNotes.companyNameLabel} error={formState.errors.name?.message}>
+                <Input id="company-name" autoComplete="organization" {...register("name")} />
+              </FormField>
+              <AddressFields register={register} control={control} variant="grid" />
+            </FormSection>
+            {canEdit && (
+              <FormFooter
+                dirty={formState.isDirty}
+                message={
+                  update.isError ? (
+                    <span className="text-destructive">{t.creditNotes.errors.generic}</span>
+                  ) : saved && !formState.isDirty ? (
+                    <span className="flex items-center gap-2 font-medium text-success">
+                      <CheckCircle2 className="size-4" />
+                      {t.creditNotes.companyAddressSaved}
+                    </span>
+                  ) : undefined
+                }
+              >
+                {formState.isDirty && (
+                  <Button type="button" variant="outline" onClick={() => reset()}>
+                    {t.forms.discard}
+                  </Button>
+                )}
+                <Button type="submit" disabled={formState.isSubmitting}>
+                  {t.common.save}
+                </Button>
+              </FormFooter>
             )}
-          </div>
-          <AddressFields register={register} control={control} />
+          </FormSections>
         </fieldset>
-        {saved && (
-          <p className="flex items-center gap-2 text-sm font-medium text-success">
-            <CheckCircle2 className="size-4" />
-            {t.creditNotes.companyAddressSaved}
-          </p>
-        )}
-        {update.isError && <p className="text-sm text-destructive">{t.creditNotes.errors.generic}</p>}
-        {canEdit && (
-          <div className="flex justify-end">
-            <Button type="submit" disabled={formState.isSubmitting}>
-              {t.common.save}
-            </Button>
-          </div>
-        )}
       </form>
     </section>
   );

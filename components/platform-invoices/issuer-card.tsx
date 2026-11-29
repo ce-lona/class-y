@@ -3,14 +3,24 @@
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, UserRound } from "lucide-react";
+import { CheckCircle2, FileText, Landmark, MapPin, Phone, Receipt, Store, UserRound } from "lucide-react";
 import { z } from "zod";
 import { AddressFields } from "@/components/address-fields";
+import {
+  FormField,
+  FormFooter,
+  FormHeader,
+  FormSection,
+  FormSections,
+  FormToggleCard,
+  FormWithPreview,
+} from "@/components/forms/form-section";
+import { IbanField, useBankAutofill } from "@/components/forms/iban-field";
+import { IssuerPreview } from "@/components/platform-invoices/issuer-preview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { usePlatformInvoiceIssuer, useSavePlatformInvoiceIssuer } from "@/hooks/usePlatformInvoices";
-import { isValidIban, normalizeIban } from "@/lib/creditNotes";
+import { formatIban, isValidIban, normalizeIban } from "@/lib/creditNotes";
 import { fillTemplate } from "@/lib/format";
 import type { PlatformInvoiceIssuer } from "@/lib/platformInvoices";
 import { addressFields } from "@/lib/validators";
@@ -18,6 +28,7 @@ import { t } from "@/i18n/de";
 
 const L = t.platformInvoices;
 const M = t.companyMasterData;
+const F = t.forms.issuer;
 
 const schema = z.object({
   name: z.string().trim().min(1, t.companies.nameRequired),
@@ -59,7 +70,7 @@ function toForm(i: PlatformInvoiceIssuer | null | undefined): FormIn {
     vat_id: i?.vat_id ?? "",
     small_business: i?.small_business ?? true,
     account_holder: i?.account_holder ?? "",
-    iban: i?.iban ?? "",
+    iban: formatIban(i?.iban),
     bic: i?.bic ?? "",
     bank_name: i?.bank_name ?? "",
     number_prefix: i?.number_prefix ?? "CY",
@@ -67,16 +78,18 @@ function toForm(i: PlatformInvoiceIssuer | null | undefined): FormIn {
   };
 }
 
-/** Plattform-Admin: Absenderdaten der class-y-Rechnungen. */
+/** Plattform-Admin: Absenderdaten der class-y-Rechnungen, mit Live-Vorschau des Rechnungskopfs. */
 export function PlatformInvoiceIssuerCard() {
   const { data: issuer, isLoading } = usePlatformInvoiceIssuer();
   const save = useSavePlatformInvoiceIssuer();
   const [saved, setSaved] = useState(false);
-  const { register, control, handleSubmit, reset, formState } = useForm<FormIn, unknown, FormOut>({
+  const { register, control, handleSubmit, reset, getValues, setValue, formState } = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(schema),
     defaultValues: toForm(null),
   });
-  const prefix = useWatch({ control, name: "number_prefix" });
+  const values = useWatch({ control }) as FormIn;
+  const onBank = useBankAutofill(getValues, setValue, "bic", "bank_name");
+  const errors = formState.errors;
 
   useEffect(() => {
     if (issuer !== undefined) reset(toForm(issuer));
@@ -107,6 +120,7 @@ export function PlatformInvoiceIssuerCard() {
         number_prefix: v.number_prefix,
         payment_days: v.payment_days,
       });
+      reset(v as FormIn);
       setSaved(true);
     } catch {
       // Fehler wird unten angezeigt.
@@ -115,73 +129,163 @@ export function PlatformInvoiceIssuerCard() {
 
   if (isLoading) return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
 
-  const field = (key: keyof FormIn, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className="space-y-1.5">
-      <Label htmlFor={`issuer-${key}`}>{label}</Label>
-      <Input id={`issuer-${key}`} {...props} {...register(key)} />
-      {formState.errors[key] && <p className="text-sm text-destructive">{formState.errors[key]?.message}</p>}
-    </div>
-  );
-
-  const example = `${(prefix || "CY").toUpperCase()}-${new Date().getFullYear()}-0001`;
+  const filled = (...keys: (keyof FormIn)[]) => keys.every((k) => String(values[k] ?? "").trim() !== "");
+  const hasTax = filled("tax_number") || filled("vat_id");
+  const example = `${(values.number_prefix || "CY").toUpperCase()}-${new Date().getFullYear()}-0001`;
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-      <div className="mb-4 flex items-start gap-3.5">
-        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
-          <UserRound className="size-4" />
-        </div>
-        <div>
-          <h2 className="font-heading text-lg font-bold">{L.issuerTitle}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{L.issuerHint}</p>
-        </div>
-      </div>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field("name", L.issuerName)}
-          {field("business_name", L.issuerBusinessName)}
-        </div>
-        <AddressFields register={register} control={control} />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {field("email", L.issuerEmail, { type: "email" })}
-          {field("phone", L.issuerPhone, { type: "tel" })}
-          {field("website", L.issuerWebsite)}
-          {field("tax_number", L.issuerTaxNumber)}
-          {field("vat_id", L.issuerVatId)}
-        </div>
-        <label className="flex items-center gap-3 text-sm">
-          <input type="checkbox" className="size-4 accent-primary" {...register("small_business")} />
-          <span>{L.issuerSmallBusiness}</span>
-        </label>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {field("account_holder", L.issuerAccountHolder)}
-          {field("iban", M.iban)}
-          {field("bic", M.bic)}
-          {field("bank_name", M.bankName)}
-          <div className="space-y-1.5">
-            <Label htmlFor="issuer-number_prefix">{L.issuerPrefix}</Label>
-            <Input id="issuer-number_prefix" maxLength={8} {...register("number_prefix")} />
-            {formState.errors.number_prefix ? (
-              <p className="text-sm text-destructive">{formState.errors.number_prefix.message}</p>
-            ) : (
-              <p className="text-xs text-muted-foreground">{fillTemplate(L.issuerPrefixHint, { example })}</p>
-            )}
-          </div>
-          {field("payment_days", L.issuerPaymentDays, { type: "number", min: 0, max: 90 })}
-        </div>
-        {saved && (
-          <p className="flex items-center gap-2 text-sm font-medium text-success">
-            <CheckCircle2 className="size-4" />
-            {L.issuerSaved}
-          </p>
-        )}
-        {save.isError && <p className="text-sm text-destructive">{L.errors.generic}</p>}
-        <div className="flex justify-end">
-          <Button type="submit" disabled={formState.isSubmitting || save.isPending}>
-            {t.common.save}
-          </Button>
-        </div>
-      </form>
+    <section className="space-y-4">
+      <FormHeader icon={UserRound} title={L.issuerTitle} description={L.issuerHint} />
+      <FormWithPreview preview={<IssuerPreview v={values} />}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <FormSections>
+            <FormSection
+              icon={Store}
+              title={F.person}
+              description={F.personHint}
+              status={filled("name") ? "complete" : "required"}
+            >
+              <FormField id="issuer-name" label={L.issuerName} span={6} error={errors.name?.message}>
+                <Input id="issuer-name" autoComplete="name" {...register("name")} />
+              </FormField>
+              <FormField id="issuer-business_name" label={L.issuerBusinessName} optional span={6}>
+                <Input id="issuer-business_name" autoComplete="organization" {...register("business_name")} />
+              </FormField>
+            </FormSection>
+
+            <FormSection
+              icon={MapPin}
+              title={F.address}
+              description={F.addressHint}
+              status={filled("street", "house_number", "postal_code", "city") ? "complete" : "required"}
+            >
+              <AddressFields register={register} control={control} variant="grid" />
+            </FormSection>
+
+            <FormSection icon={Phone} title={F.contact} description={F.contactHint}>
+              <FormField id="issuer-email" label={L.issuerEmail} span={7}>
+                <Input id="issuer-email" type="email" autoComplete="email" {...register("email")} />
+              </FormField>
+              <FormField id="issuer-phone" label={L.issuerPhone} span={5}>
+                <Input id="issuer-phone" type="tel" autoComplete="tel" {...register("phone")} />
+              </FormField>
+              <FormField id="issuer-website" label={L.issuerWebsite} span={7}>
+                <Input id="issuer-website" autoComplete="url" {...register("website")} />
+              </FormField>
+            </FormSection>
+
+            <FormSection
+              icon={Receipt}
+              title={F.tax}
+              description={F.taxHint}
+              status={hasTax ? "complete" : "required"}
+            >
+              <FormToggleCard
+                id="issuer-small_business"
+                label={F.smallBusiness}
+                description={values.small_business ? F.smallBusinessOn : F.smallBusinessOff}
+                checked={!!values.small_business}
+                {...register("small_business")}
+              />
+              <FormField id="issuer-tax_number" label={L.issuerTaxNumber} span={6}>
+                <Input id="issuer-tax_number" className="tabular-nums" {...register("tax_number")} />
+              </FormField>
+              <FormField id="issuer-vat_id" label={F.vatId} optional span={6}>
+                <Input id="issuer-vat_id" placeholder="DE123456789" className="uppercase" {...register("vat_id")} />
+              </FormField>
+              {!hasTax && <p className="col-span-2 -mt-1 text-sm text-warning sm:col-span-12">{F.taxMissing}</p>}
+            </FormSection>
+
+            <FormSection icon={Landmark} title={F.bank} description={F.bankHint}>
+              <FormField id="issuer-account_holder" label={L.issuerAccountHolder} span={8}>
+                <Input
+                  id="issuer-account_holder"
+                  placeholder={F.accountHolderPlaceholder}
+                  {...register("account_holder")}
+                />
+              </FormField>
+              <IbanField
+                id="issuer-iban"
+                label={M.iban}
+                span={8}
+                registration={register("iban")}
+                error={errors.iban?.message}
+                savedValue={issuer?.iban}
+                autofillsBank
+                onBank={onBank}
+              />
+              <FormField id="issuer-bic" label={M.bic} optional span={4}>
+                <Input id="issuer-bic" className="font-mono uppercase" {...register("bic")} />
+              </FormField>
+              <FormField id="issuer-bank_name" label={M.bankName} span={8}>
+                <Input id="issuer-bank_name" {...register("bank_name")} />
+              </FormField>
+            </FormSection>
+
+            <FormSection icon={FileText} title={F.invoice} description={F.invoiceHint}>
+              <FormField
+                id="issuer-number_prefix"
+                label={F.prefix}
+                span={4}
+                half
+                error={errors.number_prefix?.message}
+                hint={fillTemplate(L.issuerPrefixHint, { example })}
+              >
+                <Input
+                  id="issuer-number_prefix"
+                  maxLength={8}
+                  className="font-mono uppercase"
+                  {...register("number_prefix")}
+                />
+              </FormField>
+              <FormField
+                id="issuer-payment_days"
+                label={F.paymentDays}
+                span={4}
+                half
+                error={errors.payment_days?.message}
+              >
+                <div className="relative">
+                  <Input
+                    id="issuer-payment_days"
+                    type="number"
+                    min={0}
+                    max={90}
+                    className="pr-12 tabular-nums"
+                    {...register("payment_days")}
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
+                    {F.days}
+                  </span>
+                </div>
+              </FormField>
+            </FormSection>
+
+            <FormFooter
+              dirty={formState.isDirty}
+              message={
+                save.isError ? (
+                  <span className="text-destructive">{L.errors.generic}</span>
+                ) : saved && !formState.isDirty ? (
+                  <span className="flex items-center gap-2 font-medium text-success">
+                    <CheckCircle2 className="size-4" />
+                    {L.issuerSaved}
+                  </span>
+                ) : undefined
+              }
+            >
+              {formState.isDirty && (
+                <Button type="button" variant="outline" onClick={() => reset()}>
+                  {t.forms.discard}
+                </Button>
+              )}
+              <Button type="submit" disabled={formState.isSubmitting || save.isPending}>
+                {t.common.save}
+              </Button>
+            </FormFooter>
+          </FormSections>
+        </form>
+      </FormWithPreview>
     </section>
   );
 }

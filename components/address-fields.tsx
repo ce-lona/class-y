@@ -1,4 +1,5 @@
 import { Controller, type Control, type UseFormRegister } from "react-hook-form";
+import { FormField } from "@/components/forms/form-section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -14,10 +15,64 @@ import { t } from "@/i18n/de";
 export function AddressFields<T extends AddressInput>({
   register,
   control,
+  variant = "stacked",
 }: {
   register: UseFormRegister<T>;
   control: Control<T>;
+  /** "grid": Felder für das 12er-Raster einer FormSection (Nr. und PLZ schmal). */
+  variant?: "stacked" | "grid";
 }) {
+  const countrySelect = (
+    <Controller
+      control={control}
+      name={"country" as never}
+      render={({ field }) => (
+        <Select value={field.value} onValueChange={field.onChange}>
+          <SelectTrigger id="country" className="w-full">
+            <SelectValue>
+              {(value: string) => countryOptions.find((option) => option.value === value)?.label}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {countryOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
+  );
+
+  if (variant === "grid") {
+    return (
+      <>
+        <FormField id="street" label={t.companies.street} span={9}>
+          <Input id="street" autoComplete="address-line1" {...register("street" as never)} />
+        </FormField>
+        <FormField id="house_number" label={t.companies.houseNumber} span={3} half>
+          <Input id="house_number" {...register("house_number" as never)} />
+        </FormField>
+        <FormField id="postal_code" label={t.companies.postalCode} span={3} half>
+          <Input
+            id="postal_code"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            className="tabular-nums"
+            {...register("postal_code" as never)}
+          />
+        </FormField>
+        <FormField id="city" label={t.companies.city} span={9}>
+          <Input id="city" autoComplete="address-level2" {...register("city" as never)} />
+        </FormField>
+        <FormField id="country" label={t.companies.country} span={6}>
+          {countrySelect}
+        </FormField>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="grid grid-cols-3 gap-4">
@@ -44,28 +99,7 @@ export function AddressFields<T extends AddressInput>({
 
       <div className="space-y-1.5">
         <Label htmlFor="country">{t.companies.country}</Label>
-        <Controller
-          control={control}
-          name={"country" as never}
-          render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="country" className="w-full">
-                <SelectValue>
-                  {(value: string) =>
-                    countryOptions.find((option) => option.value === value)?.label
-                  }
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {countryOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
+        {countrySelect}
       </div>
     </>
   );

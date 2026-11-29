@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Landmark, Pencil, X } from "lucide-react";
+import { IbanField } from "@/components/forms/iban-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -104,11 +105,13 @@ export function BillingDetailsSection() {
           <p className="text-sm text-destructive">{t.common.error}</p>
         ) : editing ? (
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="billing-iban">{t.creditNotes.ibanLabel}</Label>
-              <Input id="billing-iban" autoComplete="off" {...register("iban")} />
-              {errors.iban && <p className="text-sm text-destructive">{errors.iban.message}</p>}
-            </div>
+            <IbanField
+              id="billing-iban"
+              label={t.creditNotes.ibanLabel}
+              registration={register("iban")}
+              error={errors.iban?.message}
+              savedValue={details?.iban}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="billing-tax-number">{t.creditNotes.taxNumberLabel}</Label>

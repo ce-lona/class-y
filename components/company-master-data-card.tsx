@@ -1,19 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Landmark } from "lucide-react";
+import { Building2, CheckCircle2, Landmark, Mail, Receipt } from "lucide-react";
 import { z } from "zod";
+import { CompanyInvoicePreview } from "@/components/company-invoice-preview";
+import {
+  FormField,
+  FormFooter,
+  FormHeader,
+  FormSection,
+  FormSections,
+  FormWithPreview,
+  type FieldSpan,
+} from "@/components/forms/form-section";
+import { IbanField, useBankAutofill } from "@/components/forms/iban-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useCompany, useUpdateCompanyMasterData } from "@/hooks/useCompanies";
-import { isValidIban } from "@/lib/creditNotes";
+import { formatIban, isValidIban } from "@/lib/creditNotes";
 import type { Company, CompanyMasterData } from "@/lib/companies";
 import { t } from "@/i18n/de";
 
 const M = t.companyMasterData;
+const F = t.forms.company;
 
 const compact = (v: string) => v.replace(/\s+/g, "").toUpperCase();
 
@@ -40,34 +51,8 @@ type FormValues = z.infer<typeof schema>;
 const keys = Object.keys(schema.shape) as (keyof FormValues)[];
 
 function toForm(company: Company | undefined): FormValues {
-  return Object.fromEntries(keys.map((k) => [k, (company?.[k] as string | null | undefined) ?? ""])) as FormValues;
-}
-
-function Field({
-  id,
-  label,
-  error,
-  hint,
-  className,
-  ...props
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  hint?: string;
-  className?: string;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <div className={className ? `space-y-1.5 ${className}` : "space-y-1.5"}>
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} {...props} />
-      {error ? (
-        <p className="text-sm text-destructive">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      ) : null}
-    </div>
-  );
+  const v = Object.fromEntries(keys.map((k) => [k, (company?.[k] as string | null | undefined) ?? ""])) as FormValues;
+  return { ...v, iban: formatIban(v.iban) };
 }
 
 /**
@@ -86,11 +71,13 @@ export function CompanyMasterDataCard({
   const { data: company, isLoading } = useCompany(companyId);
   const update = useUpdateCompanyMasterData(companyId);
   const [saved, setSaved] = useState(false);
-  const { register, handleSubmit, reset, formState } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, getValues, setValue, formState } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: toForm(undefined),
   });
   const errors = formState.errors;
+  const values = useWatch({ control }) as FormValues;
+  const onBank = useBankAutofill(getValues, setValue, "bic", "bank_name");
 
   useEffect(() => {
     if (company) reset(toForm(company));
@@ -102,6 +89,7 @@ export function CompanyMasterDataCard({
     const input = Object.fromEntries(keys.map((k) => [k, clean(values[k])])) as unknown as CompanyMasterData;
     try {
       await update.mutateAsync(input);
+      reset(values);
       setSaved(true);
     } catch {
       // Fehler wird unten angezeigt.
@@ -110,81 +98,99 @@ export function CompanyMasterDataCard({
 
   if (isLoading) return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
 
-  const f = (k: keyof FormValues) => ({ id: `cmd-${k}`, ...register(k), error: errors[k]?.message });
+  const field = (
+    k: keyof FormValues,
+    label: string,
+    span: FieldSpan,
+    props: React.InputHTMLAttributes<HTMLInputElement> & { hint?: string; optional?: boolean } = {},
+  ) => {
+    const { hint, optional, ...inputProps } = props;
+    return (
+      <FormField id={`cmd-${k}`} label={label} span={span} hint={hint} optional={optional} error={errors[k]?.message}>
+        <Input id={`cmd-${k}`} {...inputProps} {...register(k)} />
+      </FormField>
+    );
+  };
 
   return (
-    <section id="company-master-data" className="rounded-xl border border-border bg-card p-5 sm:p-6">
-      <div className="mb-4 flex items-start gap-3.5">
-        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
-          <Landmark className="size-4" />
-        </div>
-        <div>
-          <h2 className="font-heading text-lg font-bold">{M.title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {variant === "platform" ? M.hintPlatform : M.hint}
-          </p>
-        </div>
-      </div>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-        <fieldset disabled={!canEdit} className="space-y-5">
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{M.sectionLegal}</h3>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field {...f("legal_name")} label={M.legalName} placeholder={M.legalNamePlaceholder} className="sm:col-span-2" />
-              <Field {...f("legal_form")} label={M.legalForm} placeholder={M.legalFormPlaceholder} />
-              <Field {...f("register_court")} label={M.registerCourt} placeholder={M.registerCourtPlaceholder} className="sm:col-span-2" />
-              <Field {...f("register_number")} label={M.registerNumber} placeholder={M.registerNumberPlaceholder} />
-              <Field
-                {...f("managing_directors")}
-                label={M.managingDirectors}
-                placeholder={M.managingDirectorsPlaceholder}
-                className="sm:col-span-2"
-              />
-              <Field {...f("studio_code")} label={M.studioCode} hint={M.studioCodeHint} maxLength={10} />
-            </div>
-          </div>
+    <section id="company-master-data" className="space-y-4">
+      <FormHeader
+        icon={Landmark}
+        title={M.title}
+        description={variant === "platform" ? M.hintPlatform : M.hint}
+      />
+      <FormWithPreview
+        preview={company && variant === "company" ? <CompanyInvoicePreview company={company} values={values} /> : undefined}
+      >
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <fieldset disabled={!canEdit} className="min-w-0">
+            <FormSections>
+              <FormSection icon={Building2} title={M.sectionLegal} description={F.legalHint}>
+                {field("legal_name", M.legalName, 8, { placeholder: M.legalNamePlaceholder })}
+                {field("legal_form", M.legalForm, 4, { placeholder: M.legalFormPlaceholder })}
+                {field("register_court", M.registerCourt, 8, { placeholder: M.registerCourtPlaceholder })}
+                {field("register_number", M.registerNumber, 4, { placeholder: M.registerNumberPlaceholder })}
+                {field("managing_directors", M.managingDirectors, 12, { placeholder: M.managingDirectorsPlaceholder })}
+                {field("studio_code", M.studioCode, 4, {
+                  hint: M.studioCodeHint,
+                  maxLength: 10,
+                  className: "font-mono uppercase",
+                })}
+              </FormSection>
 
-          <div className="space-y-3 border-t border-border pt-5">
-            <h3 className="text-sm font-semibold">{M.sectionTax}</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field {...f("vat_id")} label={M.vatId} placeholder={M.vatIdPlaceholder} />
-              <Field {...f("tax_number")} label={M.taxNumber} />
-            </div>
-          </div>
+              <FormSection icon={Receipt} title={M.sectionTax} description={F.taxHint}>
+                {field("vat_id", M.vatId, 6, { placeholder: M.vatIdPlaceholder, className: "uppercase" })}
+                {field("tax_number", M.taxNumber, 6, { className: "tabular-nums" })}
+              </FormSection>
 
-          <div className="space-y-3 border-t border-border pt-5">
-            <h3 className="text-sm font-semibold">{M.sectionContact}</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field {...f("invoice_email")} label={M.invoiceEmail} type="email" autoComplete="email" />
-              <Field {...f("phone")} label={M.phone} type="tel" autoComplete="tel" />
-            </div>
-          </div>
+              <FormSection icon={Mail} title={M.sectionContact} description={F.contactHint}>
+                {field("invoice_email", M.invoiceEmail, 7, { type: "email", autoComplete: "email" })}
+                {field("phone", M.phone, 5, { type: "tel", autoComplete: "tel" })}
+              </FormSection>
 
-          <div className="space-y-3 border-t border-border pt-5">
-            <h3 className="text-sm font-semibold">{M.sectionBank}</h3>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field {...f("iban")} label={M.iban} className="sm:col-span-2" />
-              <Field {...f("bic")} label={M.bic} />
-              <Field {...f("bank_name")} label={M.bankName} className="sm:col-span-3" />
-            </div>
-          </div>
-        </fieldset>
+              <FormSection icon={Landmark} title={M.sectionBank} description={F.bankHint}>
+                <IbanField
+                  id="cmd-iban"
+                  label={M.iban}
+                  span={8}
+                  registration={register("iban")}
+                  error={errors.iban?.message}
+                  savedValue={company?.iban}
+                  autofillsBank
+                  onBank={onBank}
+                />
+                {field("bic", M.bic, 4, { className: "font-mono uppercase" })}
+                {field("bank_name", M.bankName, 8)}
+              </FormSection>
 
-        {saved && (
-          <p className="flex items-center gap-2 text-sm font-medium text-success">
-            <CheckCircle2 className="size-4" />
-            {M.saved}
-          </p>
-        )}
-        {update.isError && <p className="text-sm text-destructive">{M.saveError}</p>}
-        {canEdit && (
-          <div className="flex justify-end">
-            <Button type="submit" disabled={formState.isSubmitting || update.isPending}>
-              {t.common.save}
-            </Button>
-          </div>
-        )}
-      </form>
+              {canEdit && (
+                <FormFooter
+                  dirty={formState.isDirty}
+                  message={
+                    update.isError ? (
+                      <span className="text-destructive">{M.saveError}</span>
+                    ) : saved && !formState.isDirty ? (
+                      <span className="flex items-center gap-2 font-medium text-success">
+                        <CheckCircle2 className="size-4" />
+                        {M.saved}
+                      </span>
+                    ) : undefined
+                  }
+                >
+                  {formState.isDirty && (
+                    <Button type="button" variant="outline" onClick={() => reset()}>
+                      {t.forms.discard}
+                    </Button>
+                  )}
+                  <Button type="submit" disabled={formState.isSubmitting || update.isPending}>
+                    {t.common.save}
+                  </Button>
+                </FormFooter>
+              )}
+            </FormSections>
+          </fieldset>
+        </form>
+      </FormWithPreview>
     </section>
   );
 }

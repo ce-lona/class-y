@@ -1,4 +1,5 @@
 import { companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
+import { formsDe } from "./de-forms";
 
 export const t = {
   common: {
@@ -2569,6 +2570,7 @@ export const t = {
     earlier: "Frühere Verträge ({count})",
   },
   companyMasterData: companyMasterDataDe,
+  forms: formsDe,
   companyLogo: companyLogoDe,
   platformInvoices: platformInvoicesDe,
 } as const;
