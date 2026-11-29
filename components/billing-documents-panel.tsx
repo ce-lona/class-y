@@ -44,6 +44,7 @@ import { isBillingReadOnly } from "@/lib/billingAccess";
 import {
   creditNoteErrorCode,
   getBillingDocument,
+  type BillingDocumentListItem,
   type BillingPreviewRow,
   type IssueResult,
 } from "@/lib/creditNotes";
@@ -527,6 +528,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                           </Badge>
                         )}
                       </div>
+                      <ChangeNote doc={d} />
                     </TableCell>
                     <TableCell className="px-3.5 text-right">
                       {d.can_view_amounts && (
@@ -564,4 +566,22 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
       </section>
     </div>
   );
+}
+
+/** Wer hat storniert/ersetzt bzw. das Storno oder die neue Version erstellt, und wann. */
+function ChangeNote({ doc }: { doc: BillingDocumentListItem }) {
+  const day = (ts: string) => new Date(ts).toLocaleDateString("de-DE");
+  let text: string | null = null;
+  if ((doc.status === "cancelled" || doc.status === "superseded") && doc.changed_at) {
+    text = fill(doc.status === "cancelled" ? C.cancelledBy : C.supersededBy, {
+      name: doc.changed_by_name ?? C.automatic,
+      date: day(doc.changed_at),
+    });
+  } else if (doc.kind === "cancellation") {
+    text = fill(C.cancellationBy, { name: doc.created_by_name ?? C.automatic, date: day(doc.created_at) });
+  } else if (doc.is_replacement) {
+    text = fill(C.replacementBy, { name: doc.created_by_name ?? C.automatic, date: day(doc.created_at) });
+  }
+  if (!text) return null;
+  return <p className="mt-1 text-xs text-muted-foreground">{text}</p>;
 }

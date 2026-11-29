@@ -1392,6 +1392,11 @@ export const t = {
     resolve: "Als erledigt markieren",
     resolved: "Erledigt",
     resolvedBy: "von {name} am {date}",
+    cancelledBy: "Storniert von {name} am {date}",
+    supersededBy: "Ersetzt von {name} am {date}",
+    cancellationBy: "Erstellt von {name} am {date}",
+    replacementBy: "Neu erstellt von {name} am {date}",
+    automatic: "automatisch",
     // Trainer-Ansicht
     myEmpty: "Noch keine Gutschriften oder Nachweise.",
     reviewTitle: "Bitte prüfen bis {date}",

@@ -87,6 +87,14 @@ export interface BillingDocumentListItem {
   status: BillingDocumentStatus;
   review_due: string | null;
   paid_at: string | null;
+  /** Erstellt am/von (Name null = automatisch). */
+  created_at: string;
+  created_by_name: string | null;
+  /** Bei storniert/ersetzt: wann und von wem das Storno bzw. die neue Version erstellt wurde. */
+  changed_at: string | null;
+  changed_by_name: string | null;
+  /** Neue Version eines früheren (stornierten/ersetzten) Belegs. */
+  is_replacement: boolean;
   net: number | null;
   vat: number | null;
   gross: number | null;
