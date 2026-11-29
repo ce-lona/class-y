@@ -35,8 +35,10 @@ Regeln für alle Agenten:
   scheitern auf frisch geseedeter DB, weil die Seed-Verträge auf zwei Studios beschränkt sind
   (unabhängig von diesem Branch); mit beendeten Seed-Verträgen laufen sie grün.
 - [ ] PR, danach Jennifer: `supabase db push --linked`.
-- Offen/später: einmalige Kursspecials ohne Neuveröffentlichung, Team-Teach-Vergütung „halbe
-  Dauer“, Liste „Vor dem Lauf“ in der Abrechnung, offene Specials prominenter in „Meine Kurse“.
+- Team Teach: beide immer voll nach eigenem Vertrag (Entscheidung Jennifer 2026-11-29, keine
+  Option „zur Hälfte“).
+- Offen/später: einmalige Kursspecials ohne Neuveröffentlichung, Liste „Vor dem Lauf“ in der
+  Abrechnung, offene Specials prominenter in „Meine Kurse“.
 
 ## Vertretungen
 
