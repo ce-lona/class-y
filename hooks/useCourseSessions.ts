@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  cancelTeamTeach,
   deleteCourseSession,
   getMyCourseSessions,
+  getMyTeamTeachInvites,
+  getStudioColleagues,
   getTrainerStudios,
   getTrainerStudioSlots,
+  inviteTeamTeach,
   logCourseSession,
+  respondTeamTeach,
 } from "@/lib/courseSessions";
 
 export function useTrainerStudios() {
@@ -42,6 +47,53 @@ export function useDeleteCourseSession() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteCourseSession,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
+    },
+  });
+}
+
+export function useStudioColleagues(companyId: string | undefined, studioId: string | undefined) {
+  return useQuery({
+    queryKey: ["trainer", "colleagues", companyId ?? null, studioId ?? null],
+    queryFn: () => getStudioColleagues(companyId!, studioId!),
+    enabled: !!companyId && !!studioId,
+  });
+}
+
+export function useMyTeamTeachInvites() {
+  return useQuery({
+    queryKey: ["course-sessions", "team-teach-invites"],
+    queryFn: getMyTeamTeachInvites,
+  });
+}
+
+export function useInviteTeamTeach() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { sessionId: string; partnerId: string }) =>
+      inviteTeamTeach(params.sessionId, params.partnerId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
+    },
+  });
+}
+
+export function useCancelTeamTeach() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: cancelTeamTeach,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
+    },
+  });
+}
+
+export function useRespondTeamTeach() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { inviteId: string; accept: boolean }) =>
+      respondTeamTeach(params.inviteId, params.accept),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
     },

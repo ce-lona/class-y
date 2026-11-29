@@ -9,6 +9,7 @@ import {
   Clock,
   MapPin,
   Repeat,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -24,10 +25,18 @@ import {
 } from "@/components/ui/select";
 import { useAuthStore } from "@/store/authStore";
 import {
+  useInviteTeamTeach,
   useLogCourseSession,
   useTrainerStudios,
   useTrainerStudioSlots,
 } from "@/hooks/useCourseSessions";
+import {
+  ParticipantsField,
+  TeamTeachField,
+  parseParticipants,
+  participantsError,
+} from "@/components/session-extra-fields";
+import { courseSessionErrorCode } from "@/lib/courseSessions";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import {
@@ -62,6 +71,7 @@ export function LogCourseForm({
   const { data: studioSlots, isLoading: slotsLoading } =
     useTrainerStudioSlots();
   const logSession = useLogCourseSession();
+  const inviteTeamTeach = useInviteTeamTeach();
 
   const [mode, setMode] = useState<LogMode>("planned");
   const [date, setDate] = useState(todayISO());
@@ -78,24 +88,13 @@ export function LogCourseForm({
   // Shared fields
   const [status, setStatus] = useState<"completed" | "cancelled">("completed");
   const [notes, setNotes] = useState<string>("");
+  const [participants, setParticipants] = useState<string>("");
+  const [partnerId, setPartnerId] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const effectiveStudio =
     studios?.find((st) => st.studio_id === studioId) ?? studios?.[0] ?? null;
   const effectiveStudioId = effectiveStudio?.studio_id ?? "";
-
-  const { data: allCourseTypes } = useCourseTypes(
-    effectiveStudio?.company_id ?? "",
-    { approvedOnly: true },
-  );
-  const courseTypes = allCourseTypes?.filter((ct) =>
-    isCourseTypeAvailableInStudio(ct, effectiveStudioId),
-  );
-  const effectiveCourseType =
-    courseTypes?.find((ct) => ct.id === courseTypeId) ??
-    courseTypes?.[0] ??
-    null;
-  const effectiveCourseTypeId = effectiveCourseType?.id ?? "";
 
   const selectedWeekday = getIsoWeekday(date);
   const visibleSlots = (studioSlots ?? []).filter((sl) =>
@@ -105,6 +104,29 @@ export function LogCourseForm({
     visibleSlots.find((sl) => sl.slot_id === selectedSlotId) ??
     visibleSlots[0] ??
     null;
+
+  // Studio, um das es gerade geht: beim geplanten Kurs das des Slots, sonst die Auswahl.
+  const contextStudio =
+    mode === "planned"
+      ? (studios?.find((st) => st.studio_id === activeSlot?.studio_id) ?? null)
+      : effectiveStudio;
+  const participantsMode = contextStudio?.participants_mode ?? "off";
+  const teamTeachEnabled = contextStudio?.team_teach ?? false;
+  // Kursspecial ohne festes Format: Kurstyp wird hier gewählt.
+  const needsCourseType = mode === "adhoc" || (activeSlot !== null && !activeSlot.course_type_id);
+
+  const { data: allCourseTypes } = useCourseTypes(
+    contextStudio?.company_id ?? "",
+    { approvedOnly: true },
+  );
+  const courseTypes = allCourseTypes?.filter((ct) =>
+    isCourseTypeAvailableInStudio(ct, contextStudio?.studio_id ?? ""),
+  );
+  const effectiveCourseType =
+    courseTypes?.find((ct) => ct.id === courseTypeId) ??
+    courseTypes?.[0] ??
+    null;
+  const effectiveCourseTypeId = effectiveCourseType?.id ?? "";
 
   function handleCourseTypeChange(nextId: string | null) {
     if (!nextId) return;
@@ -128,23 +150,40 @@ export function LogCourseForm({
     e.preventDefault();
     setErrorMsg(null);
 
+    if (status === "completed") {
+      const tnError = participantsError(participantsMode, participants);
+      if (tnError) {
+        setErrorMsg(tnError);
+        return;
+      }
+    }
+    const participantCount = participantsMode === "off" ? null : parseParticipants(participants);
+
     try {
+      let sessionId: string;
       if (mode === "planned") {
         if (!activeSlot) {
           setErrorMsg(t.trainer.noSlotsForDay);
           return;
         }
-        const sub = activeSlot.scheduled_trainer_id !== session?.user.id;
-        await logSession.mutateAsync({
+        if (needsCourseType && !effectiveCourseTypeId) {
+          setErrorMsg(t.trainer.courseTypeRequired);
+          return;
+        }
+        const sub =
+          activeSlot.scheduled_trainer_id !== null &&
+          activeSlot.scheduled_trainer_id !== session?.user.id;
+        sessionId = await logSession.mutateAsync({
           studio_id: activeSlot.studio_id,
           course_plan_slot_id: activeSlot.slot_id,
-          course_type_id: activeSlot.course_type_id,
+          course_type_id: activeSlot.course_type_id ?? effectiveCourseTypeId,
           date,
           start_time: formatTimeShort(activeSlot.start_time),
           end_time: formatTimeShort(activeSlot.end_time),
           is_substitution: sub,
           status,
           notes,
+          participant_count: participantCount,
         });
       } else {
         if (!effectiveStudioId || !effectiveCourseTypeId) {
@@ -155,7 +194,7 @@ export function LogCourseForm({
           setErrorMsg(t.plans.invalidTimeRange);
           return;
         }
-        await logSession.mutateAsync({
+        sessionId = await logSession.mutateAsync({
           studio_id: effectiveStudioId,
           course_plan_slot_id: null,
           course_type_id: effectiveCourseTypeId,
@@ -165,18 +204,32 @@ export function LogCourseForm({
           is_substitution: isSubstitution,
           status,
           notes,
+          participant_count: participantCount,
         });
+      }
+
+      if (teamTeachEnabled && partnerId && status === "completed") {
+        try {
+          await inviteTeamTeach.mutateAsync({ sessionId, partnerId });
+        } catch (inviteError) {
+          // Der Kurs ist gespeichert; die Einladung lässt sich in „Meine Kurse“ nicht nachholen,
+          // deshalb nur protokollieren. Typischer Grund: Kolleg:in inzwischen ohne Freigabe.
+          console.error(inviteError);
+        }
       }
 
       onDone();
     } catch (error) {
       console.error(error);
-      const code =
-        typeof error === "object" && error !== null && "code" in error
-          ? String((error as { code?: unknown }).code)
-          : "";
+      const code = courseSessionErrorCode(error);
       setErrorMsg(
-        code === "23505" ? t.trainer.duplicateError : t.trainer.saveError,
+        code === "duplicate"
+          ? t.trainer.duplicateError
+          : code === "participants_required"
+            ? t.trainer.participantsRequired
+            : code === "course_type_required"
+              ? t.trainer.courseTypeRequired
+              : t.trainer.saveError,
       );
     }
   }
@@ -290,10 +343,14 @@ export function LogCourseForm({
                 ) : visibleSlots.length > 0 ? (
                   <div className="grid gap-2 md:grid-cols-2">
                     {visibleSlots.map((sl) => {
+                      const isOpen = sl.scheduled_trainer_id === null;
                       const isSub =
-                        sl.scheduled_trainer_id !== session?.user.id;
+                        !isOpen && sl.scheduled_trainer_id !== session?.user.id;
                       const selected = activeSlot?.slot_id === sl.slot_id;
-                      const accent = getCourseTypeAccent(sl.course_type_id);
+                      const accent = getCourseTypeAccent(sl.course_type_id ?? "special");
+                      const slotName = sl.is_special
+                        ? sl.title || sl.course_type_name || t.plans.specialDefaultTitle
+                        : (sl.course_type_name ?? "");
                       return (
                         <button
                           key={sl.slot_id}
@@ -309,14 +366,22 @@ export function LogCourseForm({
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 font-heading text-sm font-bold text-foreground">
-                              <CourseTypeIcon
-                                courseTypeId={sl.course_type_id}
-                                name={sl.course_type_name}
-                                variant="plain"
-                              />
-                              {sl.course_type_name}
+                              {sl.is_special ? (
+                                <Sparkles className="size-4 text-primary" />
+                              ) : (
+                                <CourseTypeIcon
+                                  courseTypeId={sl.course_type_id ?? "special"}
+                                  name={sl.course_type_name ?? ""}
+                                  variant="plain"
+                                />
+                              )}
+                              {slotName}
                             </span>
-                            {isSub ? (
+                            {isOpen ? (
+                              <Badge variant="outline" className="border-primary/40 text-primary">
+                                {t.trainer.openSpecialBadge}
+                              </Badge>
+                            ) : isSub ? (
                               <Badge className="gap-1 bg-primary-100 text-primary-700 dark:bg-primary-900/60 dark:text-primary-200">
                                 <Repeat className="size-3" />
                                 <span>
@@ -348,6 +413,12 @@ export function LogCourseForm({
                               <MapPin className="size-3" />
                               <span>{sl.studio_name}</span>
                             </span>
+                            {sl.is_special && !sl.course_type_id && (
+                              <>
+                                <span>·</span>
+                                <span>{t.plans.specialFormatOpen}</span>
+                              </>
+                            )}
                           </p>
                         </button>
                       );
@@ -379,6 +450,33 @@ export function LogCourseForm({
                   </div>
                 )}
               </div>
+
+              {needsCourseType && activeSlot && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="special-course-type">{t.trainer.specialCourseType}</Label>
+                  <Select
+                    value={effectiveCourseTypeId}
+                    onValueChange={(v) => v && setCourseTypeId(v)}
+                    disabled={!courseTypes || courseTypes.length === 0}
+                  >
+                    <SelectTrigger id="special-course-type" className="w-full">
+                      <SelectValue placeholder={t.trainer.selectCourseType}>
+                        {(value: string) =>
+                          courseTypes?.find((ct) => ct.id === value)?.name ??
+                          t.trainer.selectCourseType
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(courseTypes ?? []).map((ct) => (
+                        <SelectItem key={ct.id} value={ct.id}>
+                          {ct.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-4">
@@ -521,6 +619,26 @@ export function LogCourseForm({
               </div>
             </div>
 
+            {status === "completed" && (
+              <ParticipantsField
+                id="log-participants"
+                mode={participantsMode}
+                value={participants}
+                onChange={setParticipants}
+              />
+            )}
+
+            {status === "completed" && teamTeachEnabled && contextStudio && (
+              <TeamTeachField
+                id="log-team-teach"
+                companyId={contextStudio.company_id}
+                studioId={contextStudio.studio_id}
+                selfId={session?.user.id}
+                value={partnerId}
+                onChange={setPartnerId}
+              />
+            )}
+
             <div className="space-y-1.5">
               <Label htmlFor="log-notes">{t.trainer.notes}</Label>
               <textarea
@@ -548,7 +666,7 @@ export function LogCourseForm({
               disabled={
                 logSession.isPending ||
                 (mode === "planned"
-                  ? !activeSlot
+                  ? !activeSlot || (needsCourseType && !effectiveCourseTypeId)
                   : !effectiveStudioId || !effectiveCourseTypeId)
               }
               className="h-11 w-full gap-2"

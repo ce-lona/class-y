@@ -4,7 +4,15 @@ import { A4_HEIGHT, PdfDocument } from "@/lib/pdf";
 import { t } from "@/i18n/de";
 
 export type BillingScope = "company" | "mine";
-export type BillingCategory = "given" | "substitution" | "cancelled" | "not_logged";
+export type BillingCategory =
+  | "given"
+  | "substitution"
+  | "cancelled"
+  | "not_logged"
+  /** Weicht vom Kursplan ab und ist noch nicht geprüft (wird zurückgehalten). */
+  | "review_pending"
+  /** Abweichung abgelehnt: wird nicht abgerechnet. */
+  | "rejected";
 
 export interface BillingRow {
   row_key: string;
@@ -40,6 +48,8 @@ export interface BillingCounts {
   substitution: number;
   cancelled: number;
   not_logged: number;
+  review_pending: number;
+  rejected: number;
   /** Minuten gegebener Kurse (regulär + Vertretung). */
   minutes: number;
   /** Summe der Honorare je Kurs (ohne Festgehalt). */
@@ -190,7 +200,17 @@ function rowNote(row: BillingRow): string {
 // ─────────────────────────────────────────────────────────────────
 
 function emptyCounts(): BillingCounts {
-  return { given: 0, substitution: 0, cancelled: 0, not_logged: 0, minutes: 0, fee: 0, missingRate: 0 };
+  return {
+    given: 0,
+    substitution: 0,
+    cancelled: 0,
+    not_logged: 0,
+    review_pending: 0,
+    rejected: 0,
+    minutes: 0,
+    fee: 0,
+    missingRate: 0,
+  };
 }
 
 function addRow(target: BillingCounts, row: BillingRow): void {
@@ -207,6 +227,8 @@ function addCounts(target: BillingCounts, source: BillingCounts): void {
   target.substitution += source.substitution;
   target.cancelled += source.cancelled;
   target.not_logged += source.not_logged;
+  target.review_pending += source.review_pending;
+  target.rejected += source.rejected;
   target.minutes += source.minutes;
   target.fee += source.fee;
   target.missingRate += source.missingRate;
@@ -532,7 +554,7 @@ export function buildBillingPdf(
 
       for (const row of studio.rows) {
         ensureSpace(13, detailHead);
-        const muted = row.category === "cancelled" || row.category === "not_logged";
+        const muted = row.category !== "given" && row.category !== "substitution";
         const color = muted ? MUTED : 0;
         pdf.text(col.date, y, `${weekdayShort(row.course_date)} ${formatDateDE(row.course_date)}`, { size: 8, color });
         pdf.text(col.time, y, `${formatTimeShort(row.start_time)}–${formatTimeShort(row.end_time)}`, { size: 8, color });

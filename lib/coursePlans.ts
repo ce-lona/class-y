@@ -16,12 +16,16 @@ export interface PlanSlotDetailed {
   weekday: number;
   start_time: string;
   end_time: string;
-  course_type_id: string;
-  course_type_name: string;
-  course_type_duration_min: number;
-  trainer_id: string;
+  /** Bei Kursspecials optional. */
+  course_type_id: string | null;
+  course_type_name: string | null;
+  course_type_duration_min: number | null;
+  /** Bei Kursspecials optional. */
+  trainer_id: string | null;
   trainer_name: string | null;
-  trainer_email: string;
+  trainer_email: string | null;
+  is_special: boolean;
+  title: string | null;
 }
 
 export interface ActiveCompanyTrainer {
@@ -34,8 +38,10 @@ export interface PublishSlotInput {
   weekday: number;
   start_time: string;
   end_time: string;
-  course_type_id: string;
-  trainer_id: string;
+  course_type_id: string | null;
+  trainer_id: string | null;
+  is_special: boolean;
+  title: string | null;
 }
 
 export interface CompanyActiveSlot extends PlanSlotDetailed {
