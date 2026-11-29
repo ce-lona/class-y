@@ -18,6 +18,26 @@ Regeln für alle Agenten:
 - E-Mail-Benachrichtigungen zu Gutschriften gepusht (Commit 6ae57f8), Links auf `APP_URL` class-y.de.
 - Offen: XRechnung/ZUGFeRD (Iteration 2).
 
+## Kurserfassung: Teilnehmerzahl, Kursspecials, Team Teach, Prüfliste
+
+- [x] Branch `features/courses-tn-specials-review` (von main): Migrationen
+  `20261129150000` bis `20261129153000`, pgTAP `course_features.test.sql`.
+  - Einstellungen › Kurserfassung (`company_course_settings`): Teilnehmerzahl aus/optional/Pflicht,
+    Team Teach an/aus, Prüfliste an/aus mit Uhrzeit-Toleranz und „ungeprüft zurückhalten“.
+  - Kursspecials im Kursplan: Slot mit fester Zeit, Kurstyp und Trainer:in optional
+    (`course_plan_slots.is_special/title`). Wer einträgt, wählt das Format.
+  - Team Teach: Einladung beim Eintragen, Partner:in bestätigt und bekommt einen eigenen Eintrag
+    (`team_teach_invites`, `course_sessions.team_teach_of`), keine Vertretung.
+  - Prüfliste: Abweichungen vom Kursplan (`review_status`, `review_reasons`) unter Kurse › Zu
+    prüfen; abgelehnt = nicht abrechnen, ungeprüft je nach Einstellung zurückhalten.
+- [x] pgTAP komplett grün (312 Tests) und E2E `e2e/course-features.spec.ts` grün, beides gegen
+  einen frischen, separaten Supabase-Stack. Hinweis: `trainer-courses`, `plans` und `monitoring`
+  scheitern auf frisch geseedeter DB, weil die Seed-Verträge auf zwei Studios beschränkt sind
+  (unabhängig von diesem Branch); mit beendeten Seed-Verträgen laufen sie grün.
+- [ ] PR, danach Jennifer: `supabase db push --linked`.
+- Offen/später: einmalige Kursspecials ohne Neuveröffentlichung, Team-Teach-Vergütung „halbe
+  Dauer“, Liste „Vor dem Lauf“ in der Abrechnung, offene Specials prominenter in „Meine Kurse“.
+
 ## Vertretungen
 
 - [x] Wochen-Pfeile für künftige Vertretungen (Commit 2eda74d) ist auf origin/main, CI grün
