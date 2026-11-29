@@ -117,7 +117,7 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - Offen (braucht Backend, Phase 3): Erinnerungs-Mails aus der Mehrfachauswahl, Vertretung ausschreiben,
   Studio-Freigabe als Sammelaktion.
 
-## Redesign Phase 3 (Branch `redesign/phase-3`, nicht auf main)
+## Redesign Phase 3 (Branch `redesign/phase-3`, auf main seit 2026-11-29)
 
 - [x] Offene Vertretungen: Migration `20261129100000_open_substitutions.sql` (is_open, open_substitution,
   take_open_substitution mit Zeilensperre, get_open_substitutions, get_company_open_substitutions), pgTAP 13.
@@ -136,3 +136,15 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   (https://<projekt>.supabase.co/functions/v1/course-end-push) und `course_push_secret`,
   `supabase functions deploy course-end-push`.
 - [ ] Jennifer: `supabase db push --linked` für die vier Phase-3-Migrationen.
+
+## To-dos für Jennifer (Stand 2026-11-29)
+
+- [ ] Technik-Adresse für class-y anlegen (z. B. technik@ bzw. support@ auf der class-y-Domain, beim
+  Mail-Anbieter der Domain) und dann:
+  - [ ] als `VAPID_SUBJECT` (`mailto:…`) für die Edge Function `course-end-push` setzen
+  - [ ] in Sentry als Benachrichtigungs-Adresse für Fehlerberichte eintragen (Sentry → User Settings →
+    Notifications bzw. Alerts des Projekts) und prüfen, dass `NEXT_PUBLIC_SENTRY_DSN` in Vercel gesetzt ist
+- [ ] Fehlende Prod-Migrationen: `supabase db push --linked` in einem Ordner mit aktuellem main
+  (20261128170000 bis 20261129140000)
+- [ ] Push nach Kursende einrichten: Secrets der Function, Vault `course_push_url`/`course_push_secret`,
+  `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in Vercel, `supabase functions deploy course-end-push`
