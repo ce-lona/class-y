@@ -581,8 +581,10 @@ export function buildBillingPdf(
         ensureSpace(13, detailHead);
         const muted = row.category !== "given" && row.category !== "substitution";
         const color = muted ? MUTED : 0;
-        pdf.text(col.date, y, `${weekdayShort(row.course_date)} ${formatDateDE(row.course_date)}`, { size: 8, color });
-        pdf.text(col.time, y, `${formatTimeShort(row.start_time)}–${formatTimeShort(row.end_time)}`, { size: 8, color });
+        // Wochentag und Datum in getrennten Spalten, damit die Daten bündig untereinander stehen.
+        pdf.text(col.date, y, weekdayShort(row.course_date), { size: 8, color });
+        pdf.text(col.date + 14, y, formatDateDE(row.course_date), { size: 8, color });
+        pdf.text(col.time, y, `${formatTimeShort(row.start_time)} – ${formatTimeShort(row.end_time)}`, { size: 8, color });
         pdf.text(col.course, y, row.course_type_name, { size: 8, color, maxWidth: col.category - col.course - 6 });
         pdf.text(col.category, y, t.billing.categories[row.category], { size: 8, color, maxWidth: col.note - col.category - 6 });
         pdf.text(col.note, y, rowNote(row), { size: 7.5, color: MUTED, maxWidth: col.duration - col.note - 30 });

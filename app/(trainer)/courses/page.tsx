@@ -199,7 +199,7 @@ function SubstitutionRequestDrawer({
       title={t.trainer.substitutionRequestTitle}
       description={
         item
-          ? `${item.slot.course_type_name} · ${formatDateDE(item.isoDate)}, ${formatTimeShort(item.slot.start_time)}–${formatTimeShort(item.slot.end_time)} · ${item.slot.company_name} · ${item.slot.studio_name}`
+          ? `${item.slot.course_type_name} · ${formatDateDE(item.isoDate)}, ${formatTimeShort(item.slot.start_time)} – ${formatTimeShort(item.slot.end_time)} · ${item.slot.company_name} · ${item.slot.studio_name}`
           : undefined
       }
     >
@@ -1217,7 +1217,7 @@ export default function TrainerCoursesPage() {
                   <div key={inv.invite_id} className="rounded-xl border border-border bg-card p-3.5 text-foreground">
                     <p className="font-heading text-sm font-bold">{inv.course_type_name}</p>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                      {formatDateDE(inv.date)}, {formatTimeShort(inv.start_time)}–{formatTimeShort(inv.end_time)} ·{" "}
+                      {formatDateDE(inv.date)}, {formatTimeShort(inv.start_time)} – {formatTimeShort(inv.end_time)} ·{" "}
                       {inv.studio_name}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">

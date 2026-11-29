@@ -63,7 +63,7 @@ export function CreditNoteCourseList({ documentId }: { documentId: string }) {
               {lines.map((l) => (
                 <li key={l.key} className="flex flex-wrap justify-between gap-2 px-3 py-1.5">
                   <span>
-                    {formatDateDE(l.date)} · {formatTimeShort(l.start)}–{formatTimeShort(l.end)} · {l.course}
+                    {formatDateDE(l.date)} · {formatTimeShort(l.start)} – {formatTimeShort(l.end)} · {l.course}
                     <span className="text-muted-foreground"> · {l.studio}</span>
                   </span>
                   <span className="tabular-nums">{l.fee == null ? "–" : formatEuro(Number(l.fee))}</span>

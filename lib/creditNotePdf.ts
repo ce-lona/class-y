@@ -24,10 +24,12 @@ function addressLines(a: BillingAddress): string[] {
   return [street, city].filter((line) => line.length > 0);
 }
 
-function dayLabel(isoDate: string): string {
-  const wd = t.plans.weekdaysShort[getIsoWeekday(isoDate) as keyof typeof t.plans.weekdaysShort];
-  return `${wd} ${formatDateDE(isoDate)}`;
+function weekdayShort(isoDate: string): string {
+  return t.plans.weekdaysShort[getIsoWeekday(isoDate) as keyof typeof t.plans.weekdaysShort];
 }
+
+/** Abstand Wochentag → Datum: das Datum steht in einer eigenen Spalte, damit alle Daten bündig sind. */
+const DATE_OFFSET = 14;
 
 function minutesLabel(minutes: number): string {
   return fill(P.minutes, { count: minutes });
@@ -223,7 +225,8 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
     tableHead();
     for (const line of lines) {
       ensureSpace(14, tableHead);
-      pdf.text(col.date, y, dayLabel(line.date), { size: 8 });
+      pdf.text(col.date, y, weekdayShort(line.date), { size: 8 });
+      pdf.text(col.date + DATE_OFFSET, y, formatDateDE(line.date), { size: 8 });
       pdf.text(col.start, y, formatTimeShort(line.start), { size: 8 });
       pdf.text(col.end, y, formatTimeShort(line.end), { size: 8 });
       pdf.text(col.dur, y, minutesLabel(line.minutes), { size: 8, align: "right" });
@@ -292,8 +295,9 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
     // „Eine Summenzeile“: Kurse stehen nicht einzeln auf dem Beleg (Kursliste in der App/CSV).
     for (const line of extras.summary ? [] : lines) {
       ensureSpace(14, tableHead);
-      pdf.text(col.date, y, dayLabel(line.date), { size: 8 });
-      pdf.text(col.time, y, `${formatTimeShort(line.start)}–${formatTimeShort(line.end)}`, { size: 8 });
+      pdf.text(col.date, y, weekdayShort(line.date), { size: 8 });
+      pdf.text(col.date + DATE_OFFSET, y, formatDateDE(line.date), { size: 8 });
+      pdf.text(col.time, y, `${formatTimeShort(line.start)} – ${formatTimeShort(line.end)}`, { size: 8 });
       pdf.text(col.studio, y, line.studio, { size: 8, maxWidth: col.course - col.studio - 6 });
       pdf.text(col.course, y, courseFor(line), { size: 8, maxWidth: col.note - col.course - 6 });
       pdf.text(col.note, y, noteFor(line), { size: 8, maxWidth: col.dur - col.note - 36 });

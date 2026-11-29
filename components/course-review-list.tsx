@@ -48,7 +48,7 @@ function deviationText(r: CourseReview): string {
       const fmt = (n: number) => (n > 0 ? `+${n}` : String(n));
       parts.push(
         fillTemplate(R.detailTime, {
-          plan: `${formatTimeShort(r.plan_start_time)}–${formatTimeShort(r.plan_end_time)}`,
+          plan: `${formatTimeShort(r.plan_start_time)} – ${formatTimeShort(r.plan_end_time)}`,
           start: fmt(start),
           end: fmt(end),
         }),

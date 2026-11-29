@@ -87,8 +87,8 @@ function SlotCard({
       <div className="flex items-center justify-between gap-1">
         <span className="inline-flex items-center gap-1 text-[11px] font-bold tracking-tight text-muted-foreground tabular-nums">
           <Clock className="size-3 shrink-0" />
-          <span>
-            {formatTimeShort(slot.start_time)}–{formatTimeShort(slot.end_time)}
+          <span className="whitespace-nowrap">
+            {formatTimeShort(slot.start_time)} – {formatTimeShort(slot.end_time)}
           </span>
           {marker && (
             <span
