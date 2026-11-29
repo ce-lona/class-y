@@ -2,18 +2,19 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, Clock, Euro, FileSignature, Receipt, Tag, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, Repeat, Clock, Euro, FileSignature, Receipt, Tag, type LucideIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
+import { useCompanyOpenSubstitutions } from "@/hooks/useSubstitutions";
 import { useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
 import { useCourseTypes, useReviewCourseType } from "@/hooks/useCourseTypes";
 import { useBillingComments, useBillingDocuments } from "@/hooks/useCreditNotes";
 import { formatMonthDE, getDefaultBillingMonth } from "@/lib/billingExport";
 import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
-import { fillTemplate, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
+import { fillTemplate, formatShortDayMonth, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
 import type { MonitoringRow, MonitoringStatus } from "@/lib/monitoring";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
@@ -90,6 +91,7 @@ export default function OverviewPage() {
   });
   const { data: contracts } = useCompanyContracts(companyId || undefined);
   const { data: courseTypes } = useCourseTypes(companyId);
+  const { data: openSubs } = useCompanyOpenSubstitutions(companyId);
   const reviewContract = useReviewContract(companyId);
   const reviewType = useReviewCourseType(companyId);
   const [approveError, setApproveError] = useState(false);
@@ -196,6 +198,21 @@ export default function OverviewPage() {
       icon: Clock,
       title: fillTemplate(t.overview.pendingOwnOffers, { count: pendingOffers.length }),
       hint: t.overview.pendingOwnOffersHint,
+    });
+  }
+  if (openSubs && openSubs.length > 0) {
+    tasks.push({
+      id: "open-subs",
+      tone: "link",
+      icon: Repeat,
+      title:
+        openSubs.length === 1
+          ? t.openSubs.adminTaskOne
+          : fillTemplate(t.openSubs.adminTask, { count: openSubs.length }),
+      hint: `${t.openSubs.adminTaskHint} · ${openSubs
+        .slice(0, 3)
+        .map((o) => `${o.course_type_name} ${formatShortDayMonth(o.date)} ${o.studio_name}`)
+        .join(", ")}`,
     });
   }
   if (count("overdue") > 0) {
