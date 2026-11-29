@@ -21,11 +21,11 @@ import { cn } from "@/lib/utils";
 import type { Company } from "@/lib/companies";
 import { CompanyBadge } from "@/components/app-shell/company-badge";
 import { SearchInput, matchesSearch } from "@/components/list-toolbar";
-import { useStudioCountsByCompany } from "@/hooks/useStudios";
+import { usePlatformCompanyOverview } from "@/hooks/usePlatformOverview";
 import { useCompanyStore } from "@/store/companyStore";
 import { t } from "@/i18n/de";
 
-type OverviewFilter = "all" | "pinned" | "new" | "deletion";
+type OverviewFilter = "all" | "open" | "pinned" | "new" | "deletion";
 
 /** Plattform-Übersicht: alle Companies mit Suche, Filter-Chips und Anheften. */
 export default function CompaniesPage() {
@@ -39,7 +39,9 @@ export default function CompaniesPage() {
   const { data: companies, isLoading: companiesLoading } = useCompanies();
   const createCompany = useCreateCompany();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { data: studioCounts } = useStudioCountsByCompany(!!isPlatformAdmin);
+  const { data: stats } = usePlatformCompanyOverview(!!isPlatformAdmin);
+  const openPoints = (id: string) =>
+    (stats?.[id]?.open_approvals ?? 0) + (stats?.[id]?.overdue_courses ?? 0);
   const pins = useCompanyStore((s) => s.pinnedCompanyIds);
   const togglePin = useCompanyStore((s) => s.togglePin);
   const selectCompany = useCompanyStore((s) => s.selectCompany);
@@ -48,6 +50,7 @@ export default function CompaniesPage() {
   const [monthAgo] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString());
   const filters: { id: OverviewFilter; label: string; fn: (c: Company) => boolean }[] = [
     { id: "all", label: t.platformOverview.filterAll, fn: () => true },
+    { id: "open", label: t.platformOverview.filterOpen, fn: (c) => openPoints(c.id) > 0 },
     { id: "pinned", label: t.platformOverview.filterPinned, fn: (c) => pins.includes(c.id) },
     { id: "new", label: t.platformOverview.filterNew, fn: (c) => c.created_at >= monthAgo },
     { id: "deletion", label: t.privacy.offboarding.badge, fn: (c) => !!c.deletion_scheduled_for },
@@ -57,7 +60,9 @@ export default function CompaniesPage() {
     .filter((c) => activeFilter.fn(c) && matchesSearch(search, c.name, c.city))
     .sort(
       (a, b) =>
-        Number(pins.includes(b.id)) - Number(pins.includes(a.id)) || a.name.localeCompare(b.name, "de")
+        Number(pins.includes(b.id)) - Number(pins.includes(a.id)) ||
+        openPoints(b.id) - openPoints(a.id) ||
+        a.name.localeCompare(b.name, "de")
     );
 
   const {
@@ -175,10 +180,22 @@ export default function CompaniesPage() {
         </span>
         <span>
           <b className="text-foreground tabular-nums">
-            {Object.values(studioCounts ?? {}).reduce((sum, n) => sum + n, 0)}
+            {Object.values(stats ?? {}).reduce((sum, r) => sum + r.studio_count, 0)}
           </b>{" "}
           {t.platformOverview.statStudios}
         </span>
+        <button type="button" onClick={() => setFilter("open")} className="group">
+          <b className="text-foreground tabular-nums group-hover:text-primary group-hover:underline">
+            {Object.values(stats ?? {}).reduce((sum, r) => sum + r.open_approvals, 0)}
+          </b>{" "}
+          {t.platformOverview.statApprovals}
+        </button>
+        <button type="button" onClick={() => setFilter("open")} className="group">
+          <b className="text-foreground tabular-nums group-hover:text-primary group-hover:underline">
+            {Object.values(stats ?? {}).reduce((sum, r) => sum + r.overdue_courses, 0)}
+          </b>{" "}
+          {t.platformOverview.statOverdue}
+        </button>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -219,6 +236,10 @@ export default function CompaniesPage() {
                 <th className="w-10 border-b border-border px-3.5 py-2.5" />
                 <th className="border-b border-border px-3.5 py-2.5">{t.platformOverview.tableCompany}</th>
                 <th className="border-b border-border px-3.5 py-2.5 text-right">{t.platformOverview.tableStudios}</th>
+                <th className="border-b border-border px-3.5 py-2.5 text-right">{t.platformOverview.tableTrainers}</th>
+                <th className="border-b border-border px-3.5 py-2.5 text-right">{t.platformOverview.tableApprovals}</th>
+                <th className="border-b border-border px-3.5 py-2.5 text-right">{t.platformOverview.tableOverdue}</th>
+                <th className="border-b border-border px-3.5 py-2.5">{t.platformOverview.tableActivity}</th>
                 <th className="border-b border-border px-3.5 py-2.5">{t.platformOverview.tableSince}</th>
                 <th className="border-b border-border px-3.5 py-2.5" />
                 <th className="border-b border-border px-3.5 py-2.5" />
@@ -258,7 +279,30 @@ export default function CompaniesPage() {
                         </span>
                       </Link>
                     </td>
-                    <td className="px-3.5 py-2 text-right tabular-nums">{studioCounts?.[company.id] ?? 0}</td>
+                    <td className="px-3.5 py-2 text-right tabular-nums">{stats?.[company.id]?.studio_count ?? 0}</td>
+                    <td className="px-3.5 py-2 text-right tabular-nums">{stats?.[company.id]?.trainer_count ?? 0}</td>
+                    <td className="px-3.5 py-2 text-right tabular-nums">
+                      {stats?.[company.id]?.open_approvals ? (
+                        <span className="rounded-md bg-warning-bg px-2 py-px text-[12.5px] font-bold text-warning">
+                          {stats[company.id].open_approvals}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">0</span>
+                      )}
+                    </td>
+                    <td
+                      className={cn(
+                        "px-3.5 py-2 text-right tabular-nums",
+                        (stats?.[company.id]?.overdue_courses ?? 0) > 4 && "font-bold text-destructive"
+                      )}
+                    >
+                      {stats?.[company.id]?.overdue_courses ?? 0}
+                    </td>
+                    <td className="px-3.5 py-2 text-[13px] whitespace-nowrap text-muted-foreground">
+                      {stats?.[company.id]?.last_activity
+                        ? formatDateDE(stats[company.id].last_activity!.slice(0, 10))
+                        : "—"}
+                    </td>
                     <td className="px-3.5 py-2 text-[13px] whitespace-nowrap text-muted-foreground">
                       {formatDateDE(company.created_at.slice(0, 10))}
                     </td>
