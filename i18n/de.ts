@@ -19,6 +19,8 @@ export const t = {
     clear: "Leeren",
     today: "Heute",
     thisMonth: "Dieser Monat",
+    timePlaceholder: "HH:MM",
+    pickTime: "Uhrzeit wählen",
   },
   pdfViewer: {
     preview: "Ansehen",

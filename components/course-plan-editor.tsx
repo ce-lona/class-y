@@ -32,6 +32,7 @@ import type { ActiveCompanyTrainer, CoursePlan, PlanSlotDetailed } from "@/lib/c
 import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
+import { TimeInput } from "@/components/ui/time-input";
 import { t } from "@/i18n/de";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -539,22 +540,12 @@ function SlotForm({
 
         <div className="space-y-1.5">
           <Label htmlFor={id("start")}>{t.plans.startTime}</Label>
-          <Input
-            id={id("start")}
-            type="time"
-            value={startTime}
-            onChange={(e) => handleStartTimeChange(e.target.value)}
-          />
+          <TimeInput id={id("start")} value={startTime} onChange={handleStartTimeChange} />
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor={id("end")}>{t.plans.endTime}</Label>
-          <Input
-            id={id("end")}
-            type="time"
-            value={endTime}
-            onChange={(e) => setEndTime(e.target.value)}
-          />
+          <TimeInput id={id("end")} value={endTime} onChange={setEndTime} />
         </div>
 
         <div className={cn("space-y-1.5", !inline && "col-span-2 sm:col-span-3")}>

@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { AlertCircle, CalendarPlus, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
@@ -13,6 +12,7 @@ import { useAddSessionToCoursePlan } from "@/hooks/useCourseReviews";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import type { CourseReview } from "@/lib/courseReviews";
 import { fillTemplate, formatTimeShort, getIsoWeekday } from "@/lib/format";
+import { TimeInput } from "@/components/ui/time-input";
 import { t } from "@/i18n/de";
 
 const R = t.reviews;
@@ -152,11 +152,11 @@ export function AddToPlanDrawer({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="atp-start">{t.plans.startTime}</Label>
-            <Input id="atp-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            <TimeInput id="atp-start" value={startTime} onChange={setStartTime} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="atp-end">{t.plans.endTime}</Label>
-            <Input id="atp-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            <TimeInput id="atp-end" value={endTime} onChange={setEndTime} />
           </div>
         </div>
 

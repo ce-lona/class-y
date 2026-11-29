@@ -16,13 +16,13 @@ import { t } from "@/i18n/de";
 const months = t.period.months;
 const weekdays = [1, 2, 3, 4, 5, 6, 7] as const;
 
-const fieldClass =
+export const fieldClass =
   "h-9 w-full min-w-0 rounded-lg border border-input bg-card text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm";
 const navButton =
   "grid size-7 place-items-center rounded-md text-foreground/80 transition-colors hover:bg-muted disabled:opacity-40";
 const cell = "h-8 rounded-md text-sm tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-35";
 const cellSelected = "bg-primary text-primary-foreground font-semibold";
-const popupClass =
+export const popupClass =
   "w-72 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95";
 
 /** „29.10.2026“, „29.10.26“, „2026-10-29“ → „2026-10-29“; sonst null. */

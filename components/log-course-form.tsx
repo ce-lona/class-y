@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -51,6 +50,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CourseTypeIcon } from "@/components/course-type-icon";
 import { DateInput } from "@/components/ui/date-input";
+import { TimeInput } from "@/components/ui/time-input";
 import { t } from "@/i18n/de";
 
 type LogMode = "planned" | "adhoc";
@@ -596,21 +596,11 @@ export function LogCourseForm({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="adhoc-start">{t.trainer.startTime}</Label>
-                  <Input
-                    id="adhoc-start"
-                    type="time"
-                    value={startTime}
-                    onChange={(e) => handleStartTimeChange(e.target.value)}
-                  />
+                  <TimeInput id="adhoc-start" value={startTime} onChange={handleStartTimeChange} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="adhoc-end">{t.trainer.endTime}</Label>
-                  <Input
-                    id="adhoc-end"
-                    type="time"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                  />
+                  <TimeInput id="adhoc-end" value={endTime} onChange={setEndTime} />
                 </div>
               </div>
 
