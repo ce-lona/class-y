@@ -442,7 +442,7 @@ export function LogCourseForm({
                                     sl.weekday as keyof typeof t.plans.weekdaysShort
                                   ]
                                 }
-                                , {formatTimeShort(sl.start_time)}–
+                                , {formatTimeShort(sl.start_time)} –{" "}
                                 {formatTimeShort(sl.end_time)}
                               </span>
                             </span>

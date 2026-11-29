@@ -139,7 +139,7 @@ function ResolveOverdueForm({
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1 tabular-nums">
             <Clock className="size-3.5" />
-            {formatDateDE(row.course_date)}, {formatTimeShort(row.start_time)}–{formatTimeShort(row.end_time)}
+            {formatDateDE(row.course_date)}, {formatTimeShort(row.start_time)} – {formatTimeShort(row.end_time)}
           </span>
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5" />

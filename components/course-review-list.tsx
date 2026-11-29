@@ -206,7 +206,7 @@ export function CourseReviewList({
                         {r.course_type_name ?? t.trainer.adHocBadge}
                       </span>
                       <span className="text-sm text-muted-foreground tabular-nums">
-                        {weekday} {formatShortDayMonth(r.course_date)}, {formatTimeShort(r.start_time)}–
+                        {weekday} {formatShortDayMonth(r.course_date)}, {formatTimeShort(r.start_time)} –{" "}
                         {formatTimeShort(r.end_time)} · {r.studio_name}
                       </span>
                     </div>

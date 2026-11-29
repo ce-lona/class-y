@@ -489,7 +489,7 @@ function PlannedCourseCard({
             <span className="inline-flex items-center gap-1 font-medium tabular-nums">
               <Clock className="size-3.5" />
               <span>
-                {dayLabel}, {formatTimeShort(item.slot.start_time)}–
+                {dayLabel}, {formatTimeShort(item.slot.start_time)} –{" "}
                 {formatTimeShort(item.slot.end_time)}
               </span>
             </span>
@@ -1273,7 +1273,7 @@ export default function TrainerCoursesPage() {
                     <div className="space-y-1">
                       <p className="font-heading text-sm font-bold">{req.course_type_name}</p>
                       <p className="text-xs text-muted-foreground tabular-nums">
-                        {formatDateDE(req.date)}, {formatTimeShort(req.start_time)}–
+                        {formatDateDE(req.date)}, {formatTimeShort(req.start_time)} –{" "}
                         {formatTimeShort(req.end_time)}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
@@ -1571,7 +1571,7 @@ export default function TrainerCoursesPage() {
                               <span className="inline-flex items-center gap-1 tabular-nums">
                                 <Clock className="size-3.5" />
                                 <span>
-                                  {formatDateDE(s.date)}, {formatTimeShort(s.start_time)}–
+                                  {formatDateDE(s.date)}, {formatTimeShort(s.start_time)} –{" "}
                                   {formatTimeShort(s.end_time)}
                                 </span>
                               </span>
