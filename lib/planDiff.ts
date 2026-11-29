@@ -8,7 +8,7 @@ export interface PlanDiff {
 }
 
 const key = (s: TimetableSlot) =>
-  [s.weekday, s.start_time.slice(0, 5), s.end_time.slice(0, 5), s.course_type_id, s.trainer_id].join("|");
+  [s.weekday, s.start_time.slice(0, 5), s.end_time.slice(0, 5), s.course_type_id ?? "", s.trainer_id ?? "", s.is_special ? "special" : "", s.title ?? ""].join("|");
 
 /** Unterschiede eines Kursplan-Entwurfs gegenüber der aktiven Version (Slot-IDs bleiben beim Bearbeiten). */
 export function diffPlan(existing: TimetableSlot[], draft: TimetableSlot[]): PlanDiff {

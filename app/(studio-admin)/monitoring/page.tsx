@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Download, LayoutGrid, List, MapPin, Users } from "lucide-react";
+import { ClipboardCheck, Download, LayoutGrid, List, MapPin, Sparkles, Users } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
+import { useMyCompany } from "@/hooks/useCompanyAdmins";
+import { useCourseSettings } from "@/hooks/useCourseSettings";
+import { useCourseReviews } from "@/hooks/useCourseReviews";
+import { CourseReviewList } from "@/components/course-review-list";
 import { PeriodControl } from "@/components/period-control";
 import { DEFAULT_PERIOD, getRange, type Period } from "@/lib/period";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
@@ -35,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { SearchInput, matchesSearch } from "@/components/list-toolbar";
 import { t } from "@/i18n/de";
 
-type MonitoringTab = "courses" | "trainers";
+type MonitoringTab = "courses" | "trainers" | "review";
 
 
 const statusStyles: Record<MonitoringStatus, { badge: string; dot: string }> = {
@@ -127,9 +131,17 @@ function CoursesView() {
   const [kpiFilter, setKpiFilter] = useState<StatusFilter>(
     isStatusFilter(statusParam) ? statusParam : "all"
   );
+  const viewParam = searchParams.get("view");
   const [tab, setTab] = useState<MonitoringTab>(
-    searchParams.get("view") === "trainers" ? "trainers" : "courses"
+    viewParam === "trainers" ? "trainers" : viewParam === "review" ? "review" : "courses"
   );
+  const { data: company } = useMyCompany();
+  const { data: courseSettings } = useCourseSettings(companyId || undefined);
+  const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
+  const pendingReviewCount = (pendingReviews ?? []).filter(
+    (r) => !queryStudioId || r.studio_id === queryStudioId
+  ).length;
+  const showReviewTab = (courseSettings?.review_deviations ?? false) || pendingReviewCount > 0;
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -269,16 +281,19 @@ function CoursesView() {
           <div role="tablist" className="inline-flex rounded-[9px] border border-border bg-card p-0.5">
             {(
               [
-                { key: "courses", label: t.courses.viewCourses, Icon: List },
-                { key: "trainers", label: t.courses.viewTrainers, Icon: Users },
+                { key: "courses", label: t.courses.viewCourses, Icon: List, count: 0 },
+                { key: "trainers", label: t.courses.viewTrainers, Icon: Users, count: 0 },
+                ...(showReviewTab
+                  ? [{ key: "review", label: t.courses.viewReview, Icon: ClipboardCheck, count: pendingReviewCount }]
+                  : []),
               ] as const
-            ).map(({ key, label, Icon }) => (
+            ).map(({ key, label, Icon, count }) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
-                onClick={() => setTab(key)}
+                onClick={() => setTab(key as MonitoringTab)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
                   tab === key
@@ -288,6 +303,11 @@ function CoursesView() {
               >
                 <Icon className="size-4" />
                 <span>{label}</span>
+                {count > 0 && (
+                  <span className="rounded-full bg-warning-bg px-1.5 text-xs font-bold text-warning tabular-nums">
+                    {count}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -295,7 +315,14 @@ function CoursesView() {
       </div>
 
       {/* Main Content Card */}
-      {tab === "courses" ? (
+      {tab === "review" ? (
+        <CourseReviewList
+          companyId={companyId}
+          studioId={queryStudioId}
+          reviewEnabled={courseSettings?.review_deviations ?? false}
+          canConfigure={company?.role === "company_admin"}
+        />
+      ) : tab === "courses" ? (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           {isLoading ? (
             <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
@@ -343,12 +370,29 @@ function CoursesView() {
                     <TableCell>
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          {row.is_special && <Sparkles className="size-3.5 text-primary" />}
                           <span className="font-semibold text-foreground">
-                            {row.course_type_name}
+                            {row.course_type_name ?? row.slot_title ?? t.plans.specialDefaultTitle}
                           </span>
                           {row.is_ad_hoc && (
                             <Badge variant="outline" className="text-[11px]">
                               {t.trainer.adHocBadge}
+                            </Badge>
+                          )}
+                          {row.participant_count != null && (
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                              <Users className="size-3" />
+                              {fillTemplate(t.courses.participantsShort, { count: row.participant_count })}
+                            </span>
+                          )}
+                          {row.review_status === "pending" && (
+                            <Badge className="bg-warning-bg text-[11px] text-warning">
+                              {t.courses.reviewPendingBadge}
+                            </Badge>
+                          )}
+                          {row.review_status === "rejected" && (
+                            <Badge className="bg-destructive-bg text-[11px] text-destructive">
+                              {t.courses.reviewRejectedBadge}
                             </Badge>
                           )}
                         </div>
@@ -368,12 +412,17 @@ function CoursesView() {
                     <TableCell>
                       <div className="flex items-center gap-2.5">
                         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[11px] font-bold text-primary-700 dark:bg-primary-900/60 dark:text-primary-200">
-                          {getInitials(row.trainer_name, row.trainer_email)}
+                          {row.trainer_id ? getInitials(row.trainer_name, row.trainer_email) : "?"}
                         </span>
                         <div className="min-w-0">
                           <span className="font-medium text-foreground">
-                            {row.trainer_name || row.trainer_email}
+                            {row.trainer_name || row.trainer_email || t.courses.openTrainer}
                           </span>
+                          {row.team_teach_lead_name && (
+                            <span className="ml-1.5 text-xs font-semibold text-primary">
+                              ({fillTemplate(t.trainer.teamTeachLead, { name: row.team_teach_lead_name })})
+                            </span>
+                          )}
                           {row.is_substitution && (
                             <span className="ml-1.5 text-xs font-semibold text-link-600 dark:text-link-400">
                               (

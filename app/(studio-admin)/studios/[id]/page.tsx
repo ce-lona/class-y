@@ -81,6 +81,8 @@ export default function StudioDetailPage({
 
   const assignedTrainers = Array.from(
     (activeSlots ?? []).reduce((map, slot) => {
+      // Offene Kursspecials haben keine Trainer:in.
+      if (!slot.trainer_id) return map;
       const existing = map.get(slot.trainer_id);
       if (existing) {
         existing.count += 1;
@@ -88,7 +90,7 @@ export default function StudioDetailPage({
         map.set(slot.trainer_id, {
           id: slot.trainer_id,
           name: slot.trainer_name,
-          email: slot.trainer_email,
+          email: slot.trainer_email ?? "",
           count: 1,
         });
       }

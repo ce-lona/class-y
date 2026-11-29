@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, AlertTriangle, Calendar, Check, Eye, Info, Pencil, Plus, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, Calendar, Check, Eye, Info, Pencil, Plus, Sparkles, X } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { useStudios } from "@/hooks/useStudios";
 import { useCompanyContracts } from "@/hooks/useContracts";
@@ -30,6 +30,19 @@ import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, todayISO
 import { t } from "@/i18n/de";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+/** Name eines Slots für Listen: Kursspecial mit Titel, sonst Kurstyp. */
+function slotLabel(s: TimetableSlot): string {
+  if (s.is_special) return s.title || s.course_type_name || t.plans.specialDefaultTitle;
+  return s.course_type_name ?? "";
+}
+
+/** Trainer:in eines Slots; offene Kursspecials haben keine. */
+function trainerLabel(s: TimetableSlot): string {
+  return s.trainer_name || s.trainer_email || t.plans.specialTrainerOpen;
+}
+/** Auswahlwert für „offen“ bei Kursspecials (Kurstyp bzw. Trainer:in wird nicht festgelegt). */
+const OPEN = "__open";
 
 export function CoursePlanEditor({
   studioId,
@@ -70,6 +83,8 @@ export function CoursePlanEditor({
         trainer_id: s.trainer_id,
         trainer_name: s.trainer_name,
         trainer_email: s.trainer_email,
+        is_special: s.is_special,
+        title: s.title,
       })),
     [existingSlots]
   );
@@ -85,6 +100,8 @@ export function CoursePlanEditor({
       trainer_id: s.trainer_id,
       trainer_name: s.trainer_name,
       trainer_email: s.trainer_email,
+      is_special: s.is_special,
+      title: s.title,
     }))
   );
 
@@ -96,18 +113,40 @@ export function CoursePlanEditor({
   const [weekday, setWeekday] = useState<string>(String(initialEditSlot?.weekday ?? 1));
   const [startTime, setStartTime] = useState<string>(initialEditSlot?.start_time ?? "18:00");
   const [endTime, setEndTime] = useState<string>(initialEditSlot?.end_time ?? "19:00");
-  const [courseTypeId, setCourseTypeId] = useState<string>(initialEditSlot?.course_type_id ?? "");
-  const [trainerId, setTrainerId] = useState<string>(initialEditSlot?.trainer_id ?? "");
+  const [isSpecial, setIsSpecial] = useState<boolean>(initialEditSlot?.is_special ?? false);
+  const [title, setTitle] = useState<string>(initialEditSlot?.title ?? "");
+  const [courseTypeId, setCourseTypeId] = useState<string>(
+    initialEditSlot ? (initialEditSlot.course_type_id ?? OPEN) : "",
+  );
+  const [trainerId, setTrainerId] = useState<string>(
+    initialEditSlot ? (initialEditSlot.trainer_id ?? OPEN) : "",
+  );
   const [slotError, setSlotError] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
 
-  const selectedCourseType =
-    courseTypes?.find((ct) => ct.id === courseTypeId) ?? courseTypes?.[0] ?? null;
-  const effectiveCourseTypeId = courseTypeId || selectedCourseType?.id || "";
+  // Bei Kursspecials sind „offen“ (OPEN) und damit kein Kurstyp bzw. keine Trainer:in erlaubt.
+  const courseTypeOpen = isSpecial && courseTypeId === OPEN;
+  const trainerOpen = isSpecial && trainerId === OPEN;
+  const selectedCourseType = courseTypeOpen
+    ? null
+    : (courseTypes?.find((ct) => ct.id === courseTypeId) ?? courseTypes?.[0] ?? null);
+  const effectiveCourseTypeId = courseTypeOpen ? OPEN : courseTypeId && courseTypeId !== OPEN ? courseTypeId : selectedCourseType?.id || "";
 
-  const selectedTrainer =
-    trainers?.find((tr) => tr.trainer_id === trainerId) ?? trainers?.[0] ?? null;
-  const effectiveTrainerId = trainerId || selectedTrainer?.trainer_id || "";
+  const selectedTrainer = trainerOpen
+    ? null
+    : (trainers?.find((tr) => tr.trainer_id === trainerId) ?? trainers?.[0] ?? null);
+  const effectiveTrainerId = trainerOpen ? OPEN : trainerId && trainerId !== OPEN ? trainerId : selectedTrainer?.trainer_id || "";
+
+  function handleSpecialChange(next: boolean) {
+    setIsSpecial(next);
+    if (next) {
+      setCourseTypeId(OPEN);
+      setTrainerId(OPEN);
+    } else {
+      if (courseTypeId === OPEN) setCourseTypeId("");
+      if (trainerId === OPEN) setTrainerId("");
+    }
+  }
 
   // Konfliktprüfung: Trainer:in gleichzeitig in einem anderen Studio, doppelt im selben Studio
   // oder ohne Studio-Freigabe (Vertrag auf andere Studios beschränkt).
@@ -117,8 +156,10 @@ export function CoursePlanEditor({
   const diff = useMemo(() => diffPlan(originalSlots, draftSlots), [originalSlots, draftSlots]);
   const warnings = useMemo(() => {
     const result: Record<string, string> = {};
-    const nameOf = (s: TimetableSlot) => s.trainer_name || s.trainer_email;
+    const nameOf = (s: TimetableSlot) => s.trainer_name || s.trainer_email || "";
     for (const slot of draftSlots) {
+      // Offene Kursspecials ohne Trainer:in können keinen Konflikt haben.
+      if (!slot.trainer_id) continue;
       const elsewhere = (companySlots ?? []).find(
         (o) =>
           o.studio_id !== studioId &&
@@ -127,7 +168,7 @@ export function CoursePlanEditor({
       );
       const twice = draftSlots.find((o) => o.id !== slot.id && o.trainer_id === slot.trainer_id && overlaps(slot, o));
       const contract = (contracts ?? []).find(
-        (c) => c.status === "active" && c.trainer_email.toLowerCase() === slot.trainer_email.toLowerCase()
+        (c) => c.status === "active" && c.trainer_email.toLowerCase() === (slot.trainer_email ?? "").toLowerCase()
       );
       const restricted = !!contract?.studio_ids?.length && !contract.studio_ids.includes(studioId);
       if (restricted) {
@@ -164,11 +205,11 @@ export function CoursePlanEditor({
     setSlotError(null);
     setPublishError(null);
 
-    if (!effectiveCourseTypeId || !selectedCourseType) {
+    if (!courseTypeOpen && !selectedCourseType) {
       setSlotError(t.plans.missingCourseTypes);
       return;
     }
-    if (!effectiveTrainerId || !selectedTrainer) {
+    if (!trainerOpen && !selectedTrainer) {
       setSlotError(t.plans.missingTrainers);
       return;
     }
@@ -176,16 +217,23 @@ export function CoursePlanEditor({
       setSlotError(t.plans.invalidTimeRange);
       return;
     }
+    const trimmedTitle = title.trim();
+    if (isSpecial && trimmedTitle.length > 80) {
+      setSlotError(t.plans.specialTitleTooLong);
+      return;
+    }
 
     const nextSlot: Omit<TimetableSlot, "id"> = {
       weekday: Number(weekday),
       start_time: startTime,
       end_time: endTime,
-      course_type_id: selectedCourseType.id,
-      course_type_name: selectedCourseType.name,
-      trainer_id: selectedTrainer.trainer_id,
-      trainer_name: selectedTrainer.full_name,
-      trainer_email: selectedTrainer.email,
+      course_type_id: selectedCourseType?.id ?? null,
+      course_type_name: selectedCourseType?.name ?? null,
+      trainer_id: selectedTrainer?.trainer_id ?? null,
+      trainer_name: selectedTrainer?.full_name ?? null,
+      trainer_email: selectedTrainer?.email ?? null,
+      is_special: isSpecial,
+      title: isSpecial ? trimmedTitle || null : null,
     };
 
     if (editingSlotId) {
@@ -198,17 +246,7 @@ export function CoursePlanEditor({
 
     setDraftSlots((prev) => [
       ...prev,
-      {
-        id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        weekday: Number(weekday),
-        start_time: startTime,
-        end_time: endTime,
-        course_type_id: selectedCourseType.id,
-        course_type_name: selectedCourseType.name,
-        trainer_id: selectedTrainer.trainer_id,
-        trainer_name: selectedTrainer.full_name,
-        trainer_email: selectedTrainer.email,
-      },
+      { ...nextSlot, id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` },
     ]);
   }
 
@@ -223,8 +261,10 @@ export function CoursePlanEditor({
     setWeekday(String(slot.weekday));
     setStartTime(formatTimeShort(slot.start_time));
     setEndTime(formatTimeShort(slot.end_time));
-    setCourseTypeId(slot.course_type_id);
-    setTrainerId(slot.trainer_id);
+    setIsSpecial(slot.is_special ?? false);
+    setTitle(slot.title ?? "");
+    setCourseTypeId(slot.course_type_id ?? OPEN);
+    setTrainerId(slot.trainer_id ?? OPEN);
     document.getElementById("plan-slot-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -253,6 +293,8 @@ export function CoursePlanEditor({
           end_time: s.end_time,
           course_type_id: s.course_type_id,
           trainer_id: s.trainer_id,
+          is_special: s.is_special ?? false,
+          title: s.is_special ? (s.title ?? null) : null,
         })),
       });
       setPreviewOpen(false);
@@ -407,16 +449,19 @@ export function CoursePlanEditor({
             <Select
               value={effectiveCourseTypeId}
               onValueChange={handleCourseTypeChange}
-              disabled={noCourseTypes}
+              disabled={noCourseTypes && !isSpecial}
             >
               <SelectTrigger id="slot-course-type" className="w-full">
                 <SelectValue placeholder={t.plans.selectCourseType}>
                   {(value: string) =>
-                    courseTypes?.find((ct) => ct.id === value)?.name ?? t.plans.selectCourseType
+                    value === OPEN
+                      ? t.plans.specialCourseTypeOpen
+                      : (courseTypes?.find((ct) => ct.id === value)?.name ?? t.plans.selectCourseType)
                   }
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
+                {isSpecial && <SelectItem value={OPEN}>{t.plans.specialCourseTypeOpen}</SelectItem>}
                 {(courseTypes ?? []).map((ct) => (
                   <SelectItem key={ct.id} value={ct.id}>
                     {ct.name} ({ct.default_duration_min} {t.courseTypes.minutesUnit})
@@ -431,17 +476,19 @@ export function CoursePlanEditor({
             <Select
               value={effectiveTrainerId}
               onValueChange={(v) => v && setTrainerId(v)}
-              disabled={noTrainers}
+              disabled={noTrainers && !isSpecial}
             >
               <SelectTrigger id="slot-trainer" className="w-full">
                 <SelectValue placeholder={t.plans.selectTrainer}>
                   {(value: string) => {
+                    if (value === OPEN) return t.plans.specialTrainerOpen;
                     const tr = trainers?.find((item) => item.trainer_id === value);
                     return tr ? tr.full_name || tr.email : t.plans.selectTrainer;
                   }}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
+                {isSpecial && <SelectItem value={OPEN}>{t.plans.specialTrainerOpen}</SelectItem>}
                 {(trainers ?? []).map((tr) => (
                   <SelectItem key={tr.trainer_id} value={tr.trainer_id}>
                     {tr.full_name ? `${tr.full_name} (${tr.email})` : tr.email}
@@ -455,12 +502,43 @@ export function CoursePlanEditor({
             type="button"
             variant={editingSlotId ? "default" : "secondary"}
             onClick={handleAddSlot}
-            disabled={noCourseTypes || noTrainers}
+            disabled={!isSpecial && (noCourseTypes || noTrainers)}
             className="gap-1.5"
           >
             {editingSlotId ? <Check className="size-4" /> : <Plus className="size-4" />}
             <span>{editingSlotId ? t.plans.applySlotChange : t.plans.addSlot}</span>
           </Button>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-border pt-3">
+          <label htmlFor="slot-special" className="flex cursor-pointer items-start gap-2.5">
+            <input
+              id="slot-special"
+              type="checkbox"
+              checked={isSpecial}
+              onChange={(e) => handleSpecialChange(e.target.checked)}
+              className="mt-0.5 size-4 accent-primary"
+            />
+            <span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold">
+                <Sparkles className="size-3.5 text-primary" />
+                {t.plans.specialLabel}
+              </span>
+              <span className="block max-w-md text-xs text-muted-foreground">{t.plans.specialHint}</span>
+            </span>
+          </label>
+          {isSpecial && (
+            <div className="min-w-56 flex-1 space-y-1.5 sm:max-w-xs">
+              <Label htmlFor="slot-title">{t.plans.specialTitleLabel}</Label>
+              <Input
+                id="slot-title"
+                value={title}
+                maxLength={80}
+                placeholder={t.plans.specialTitlePlaceholder}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+          )}
         </div>
 
         {slotError && <p className="mt-2.5 text-sm text-destructive">{slotError}</p>}
@@ -494,7 +572,7 @@ export function CoursePlanEditor({
               {diff.removed.map((slot) => (
                 <li key={slot.id} className="rounded-lg bg-muted px-2.5 py-1 text-[13px] text-muted-foreground line-through">
                   {t.plans.weekdaysShort[slot.weekday as keyof typeof t.plans.weekdaysShort]}{" "}
-                  {slot.start_time} {slot.course_type_name} · {slot.trainer_name || slot.trainer_email}
+                  {slot.start_time} {slotLabel(slot)} · {trainerLabel(slot)}
                 </li>
               ))}
             </ul>
@@ -546,7 +624,8 @@ function PlanPreview({
 }) {
   const affected = new Map<string, string>();
   for (const s of [...diff.added, ...diff.removed, ...diff.changed.flatMap((c) => [c.before, c.after])]) {
-    affected.set(s.trainer_id, s.trainer_name || s.trainer_email);
+    // Offene Kursspecials betreffen niemanden persönlich.
+    if (s.trainer_id) affected.set(s.trainer_id, s.trainer_name || s.trainer_email || "");
   }
   const noChanges = hasExisting && diff.added.length + diff.removed.length + diff.changed.length === 0;
   const row = (sign: string, cls: string, text: React.ReactNode, key: string) => (
@@ -581,18 +660,18 @@ function PlanPreview({
         ) : (
           <ul>
             {diff.added.map((s) =>
-              row("+", "text-success", <><b>{slotText(s)}</b> {s.course_type_name} {t.plans.previewWith} {s.trainer_name || s.trainer_email}</>, `a-${s.id}`)
+              row("+", "text-success", <><b>{slotText(s)}</b> {slotLabel(s)} {t.plans.previewWith} {trainerLabel(s)}</>, `a-${s.id}`)
             )}
             {diff.removed.map((s) =>
-              row("−", "text-destructive", <><b>{slotText(s)}</b> {s.course_type_name} {t.plans.previewWith} {s.trainer_name || s.trainer_email}</>, `r-${s.id}`)
+              row("−", "text-destructive", <><b>{slotText(s)}</b> {slotLabel(s)} {t.plans.previewWith} {trainerLabel(s)}</>, `r-${s.id}`)
             )}
             {diff.changed.map(({ before, after }) =>
               row(
                 "~",
                 "text-link-600 dark:text-link-400",
                 <>
-                  <b>{slotText(before)}</b> {before.course_type_name}, {before.trainer_name || before.trainer_email} →{" "}
-                  <b>{slotText(after)}</b> {after.course_type_name}, {after.trainer_name || after.trainer_email}
+                  <b>{slotText(before)}</b> {slotLabel(before)}, {trainerLabel(before)} →{" "}
+                  <b>{slotText(after)}</b> {slotLabel(after)}, {trainerLabel(after)}
                 </>,
                 `c-${after.id}`
               )

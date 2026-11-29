@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, History, Info, Layers, Lock, Receipt, Shield, Tag, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardList, History, Info, Layers, Lock, Receipt, Shield, Tag, type LucideIcon } from "lucide-react";
+import { CourseSettingsCard } from "@/components/course-settings-card";
 import { AuditLogSection } from "@/components/settings/audit-log-section";
 import { CourseTypesConfig } from "@/components/course-types-config";
 import {
@@ -22,7 +23,7 @@ import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
 
-type Section = "company" | "studios" | "courseTypes" | "permissions" | "billing" | "privacy" | "log";
+type Section = "company" | "studios" | "courseTypes" | "courses" | "permissions" | "billing" | "privacy" | "log";
 
 // Alte Links (?tab=…) aus Mails, Handbuch und Lesezeichen weiter auflösen.
 const legacyTabs: Record<string, Section> = {
@@ -46,12 +47,14 @@ function SettingsContent() {
     ? [
         { key: "studios", label: t.settingsNav.studios, Icon: Building2 },
         { key: "courseTypes", label: t.settingsNav.courseTypes, Icon: Tag },
+        { key: "courses", label: t.settingsNav.courses, Icon: ClipboardList },
         { key: "permissions", label: t.settingsNav.permissionsStudioAdmin, Icon: Lock },
       ]
     : [
         { key: "company", label: t.settingsNav.company, Icon: Building2 },
         { key: "studios", label: t.settingsNav.studios, Icon: Layers },
         { key: "courseTypes", label: t.settingsNav.courseTypes, Icon: Tag },
+        { key: "courses", label: t.settingsNav.courses, Icon: ClipboardList },
         { key: "permissions", label: t.settingsNav.permissions, Icon: Lock },
         { key: "billing", label: t.settingsNav.billing, Icon: Receipt },
         { key: "privacy", label: t.settingsNav.privacy, Icon: Shield },
@@ -157,6 +160,7 @@ function SettingsContent() {
               </section>
             </>
           )}
+          {active === "courses" && <CourseSettingsCard companyId={company.id} canEdit={!isCoordinator} />}
           {active === "permissions" && (
             <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <StudioAdminPermissionsCard companyId={company.id} canEdit={!isCoordinator} />

@@ -15,11 +15,15 @@ export interface TimetableSlot {
   weekday: number;
   start_time: string;
   end_time: string;
-  course_type_id: string;
-  course_type_name: string;
-  trainer_id: string;
+  /** Bei Kursspecials optional (Format wird beim Eintragen gewählt). */
+  course_type_id: string | null;
+  course_type_name: string | null;
+  /** Bei Kursspecials optional (wer den Kurs gibt, trägt ihn ein). */
+  trainer_id: string | null;
   trainer_name: string | null;
-  trainer_email: string;
+  trainer_email: string | null;
+  is_special?: boolean;
+  title?: string | null;
   studio_name?: string | null;
   company_name?: string | null;
   /** Für kombinierte Ansichten: Studio und ursprüngliche Slot-ID, um zum Bearbeiten zu springen. */
@@ -54,14 +58,18 @@ function SlotCard({
   marker?: SlotMarker;
   warning?: string;
 }) {
-  const accent = getCourseTypeAccent(slot.course_type_id);
-  const displayName = slot.trainer_name || slot.trainer_email;
+  const accent = getCourseTypeAccent(slot.course_type_id ?? "special");
+  const displayName = slot.trainer_name || slot.trainer_email || t.plans.specialTrainerOpen;
+  const heading = slot.is_special
+    ? slot.title || slot.course_type_name || t.plans.specialDefaultTitle
+    : (slot.course_type_name ?? "");
 
   return (
     <div
       className={cn(
         "group relative rounded-lg border border-border border-l-[3px] bg-background/60 p-2.5 transition-colors hover:border-primary-300 dark:bg-card/80 dark:hover:border-primary-700",
         accent.border,
+        slot.is_special && "border-dashed bg-primary-50/50 dark:bg-primary-950/30",
         marker === "new" && "border-dashed bg-success-bg/60 dark:bg-success-bg",
         marker === "changed" && "bg-link-500/8",
         isEditing && "ring-2 ring-primary ring-offset-1 ring-offset-card"
@@ -91,7 +99,7 @@ function SlotCard({
               <button
                 type="button"
                 onClick={() => onEdit(slot)}
-                aria-label={`${slot.course_type_name} ${t.plans.editSlot}`}
+                aria-label={`${heading} ${t.plans.editSlot}`}
                 title={t.plans.editSlot}
                 className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-primary-50 hover:text-primary dark:hover:bg-primary-900/40"
               >
@@ -113,20 +121,34 @@ function SlotCard({
         )}
       </div>
 
+      {slot.is_special && (
+        <p className="mt-1 text-[10px] font-extrabold tracking-wide text-primary uppercase">
+          {t.plans.specialBadge}
+        </p>
+      )}
       <p className="mt-1 flex items-start gap-1.5 font-heading text-sm font-bold leading-snug text-foreground">
         <CourseTypeIcon
-          courseTypeId={slot.course_type_id}
-          name={slot.course_type_name}
+          courseTypeId={slot.course_type_id ?? "special"}
+          name={slot.course_type_name ?? slot.title ?? ""}
           variant="plain"
           className="mt-0.5"
         />
-        <span className="min-w-0">{slot.course_type_name}</span>
+        <span className="min-w-0">{heading}</span>
       </p>
+      {slot.is_special && (
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {slot.course_type_name
+            ? slot.title
+              ? slot.course_type_name
+              : null
+            : t.plans.specialFormatOpen}
+        </p>
+      )}
 
       {!hideTrainer && (
         <div className="mt-2 flex items-center gap-1.5">
           <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[10px] font-bold text-primary-700 dark:bg-primary-900/60 dark:text-primary-200">
-            {getInitials(slot.trainer_name, slot.trainer_email)}
+            {slot.trainer_id ? getInitials(slot.trainer_name, slot.trainer_email ?? "") : "?"}
           </span>
           <span className="truncate text-xs text-muted-foreground">{displayName}</span>
         </div>

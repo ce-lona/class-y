@@ -244,7 +244,9 @@ export function BillingExportPanel({
         ))}
       </div>
 
-      {(monthOpen || summary.not_logged > 0 || summary.missingRate > 0) && !isLoading && !isError && (
+      {(monthOpen || summary.not_logged > 0 || summary.missingRate > 0 || summary.review_pending > 0) &&
+        !isLoading &&
+        !isError && (
         <div className="space-y-2">
           {monthOpen && (
             <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
@@ -256,6 +258,12 @@ export function BillingExportPanel({
             <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               {fill(t.billing.warnNotLogged, { count: summary.not_logged })}
+            </p>
+          )}
+          {summary.review_pending > 0 && (
+            <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              {fill(t.billing.warnReviewPending, { count: summary.review_pending })}
             </p>
           )}
           {summary.missingRate > 0 && (
