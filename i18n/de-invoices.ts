@@ -3,8 +3,8 @@
 
 export const companyMasterDataDe = {
   title: "Firmenstammdaten",
-  hint: "Erscheinen auf den Rechnungen von class-y an eure Company. Alle Felder sind optional.",
-  hintPlatform: "Firmierung, Register, Steuer, Kontakt und Bank der Company.",
+  hint: "Erscheinen auf den Rechnungen von class-y an eure Firma. Alle Felder sind optional.",
+  hintPlatform: "Firmierung, Register, Steuer, Kontakt und Bank der Firma.",
   sectionLegal: "Firmierung und Register",
   sectionTax: "Steuer",
   sectionContact: "Kontakt",
@@ -31,7 +31,7 @@ export const companyMasterDataDe = {
   bic: "BIC",
   bicInvalid: "Bitte eine gültige BIC eingeben (8 oder 11 Zeichen).",
   bankName: "Bank",
-  studioCode: "Kürzel der Company",
+  studioCode: "Kürzel der Firma",
   studioCodeHint: "Optional, z. B. BFCN oder BFMS. 2 bis 10 Buchstaben oder Ziffern.",
   studioCodeInvalid: "2 bis 10 Buchstaben oder Ziffern.",
   saved: "Firmenstammdaten gespeichert.",
@@ -46,7 +46,7 @@ export const platformInvoicesDe = {
   companyTitle: "Rechnungen von class-y",
   companySubtitle: "Die monatlichen Rechnungen für die Nutzung von class-y. Zum Herunterladen als PDF.",
   companyEmpty: "Noch keine Rechnungen vorhanden.",
-  noAccess: "Rechnungen sehen nur Company-Admins und die Buchhaltung.",
+  noAccess: "Rechnungen sehen nur Firmen-Admins und die Buchhaltung.",
 
   // Spalten / Felder
   number: "Rechnungsnr.",
@@ -63,11 +63,11 @@ export const platformInvoicesDe = {
   paidOn: "Bezahlt am {date}",
 
   // Plattform-Ansicht
-  platformTitle: "Rechnungen an die Companies",
+  platformTitle: "Rechnungen an die Firmen",
   platformSubtitle:
-    "Nutzungsgebühr je Company und Monat. Rechnungen werden nur hier ausgestellt, es geht keine Mail raus.",
+    "Nutzungsgebühr je Firma und Monat. Rechnungen werden nur hier ausgestellt, es geht keine Mail raus.",
   monthLabel: "Monat",
-  overviewCompany: "Company",
+  overviewCompany: "Firma",
   overviewCounts: "Studios / Freiberufl. / Angest.",
   overviewPreview: "Vorschau",
   overviewInvoice: "Rechnung",
@@ -75,8 +75,8 @@ export const platformInvoicesDe = {
   preview: "Vorschau ansehen",
   issue: "Rechnung ausstellen",
   issueConfirm:
-    "Rechnung für {company}, {month} über {total} ausstellen? Danach ist sie für die Company im Portal sichtbar. Es wird keine Mail verschickt.",
-  issued: "Rechnung ausgestellt. Sie ist jetzt für die Company im Portal sichtbar.",
+    "Rechnung für {company}, {month} über {total} ausstellen? Danach ist sie für die Firma im Portal sichtbar. Es wird keine Mail verschickt.",
+  issued: "Rechnung ausgestellt. Sie ist jetzt für die Firma im Portal sichtbar.",
   cancel: "Stornieren",
   cancelConfirm:
     "Rechnung {number} stornieren? Es wird eine Stornorechnung mit eigener Nummer erstellt. Danach kann der Monat neu abgerechnet werden.",
@@ -85,9 +85,9 @@ export const platformInvoicesDe = {
   allInvoices: "Alle Rechnungen",
   problems: {
     issuer_incomplete: "Deine Absenderdaten sind unvollständig (Name, Anschrift, Steuernummer).",
-    recipient_address_incomplete: "Die Rechnungsanschrift der Company fehlt.",
-    pricing_missing: "Für diese Company sind noch keine Preise hinterlegt.",
-    before_billing_start: "Der Monat liegt vor dem Abrechnungsbeginn der Company.",
+    recipient_address_incomplete: "Die Rechnungsanschrift der Firma fehlt.",
+    pricing_missing: "Für diese Firma sind noch keine Preise hinterlegt.",
+    before_billing_start: "Der Monat liegt vor dem Abrechnungsbeginn der Firma.",
     month_in_future: "Der Monat liegt in der Zukunft.",
     already_issued: "Für diesen Monat gibt es schon eine Rechnung.",
   },

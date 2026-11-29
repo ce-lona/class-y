@@ -4,7 +4,7 @@ import { ensureAdminHasCompany, loginAsPlatformAdmin, uniqueEmail, uniqueName } 
 // DSGVO-Flows gegen den lokalen Stack (`supabase start`, `supabase functions serve` für
 // invite-trainer): Datenauskunft, Konto-Löschung durch Admins und Company-Offboarding.
 
-test("Datenschutz: Company-Export, Datenauskunft und Konto löschen", async ({ page }) => {
+test("Datenschutz: Firma-Export, Datenauskunft und Konto löschen", async ({ page }) => {
   const personEmail = uniqueEmail("e2e-dsgvo");
 
   await loginAsPlatformAdmin(page);
@@ -25,7 +25,7 @@ test("Datenschutz: Company-Export, Datenauskunft und Konto löschen", async ({ p
 
   // Company-Export als CSV
   const companyDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Datenexport der Company CSV" }).click();
+  await page.getByRole("button", { name: "Datenexport der Firma CSV" }).click();
   expect((await companyDownload).suggestedFilename()).toMatch(/^datenexport-.*\.csv$/);
 
   // Datenauskunft der Person als JSON
@@ -44,13 +44,13 @@ test("Datenschutz: Company-Export, Datenauskunft und Konto löschen", async ({ p
 });
 
 test("Offboarding: Löschung einplanen und zurücknehmen", async ({ page }) => {
-  const companyName = uniqueName("E2E Offboarding Company");
+  const companyName = uniqueName("E2E Offboarding Firma");
 
   await loginAsPlatformAdmin(page);
   await page.goto("/companies");
-  await page.getByRole("button", { name: "Neue Company" }).click();
+  await page.getByRole("button", { name: "Neue Firma" }).click();
   await page.getByLabel("Name").fill(companyName);
-  await page.getByRole("button", { name: "Company anlegen" }).click();
+  await page.getByRole("button", { name: "Firma anlegen" }).click();
   await page.getByRole("link", { name: new RegExp(companyName) }).click();
   await expect(page.getByRole("heading", { name: companyName })).toBeVisible();
 

@@ -45,11 +45,11 @@ export async function ensureAdminHasCompany(page: Page) {
   } catch {
     // keine Company → per UI anlegen und sich selbst als Admin eintragen
   }
-  const companyName = uniqueName("E2E Vertrags-Company");
+  const companyName = uniqueName("E2E Vertrags-Firma");
   await page.goto("/companies");
-  await page.getByRole("button", { name: "Neue Company" }).click();
+  await page.getByRole("button", { name: "Neue Firma" }).click();
   await page.getByLabel("Name").fill(companyName);
-  await page.getByRole("button", { name: "Company anlegen" }).click();
+  await page.getByRole("button", { name: "Firma anlegen" }).click();
   await page.getByRole("link", { name: new RegExp(companyName) }).click();
   await page.locator("#admin-email").fill(process.env.E2E_PLATFORM_ADMIN_EMAIL!);
   await page.getByRole("button", { name: "Admin hinzufügen" }).click();
