@@ -477,7 +477,7 @@ export function CompanyBentoSection({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate font-heading text-base font-extrabold">{company.name}</h2>
+              <h2 className="truncate font-heading text-lg font-extrabold">{company.name}</h2>
               {fullCompany?.studio_code && (
                 <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-muted-foreground">
                   {fullCompany.studio_code}
@@ -494,7 +494,7 @@ export function CompanyBentoSection({
                 </span>
               )}
             </div>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">
               {[fullAddressLine || t.forms.preview.companyAddressMissing, B.logoSubtitleHint].join(" · ")}
             </p>
             {logoNotice && (
@@ -532,8 +532,8 @@ export function CompanyBentoSection({
                 <MapPin className="size-4" />
               </span>
               <div>
-                <h3 className="text-sm font-bold leading-tight">{B.addressTitle}</h3>
-                <p className="text-xs text-muted-foreground">{B.addressSubtitle}</p>
+                <h3 className="text-base font-bold leading-tight">{B.addressTitle}</h3>
+                <p className="text-sm text-muted-foreground">{B.addressSubtitle}</p>
               </div>
             </div>
             {canEdit && editingTile !== "address" && (
@@ -545,7 +545,7 @@ export function CompanyBentoSection({
                   setSavedTile(null);
                   setEditingTile("address");
                 }}
-                className="h-7 gap-1 px-2.5 text-xs"
+                className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />
                 <span>{B.edit}</span>
@@ -618,24 +618,24 @@ export function CompanyBentoSection({
               </div>
             </form>
           ) : (
-            <div className="space-y-2 border-t border-border pt-2.5 text-xs">
+            <div className="space-y-2 border-t border-border pt-3 text-sm">
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                 <div>
-                  <dt className="text-muted-foreground">{B.addressLabel}</dt>
+                  <dt className="text-xs text-muted-foreground">{B.addressLabel}</dt>
                   <dd className="mt-0.5 font-semibold">{fullAddressLine || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{B.countryLabel}</dt>
+                  <dt className="text-xs text-muted-foreground">{B.countryLabel}</dt>
                   <dd className="mt-0.5 font-semibold">
                     {t.countries[normalizeCountry(company.country)]}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{M.invoiceEmail}</dt>
+                  <dt className="text-xs text-muted-foreground">{M.invoiceEmail}</dt>
                   <dd className="mt-0.5 truncate font-semibold">{fullCompany?.invoice_email || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{M.phone}</dt>
+                  <dt className="text-xs text-muted-foreground">{M.phone}</dt>
                   <dd className="mt-0.5 font-semibold tabular-nums">{fullCompany?.phone || "—"}</dd>
                 </div>
               </dl>
@@ -660,8 +660,8 @@ export function CompanyBentoSection({
                 <Scale className="size-4" />
               </span>
               <div>
-                <h3 className="text-sm font-bold leading-tight">{B.legalTitle}</h3>
-                <p className="text-xs text-muted-foreground">{B.legalSubtitle}</p>
+                <h3 className="text-base font-bold leading-tight">{B.legalTitle}</h3>
+                <p className="text-sm text-muted-foreground">{B.legalSubtitle}</p>
               </div>
             </div>
             {canEdit && editingTile !== "legal" && (
@@ -673,7 +673,7 @@ export function CompanyBentoSection({
                   setSavedTile(null);
                   setEditingTile("legal");
                 }}
-                className="h-7 gap-1 px-2.5 text-xs"
+                className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />
                 <span>{B.edit}</span>
@@ -774,10 +774,10 @@ export function CompanyBentoSection({
               </div>
             </form>
           ) : (
-            <div className="space-y-2 border-t border-border pt-2.5 text-xs">
+            <div className="space-y-2 border-t border-border pt-3 text-sm">
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                 <div>
-                  <dt className="text-muted-foreground">{M.legalName}</dt>
+                  <dt className="text-xs text-muted-foreground">{M.legalName}</dt>
                   <dd className="mt-0.5 font-semibold">
                     {[fullCompany?.legal_name, fullCompany?.legal_form && `(${fullCompany.legal_form})`]
                       .filter(Boolean)
@@ -785,17 +785,17 @@ export function CompanyBentoSection({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{B.registerLabel}</dt>
+                  <dt className="text-xs text-muted-foreground">{B.registerLabel}</dt>
                   <dd className="mt-0.5 font-semibold">
                     {[fullCompany?.register_court, fullCompany?.register_number].filter(Boolean).join(" · ") || "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{M.managingDirectors}</dt>
+                  <dt className="text-xs text-muted-foreground">{M.managingDirectors}</dt>
                   <dd className="mt-0.5 font-semibold">{fullCompany?.managing_directors || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{M.studioCode}</dt>
+                  <dt className="text-xs text-muted-foreground">{M.studioCode}</dt>
                   <dd className="mt-0.5 font-mono font-bold">{fullCompany?.studio_code || "—"}</dd>
                 </div>
               </dl>
@@ -817,8 +817,8 @@ export function CompanyBentoSection({
                 <Receipt className="size-4" />
               </span>
               <div>
-                <h3 className="text-sm font-bold leading-tight">{B.taxTitle}</h3>
-                <p className="text-xs text-muted-foreground">{B.taxSubtitle}</p>
+                <h3 className="text-base font-bold leading-tight">{B.taxTitle}</h3>
+                <p className="text-sm text-muted-foreground">{B.taxSubtitle}</p>
               </div>
             </div>
             {canEdit && editingTile !== "tax" && (
@@ -830,7 +830,7 @@ export function CompanyBentoSection({
                   setSavedTile(null);
                   setEditingTile("tax");
                 }}
-                className="h-7 gap-1 px-2.5 text-xs"
+                className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />
                 <span>{B.edit}</span>
@@ -887,10 +887,10 @@ export function CompanyBentoSection({
               </div>
             </form>
           ) : (
-            <div className="space-y-2 border-t border-border pt-2.5 text-xs">
+            <div className="space-y-2 border-t border-border pt-3 text-sm">
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                 <div>
-                  <dt className="text-muted-foreground">{M.vatId}</dt>
+                  <dt className="text-xs text-muted-foreground">{M.vatId}</dt>
                   <dd className="mt-0.5 font-mono font-semibold">
                     {fullCompany?.vat_id ||
                       (!fullCompany?.tax_number ? (
@@ -903,7 +903,7 @@ export function CompanyBentoSection({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">{M.taxNumber}</dt>
+                  <dt className="text-xs text-muted-foreground">{M.taxNumber}</dt>
                   <dd className="mt-0.5 font-semibold tabular-nums">
                     {fullCompany?.tax_number ||
                       (!fullCompany?.vat_id ? (
@@ -937,8 +937,8 @@ export function CompanyBentoSection({
                 <Landmark className="size-4" />
               </span>
               <div>
-                <h3 className="text-sm font-bold leading-tight">{B.bankTitle}</h3>
-                <p className="text-xs text-muted-foreground">{B.bankSubtitle}</p>
+                <h3 className="text-base font-bold leading-tight">{B.bankTitle}</h3>
+                <p className="text-sm text-muted-foreground">{B.bankSubtitle}</p>
               </div>
             </div>
             {canEdit && editingTile !== "bank" && (
@@ -950,7 +950,7 @@ export function CompanyBentoSection({
                   setSavedTile(null);
                   setEditingTile("bank");
                 }}
-                className="h-7 gap-1 px-2.5 text-xs"
+                className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />
                 <span>{B.edit}</span>
@@ -1061,13 +1061,13 @@ export function CompanyBentoSection({
               </div>
             </form>
           ) : (
-            <div className="space-y-2 border-t border-border pt-2.5 text-xs">
+            <div className="space-y-2 border-t border-border pt-3 text-sm">
               {effectiveIban ? (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono font-semibold">{formatIban(effectiveIban)}</span>
                     {(fullCompany?.bank_name || effectiveBic) && (
-                      <span className="rounded-md bg-muted px-2 py-0.5 font-semibold text-muted-foreground">
+                      <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                         {[fullCompany?.bank_name, effectiveBic].filter(Boolean).join(" · ")}
                       </span>
                     )}

@@ -236,6 +236,18 @@
   html {
     @apply font-sans;
   }
+  /* Tailwind v4 setzt bei Buttons keinen Zeiger mehr; klickbare Elemente zeigen ihn wieder. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label:has(> input:not(:disabled)) {
+    cursor: pointer;
+  }
 }
 
 /* „Als Company-Admin ansehen“: nur lesend. Schreibende Bedienelemente sind gesperrt (der Server
