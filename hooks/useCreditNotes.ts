@@ -41,13 +41,12 @@ export function useSaveBillingSettings(companyId: string) {
 export function useBillingPreview(params: {
   companyId: string | undefined;
   month: string;
-  studioId: string | null;
   enabled: boolean;
 }) {
   return useQuery({
-    queryKey: ["billing-preview", params.companyId, params.month, params.studioId],
+    queryKey: ["billing-preview", params.companyId, params.month],
     queryFn: () =>
-      getBillingPreview({ companyId: params.companyId!, month: params.month, studioId: params.studioId }),
+      getBillingPreview({ companyId: params.companyId!, month: params.month }),
     enabled: !!params.companyId && params.enabled,
   });
 }
@@ -77,7 +76,7 @@ function invalidateBilling(queryClient: ReturnType<typeof useQueryClient>, compa
 export function useIssueBillingDocuments(companyId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (params: { month: string; studioId: string | null }) =>
+    mutationFn: (params: { month: string }) =>
       issueBillingDocuments({ companyId, ...params }),
     onSuccess: () => invalidateBilling(queryClient, companyId),
   });

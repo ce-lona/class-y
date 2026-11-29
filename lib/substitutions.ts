@@ -22,8 +22,9 @@ export interface MySubstitution {
   course_type_name: string;
   original_trainer_id: string;
   original_trainer_name: string;
-  substitute_trainer_id: string;
-  substitute_trainer_name: string;
+  /** NULL bei offener Ausschreibung, solange niemand übernommen hat. */
+  substitute_trainer_id: string | null;
+  substitute_trainer_name: string | null;
   status: SubstitutionStatus;
   notes: string | null;
   direction: "incoming" | "outgoing";
@@ -87,4 +88,76 @@ export async function cancelSubstitutionRequest(assignmentId: string): Promise<v
     p_assignment_id: assignmentId,
   });
   if (error) throw error;
+}
+
+/** Offene Vertretung: an alle für das Studio freigegebenen Kolleg:innen ausschreiben. */
+export async function openSubstitution(input: { slotId: string; date: string; notes?: string | null }): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("open_substitution", {
+    p_slot_id: input.slotId,
+    p_date: input.date,
+    p_notes: input.notes?.trim() || null,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Ausgeschriebene Vertretung übernehmen (wer zuerst kommt, bekommt den Kurs). */
+export async function takeOpenSubstitution(assignmentId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("take_open_substitution", { p_assignment_id: assignmentId });
+  if (error) throw error;
+}
+
+export interface OpenSubstitution {
+  id: string;
+  course_plan_slot_id: string;
+  date: string;
+  studio_id: string;
+  studio_name: string;
+  company_id: string;
+  company_name: string;
+  start_time: string;
+  end_time: string;
+  course_type_id: string;
+  course_type_name: string;
+  original_trainer_name: string;
+  notes: string | null;
+  created_at: string;
+}
+
+/** Offene Ausschreibungen in Studios, für die die Person freigegeben ist. */
+export async function getOpenSubstitutions(): Promise<OpenSubstitution[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_open_substitutions");
+  if (error) throw error;
+  return (data ?? []) as OpenSubstitution[];
+}
+
+export interface CompanyOpenSubstitution {
+  id: string;
+  date: string;
+  studio_id: string;
+  studio_name: string;
+  start_time: string;
+  course_type_name: string;
+  original_trainer_name: string;
+  created_at: string;
+}
+
+/** Admins: offene Ausschreibungen der Company (Studio-Admins nur eigene Studios). */
+export async function getCompanyOpenSubstitutions(companyId: string): Promise<CompanyOpenSubstitution[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_company_open_substitutions", {
+    target_company_id: companyId,
+  });
+  if (error) throw error;
+  return (data ?? []) as CompanyOpenSubstitution[];
+}
+
+/** Fehlercode aus einer Supabase-RPC-Exception (raise exception '…'). */
+export function substitutionErrorCode(error: unknown): string {
+  return typeof error === "object" && error !== null && "message" in error
+    ? String((error as { message: unknown }).message)
+    : "";
 }

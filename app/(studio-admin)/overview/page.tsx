@@ -1,28 +1,33 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Check,
   ClipboardCheck,
   Clock,
   Euro,
   FileSignature,
   Receipt,
+  Repeat,
   Tag,
   type LucideIcon,
 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { SetupChecklist } from "@/components/setup-checklist";
+import { ViewAsButton } from "@/components/app-shell/view-as-bar";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
-import { useCompanyContracts } from "@/hooks/useContracts";
-import { useCourseTypes } from "@/hooks/useCourseTypes";
+import { useCompanyOpenSubstitutions } from "@/hooks/useSubstitutions";
+import { useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
+import { useCourseTypes, useReviewCourseType } from "@/hooks/useCourseTypes";
 import { useBillingComments, useBillingDocuments } from "@/hooks/useCreditNotes";
 import { formatMonthDE, getDefaultBillingMonth } from "@/lib/billingExport";
 import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
-import { fillTemplate, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
+import { fillTemplate, formatShortDayMonth, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
 import type { MonitoringRow, MonitoringStatus } from "@/lib/monitoring";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
@@ -61,17 +66,22 @@ function ActionLink({ href, children }: { href: string; children: ReactNode }) {
 function Panel({
   title,
   meta,
+  action,
   children,
 }: {
   title: string;
   meta?: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex items-center justify-between gap-2.5 border-b border-border/60 px-4 py-3">
         <h2 className="font-heading text-base font-bold">{title}</h2>
-        {meta && <span className="text-[13px] text-muted-foreground">{meta}</span>}
+        <div className="flex items-center gap-2.5">
+          {action}
+          {meta && <span className="text-[13px] text-muted-foreground">{meta}</span>}
+        </div>
       </div>
       {children}
     </section>
@@ -94,6 +104,11 @@ export default function OverviewPage() {
   });
   const { data: contracts } = useCompanyContracts(companyId || undefined);
   const { data: courseTypes } = useCourseTypes(companyId);
+  const { data: openSubs } = useCompanyOpenSubstitutions(companyId);
+  const reviewContract = useReviewContract(companyId);
+  const reviewType = useReviewCourseType(companyId);
+  const [approveError, setApproveError] = useState(false);
+  const approving = reviewContract.isPending || reviewType.isPending;
   const { data: documents } = useBillingDocuments(!isCoordinator ? companyId : undefined, billingMonth);
   const { data: comments } = useBillingComments(!isCoordinator ? companyId : undefined, billingMonth);
   const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
@@ -116,6 +131,30 @@ export default function OverviewPage() {
     (c) => c.kind === "correction_request" && !c.resolved_at,
   );
 
+  /** Mehrfachauswahl „Alle bestätigen“: Vertragsangebote und Kurstyp-Vorschläge auf einmal. */
+  async function approve(offerIds: string[], typeIds: string[]) {
+    setApproveError(false);
+    try {
+      for (const contractId of offerIds) await reviewContract.mutateAsync({ contractId, approve: true });
+      for (const id of typeIds) await reviewType.mutateAsync({ id, approve: true });
+    } catch (e) {
+      console.error(e);
+      setApproveError(true);
+    }
+  }
+  const approveButton = (label: string, offerIds: string[], typeIds: string[]) => (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={approving}
+      onClick={() => approve(offerIds, typeIds)}
+      className="gap-1.5 border-success/30 bg-success-bg text-success hover:bg-success-bg/80 hover:text-success"
+    >
+      <Check className="size-3.5" />
+      {label}
+    </Button>
+  );
+
   const tasks: Task[] = [];
   if (!isCoordinator) {
     if (pendingOffers.length === 1) {
@@ -130,7 +169,12 @@ export default function OverviewPage() {
         hint: offer.created_by_name
           ? fillTemplate(t.overview.pendingOffersOneHint, { by: offer.created_by_name })
           : undefined,
-        action: <ActionLink href="/team">{t.overview.actionReview}</ActionLink>,
+        action: (
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {approveButton(t.overview.approve, [offer.id], [])}
+            <ActionLink href="/team">{t.overview.actionReview}</ActionLink>
+          </div>
+        ),
       });
     } else if (pendingOffers.length > 1) {
       tasks.push({
@@ -139,7 +183,12 @@ export default function OverviewPage() {
         icon: FileSignature,
         title: fillTemplate(t.overview.pendingOffersMany, { count: pendingOffers.length }),
         hint: pendingOffers.map((o) => o.trainer_name || o.trainer_email).join(" · "),
-        action: <ActionLink href="/team">{t.overview.actionReview}</ActionLink>,
+        action: (
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {approveButton(t.overview.approveAll, pendingOffers.map((o) => o.id), [])}
+            <ActionLink href="/team">{t.overview.actionReviewEach}</ActionLink>
+          </div>
+        ),
       });
     }
     for (const ct of pendingTypes) {
@@ -150,7 +199,10 @@ export default function OverviewPage() {
         title: fillTemplate(t.overview.courseTypeProposal, { name: ct.name }),
         hint: t.overview.courseTypeProposalHint,
         action: (
-          <ActionLink href="/settings?section=courseTypes">{t.overview.actionSettings}</ActionLink>
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {approveButton(t.overview.approve, [], [ct.id])}
+            <ActionLink href="/settings?section=courseTypes">{t.overview.actionSettings}</ActionLink>
+          </div>
         ),
       });
     }
@@ -171,6 +223,21 @@ export default function OverviewPage() {
       title: fillTemplate(t.overview.reviews, { count: reviewCount }),
       hint: t.overview.reviewsHint,
       action: <ActionLink href="/monitoring?view=review">{t.overview.actionReview}</ActionLink>,
+    });
+  }
+  if (openSubs && openSubs.length > 0) {
+    tasks.push({
+      id: "open-subs",
+      tone: "link",
+      icon: Repeat,
+      title:
+        openSubs.length === 1
+          ? t.openSubs.adminTaskOne
+          : fillTemplate(t.openSubs.adminTask, { count: openSubs.length }),
+      hint: `${t.openSubs.adminTaskHint} · ${openSubs
+        .slice(0, 3)
+        .map((o) => `${o.course_type_name} ${formatShortDayMonth(o.date)} ${o.studio_name}`)
+        .join(", ")}`,
     });
   }
   if (count("overdue") > 0) {
@@ -268,6 +335,7 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.overview.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -277,6 +345,10 @@ export default function OverviewPage() {
           })}
         </p>
       </div>
+        <ViewAsButton />
+      </div>
+
+      {myCompany && !isCoordinator && <SetupChecklist company={myCompany} />}
 
       <div className="flex flex-wrap gap-x-[18px] gap-y-1 text-sm text-muted-foreground" data-testid="overview-stats">
         {stat("/monitoring", week.length, t.overview.statCourses)}
@@ -290,6 +362,17 @@ export default function OverviewPage() {
         <div className="flex flex-col gap-[18px]">
           <Panel
             title={t.overview.waitingTitle}
+            action={
+              !isCoordinator && pendingOffers.length + pendingTypes.length > 1
+                ? approveButton(
+                    fillTemplate(t.overview.approveAllCount, {
+                      count: pendingOffers.length + pendingTypes.length,
+                    }),
+                    pendingOffers.map((o) => o.id),
+                    pendingTypes.map((ct) => ct.id),
+                  )
+                : undefined
+            }
             meta={
               tasks.length === 1
                 ? t.overview.waitingCountOne
@@ -298,6 +381,8 @@ export default function OverviewPage() {
           >
             {tasks.length === 0 ? (
               <p className="p-7 text-center text-sm text-muted-foreground">{t.overview.waitingEmpty}</p>
+            ) : approveError ? (
+              <p className="p-4 text-sm text-destructive">{t.team.approveError}</p>
             ) : (
               <ul className="divide-y divide-border/60">
                 {tasks.map((task) => {

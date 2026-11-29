@@ -210,3 +210,8 @@ grant execute on function
   get_trainer_studios(),
   get_my_course_sessions(date, date)
 to authenticated;
+
+-- „Als Company-Admin ansehen“ (Plattform-Admins) ist nur lesend: wie bei den anderen Tabellen.
+create trigger read_only_view_company_course_settings
+  before insert or update or delete on company_course_settings
+  for each row execute function guard_read_only_view();

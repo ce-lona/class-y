@@ -38,8 +38,6 @@ import {
   useIssueBillingDocuments,
   useResolveBillingComment,
 } from "@/hooks/useCreditNotes";
-import { useStudios } from "@/hooks/useStudios";
-import { useStudioFilter } from "@/hooks/useStudioFilter";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import {
   creditNoteErrorCode,
@@ -80,37 +78,22 @@ function changeLabel(row: BillingPreviewRow): string {
 
 /**
  * Abrechnung → „Gutschriften & Nachweise“ für Company-Admins und Koordinator:innen.
- * Erstellen dürfen bei Abrechnung je Company nur Company-Admins, bei Abrechnung je Studio auch
- * Koordinator:innen für ihre Studios. Koordinator:innen sehen Belege, die ihre Studios betreffen.
+ * Belege gelten immer für die ganze Company. Erstellen dürfen Company-Admins und Studio-Admins mit
+ * dem Recht „Abrechnungen ausstellen“. Studio-Admins sehen Belege, die ihre Studios betreffen.
  */
 export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) {
   const months = useMemo(() => getRecentMonths(13), []);
   const [month, setMonth] = useState<string>(() => getDefaultBillingMonth());
   const { data: settings } = useBillingSettings(company.id);
-  const { data: allStudios } = useStudios(company.id);
   const isAdmin = company.role === "company_admin";
-  const split = settings?.split_by_studio ?? false;
-
-  const studios = useMemo(() => {
-    const list = allStudios ?? [];
-    if (isAdmin || !company.studio_ids) return list;
-    return list.filter((s) => company.studio_ids?.includes(s.id));
-  }, [allStudios, isAdmin, company.studio_ids]);
-
-  // Bei Abrechnung je Studio startet die Auswahl beim globalen Studio-Filter der Sidebar.
-  const studioFilter = useStudioFilter();
-  const [ownChoice, setStudioChoice] = useState<string | null>(null);
-  const studioChoice = ownChoice ?? studioFilter.queryStudioId;
-  const studioId = split ? (studios.find((s) => s.id === studioChoice)?.id ?? studios[0]?.id ?? null) : null;
-  // Nicht getrennte Abrechnung: Studio-Admins nur mit Recht „Abrechnungen ausstellen“.
+  // Studio-Admins nur mit Recht „Abrechnungen ausstellen“.
   const { data: permissions } = useStudioAdminPermissions(isAdmin ? undefined : company.id);
-  const canIssue = split ? !!studioId : isAdmin || permissions?.billing === "allowed";
+  const canIssue = isAdmin || permissions?.billing === "allowed";
   const monthOpen = isMonthOpen(month);
 
   const preview = useBillingPreview({
     companyId: company.id,
     month,
-    studioId,
     enabled: !!settings && canIssue && !monthOpen,
   });
   const documents = useBillingDocuments(company.id, month);
@@ -127,22 +110,18 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
   const nextCorrections = actionable.filter((r) => r.change === "changed" && r.kind === "credit_note").length;
   const nextStatements = actionable.filter((r) => r.kind === "statement").length;
 
-  const docs = useMemo(
-    () => (documents.data ?? []).filter((d) => !split || !studioId || d.studio_id === studioId),
-    [documents.data, split, studioId],
-  );
+  const docs = useMemo(() => documents.data ?? [], [documents.data]);
   const lastIssue = docs.reduce<string | null>(
     (max, d) => (max == null || d.issue_date > max ? d.issue_date : max),
     null,
   );
   const commentList = comments.data ?? [];
-  const docIds = new Set(docs.map((d) => d.id));
-  const visibleComments = split ? commentList.filter((c) => docIds.has(c.document_id)) : commentList;
+  const visibleComments = commentList;
 
   async function onIssue() {
     setResult(null);
     try {
-      const res = await issue.mutateAsync({ month, studioId });
+      const res = await issue.mutateAsync({ month });
       setResult(res);
     } catch {
       // Fehler wird unten angezeigt.
@@ -175,29 +154,11 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
         <p className="text-sm text-muted-foreground">
           {settings &&
             [
-              split ? C.perStudio : C.perCompany,
+              C.perCompany,
               settings.mode === "scheduled" ? fill(C.modeScheduled, { day: settings.run_day }) : C.modeManual,
             ].join(" · ")}
         </p>
         <div className="flex flex-wrap items-center gap-2.5">
-          {split && studios.length > 0 && (
-            <Select value={studioId ?? ""} onValueChange={(v) => {
-              if (!v) return;
-              setStudioChoice(v);
-              studioFilter.setStudioId(v);
-            }}>
-              <SelectTrigger aria-label={C.studioLabel} className="min-w-44">
-                <SelectValue>{(value: string) => studios.find((s) => s.id === value)?.name ?? ""}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {studios.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
           <Select
             value={month}
             onValueChange={(v) => {

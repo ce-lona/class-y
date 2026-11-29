@@ -58,6 +58,9 @@ import {
   useCompanyColleagues,
   useMySubstitutions,
   useRequestSubstitution,
+  useOpenSubstitution,
+  useOpenSubstitutions,
+  useTakeOpenSubstitution,
   useRespondSubstitution,
 } from "@/hooks/useSubstitutions";
 import {
@@ -66,13 +69,13 @@ import {
   type TrainerStudio,
   type TrainerStudioSlot,
 } from "@/lib/courseSessions";
-import type { MySubstitution } from "@/lib/substitutions";
+import { substitutionErrorCode, type MySubstitution } from "@/lib/substitutions";
 import {
+  fillTemplate,
   formatDateDE,
   formatShortDayMonth,
   formatTimeShort,
   getCourseTypeAccent,
-  fillTemplate,
   toLocalISO,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -139,6 +142,9 @@ function SubstitutionRequestDrawer({
   const companyId = item?.slot.company_id ?? "";
   const { data: colleagues, isLoading } = useCompanyColleagues(companyId);
   const requestSub = useRequestSubstitution();
+  const openSub = useOpenSubstitution();
+  // „An alle ausschreiben“ (offene Vertretung) oder eine bestimmte Person fragen
+  const [mode, setMode] = useState<"open" | "person">("open");
   const [selectedTrainerId, setSelectedTrainerId] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -149,8 +155,24 @@ function SubstitutionRequestDrawer({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!item || !effectiveTrainerId) return;
+    if (!item) return;
     setErrorMsg(null);
+    if (mode === "open") {
+      try {
+        await openSub.mutateAsync({ slotId: item.slot.slot_id, date: item.isoDate, notes });
+        setNotes("");
+        onClose();
+      } catch (error) {
+        console.error(error);
+        setErrorMsg(
+          substitutionErrorCode(error).includes("substitution_already_exists")
+            ? t.openSubs.errorExists
+            : t.trainer.substitutionRequestError
+        );
+      }
+      return;
+    }
+    if (!effectiveTrainerId) return;
     try {
       await requestSub.mutateAsync({
         slotId: item.slot.slot_id,
@@ -183,11 +205,43 @@ function SubstitutionRequestDrawer({
     >
       {item && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <p className="rounded-xl border border-border bg-muted/35 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-            {t.trainer.substitutionRequestHint}
-          </p>
+          <div role="radiogroup" aria-label={t.openSubs.modeLabel} className="space-y-2">
+            {(
+              [
+                { key: "open", label: t.openSubs.modeOpen, hint: t.openSubs.modeOpenHint },
+                { key: "person", label: t.openSubs.modePerson, hint: t.trainer.substitutionRequestHint },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                role="radio"
+                aria-checked={mode === opt.key}
+                onClick={() => setMode(opt.key)}
+                className={cn(
+                  "flex w-full flex-col items-start rounded-[10px] border px-3 py-2.5 text-left",
+                  mode === opt.key
+                    ? "border-primary bg-accent ring-1 ring-primary ring-inset"
+                    : "border-border bg-card hover:bg-muted/50"
+                )}
+              >
+                <span className="font-bold">{opt.label}</span>
+                <span className="text-[13px] text-muted-foreground">{opt.hint}</span>
+              </button>
+            ))}
+          </div>
 
-          {isLoading ? (
+          {mode === "open" ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="sub-open-notes">{t.trainer.notes}</Label>
+              <Input
+                id="sub-open-notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t.trainer.notesPlaceholder}
+              />
+            </div>
+          ) : isLoading ? (
             <p className="text-sm text-muted-foreground">{t.common.loading}</p>
           ) : eligibleColleagues.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
@@ -236,11 +290,15 @@ function SubstitutionRequestDrawer({
           <div className="flex items-center gap-2 border-t border-border pt-4">
             <Button
               type="submit"
-              disabled={requestSub.isPending || eligibleColleagues.length === 0}
+              disabled={
+                mode === "open"
+                  ? openSub.isPending
+                  : requestSub.isPending || eligibleColleagues.length === 0
+              }
               className="flex-1 gap-1.5"
             >
               <Repeat className="size-4" />
-              <span>{t.trainer.substitutionSendRequest}</span>
+              <span>{mode === "open" ? t.openSubs.submitOpen : t.trainer.substitutionSendRequest}</span>
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
               {t.common.cancel}
@@ -473,7 +531,9 @@ function PlannedCourseCard({
           <Badge className="gap-1 bg-warning-bg text-warning">
             <Repeat className="size-3" />
             <span>
-              {t.trainer.substitutionPendingBadge}: {outgoing.substitute_trainer_name}
+              {outgoing.substitute_trainer_name
+                ? `${t.trainer.substitutionPendingBadge}: ${outgoing.substitute_trainer_name}`
+                : t.openSubs.badgeOpen}
             </span>
           </Badge>
         ) : null}
@@ -488,7 +548,9 @@ function PlannedCourseCard({
       {isPendingSubstitute && outgoing && !item.session && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/30 bg-warning-bg px-3.5 py-2.5 text-xs text-warning">
           <span className="font-medium">
-            {t.trainer.substitutionPendingBadge} ({outgoing.substitute_trainer_name})
+            {outgoing.substitute_trainer_name
+              ? `${t.trainer.substitutionPendingBadge} (${outgoing.substitute_trainer_name})`
+              : t.openSubs.pendingOpenHint}
           </span>
           <Button
             type="button"
@@ -688,6 +750,7 @@ export default function TrainerCoursesPage() {
   const { data: trainerStudios } = useTrainerStudios();
   const { data: teamTeachInvites } = useMyTeamTeachInvites();
   const deleteSession = useDeleteCourseSession();
+  const logAll = useLogCourseSession();
   const respondSub = useRespondSubstitution();
   const respondTeamTeach = useRespondTeamTeach();
   const cancelTeamTeach = useCancelTeamTeach();
@@ -883,6 +946,36 @@ export default function TrainerCoursesPage() {
   const highlightedKey =
     toConfirm.find((item) => item.isToday)?.key ?? null;
 
+  // Ohne Zusatzangaben erfassbar: kein Pflichtfeld Teilnehmerzahl und kein Kursspecial ohne Format.
+  const quickConfirmable = toConfirm.filter(
+    (item) =>
+      item.slot.course_type_id &&
+      trainerStudios?.find((st) => st.studio_id === item.slot.studio_id)?.participants_mode !== "required"
+  );
+
+  /** Mehrfachauswahl: alle offenen, vergangenen Kurse auf einmal als gegeben erfassen. */
+  async function markAllGiven() {
+    setActionError(null);
+    try {
+      for (const item of quickConfirmable) {
+        await logAll.mutateAsync({
+          studio_id: item.slot.studio_id,
+          course_plan_slot_id: item.slot.slot_id,
+          course_type_id: item.slot.course_type_id,
+          date: item.isoDate,
+          start_time: formatTimeShort(item.slot.start_time),
+          end_time: formatTimeShort(item.slot.end_time),
+          is_substitution: Boolean(item.incomingAcceptedSubstitution),
+          status: "completed",
+          notes: null,
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      setActionError(t.trainer.saveError);
+    }
+  }
+
   async function handleUndo(sessionId: string) {
     setActionError(null);
     try {
@@ -1019,7 +1112,7 @@ export default function TrainerCoursesPage() {
   function renderSection(
     title: string,
     items: WeekSlotOccurrence[],
-    options: { hint?: string; tone?: "warning" | "default" } = {}
+    options: { hint?: string; tone?: "warning" | "default"; action?: React.ReactNode } = {}
   ) {
     if (items.length === 0) return null;
     return (
@@ -1041,6 +1134,7 @@ export default function TrainerCoursesPage() {
               {items.length}
             </span>
           </h2>
+          {options.action}
         </div>
         {options.hint && <p className="-mt-1 text-xs text-muted-foreground">{options.hint}</p>}
         <div className="grid gap-3 xl:grid-cols-2">
@@ -1152,6 +1246,8 @@ export default function TrainerCoursesPage() {
               </div>
             </section>
           )}
+          {/* Offene Vertretungen in Studios, für die ich freigegeben bin: wer zuerst übernimmt */}
+          <OpenSubstitutionsPanel onError={setActionError} />
 
           {/* Eingehende offene Vertretungsanfragen (immer pending bis zur Annahme) */}
           {incomingPendingRequests.length > 0 && (
@@ -1355,6 +1451,20 @@ export default function TrainerCoursesPage() {
                   </div>
                 )}
                 {renderSection(t.trainer.sectionToConfirm, toConfirm, {
+                  action:
+                    quickConfirmable.length > 1 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={logAll.isPending}
+                        onClick={markAllGiven}
+                        className="gap-1.5 border-success/30 bg-success-bg text-success hover:bg-success-bg/80 hover:text-success"
+                      >
+                        <Check className="size-3.5" />
+                        {fillTemplate(t.bulk.markGiven, { count: quickConfirmable.length })}
+                      </Button>
+                    ) : undefined,
                   hint: t.trainer.sectionToConfirmHint,
                   tone: "warning",
                 })}
@@ -1605,5 +1715,65 @@ function TrainerWeekGrid({
         })}
       </div>
     </div>
+  );
+}
+
+/** Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. */
+function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null) => void }) {
+  const { data: open } = useOpenSubstitutions();
+  const take = useTakeOpenSubstitution();
+  if (!open || open.length === 0) return null;
+
+  async function handleTake(id: string) {
+    onError(null);
+    try {
+      await take.mutateAsync(id);
+    } catch (error) {
+      console.error(error);
+      onError(
+        substitutionErrorCode(error).includes("already_taken") ? t.openSubs.errorTaken : t.trainer.saveError
+      );
+    }
+  }
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="open-substitutions">
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+        <h2 className="font-heading text-base font-bold">{t.openSubs.panelTitle}</h2>
+        <span className="rounded-md bg-link-500/12 px-2 text-[12.5px] font-bold text-link-600 dark:text-link-400">
+          {open.length}
+        </span>
+      </div>
+      <ul className="divide-y divide-border/60">
+        {open.map((o) => (
+          <li key={o.id} className="grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
+            <div>
+              <div className="font-heading text-base font-extrabold tabular-nums">{formatTimeShort(o.start_time)}</div>
+              <div className="text-xs text-muted-foreground">{formatShortDayMonth(o.date)}</div>
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold">
+                {o.course_type_name} · {o.studio_name}
+              </p>
+              <p className="text-[13px] text-muted-foreground">
+                {fillTemplate(t.openSubs.from, { name: o.original_trainer_name, company: o.company_name })}
+                {o.notes ? ` · ${o.notes}` : ""}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              disabled={take.isPending}
+              onClick={() => handleTake(o.id)}
+              className="gap-1.5"
+            >
+              <Check className="size-3.5" />
+              {t.openSubs.take}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground">{t.openSubs.panelHint}</p>
+    </section>
   );
 }

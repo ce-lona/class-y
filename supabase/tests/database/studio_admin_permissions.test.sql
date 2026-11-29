@@ -2,7 +2,7 @@
 -- Rechte der Studio-Admins (darf / darf nicht / mit Bestätigung), Vertragsbestätigung,
 -- Studio-Freigabe für Trainer:innen, Kurstypen mit Bestätigung, Abrechnung, Plattform-Admins.
 begin;
-select plan(39);
+select plan(41);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -351,7 +351,7 @@ select throws_ok(
   'Recht „darf nicht“: Studio-Admin kann keine Kurstypen löschen'
 );
 
--- ─── Abrechnung bei nicht getrennter Abrechnung ─────────────────
+-- ─── Abrechnung: immer für die ganze Company ────────────────────
 reset role;
 select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000009a2', 'role', 'authenticated')::text, true);
 
@@ -369,6 +369,17 @@ select is(
   billing_can_issue('00000000-0000-0000-0000-00000000a901', null),
   true,
   'Recht „darf“: Studio-Admin stellt company-weite Abrechnungen aus'
+);
+
+select is(
+  billing_can_issue('00000000-0000-0000-0000-00000000a901', '00000000-0000-0000-0000-00000000b901'),
+  false,
+  'Keine Belege je Studio mehr, auch nicht für das eigene Studio'
+);
+
+select hasnt_column(
+  'public', 'company_billing_settings', 'split_by_studio',
+  'Einstellung „Gutschriften je Studio getrennt“ gibt es nicht mehr'
 );
 
 -- ─── Mehrere Plattform-Admins ───────────────────────────────────
