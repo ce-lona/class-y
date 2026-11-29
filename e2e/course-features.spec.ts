@@ -58,8 +58,9 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await configureCourseSettings(page, { participants: "Pflichtfeld", teamTeach: true, review: true });
 
   // 2. Zwei Trainer:innen mit aktivem Vertrag
-  const lena = await createActiveTrainer(page, browser, testInfo);
-  const marco = await createActiveTrainer(page, browser, testInfo);
+  const marcoName = uniqueName("E2E Marco");
+  const lena = await createActiveTrainer(page, browser, testInfo, { name: uniqueName("E2E Lena") });
+  const marco = await createActiveTrainer(page, browser, testInfo, { name: marcoName });
 
   // 3. Studio, Kurstyp und Kursplan mit regulärem Slot (Lena) und offenem Kursspecial
   await page.goto("/settings?section=studios");
@@ -101,7 +102,10 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await page.getByRole("button", { name: "Hinzufügen" }).click();
   await expect(page.getByText(specialTitle).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Kursplan veröffentlichen" }).click();
+  await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
+  const preview = page.getByTestId("plan-preview");
+  await expect(preview).toContainText(specialTitle);
+  await preview.getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
   await expect(page.getByText(specialTitle).first()).toBeVisible();
 
@@ -114,7 +118,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await expect(lenaPage.getByText("Bitte die Teilnehmerzahl eintragen.")).toBeVisible();
   await lenaPage.locator("#log-participants").fill("18");
   await lenaPage.locator("#log-team-teach").click();
-  await lenaPage.getByRole("option").filter({ hasNotText: "Niemand" }).first().click();
+  await lenaPage.getByRole("option", { name: marcoName }).click();
   await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
   await lenaPage.waitForURL("/courses");
 

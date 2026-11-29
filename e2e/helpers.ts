@@ -98,7 +98,7 @@ export async function createActiveTrainer(
   adminPage: Page,
   browser: Browser,
   testInfo: TestInfo,
-  options: { showOnboarding?: boolean } = {},
+  options: { showOnboarding?: boolean; name?: string } = {},
 ): Promise<{ trainer: Page; context: BrowserContext; email: string }> {
   const email = uniqueEmail("e2e-trainer");
   const amount = "41,00";
@@ -127,7 +127,7 @@ export async function createActiveTrainer(
   await trainer.goto("/profile");
   await trainer.getByRole("tab", { name: /^Verträge/ }).click();
   const offer = trainer.getByRole("listitem").filter({ hasText: amount });
-  await acceptContractOffer(trainer, offer);
+  await acceptContractOffer(trainer, offer, { name: options.name });
   await expect(offer).toContainText("Aktiv");
   return { trainer, context, email };
 }
