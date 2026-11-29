@@ -166,3 +166,17 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - [ ] Fast-Forward auf main, danach Jennifer: `supabase db push --linked`.
 - Nacharbeit beim Merge mit `feature/bookkeeper-role`: `billing_can_read_payments()` auf
   `can_read_company_billing()` umstellen.
+
+## Rolle „Buchhaltung“ (Branch `feature/bookkeeper-role`, Worktree `../class-y-bookkeeping`)
+
+- [x] Migration `20261129190000_company_bookkeepers` + pgTAP `bookkeepers.test.sql`:
+  `company_bookkeepers`, `is_company_bookkeeper`, `can_read_company_billing`,
+  `add/remove/get_company_bookkeepers`; Lesepfade (Belegliste, Beleg-PDF, Monats-Export,
+  Rollen-Kontext, Team) lassen die Buchhaltung zu. Keine Schreibrechte.
+- [x] Edge Function `invite-bookkeeper`: Standard OHNE Mail (Einladungslink per `generateLink`),
+  Mail nur mit `send_email: true`; Aktion „Einladungslink neu erzeugen“.
+- [x] UI: Sidebar nur „Abrechnung“ (Flag `bookkeeper` pro Nav-Eintrag, Pfade in
+  `lib/billingAccess.ts` → `BOOKKEEPER_PATHS`), Abrechnung nur lesend, Team › Buchhaltung.
+- [x] E2E `e2e/bookkeeper.spec.ts` (lokal grün).
+- Offen beim Zusammenführen: Überweisung/Lohnliste (`feature/billing-blocks`) und
+  Plattform-Rechnungen (`feature/company-invoices`) für die Buchhaltung freischalten.

@@ -424,6 +424,13 @@ verify_jwt = true
 import_map = "./functions/invite-platform-admin/deno.json"
 entrypoint = "./functions/invite-platform-admin/index.ts"
 
+# Rolle „Buchhaltung“: Standard ohne Mail (Einladungslink per generateLink), siehe index.ts.
+[functions.invite-bookkeeper]
+enabled = true
+verify_jwt = true
+import_map = "./functions/invite-bookkeeper/deno.json"
+entrypoint = "./functions/invite-bookkeeper/index.ts"
+
 # Kontaktformular im Hilfe-Bereich. SMTP-Zugang über SUPPORT_SMTP_*-Secrets (siehe README).
 [functions.send-support-message]
 enabled = true

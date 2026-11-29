@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Company } from "@/lib/companies";
 import type { FunctionsError } from "@supabase/supabase-js";
 
-async function unwrapFunctionError(error: FunctionsError): Promise<never> {
+export async function unwrapFunctionError(error: FunctionsError): Promise<never> {
   if ("context" in error && error.context instanceof Response) {
     const body = await error.context.json().catch(() => null);
     throw new Error(body?.error ?? error.message);
@@ -10,11 +10,14 @@ async function unwrapFunctionError(error: FunctionsError): Promise<never> {
   throw error;
 }
 
-export type ManagedCompanyRole = "company_admin" | "coordinator";
+export type ManagedCompanyRole = "company_admin" | "coordinator" | "bookkeeper";
 
 export interface ManagedCompany extends Company {
   role: ManagedCompanyRole;
-  /** NULL für Company-Admins (alle Studios); Array zugewiesener Studio-IDs für Kurskoordinatoren. */
+  /**
+   * NULL für Company-Admins und Buchhaltung (ganze Company); Array zugewiesener Studio-IDs für
+   * Kurskoordinatoren.
+   */
   studio_ids: string[] | null;
 }
 

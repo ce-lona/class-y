@@ -34,6 +34,7 @@ const TOPIC_LABELS: Record<string, string> = {
 const ROLE_LABELS: Record<string, string> = {
   admin: "Admin",
   coordinator: "Koordination",
+  bookkeeper: "Buchhaltung",
   trainer: "Trainer:in",
   platform: "Plattform",
 };

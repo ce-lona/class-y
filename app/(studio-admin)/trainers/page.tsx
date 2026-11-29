@@ -8,6 +8,7 @@ import {
   Building2,
   CheckCircle2,
   Plus,
+  Receipt,
   Send,
   ShieldCheck,
   UserPlus,
@@ -50,6 +51,7 @@ import { useAddCompanyAdmin, useMyCompany } from "@/hooks/useCompanyAdmins";
 import { TeamOverview } from "@/components/team-overview";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { CompanyAdminsPanel } from "@/components/company-admins-panel";
+import { BookkeeperInviteDrawer, BookkeepersPanel } from "@/components/bookkeepers-panel";
 import { setTeamMemberName, type TeamMember } from "@/lib/team";
 import {
   useCompanyContracts,
@@ -80,8 +82,8 @@ import {
 import { t } from "@/i18n/de";
 
 type ContractFilter = "activeOpen" | "active" | "pending" | "archived" | "all";
-type TeamSection = "all" | "admins" | "contracts" | "coordinators";
-type AddKind = "admin" | "coordinator" | "trainer";
+type TeamSection = "all" | "admins" | "bookkeepers" | "contracts" | "coordinators";
+type AddKind = "admin" | "coordinator" | "bookkeeper" | "trainer";
 
 export default function TrainersPage() {
   const { data: company } = useMyCompany();
@@ -121,6 +123,7 @@ export default function TrainersPage() {
   const [unifiedAdd, setUnifiedAdd] = useState(false);
   const [addRole, setAddRole] = useState<AddKind>("trainer");
   const [adminInviteOpen, setAdminInviteOpen] = useState(false);
+  const [bookkeeperInviteOpen, setBookkeeperInviteOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminName, setAdminName] = useState("");
   const [adminError, setAdminError] = useState<string | null>(null);
@@ -207,19 +210,31 @@ export default function TrainersPage() {
     setAdminInviteOpen(true);
   }
 
+  function openBookkeeperDrawer() {
+    setUnifiedAdd(false);
+    setSuccess(null);
+    setBookkeeperInviteOpen(true);
+  }
+
   function startAdd(kind: AddKind) {
     setFormOpen(false);
     setAdminInviteOpen(false);
     setCoordInviteOpen(false);
+    setBookkeeperInviteOpen(false);
     setAddRole(kind);
     if (kind === "admin") openAdminDrawer();
     else if (kind === "coordinator") openCoordinatorDrawer();
+    else if (kind === "bookkeeper") openBookkeeperDrawer();
     else openContractDrawer();
   }
 
   function openMember(member: TeamMember) {
     if (member.role === "company_admin") {
       setSection("admins");
+      return;
+    }
+    if (member.role === "bookkeeper") {
+      setSection("bookkeepers");
       return;
     }
     setSearch(member.email);
@@ -465,6 +480,12 @@ export default function TrainersPage() {
             disabled: noStudios,
           },
           { kind: "admin", label: t.team.roleAdmin, hint: t.team.addAdminHint, disabled: false },
+          {
+            kind: "bookkeeper",
+            label: t.team.roleBookkeeper,
+            hint: t.team.addBookkeeperHint,
+            disabled: false,
+          },
         ] as const
       ).map(({ kind, label, hint, disabled }) => (
         <button
@@ -531,6 +552,11 @@ export default function TrainersPage() {
             <UserPlus className="size-4" />
             <span>{t.team.inviteAdmin}</span>
           </Button>
+        ) : section === "bookkeepers" ? (
+          <Button onClick={openBookkeeperDrawer} className="gap-1.5">
+            <UserPlus className="size-4" />
+            <span>{t.bookkeepers.invite}</span>
+          </Button>
         ) : section === "contracts" ? (
           canOffer && (
             <Button onClick={openContractDrawer} className="gap-1.5">
@@ -559,6 +585,7 @@ export default function TrainersPage() {
             [
               { key: "all", label: t.team.tabAll, Icon: UsersRound },
               { key: "admins", label: t.team.tabAdmins, Icon: ShieldCheck },
+              { key: "bookkeepers", label: t.team.tabBookkeepers, Icon: Receipt },
             ] as const
           ).map(({ key, label, Icon }) => (
             <button
@@ -831,6 +858,24 @@ export default function TrainersPage() {
         </form>
       </Drawer>
 
+      {/* Drawer: Buchhaltung hinzufügen (Standard ohne E-Mail, Einladungslink zum Weitergeben) */}
+      {isFullAdmin && (
+        <BookkeeperInviteDrawer
+          open={bookkeeperInviteOpen}
+          onClose={() => {
+            setUnifiedAdd(false);
+            setBookkeeperInviteOpen(false);
+          }}
+          companyId={companyId}
+          title={unifiedAdd ? t.team.addPerson : undefined}
+          roleSwitcher={roleSwitcher}
+          onDone={(message) => {
+            refreshTeam();
+            setSuccess(message);
+          }}
+        />
+      )}
+
       {/* Drawer: Admin einladen */}
       <Drawer
         open={adminInviteOpen}
@@ -1101,6 +1146,8 @@ export default function TrainersPage() {
         <TeamOverview companyId={companyId} companyName={company?.name ?? ""} onOpen={openMember} />
       ) : section === "admins" ? (
         <CompanyAdminsPanel companyId={companyId} />
+      ) : section === "bookkeepers" && isFullAdmin ? (
+        <BookkeepersPanel companyId={companyId} />
       ) : section === "coordinators" && isFullAdmin ? (
         !studios || studios.length === 0 ? (
           <div className="flex flex-col items-center gap-2.5 rounded-xl border border-border bg-card p-10 text-center">

@@ -44,6 +44,10 @@ export const TOURS: Record<HelpRole, TourStep[]> = {
     { target: "/billing", ...steps.billing },
     { target: "/help", ...steps.help },
   ],
+  bookkeeper: [
+    { target: "/billing", ...steps.billingBookkeeper },
+    { target: "/help", ...steps.help },
+  ],
   trainer: [
     { target: "/courses", ...steps.courses },
     { target: "/courses/log", ...steps.log },
@@ -72,12 +76,12 @@ export interface HandbookChapter {
 }
 
 export const HANDBOOK: HandbookChapter[] = [
-  { id: "start", roles: ["admin", "coordinator", "trainer"], icon: Rocket, shots: ["login", "workspace-switch", "help"] },
+  { id: "start", roles: ["admin", "coordinator", "bookkeeper", "trainer"], icon: Rocket, shots: ["login", "workspace-switch", "help"] },
   { id: "studios", roles: ["admin"], icon: Building2, shots: ["studios", null] },
   { id: "trainers", roles: ["admin"], icon: Users, shots: ["trainers", "trainers-offer", null] },
   { id: "plans", roles: ["admin", "coordinator"], icon: Calendar, shots: ["plans", null, null] },
   { id: "monitoring", roles: ["admin", "coordinator"], icon: LayoutGrid, shots: ["monitoring", null] },
-  { id: "billingCompany", roles: ["admin", "coordinator"], icon: Receipt, shots: ["billing", null] },
+  { id: "billingCompany", roles: ["admin", "coordinator", "bookkeeper"], icon: Receipt, shots: ["billing", null] },
   { id: "courseTypes", roles: ["admin"], icon: Palette, shots: ["settings"] },
   { id: "privacy", roles: ["admin"], icon: ShieldCheck, shots: ["privacy", null] },
   { id: "contract", roles: ["trainer"], icon: FileSignature, shots: ["profile-contracts", null] },
@@ -85,7 +89,7 @@ export const HANDBOOK: HandbookChapter[] = [
   { id: "substitution", roles: ["trainer"], icon: Repeat, shots: [null, null] },
   { id: "schedule", roles: ["trainer"], icon: CalendarRange, shots: ["schedule"] },
   { id: "billingTrainer", roles: ["trainer"], icon: Receipt, shots: ["courses-billing"] },
-  { id: "password", roles: ["admin", "coordinator", "trainer"], icon: KeyRound, shots: ["forgot-password"] },
+  { id: "password", roles: ["admin", "coordinator", "bookkeeper", "trainer"], icon: KeyRound, shots: ["forgot-password"] },
 ];
 
 /** Plattform-Admins sehen alle Kapitel (Vorschau dessen, was Kund:innen sehen). */

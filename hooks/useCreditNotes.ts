@@ -60,11 +60,11 @@ export function useBillingDocuments(companyId: string | undefined, month: string
   });
 }
 
-export function useBillingComments(companyId: string | undefined, month: string) {
+export function useBillingComments(companyId: string | undefined, month: string, enabled = true) {
   return useQuery({
     queryKey: ["billing-comments", companyId, month],
     queryFn: () => getBillingComments(companyId!, month),
-    enabled: !!companyId,
+    enabled: !!companyId && enabled,
   });
 }
 

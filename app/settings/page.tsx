@@ -79,13 +79,17 @@ function SettingsContent() {
   // Einstellungen sind Company-Konfiguration. Plattform-Admins ohne Company → Plattform-Übersicht,
   // alle anderen ohne Company-Rolle → Profil.
   const noAccess = !companyLoading && !platformLoading && !company;
+  // Buchhaltung hat keine Company-Einstellungen → zurück zur Abrechnung.
+  const isBookkeeper = company?.role === "bookkeeper";
   useEffect(() => {
     if (!sessionLoading && session && noAccess) {
       router.replace(isPlatformAdmin ? "/companies" : "/profile");
+    } else if (!sessionLoading && session && isBookkeeper) {
+      router.replace("/billing");
     }
-  }, [sessionLoading, session, noAccess, isPlatformAdmin, router]);
+  }, [sessionLoading, session, noAccess, isBookkeeper, isPlatformAdmin, router]);
 
-  if (sessionLoading || !session || companyLoading || platformLoading || noAccess || !company) {
+  if (sessionLoading || !session || companyLoading || platformLoading || noAccess || !company || isBookkeeper) {
     return (
       <div className="flex flex-1 items-center justify-center p-8">
         <p className="text-muted-foreground">{t.common.loading}</p>

@@ -21,18 +21,21 @@ type RoleFilter = "all" | TeamRole | "pending";
 const roleLabel: Record<TeamRole, string> = {
   company_admin: t.team.roleAdmin,
   coordinator: t.team.roleStudioAdmin,
+  bookkeeper: t.team.roleBookkeeper,
   trainer: t.team.roleTrainer,
 };
 
 const roleBadge: Record<TeamRole, string> = {
   company_admin: "bg-accent text-accent-foreground",
   coordinator: "bg-link-500/12 text-link-600 dark:text-link-400",
+  bookkeeper: "bg-success-bg text-success",
   trainer: "bg-muted text-foreground/80",
 };
 
 const roleAvatar: Record<TeamRole, string> = {
   company_admin: "bg-primary text-primary-foreground",
   coordinator: "bg-link-600 text-white",
+  bookkeeper: "bg-success text-white",
   trainer: "border border-border bg-muted text-foreground",
 };
 
@@ -96,7 +99,8 @@ export function TeamOverview({
   const inScope = members.filter((m) => {
     const ids = studioIdsOf(m);
     // Admins und Verträge ohne Studio-Beschränkung gelten für alle Studios.
-    const studioOk = isAll || m.role === "company_admin" || ids.length === 0 || ids.includes(studioId);
+    const studioOk =
+      isAll || m.role === "company_admin" || m.role === "bookkeeper" || ids.length === 0 || ids.includes(studioId);
     const names = ids.map((id) => studioName.get(id) ?? "");
     return studioOk && matchesSearch(search, m.full_name, m.email, ...names);
   });
@@ -104,6 +108,7 @@ export function TeamOverview({
     all: () => true,
     company_admin: (m) => m.role === "company_admin",
     coordinator: (m) => m.role === "coordinator",
+    bookkeeper: (m) => m.role === "bookkeeper",
     trainer: (m) => m.role === "trainer",
     pending: isPending,
   };
@@ -115,6 +120,7 @@ export function TeamOverview({
     { id: "all", label: t.team.filterAll },
     { id: "company_admin", label: t.team.filterAdmins },
     { id: "coordinator", label: t.team.filterStudioAdmins },
+    { id: "bookkeeper", label: t.team.filterBookkeepers },
     { id: "trainer", label: t.team.filterTrainers },
     { id: "pending", label: t.team.filterPending },
   ];
@@ -201,7 +207,7 @@ export function TeamOverview({
                 const pending = isPending(m);
                 const ids = studioIdsOf(m);
                 const studiosText =
-                  m.role === "company_admin"
+                  m.role === "company_admin" || m.role === "bookkeeper"
                     ? t.team.wholeCompany
                     : ids.length === 0
                       ? t.team.allStudios
@@ -260,7 +266,12 @@ export function TeamOverview({
                         {roleLabel[m.role]}
                       </span>
                     </td>
-                    <td className={cn("px-3.5 py-2.5 text-[13px]", m.role === "company_admin" && "text-muted-foreground")}>
+                    <td
+                      className={cn(
+                        "px-3.5 py-2.5 text-[13px]",
+                        (m.role === "company_admin" || m.role === "bookkeeper") && "text-muted-foreground",
+                      )}
+                    >
                       {studiosText}
                     </td>
                     <td className="px-3.5 py-2.5 text-[13px]">
@@ -338,7 +349,7 @@ export function TeamOverview({
                       m.full_name ?? "",
                       m.email,
                       roleLabel[m.role],
-                      m.role === "company_admin"
+                      m.role === "company_admin" || m.role === "bookkeeper"
                         ? t.team.wholeCompany
                         : ids.length === 0
                           ? t.team.allStudios
