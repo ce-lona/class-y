@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  Eye,
   FileText,
   Info,
   MessageSquare,
@@ -31,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { BillingStatusBadge, kindLabel } from "@/components/billing-status-badge";
+import { usePdfPreview, type PdfFile, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { downloadCourseListCsv } from "@/components/credit-note-course-list";
 import {
   useBillingComments,
@@ -73,9 +75,15 @@ async function downloadBillingDocumentCsv(documentId: string) {
   downloadCourseListCsv(await getBillingDocument(documentId));
 }
 
-export async function downloadBillingDocumentPdf(documentId: string, trainerName?: string | null) {
+/** Erzeugt das PDF eines Belegs (Gutschrift, Storno, Tätigkeitsnachweis) frisch im Browser. */
+export async function buildBillingDocumentPdfFile(documentId: string, trainerName?: string | null): Promise<PdfFile> {
   const [doc, logo] = await Promise.all([getBillingDocument(documentId), getBillingDocumentLogo(documentId)]);
-  downloadFile(buildCreditNotePdf(doc, logo), creditNotePdfFileName(doc, trainerName), "application/pdf");
+  return { bytes: buildCreditNotePdf(doc, logo), fileName: creditNotePdfFileName(doc, trainerName) };
+}
+
+export async function downloadBillingDocumentPdf(documentId: string, trainerName?: string | null) {
+  const file = await buildBillingDocumentPdfFile(documentId, trainerName);
+  downloadFile(file.bytes, file.fileName, "application/pdf");
 }
 
 function changeLabel(row: BillingPreviewRow): string {
@@ -115,6 +123,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
   const resolve = useResolveBillingComment(company.id);
   const [result, setResult] = useState<IssueResult | null>(null);
   const [pdfError, setPdfError] = useState(false);
+  const pdfPreview = usePdfPreview();
 
   const rows = useMemo(() => preview.data ?? [], [preview.data]);
   const skipped = rows.filter((r) => r.skip_reasons.length > 0);
@@ -145,6 +154,19 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
   const lastIssue = docs.reduce<string | null>(
     (max, d) => (max == null || d.issue_date > max ? d.issue_date : max),
     null,
+  );
+  // Vorschau blättert durch alle Belege der Liste, die man mit Beträgen sehen darf.
+  const previewItems = useMemo<PdfPreviewItem[]>(
+    () =>
+      docs
+        .filter((d) => d.can_view_amounts)
+        .map((d) => ({
+          id: `billing-document:${d.id}`,
+          title: `${kindLabel(d.kind)} ${d.number ?? fill(C.version, { version: d.version })}`,
+          subtitle: [d.trainer_name, d.studio_name, formatMonthDE(month)].filter(Boolean).join(" · "),
+          load: () => buildBillingDocumentPdfFile(d.id, d.trainer_name),
+        })),
+    [docs, month],
   );
   const commentList = comments.data ?? [];
   const visibleComments = commentList;
@@ -574,6 +596,21 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                             size="sm"
                             variant="outline"
                             className="gap-1.5"
+                            onClick={() =>
+                              pdfPreview.open(
+                                previewItems,
+                                previewItems.findIndex((p) => p.id === `billing-document:${d.id}`),
+                              )
+                            }
+                            data-testid="pdf-preview"
+                          >
+                            <Eye className="size-3.5" />
+                            <span>{t.pdfViewer.preview}</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="gap-1.5"
                             onClick={() => onPdf(d.id, d.trainer_name)}
                           >
                             <Download className="size-3.5" />
@@ -590,6 +627,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
         )}
         {pdfError && <p className="mt-3 text-sm text-destructive">{C.errors.generic}</p>}
       </section>
+      {pdfPreview.viewer}
     </div>
   );
 }

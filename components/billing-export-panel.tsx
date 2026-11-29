@@ -2,8 +2,9 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, FileSpreadsheet, FileText, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, Eye, FileSpreadsheet, FileText, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { usePdfPreview } from "@/components/pdf-viewer";
 import {
   Select,
   SelectContent,
@@ -66,6 +67,7 @@ export function BillingExportPanel({
 }) {
   const months = useMemo(() => getRecentMonths(13), []);
   const [month, setMonth] = useState<string>(() => getDefaultBillingMonth());
+  const pdfPreview = usePdfPreview();
   const [studioFilter, setStudioFilter] = useState<string>(ALL);
   const [trainerFilter, setTrainerFilter] = useState<string>(ALL);
 
@@ -182,6 +184,20 @@ export function BillingExportPanel({
       billingFileName(month, fileLabel, "", "pdf"),
       "application/pdf"
     );
+  }
+
+  function previewPdf() {
+    const bytes = buildBillingPdf(summary, { month, companyName, filterLabel });
+    const fileName = billingFileName(month, fileLabel, "", "pdf");
+    pdfPreview.open([
+      {
+        // Daten können sich ändern: jede Vorschau ist ein eigenes Dokument.
+        id: `billing-export:${Date.now()}`,
+        title: `${t.billing.title} ${formatMonthDE(month)}`,
+        subtitle: [companyName, filterLabel].filter(Boolean).join(" · "),
+        load: async () => ({ bytes, fileName }),
+      },
+    ]);
   }
 
   const kpis = [
@@ -439,6 +455,10 @@ export function BillingExportPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
+        <Button variant="outline" onClick={previewPdf} disabled={!canExport} data-testid="pdf-preview">
+          <Eye className="size-4" />
+          {t.pdfViewer.preview}
+        </Button>
         <Button onClick={exportPdf} disabled={!canExport}>
           <FileText className="size-4" />
           {t.billing.exportPdf}
@@ -458,6 +478,7 @@ export function BillingExportPanel({
         {t.billing.hintCancelled}
         {hasFixed ? ` ${t.billing.hintFixed}` : ""}
       </p>
+      {pdfPreview.viewer}
     </div>
   );
 }

@@ -246,3 +246,25 @@ main[data-readonly] input[type="checkbox"] {
   pointer-events: none;
   opacity: 0.45;
 }
+
+/* PDF-Vorschau → Drucken (lib/pdfPreview.ts): nur die gerenderten Seiten drucken. */
+.pdf-print-root {
+  display: none;
+}
+@media print {
+  html.pdf-printing body > :not(.pdf-print-root) {
+    display: none !important;
+  }
+  html.pdf-printing .pdf-print-root {
+    display: block;
+  }
+  html.pdf-printing .pdf-print-root img {
+    display: block;
+    width: 100%;
+    height: auto;
+    break-after: page;
+  }
+  html.pdf-printing .pdf-print-root img:last-of-type {
+    break-after: auto;
+  }
+}

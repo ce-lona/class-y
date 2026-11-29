@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Download, FileText, MessageSquare, Receipt } from "lucide-react";
+import { Check, Download, Eye, FileText, MessageSquare, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { BillingStatusBadge, kindLabel } from "@/components/billing-status-badge";
-import { downloadBillingDocumentPdf } from "@/components/billing-documents-panel";
+import { buildBillingDocumentPdfFile, downloadBillingDocumentPdf } from "@/components/billing-documents-panel";
+import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { CreditNoteBreakdown, documentBreakdownLines } from "@/components/credit-note-breakdown";
 import { CreditNoteCourseList } from "@/components/credit-note-course-list";
 import { Badge } from "@/components/ui/badge";
@@ -110,6 +111,7 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
   const approve = useApproveBillingDocument();
   const [commenting, setCommenting] = useState<MyBillingDocument | null>(null);
   const [pdfError, setPdfError] = useState(false);
+  const pdfPreview = usePdfPreview();
 
   if (isLoading) return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
   if (isError) return <p className="text-sm text-destructive">{t.common.error}</p>;
@@ -117,6 +119,21 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
   const all = (data ?? []).filter((d) => !companyId || d.company_id === companyId);
   const open = all.filter((d) => d.kind === "credit_note" && d.status === "open");
   const rest = all.filter((d) => !(d.kind === "credit_note" && d.status === "open"));
+
+  // Gleiche Reihenfolge wie auf der Seite: erst offene Gutschriften, dann alle übrigen.
+  const previewItems: PdfPreviewItem[] = [...open, ...rest].map((d) => ({
+    id: `billing-document:${d.id}`,
+    title: documentTitle(d),
+    subtitle: [d.company_name, d.studio_name, formatMonthDE(d.month.slice(0, 7))].filter(Boolean).join(" · "),
+    load: () => buildBillingDocumentPdfFile(d.id),
+  }));
+
+  function onPreview(d: MyBillingDocument) {
+    pdfPreview.open(
+      previewItems,
+      previewItems.findIndex((p) => p.id === `billing-document:${d.id}`),
+    );
+  }
 
   async function onPdf(d: MyBillingDocument) {
     setPdfError(false);
@@ -204,6 +221,10 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
               <MessageSquare className="size-4" />
               <span>{C.requestCorrection}</span>
             </Button>
+            <Button variant="ghost" className="gap-1.5" onClick={() => onPreview(d)} data-testid="pdf-preview">
+              <Eye className="size-4" />
+              <span>{t.pdfViewer.preview}</span>
+            </Button>
             <Button variant="ghost" className="gap-1.5" onClick={() => onPdf(d)}>
               <Download className="size-4" />
               <span>{C.downloadPdf}</span>
@@ -266,7 +287,11 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
                       <span>{d.kind === "statement" ? C.addComment : C.requestCorrection}</span>
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => onPdf(d)}>
+                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => onPreview(d)} data-testid="pdf-preview">
+                    <Eye className="size-3.5" />
+                    <span>{t.pdfViewer.preview}</span>
+                  </Button>
+                  <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => onPdf(d)}>
                     <Download className="size-3.5" />
                     <span>{C.downloadPdf}</span>
                   </Button>
@@ -279,6 +304,7 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
       {pdfError && <p className="text-sm text-destructive">{C.errors.generic}</p>}
 
       <CommentDrawer document={commenting} onClose={() => setCommenting(null)} />
+      {pdfPreview.viewer}
     </div>
   );
 }

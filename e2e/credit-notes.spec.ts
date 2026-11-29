@@ -192,6 +192,19 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     ]);
     expect(download.suggestedFilename()).toMatch(/^Gutschrift_.*\.pdf$/);
 
+    // 11. Admin sieht dieselbe Gutschrift direkt in der App an (PDF-Vorschau)
+    await approvedRow.getByTestId("pdf-preview").click();
+    const viewer = page.getByTestId("pdf-viewer");
+    await expect(viewer).toBeVisible();
+    await expect(viewer.getByRole("img", { name: /^Seite 1 von/ })).toBeVisible();
+    const [viewerDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      viewer.getByTestId("pdf-viewer-download").click(),
+    ]);
+    expect(viewerDownload.suggestedFilename()).toMatch(/^Gutschrift_.*\.pdf$/);
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+
     await endTrainerContract(page, trainerEmail);
   } finally {
     await trainerContext.close();

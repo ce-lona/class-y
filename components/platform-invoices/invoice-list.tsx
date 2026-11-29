@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Download } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Download, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { usePdfPreview, type PdfFile, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCancelPlatformInvoice, useSetPlatformInvoicePaid } from "@/hooks/usePlatformInvoices";
@@ -15,9 +16,14 @@ import { t } from "@/i18n/de";
 
 const L = t.platformInvoices;
 
-export async function downloadPlatformInvoicePdf(invoice: PlatformInvoice) {
+export async function buildPlatformInvoicePdfFile(invoice: PlatformInvoice): Promise<PdfFile> {
   const logo = await getPlatformLogo();
-  downloadFile(buildPlatformInvoicePdf(invoice, logo), pdfFileName(invoice), "application/pdf");
+  return { bytes: buildPlatformInvoicePdf(invoice, logo), fileName: pdfFileName(invoice) };
+}
+
+export async function downloadPlatformInvoicePdf(invoice: PlatformInvoice) {
+  const file = await buildPlatformInvoicePdfFile(invoice);
+  downloadFile(file.bytes, file.fileName, "application/pdf");
 }
 
 function StatusBadge({ invoice }: { invoice: PlatformInvoice }) {
@@ -43,6 +49,22 @@ export function PlatformInvoiceList({
   const cancel = useCancelPlatformInvoice();
   const setPaid = useSetPlatformInvoicePaid();
   const [error, setError] = useState<string | null>(null);
+  const pdfPreview = usePdfPreview();
+  const previewItems = useMemo<PdfPreviewItem[]>(
+    () =>
+      invoices.map((invoice) => ({
+        id: `platform-invoice:${invoice.id}`,
+        title: `${invoice.kind === "cancellation" ? L.kindCancellation : L.overviewInvoice} ${invoice.number}`,
+        subtitle: [
+          showCompany ? invoice.snapshot.recipient.display_name : null,
+          formatMonthDE(invoice.period_month.slice(0, 7)),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        load: () => buildPlatformInvoicePdfFile(invoice),
+      })),
+    [invoices, showCompany],
+  );
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
@@ -128,7 +150,21 @@ export function PlatformInvoiceList({
                       </Button>
                     </>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => downloadPlatformInvoicePdf(invoice)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      pdfPreview.open(
+                        previewItems,
+                        invoices.findIndex((i) => i.id === invoice.id),
+                      )
+                    }
+                    data-testid="pdf-preview"
+                  >
+                    <Eye className="size-4" />
+                    <span>{t.pdfViewer.preview}</span>
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => downloadPlatformInvoicePdf(invoice)}>
                     <Download className="size-4" />
                     <span>{L.downloadPdf}</span>
                   </Button>
@@ -138,6 +174,7 @@ export function PlatformInvoiceList({
           ))}
         </TableBody>
       </Table>
+      {pdfPreview.viewer}
     </div>
   );
 }
