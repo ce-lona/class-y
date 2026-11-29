@@ -4,6 +4,8 @@ import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-mon
 import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
 import { activeInvoiceForMonth } from "@/lib/platformInvoices";
 import { useMemo, useState } from "react";
+import { MonthPicker, type MonthStatus } from "@/components/month-picker";
+import { useCompanyContracts } from "@/hooks/useContracts";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -19,13 +21,6 @@ import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
 import { useContractBillingOptions } from "@/hooks/useBillingRules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -43,7 +38,7 @@ import {
   useBillingPreview,
   useBillingSettings,
   useIssueBillingDocuments,
-  useLastBilledMonth,
+  useBilledMonths,
   useResolveBillingComment,
 } from "@/hooks/useCreditNotes";
 import type { ManagedCompany } from "@/lib/companyAdmins";
@@ -58,11 +53,13 @@ import {
 import { buildCreditNotePdf, creditNotePdfFileName } from "@/lib/creditNotePdf";
 import { getBillingDocumentLogo } from "@/lib/companyLogo";
 import {
+  billingStartMonth,
   downloadFile,
   formatEuro,
   formatMonth,
   getRecentMonths,
   isMonthOpen,
+  monthOf,
   nextUnbilledMonth,
 } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
@@ -140,14 +137,41 @@ function changeLabel(row: BillingPreviewRow): string {
  * Buchhaltung sieht alle Belege mit Beträgen und lädt PDFs, ohne Aktionen und Einstellungen.
  */
 export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) {
-  const months = useMemo(() => getRecentMonths(13), []);
-  // Standard: nächster noch nicht abgerechneter Monat, ohne Abrechnung bisher der laufende Monat.
-  const [pickedMonth, setMonth] = useState<string | null>(null);
-  const lastBilled = useLastBilledMonth(company.id);
-  const month = pickedMonth ?? nextUnbilledMonth(lastBilled.data ?? null);
   const readOnly = isBillingReadOnly(company.role);
   const { data: settings } = useBillingSettings(readOnly ? undefined : company.id);
   const isAdmin = company.role === "company_admin";
+  const currentMonth = monthOf(new Date());
+  // Frühester Monat: frühester Vertragsbeginn (nur Company-Admins sehen Verträge) bzw. Erstellung der
+  // Firma, höchstens 24 Monate zurück. Solange die Verträge laden, ist nichts gesperrt.
+  const contracts = useCompanyContracts(isAdmin ? company.id : undefined);
+  const startMonth =
+    isAdmin && contracts.isLoading
+      ? undefined
+      : billingStartMonth([company.created_at, ...(contracts.data ?? []).map((c) => c.valid_from)]);
+  // Status „abgerechnet“: die letzten 12 Monate (auch für den Standardmonat) und jedes im
+  // Jahresraster geöffnete Jahr.
+  const recentMonths = useMemo(
+    () => getRecentMonths(13).filter((m) => !startMonth || m >= startMonth),
+    [startMonth],
+  );
+  const [shownYears, setShownYears] = useState<number[]>([]);
+  const shownMonths = useMemo(
+    () =>
+      shownYears
+        .flatMap((y) => Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}-01`))
+        .filter((m) => m <= currentMonth && !recentMonths.includes(m) && (!startMonth || m >= startMonth)),
+    [shownYears, currentMonth, recentMonths, startMonth],
+  );
+  const billedRecent = useBilledMonths(company.id, recentMonths);
+  const billedShown = useBilledMonths(company.id, shownMonths);
+  // Standard: nächster noch nicht abgerechneter Monat, ohne Abrechnung bisher der laufende Monat.
+  const [pickedMonth, setMonth] = useState<string | null>(null);
+  const lastBilled =
+    Array.from(billedRecent.billed)
+      .filter((m) => m < currentMonth)
+      .sort()
+      .at(-1) ?? null;
+  const month = pickedMonth ?? nextUnbilledMonth(lastBilled);
   // Studio-Admins nur mit Recht „Abrechnungen ausstellen“.
   const { data: permissions } = useStudioAdminPermissions(
     isAdmin || readOnly ? undefined : company.id,
@@ -181,7 +205,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
     company.role === "bookkeeper"
       ? null
       : (reason: AdminReason) => {
-          const todo = reason !== "course_without_contract";
+          const todo = reason !== "course_without_contract" && reason !== "no_active_contract";
           if (company.role === "coordinator") return todo ? "/trainers?group=todo" : "/trainers";
           return todo ? "/team?tab=contracts&group=todo" : "/team?tab=contracts";
         };
@@ -209,6 +233,13 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
   const nextStatements = actionable.filter((r) => r.kind === "statement").length;
 
   const docs = useMemo(() => documents.data ?? [], [documents.data]);
+  // Abgerechnet = Monat hat Belege; der gewählte Monat zählt live (auch direkt nach dem Erstellen).
+  const monthStatus = (m: string): MonthStatus =>
+    billedRecent.billed.has(m) || billedShown.billed.has(m) || (m === month && docs.length > 0)
+      ? "billed"
+      : m === currentMonth
+        ? "current"
+        : "open";
   const lastIssue = docs.reduce<string | null>(
     (max, d) => (max == null || d.issue_date > max ? d.issue_date : max),
     null,
@@ -279,25 +310,17 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
             ].join(" · ")}
         </p>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Select
+          <MonthPicker
             value={month}
-            onValueChange={(v) => {
-              if (!v) return;
-              setMonth(v);
+            min={startMonth}
+            max={currentMonth}
+            monthStatus={monthStatus}
+            onYearShown={(y) => setShownYears((ys) => (ys.includes(y) ? ys : [...ys, y]))}
+            onChange={(m) => {
+              setMonth(m);
               setResult(null);
             }}
-          >
-            <SelectTrigger aria-label={t.billing.monthLabel} className="min-w-40">
-              <SelectValue>{(value: string) => formatMonth(value)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {months.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {formatMonth(m)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
       </div>
 
@@ -317,7 +340,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
           <Info className="mt-0.5 size-4 shrink-0 text-primary" />
           <p>{C.coordinatorNoButton}</p>
         </div>
-      ) : pickedMonth == null && lastBilled.isLoading ? null : (
+      ) : pickedMonth == null && billedRecent.isLoading ? null : (
         <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">

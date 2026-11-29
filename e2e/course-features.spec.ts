@@ -27,21 +27,28 @@ function todayISO(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-/** Einstellungen › Kurserfassung: Teilnehmerzahl, Team Teach und Prüfliste setzen. */
+/** Einstellungen › Kurse: Teilnehmerzahl und Bezahltes Team Teach per Slider setzen (speichert direkt). */
 async function configureCourseSettings(
   page: Page,
-  settings: { participants: "Nicht erfassen" | "Optional" | "Pflichtfeld"; teamTeach: boolean; review: boolean },
+  settings: { participants: "Nicht erfassen" | "Optional" | "Pflichtfeld"; teamTeach: boolean },
 ) {
   await page.goto("/settings?section=courses");
   const card = page.getByTestId("course-settings");
   await expect(card).toBeVisible();
-  await card.getByRole("radio", { name: settings.participants }).click();
-  await card.getByLabel("Team Teach erlauben").setChecked(settings.teamTeach);
-  await card.getByLabel("Abweichungen vom Kursplan prüfen").setChecked(settings.review);
-  const save = card.getByRole("button", { name: "Speichern" });
-  if (await save.isEnabled()) {
-    await save.click();
-    await expect(card.getByText("Einstellungen gespeichert.")).toBeVisible();
+  const partRadio = card
+    .getByRole("radiogroup", { name: "Teilnehmerzahl" })
+    .getByRole("radio", { name: settings.participants });
+  if ((await partRadio.getAttribute("aria-checked")) !== "true") {
+    await partRadio.click();
+    await expect(card.getByLabel("Einstellungen gespeichert.")).toBeVisible();
+  }
+  const ttLabel = settings.teamTeach ? "Aktiviert" : "Deaktiviert";
+  const ttRadio = card
+    .getByRole("radiogroup", { name: "Bezahltes Team Teach" })
+    .getByRole("radio", { name: ttLabel });
+  if ((await ttRadio.getAttribute("aria-checked")) !== "true") {
+    await ttRadio.click();
+    await expect(card.getByLabel("Einstellungen gespeichert.")).toBeVisible();
   }
 }
 
@@ -54,8 +61,8 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   const courseTypeName = uniqueName("E2E Bodypump");
   const specialTitle = uniqueName("E2E Special");
 
-  // 1. Company-Einstellungen: Teilnehmerzahl Pflicht, Team Teach an, Prüfliste an
-  await configureCourseSettings(page, { participants: "Pflichtfeld", teamTeach: true, review: true });
+  // 1. Company-Einstellungen: Teilnehmerzahl Pflicht, Team Teach an (Prüfliste ist immer aktiv)
+  await configureCourseSettings(page, { participants: "Pflichtfeld", teamTeach: true });
 
   // 2. Zwei Trainer:innen mit aktivem Vertrag
   const marcoName = uniqueName("E2E Marco");
@@ -186,5 +193,5 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await marco.context.close();
   await endTrainerContract(page, lena.email);
   await endTrainerContract(page, marco.email);
-  await configureCourseSettings(page, { participants: "Nicht erfassen", teamTeach: false, review: false });
+  await configureCourseSettings(page, { participants: "Nicht erfassen", teamTeach: false });
 });

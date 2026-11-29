@@ -28,6 +28,7 @@ export interface BillingExtras {
 }
 export type BillingSkipReason =
   | "contract_not_confirmed"
+  | "no_active_contract"
   | "course_without_contract"
   | "name_missing"
   | "address_missing"

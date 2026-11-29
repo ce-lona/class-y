@@ -3,6 +3,8 @@ import type { Messages } from "./types";
 
 export const hintsEn: Messages["hints"] = {
   busy: "One moment, this is in progress.",
+  monthFuture: "This month is in the future.",
+  monthBeforeStart: "There is no billing for this company before this month.",
   noChanges: "Nothing changed yet.",
   loading: "Still loading.",
   loadError: "The data could not be loaded.",
@@ -23,7 +25,6 @@ export const hintsEn: Messages["hints"] = {
   labelEmpty: "Enter a label first.",
   emailEmpty: "Enter an email address first.",
   payrollEmpty: "There is no payroll data for this month.",
-  toleranceInvalid: "The tolerance must be a whole number from 0 to 120 minutes.",
   roleNotChosen: "Choose a new role first.",
   logNoSlot: "Choose a course from your plan first.",
   logNoStudio: "Choose a studio first.",
@@ -45,6 +46,10 @@ export const hintsEn: Messages["hints"] = {
       employment_type_unresolved: {
         one: "1 contract has an unresolved employment type",
         other: "{count} contracts have an unresolved employment type",
+      },
+      no_active_contract: {
+        one: "1 person has no valid contract this month",
+        other: "{count} people have no valid contract this month",
       },
       course_without_contract: {
         one: "1 person has courses without a valid contract",

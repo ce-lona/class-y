@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   acceptContractWithMasterData,
   approveBillingDocument,
@@ -19,7 +19,6 @@ import {
   type MyBillingDetails,
 } from "@/lib/creditNotes";
 import { useAuthStore } from "@/store/authStore";
-import { getRecentMonths } from "@/lib/billingExport";
 
 export function useBillingSettings(companyId: string | undefined) {
   return useQuery({
@@ -62,23 +61,23 @@ export function useBillingDocuments(companyId: string | undefined, month: string
 }
 
 /**
- * Neuester schon abgerechneter Monat (mit Belegen) vor dem laufenden, null wenn keiner.
- * Sucht rückwärts über 12 Monate und hört beim ersten Treffer auf. Bleibt bis zum Verlassen
- * der Seite stehen, damit die Monatsauswahl nach „Gutschriften erstellen“ nicht springt.
+ * Welche Monate schon abgerechnet sind (mindestens ein Beleg), je Monat eine Abfrage, parallel.
+ * Bleibt bis zum Verlassen der Seite stehen (staleTime Infinity, gcTime 0), damit die
+ * Monatsauswahl und ihr Standardmonat nach „Gutschriften erstellen“ nicht springen.
  */
-export function useLastBilledMonth(companyId: string | undefined) {
-  return useQuery({
-    queryKey: ["billing-last-billed-month", companyId],
-    queryFn: async () => {
-      for (const m of getRecentMonths(13).slice(1)) {
-        const docs = await getBillingDocuments(companyId!, m);
-        if (docs.length > 0) return m;
-      }
-      return null;
-    },
-    enabled: !!companyId,
-    staleTime: Infinity,
-    gcTime: 0,
+export function useBilledMonths(companyId: string | undefined, months: string[]) {
+  return useQueries({
+    queries: months.map((m) => ({
+      queryKey: ["billing-billed-month", companyId, m],
+      queryFn: async () => (await getBillingDocuments(companyId!, m)).length > 0,
+      enabled: !!companyId,
+      staleTime: Infinity,
+      gcTime: 0,
+    })),
+    combine: (results) => ({
+      billed: new Set(months.filter((_, i) => results[i]?.data === true)),
+      isLoading: results.some((r) => r.isLoading),
+    }),
   });
 }
 

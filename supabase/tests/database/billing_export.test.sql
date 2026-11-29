@@ -103,6 +103,10 @@ from generate_series(pg_temp.m(), (pg_temp.m() + interval '1 month' - interval '
 
 -- ── Company-Admin ──────────────────────────────────────────────
 select pg_temp.login('00000000-0000-0000-0000-0000000005a1');
+select review_course_sessions(
+  array(select id from course_sessions where studio_id = '00000000-0000-0000-0000-00000000a191' and review_status = 'pending'),
+  'approved', null
+);
 
 create temp table tmp_admin as
 select * from get_billing_export('00000000-0000-0000-0000-00000000a090', pg_temp.m() + 10, 'company', null, null);

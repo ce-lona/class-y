@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Check, Users } from "lucide-react";
 import { useCourseSettings, useSaveCourseSettings } from "@/hooks/useCourseSettings";
 import type { CourseSettings, ParticipantsMode } from "@/lib/courseSettings";
 import { cn } from "@/lib/utils";
@@ -25,97 +23,66 @@ function Segmented<V extends string>({
   onChange: (next: V) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={name} className="inline-flex flex-wrap rounded-lg border border-border bg-muted/50 p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-default",
-            value === option.value
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground enabled:hover:text-foreground",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div
+      role="radiogroup"
+      aria-label={name}
+      className="inline-flex shrink-0 flex-wrap gap-0.5 rounded-[9px] border border-border bg-muted p-[2px]"
+    >
+      {options.map((option) => {
+        const selected = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            disabled={disabled}
+            onClick={() => {
+              if (!selected) onChange(option.value);
+            }}
+            className={cn(
+              "rounded-[7px] px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-default",
+              selected
+                ? "bg-card text-foreground shadow-sm ring-1 ring-border"
+                : "text-muted-foreground enabled:hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-function CheckRow({
-  id,
-  label,
-  hint,
-  checked,
-  disabled,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  hint: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <label
-      htmlFor={id}
-      className={cn("flex items-start gap-3 p-3.5", !disabled && "cursor-pointer")}
-    >
-      <input
-        id={id}
-        type="checkbox"
-        className="mt-0.5 size-4 accent-primary"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold">{label}</span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>
-      </span>
-    </label>
-  );
-}
-
-/** Einstellungen → Kurserfassung: Teilnehmerzahl, Team Teach und Prüfliste je Company. */
+/** Einstellungen → Kurse: flache einzeilige Leiste für Teilnehmerzahl & Bezahltes Team Teach. */
 export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; canEdit: boolean }) {
   const { data: saved, isLoading } = useCourseSettings(companyId);
   const save = useSaveCourseSettings(companyId);
-  const [draft, setDraft] = useState<CourseSettings | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [optimistic, setOptimistic] = useState<CourseSettings | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (isLoading || !saved) {
     return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
   }
 
-  const current = draft ?? saved;
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
-  const toleranceValid =
-    Number.isInteger(current.review_time_tolerance_min) &&
-    current.review_time_tolerance_min >= 0 &&
-    current.review_time_tolerance_min <= 120;
+  const current = optimistic ?? saved;
 
-  function update(patch: Partial<CourseSettings>) {
-    setMessage(null);
-    setDraft({ ...current, ...patch });
-  }
-
-  async function handleSave() {
-    if (!draft || !toleranceValid) return;
+  async function applyChange(patch: Partial<CourseSettings>) {
+    if (!canEdit) return;
+    const next: CourseSettings = { ...current, ...patch };
+    setOptimistic(next);
+    setError(null);
+    setJustSaved(false);
     try {
-      await save.mutateAsync(draft);
-      setDraft(null);
-      setMessage(T.saved);
-    } catch (error) {
-      console.error(error);
-      setMessage(T.saveError);
+      await save.mutateAsync(next);
+      setOptimistic(null);
+      setJustSaved(true);
+    } catch (err) {
+      console.error(err);
+      setOptimistic(null);
+      setError(T.saveError);
     }
   }
 
@@ -125,111 +92,58 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
     { value: "required", label: T.participantsRequired },
   ] as const satisfies readonly { value: ParticipantsMode; label: string }[];
 
+  const teamTeachOptions = [
+    { value: "off", label: T.teamTeachOff },
+    { value: "on", label: T.teamTeachOn },
+  ] as const;
+
   return (
-    <div className="space-y-6" data-testid="course-settings">
-      <section className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
-        <div>
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-            <Users className="size-5 text-primary" />
-            <span>{T.entryTitle}</span>
-          </h2>
-          <p className="text-sm text-muted-foreground">{canEdit ? T.entryHint : T.readOnly}</p>
-        </div>
-
-        <div className="divide-y divide-border rounded-xl border border-border">
-          <div className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">{T.participantsLabel}</p>
-              <p className="text-xs text-muted-foreground">
-                {T.participantsHints[current.participants_mode]}
-              </p>
-            </div>
-            <Segmented
-              name={T.participantsLabel}
-              value={current.participants_mode}
-              options={participantOptions}
-              disabled={!canEdit}
-              onChange={(next) => update({ participants_mode: next })}
-            />
-          </div>
-          <CheckRow
-            id="course-settings-team-teach"
-            label={T.teamTeachLabel}
-            hint={T.teamTeachHint}
-            checked={current.team_teach}
-            disabled={!canEdit}
-            onChange={(next) => update({ team_teach: next })}
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
-        <div>
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-            <ClipboardCheck className="size-5 text-primary" />
-            <span>{T.reviewTitle}</span>
-          </h2>
-          <p className="text-sm text-muted-foreground">{T.reviewHint}</p>
-        </div>
-
-        <div className="divide-y divide-border rounded-xl border border-border">
-          <CheckRow
-            id="course-settings-review"
-            label={T.reviewLabel}
-            hint={T.reviewLabelHint}
-            checked={current.review_deviations}
-            disabled={!canEdit}
-            onChange={(next) => update({ review_deviations: next })}
-          />
-          <div
-            className={cn(
-              "flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between",
-              !current.review_deviations && "opacity-60",
-            )}
+    <section
+      data-testid="course-settings"
+      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-2.5"
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
+          <Users className="size-3.5" />
+        </span>
+        <h2 className="font-heading text-sm font-extrabold tracking-tight">{T.entryTitle}</h2>
+        {justSaved && !error && (
+          <span
+            title={T.saved}
+            aria-label={T.saved}
+            className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-bold text-success"
           >
-            <div className="min-w-0">
-              <label htmlFor="course-settings-tolerance" className="text-sm font-semibold">
-                {T.toleranceLabel}
-              </label>
-              <p className="text-xs text-muted-foreground">{T.toleranceHint}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                id="course-settings-tolerance"
-                type="number"
-                min={0}
-                max={120}
-                className="w-20 text-right"
-                value={Number.isNaN(current.review_time_tolerance_min) ? "" : current.review_time_tolerance_min}
-                disabled={!canEdit || !current.review_deviations}
-                aria-invalid={!toleranceValid}
-                onChange={(e) => update({ review_time_tolerance_min: e.target.valueAsNumber })}
-              />
-              <span className="text-sm text-muted-foreground">{T.minutes}</span>
-            </div>
-          </div>
-          <CheckRow
-            id="course-settings-hold"
-            label={T.holdLabel}
-            hint={T.holdHint}
-            checked={current.review_hold_unreviewed}
-            disabled={!canEdit || !current.review_deviations}
-            onChange={(next) => update({ review_hold_unreviewed: next })}
+            <Check className="size-3" />
+          </span>
+        )}
+        {error && <span className="text-xs text-destructive">{error}</span>}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-muted-foreground">{T.participantsLabel}</span>
+          <Segmented
+            name={T.participantsLabel}
+            value={current.participants_mode}
+            options={participantOptions}
+            disabled={!canEdit || save.isPending}
+            onChange={(next) => void applyChange({ participants_mode: next })}
           />
         </div>
-      </section>
 
-      {canEdit && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled={!dirty || !toleranceValid || save.isPending}
-            disabledReason={!dirty ? t.hints.noChanges : !toleranceValid ? t.hints.toleranceInvalid : null}
-            onClick={handleSave}>
-            {t.common.save}
-          </Button>
-          {!toleranceValid && <p className="text-sm text-destructive">{T.toleranceInvalid}</p>}
-          {message && <p className="text-sm text-muted-foreground">{message}</p>}
+        <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:inline-block" />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-muted-foreground">{T.teamTeachLabel}</span>
+          <Segmented
+            name={T.teamTeachLabel}
+            value={current.team_teach ? "on" : "off"}
+            options={teamTeachOptions}
+            disabled={!canEdit || save.isPending}
+            onChange={(next) => void applyChange({ team_teach: next === "on" })}
+          />
         </div>
-      )}
-    </div>
+      </div>
+    </section>
   );
 }

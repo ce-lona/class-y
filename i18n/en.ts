@@ -1,6 +1,6 @@
 // English UI texts. Same structure as i18n/de.ts; TypeScript (type Messages) reports missing
 // or extra keys. New texts go into de.ts and here.
-import { companyLogoEn, companyMasterDataEn, platformInvoicesEn } from "./en-invoices";
+import { companyBentoEn, companyLogoEn, companyMasterDataEn, platformInvoicesEn } from "./en-invoices";
 import { formsEn } from "./en-forms";
 import { hintsEn } from "./en-hints";
 import type { Messages } from "./types";
@@ -255,6 +255,8 @@ export const en: Messages = {
     nextYear: "Next year",
     prevYears: "Earlier years",
     nextYears: "Later years",
+    pickMonth: "Choose month",
+    monthStatus: { billed: "billed", current: "in progress", open: "open" },
     weekShort: "Wk",
     customHint: "Choose a custom period …",
     from: "From",
@@ -375,7 +377,7 @@ export const en: Messages = {
     courseTypes: "Class types",
     permissions: "Class coordination permissions",
     permissionsStudioAdmin: "Permissions",
-    courses: "Class logging",
+    courses: "Classes",
     billing: "Billing",
     privacy: "Privacy",
     log: "Log",
@@ -1419,6 +1421,7 @@ export const en: Messages = {
     badgeError: "Error",
     skipReasons: {
       contract_not_confirmed: "Contract not confirmed yet",
+      no_active_contract: "No valid contract this month",
       course_without_contract: "Class without a valid contract",
       name_missing: "Name missing",
       address_missing: "Address missing",
@@ -1814,7 +1817,7 @@ export const en: Messages = {
       },
       sum: "File total",
       note: "Cancellations are offset against the same person's new credit note, there are no negative transfers. The file only contains freelancer credit notes. Employees are handled via the payroll list.",
-      fileTitle: "Create file",
+      fileTitle: "Create transfer file",
       payer: "Payer",
       account: "Account",
       execution: "Execution",
@@ -2280,7 +2283,7 @@ export const en: Messages = {
     addToPlanValidFrom:
       "The class is added to the class schedule from today (archive + new version). If the schedule already has a matching class, it is used.",
     addToPlanMatches:
-      "{count} more classes without schedule with the same weekday, class type and time (± {tolerance} min) are assigned automatically.",
+      "{count} more classes without schedule with the same weekday, class type and time are assigned automatically.",
     addToPlanNoMatches: "Other classes without schedule with the same pattern are assigned automatically.",
     addToPlanConfirm: "Add",
     addToPlanTrainerHint: "Trainer in the schedule. Classes by other trainers remain to be reviewed as covers.",
@@ -2311,22 +2314,11 @@ export const en: Messages = {
       optional: "The field appears but may be left empty.",
       required: "A class can only be logged as taught with the number of participants.",
     },
-    teamTeachLabel: "Allow team teaching",
+    teamTeachLabel: "Paid team teaching",
+    teamTeachOn: "Enabled",
+    teamTeachOff: "Disabled",
     teamTeachHint:
       "Whoever logs a class can add a colleague who co-taught it. They confirm in their app and are paid according to their own contract.",
-    reviewTitle: "Review list",
-    reviewHint:
-      "Classes that differ from the published class schedule end up under Classes › To review. Company admins and the studio's class coordinators confirm or reject them.",
-    reviewLabel: "Review deviations from the class schedule",
-    reviewLabelHint:
-      "Deviation: different trainer without an accepted cover, different class type, different time, class without schedule or team teaching. Filled class specials count as scheduled.",
-    toleranceLabel: "Time tolerance",
-    toleranceHint: "Start or end may differ from the schedule by this many minutes without being reviewed.",
-    toleranceInvalid: "Please enter 0 to 120 minutes.",
-    minutes: "min",
-    holdLabel: "Only bill unreviewed classes after review",
-    holdHint:
-      "On: the class is missing from the credit note until it is confirmed. Off: it is billed immediately. Rejected classes are never billed.",
     saved: "Settings saved.",
     saveError: "The settings could not be saved.",
   },
@@ -2623,6 +2615,7 @@ export const en: Messages = {
     earlier: "Earlier contracts ({count})",
   },
   companyMasterData: companyMasterDataEn,
+  companyBento: companyBentoEn,
   forms: formsEn,
   companyLogo: companyLogoEn,
   platformInvoices: platformInvoicesEn,

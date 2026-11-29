@@ -24,20 +24,19 @@ function toMinutes(v: string): number {
 }
 
 /**
- * Gleiches Muster wie session_matches_plan_slot in der DB: Studio, Wochentag, Kurstyp, Beginn und
- * Ende innerhalb der Zeit-Toleranz. Nur für die Vorschau im Dialog; zugeordnet wird serverseitig.
+ * Gleiches Muster wie session_matches_plan_slot in der DB: Studio, Wochentag, Kurstyp sowie exakt
+ * gleicher Beginn und gleiches Ende. Nur für die Vorschau im Dialog; zugeordnet wird serverseitig.
  */
 export function matchesPattern(
   r: CourseReview,
   p: { studioId: string; weekday: number; start: string; end: string; courseTypeId: string },
-  tolerance: number,
 ): boolean {
   return (
     r.studio_id === p.studioId &&
     getIsoWeekday(r.course_date) === p.weekday &&
     r.course_type_id === p.courseTypeId &&
-    Math.abs(toMinutes(r.start_time) - toMinutes(p.start)) <= tolerance &&
-    Math.abs(toMinutes(r.end_time) - toMinutes(p.end)) <= tolerance
+    toMinutes(r.start_time) === toMinutes(p.start) &&
+    toMinutes(r.end_time) === toMinutes(p.end)
   );
 }
 
@@ -52,7 +51,6 @@ export function AddToPlanDrawer({
   companyId,
   review,
   pendingRows,
-  timeTolerance,
   onClose,
   onDone,
 }: {
@@ -60,7 +58,6 @@ export function AddToPlanDrawer({
   review: CourseReview;
   /** Alle offenen Prüfungen (für die Vorschau, wie viele Kurse mit zugeordnet werden). */
   pendingRows: CourseReview[];
-  timeTolerance: number;
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
@@ -85,13 +82,15 @@ export function AddToPlanDrawer({
       (r) =>
         r.session_id !== review.session_id &&
         r.review_reasons.includes("adhoc") &&
-        matchesPattern(
-          r,
-          { studioId: review.studio_id, weekday: Number(weekday), start: startTime, end: endTime, courseTypeId },
-          timeTolerance,
-        ),
+        matchesPattern(r, {
+          studioId: review.studio_id,
+          weekday: Number(weekday),
+          start: startTime,
+          end: endTime,
+          courseTypeId,
+        }),
     ).length;
-  }, [pendingRows, review, weekday, startTime, endTime, courseTypeId, timeTolerance]);
+  }, [pendingRows, review, weekday, startTime, endTime, courseTypeId]);
 
   async function submit() {
     setError(null);
@@ -208,7 +207,7 @@ export function AddToPlanDrawer({
             <p>{R.addToPlanValidFrom}</p>
             <p className="font-medium text-foreground" data-testid="add-to-plan-matches">
               {matchCount > 0
-                ? fillTemplate(R.addToPlanMatches, { count: matchCount, tolerance: timeTolerance })
+                ? fillTemplate(R.addToPlanMatches, { count: matchCount })
                 : R.addToPlanNoMatches}
             </p>
           </div>

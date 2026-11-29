@@ -17,8 +17,13 @@ async function showPreviousBillingMonth(page: Page) {
   const label = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(
     new Date(d.getFullYear(), d.getMonth() - 1, 1),
   );
-  await page.getByLabel("Monat").click();
-  await page.getByRole("listbox").getByRole("option", { name: label }).click();
+  // Über das Jahresraster wählen: unabhängig davon, welcher Monat gerade als Standard dasteht.
+  const picker = page.getByRole("group", { name: "Monat" });
+  await picker.getByTestId("month-picker-label").click();
+  const popup = page.getByRole("dialog", { name: "Monat wählen" });
+  if (d.getMonth() === 0) await popup.getByRole("button", { name: "Vorheriges Jahr" }).click();
+  await popup.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+  await expect(picker.getByTestId("month-picker-label")).toHaveText(label);
 }
 
 // Gutschriften-Flow gegen den lokalen Stack (supabase start, functions serve, Mailpit):
@@ -68,6 +73,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
   // Rechnungsanschrift liegt in Einstellungen › Company
   await page.goto("/settings?section=company");
   const address = page.locator("#company-address");
+  await address.getByRole("button", { name: "Ändern" }).click();
   for (const [label, value] of [
     ["Straße", "Musterstraße"],
     ["Hausnummer", "12"],

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { CalendarPlus, Check, ClipboardCheck, Users, X } from "lucide-react";
 import { AddToPlanDrawer } from "@/components/add-to-plan-drawer";
 import { Badge } from "@/components/ui/badge";
@@ -66,17 +65,10 @@ function deviationText(r: CourseReview): string {
 export function CourseReviewList({
   companyId,
   studioId,
-  reviewEnabled,
-  canConfigure,
-  timeTolerance = 10,
 }: {
   companyId: string;
   /** Globaler Studio-Filter (null = alle Studios). */
   studioId: string | null;
-  reviewEnabled: boolean;
-  canConfigure: boolean;
-  /** Zeit-Toleranz der Prüfliste in Minuten (company_course_settings). */
-  timeTolerance?: number;
 }) {
   const [status, setStatus] = useState<ReviewStatus>("pending");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -118,20 +110,6 @@ export function CourseReviewList({
       else next.add(id);
       return next;
     });
-  }
-
-  if (!reviewEnabled && pendingCount === 0 && status === "pending") {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-10 text-center">
-        <ClipboardCheck className="size-8 text-muted-foreground/40" />
-        <p className="max-w-md text-sm text-muted-foreground">{R.disabled}</p>
-        {canConfigure && (
-          <Link href="/settings?section=courses" className="text-sm font-semibold text-primary hover:underline">
-            {R.goToSettings}
-          </Link>
-        )}
-      </div>
-    );
   }
 
   const statusChips: { key: ReviewStatus; label: string }[] = [
@@ -317,7 +295,6 @@ export function CourseReviewList({
           companyId={companyId}
           review={addingToPlan}
           pendingRows={pendingAll ?? []}
-          timeTolerance={timeTolerance}
           onClose={() => setAddingToPlan(null)}
           onDone={(text) => {
             setAddingToPlan(null);

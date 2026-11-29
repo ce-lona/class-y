@@ -149,6 +149,33 @@ export function nextUnbilledMonth(lastBilled: string | null, now = new Date()): 
   return next < current ? next : current;
 }
 
+/** Erster Tag des Monats (YYYY-MM-01) eines Datums oder Zeitstempels, in Ortszeit. */
+export function monthOf(value: string | Date): string {
+  const d = typeof value === "string" ? new Date(value.length === 10 ? `${value}T00:00:00` : value) : value;
+  return toLocalISO(new Date(d.getFullYear(), d.getMonth(), 1));
+}
+
+/** Monat um `delta` Monate verschoben (YYYY-MM-01). */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number);
+  return toLocalISO(new Date(y, m - 1 + delta, 1));
+}
+
+/** Höchstens so weit zurück lässt sich ein Abrechnungsmonat wählen. */
+export const BILLING_MONTHS_BACK = 24;
+
+/**
+ * Frühester wählbarer Abrechnungsmonat: der früheste der Kandidaten (z. B. Vertragsbeginne,
+ * Erstellung der Firma), aber höchstens BILLING_MONTHS_BACK Monate zurück.
+ */
+export function billingStartMonth(candidates: (string | null | undefined)[], now = new Date()): string {
+  const floor = shiftMonth(monthOf(now), -BILLING_MONTHS_BACK);
+  const months = candidates.filter((c): c is string => !!c).map(monthOf);
+  if (months.length === 0) return floor;
+  const earliest = months.reduce((a, b) => (b < a ? b : a));
+  return earliest < floor ? floor : earliest;
+}
+
 export function isMonthOpen(month: string, now = new Date()): boolean {
   const [y, m] = month.split("-").map(Number);
   const lastDay = new Date(y, m, 0);

@@ -3,6 +3,8 @@
 
 export const hintsDe = {
   busy: "Einen Moment, das läuft gerade.",
+  monthFuture: "Dieser Monat liegt in der Zukunft.",
+  monthBeforeStart: "Davor gibt es für diese Firma noch keine Abrechnung.",
   noChanges: "Noch nichts geändert.",
   loading: "Wird noch geladen.",
   loadError: "Die Daten konnten nicht geladen werden.",
@@ -23,7 +25,6 @@ export const hintsDe = {
   labelEmpty: "Gib zuerst eine Bezeichnung ein.",
   emailEmpty: "Gib zuerst eine E-Mail-Adresse ein.",
   payrollEmpty: "In diesem Monat gibt es keine Daten für die Lohnabrechnung.",
-  toleranceInvalid: "Die Toleranz muss eine ganze Zahl von 0 bis 120 Minuten sein.",
   roleNotChosen: "Wähle zuerst eine neue Rolle.",
   logNoSlot: "Wähle zuerst einen Kurs aus deinem Plan.",
   logNoStudio: "Wähle zuerst ein Studio.",
@@ -46,6 +47,10 @@ export const hintsDe = {
       employment_type_unresolved: {
         one: "Bei 1 Vertrag ist die Beschäftigungsart ungeklärt",
         other: "Bei {count} Verträgen ist die Beschäftigungsart ungeklärt",
+      },
+      no_active_contract: {
+        one: "1 Person hat in diesem Monat keinen gültigen Vertrag",
+        other: "{count} Personen haben in diesem Monat keinen gültigen Vertrag",
       },
       course_without_contract: {
         one: "1 Person hat Kurse ohne gültigen Vertrag",

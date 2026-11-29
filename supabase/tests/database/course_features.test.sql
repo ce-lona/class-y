@@ -166,17 +166,17 @@ select is(
   'Teilnehmerzahl steht in den eigenen Kursen'
 );
 
--- ─── Prüfliste ──────────────────────────────────────────────────
+-- ─── Prüfliste (immer aktiv) ────────────────────────────────────
 select is(
   (select review_status from course_sessions where id = (select id from tmp_f where k = 's_sabine')),
   null,
-  'Prüfung ausgeschaltet: kein Prüfstatus'
+  'Planmäßiger Kurs: kein Prüfstatus'
 );
 
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000007a1');
 update company_course_settings
-set review_deviations = true, review_time_tolerance_min = 10, participants_mode = 'optional', team_teach = true
+set participants_mode = 'optional', team_teach = true
 where company_id = '00000000-0000-0000-0000-00000000a7a7';
 
 reset role;

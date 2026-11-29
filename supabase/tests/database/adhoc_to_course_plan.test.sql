@@ -26,9 +26,9 @@ values ('00000000-0000-0000-0000-0000000008a2', '00000000-0000-0000-0000-0000000
 insert into course_types (id, company_id, name, default_duration_min) values
   ('00000000-0000-0000-0000-00000000c8c1', '00000000-0000-0000-0000-00000000a8a8', 'Yoga Flow', 60),
   ('00000000-0000-0000-0000-00000000c8c2', '00000000-0000-0000-0000-00000000a8a8', 'HIIT', 45);
-insert into company_course_settings (company_id, review_deviations, review_time_tolerance_min, team_teach)
-values ('00000000-0000-0000-0000-00000000a8a8', true, 10, true)
-on conflict (company_id) do update set review_deviations = true, review_time_tolerance_min = 10, team_teach = true;
+insert into company_course_settings (company_id, review_deviations, team_teach)
+values ('00000000-0000-0000-0000-00000000a8a8', true, true)
+on conflict (company_id) do update set review_deviations = true, team_teach = true;
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -68,9 +68,9 @@ insert into course_sessions (studio_id, course_type_id, date, start_time, end_ti
 select '00000000-0000-0000-0000-00000000b8b8', ct, d0 + off, st::time, en::time, tr::uuid, 'completed'
 from tmp_d, (values
   (0,  '00000000-0000-0000-0000-00000000c8c2'::uuid, '12:00', '12:45', '00000000-0000-0000-0000-0000000008b2'), -- s1 geprüft
-  (7,  '00000000-0000-0000-0000-00000000c8c2'::uuid, '12:05', '12:45', '00000000-0000-0000-0000-0000000008b2'), -- s2 Toleranz
+  (7,  '00000000-0000-0000-0000-00000000c8c2'::uuid, '12:00', '12:45', '00000000-0000-0000-0000-0000000008b2'), -- s2 gleiche Uhrzeit Folgewoche
   (21, '00000000-0000-0000-0000-00000000c8c1'::uuid, '12:00', '12:45', '00000000-0000-0000-0000-0000000008b2'), -- s4 anderer Kurstyp
-  (28, '00000000-0000-0000-0000-00000000c8c2'::uuid, '13:00', '13:45', '00000000-0000-0000-0000-0000000008b2'), -- s5 andere Zeit
+  (28, '00000000-0000-0000-0000-00000000c8c2'::uuid, '12:05', '12:45', '00000000-0000-0000-0000-0000000008b2'), -- s5 5 Min. Abweichung (keine Toleranz)
   (1,  '00000000-0000-0000-0000-00000000c8c2'::uuid, '12:00', '12:45', '00000000-0000-0000-0000-0000000008b2')  -- s6 Mittwoch
 ) v(off, ct, st, en, tr);
 reset role;
@@ -159,7 +159,7 @@ select is(
 select is(
   (select coalesce(review_status, 'none') from course_sessions where id = (select id from tmp_a where k = 's2')),
   'none',
-  'Kurs innerhalb der Zeit-Toleranz wird zugeordnet und ist planmäßig'
+  'Kurs mit exakt gleicher Uhrzeit wird zugeordnet und ist planmäßig'
 );
 
 select is(
@@ -195,7 +195,7 @@ select throws_ok(
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000008b2');
 insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
-select '00000000-0000-0000-0000-00000000b8b8', '00000000-0000-0000-0000-00000000c8c2', d0 + 35, '12:02', '12:47',
+select '00000000-0000-0000-0000-00000000b8b8', '00000000-0000-0000-0000-00000000c8c2', d0 + 35, '12:00', '12:45',
        '00000000-0000-0000-0000-0000000008b2', 'completed'
 from tmp_d;
 reset role;
@@ -204,7 +204,7 @@ insert into tmp_a select 's7', id from course_sessions
 
 select pg_temp.login('00000000-0000-0000-0000-0000000008a1');
 create temp table tmp_r2 as
-select add_session_to_course_plan((select id from tmp_a where k = 's7'), 2::smallint, '12:02', '12:47',
+select add_session_to_course_plan((select id from tmp_a where k = 's7'), 2::smallint, '12:00', '12:45',
   '00000000-0000-0000-0000-00000000c8c2', '00000000-0000-0000-0000-0000000008b2') as r;
 
 select is(

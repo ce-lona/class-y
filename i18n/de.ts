@@ -1,4 +1,4 @@
-import { companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
+import { companyBentoDe, companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
 import { hintsDe } from "./de-hints";
 
@@ -253,6 +253,8 @@ export const de = {
     nextYear: "Nächstes Jahr",
     prevYears: "Frühere Jahre",
     nextYears: "Spätere Jahre",
+    pickMonth: "Monat wählen",
+    monthStatus: { billed: "abgerechnet", current: "läuft", open: "offen" },
     weekShort: "KW",
     customHint: "Eigenen Zeitraum wählen …",
     from: "Von",
@@ -373,7 +375,7 @@ export const de = {
     courseTypes: "Kurstypen",
     permissions: "Rechte der Kurskoordination",
     permissionsStudioAdmin: "Rechte",
-    courses: "Kurserfassung",
+    courses: "Kurse",
     billing: "Abrechnung",
     privacy: "Datenschutz",
     log: "Verlauf",
@@ -1419,6 +1421,7 @@ export const de = {
     badgeError: "Fehler",
     skipReasons: {
       contract_not_confirmed: "Vertrag noch nicht bestätigt",
+      no_active_contract: "Kein gültiger Vertrag in diesem Monat",
       course_without_contract: "Kurs ohne gültigen Vertrag",
       name_missing: "Name fehlt",
       address_missing: "Anschrift fehlt",
@@ -1819,7 +1822,7 @@ export const de = {
       },
       sum: "Summe der Datei",
       note: "Stornos werden mit der neuen Gutschrift derselben Person verrechnet, es gibt keine negativen Überweisungen. Die Datei enthält nur Freelancer-Gutschriften. Angestellte laufen über die Lohnliste.",
-      fileTitle: "Datei erstellen",
+      fileTitle: "Überweisungsdatei erstellen",
       payer: "Auftraggeber",
       account: "Konto",
       execution: "Ausführung",
@@ -2283,7 +2286,7 @@ export const de = {
     addToPlanValidFrom:
       "Der Kursplan wird ab heute um den Kurs ergänzt (Archivieren + Neuanlage). Gibt es im Plan schon einen passenden Kurs, wird dieser verwendet.",
     addToPlanMatches:
-      "Weitere {count} Kurse ohne Plan mit gleichem Wochentag, Kurstyp und gleicher Uhrzeit (± {tolerance} Min.) werden automatisch zugeordnet.",
+      "Weitere {count} Kurse ohne Plan mit gleichem Wochentag, Kurstyp und gleicher Uhrzeit werden automatisch zugeordnet.",
     addToPlanNoMatches: "Weitere Kurse ohne Plan mit demselben Muster werden automatisch zugeordnet.",
     addToPlanConfirm: "Übernehmen",
     addToPlanTrainerHint: "Trainer:in im Plan. Kurse anderer Trainer:innen bleiben als Vertretung zu prüfen.",
@@ -2314,22 +2317,11 @@ export const de = {
       optional: "Das Feld erscheint, darf aber leer bleiben.",
       required: "Ein Kurs lässt sich nur mit Teilnehmerzahl als gegeben eintragen.",
     },
-    teamTeachLabel: "Team Teach erlauben",
+    teamTeachLabel: "Bezahltes Team Teach",
+    teamTeachOn: "Aktiviert",
+    teamTeachOff: "Deaktiviert",
     teamTeachHint:
       "Wer einen Kurs einträgt, kann eine Kolleg:in hinzufügen, die den Kurs mitgegeben hat. Sie bestätigt in ihrer App und wird nach ihrem eigenen Vertrag vergütet.",
-    reviewTitle: "Prüfliste",
-    reviewHint:
-      "Kurse, die vom veröffentlichten Kursplan abweichen, landen unter Kurse › Zu prüfen. Firmen-Admins und die Kurskoordinator:innen des Studios bestätigen oder lehnen ab.",
-    reviewLabel: "Abweichungen vom Kursplan prüfen",
-    reviewLabelHint:
-      "Abweichung: andere Trainer:in ohne angenommene Vertretung, anderer Kurstyp, andere Zeit, Kurs ohne Plan oder Team Teach. Befüllte Kursspecials gelten als planmäßig.",
-    toleranceLabel: "Toleranz bei der Uhrzeit",
-    toleranceHint: "Beginn oder Ende dürfen so viele Minuten vom Plan abweichen, ohne geprüft zu werden.",
-    toleranceInvalid: "Bitte 0 bis 120 Minuten angeben.",
-    minutes: "Min.",
-    holdLabel: "Ungeprüfte Kurse erst nach der Prüfung abrechnen",
-    holdHint:
-      "An: Der Kurs fehlt auf der Gutschrift, bis er bestätigt ist. Aus: Er wird sofort abgerechnet. Abgelehnte Kurse werden nie abgerechnet.",
     saved: "Einstellungen gespeichert.",
     saveError: "Einstellungen konnten nicht gespeichert werden.",
   },
@@ -2628,6 +2620,7 @@ export const de = {
     earlier: "Frühere Verträge ({count})",
   },
   companyMasterData: companyMasterDataDe,
+  companyBento: companyBentoDe,
   forms: formsDe,
   companyLogo: companyLogoDe,
   platformInvoices: platformInvoicesDe,

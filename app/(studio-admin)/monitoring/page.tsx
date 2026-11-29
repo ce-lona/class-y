@@ -16,8 +16,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
-import { useMyCompany } from "@/hooks/useCompanyAdmins";
-import { useCourseSettings } from "@/hooks/useCourseSettings";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { CourseReviewList } from "@/components/course-review-list";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
@@ -141,13 +139,10 @@ function CoursesView() {
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
-  const { data: company } = useMyCompany();
-  const { data: courseSettings } = useCourseSettings(companyId || undefined);
   const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
   const pendingReviewCount = (pendingReviews ?? []).filter(
     (r) => !queryStudioId || r.studio_id === queryStudioId
   ).length;
-  const showReviewTab = (courseSettings?.review_deviations ?? false) || pendingReviewCount > 0;
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
@@ -298,9 +293,7 @@ function CoursesView() {
             {(
               [
                 { key: "courses", label: t.courses.viewCourses, Icon: List, count: 0 },
-                ...(showReviewTab
-                  ? [{ key: "review", label: t.courses.viewReview, Icon: ClipboardCheck, count: pendingReviewCount }]
-                  : []),
+                { key: "review", label: t.courses.viewReview, Icon: ClipboardCheck, count: pendingReviewCount },
               ] as const
             ).map(({ key, label, Icon, count }) => (
               <button
@@ -334,13 +327,7 @@ function CoursesView() {
 
       {/* Main Content Card */}
       {tab === "review" ? (
-        <CourseReviewList
-          companyId={companyId}
-          studioId={queryStudioId}
-          reviewEnabled={courseSettings?.review_deviations ?? false}
-          canConfigure={company?.role === "company_admin"}
-          timeTolerance={courseSettings?.review_time_tolerance_min ?? 10}
-        />
+        <CourseReviewList companyId={companyId} studioId={queryStudioId} />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           {isLoading ? (

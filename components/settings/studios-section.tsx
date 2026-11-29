@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Building2, ChevronRight, MapPin, Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -70,12 +71,20 @@ function StudioTrainerCount({ studioId }: { studioId: string }) {
 }
 
 function StudioRow({ studio }: { studio: Studio }) {
+  const router = useRouter();
   const addr = formatAddress(studio);
+  const href = `/studios/${studio.id}`;
   return (
-    <TableRow className="group">
+    <TableRow
+      className="group cursor-pointer"
+      onClick={(e) => {
+        if (e.target instanceof Element && e.target.closest("a")) return;
+        router.push(href);
+      }}
+    >
       <TableCell>
         <Link
-          href={`/studios/${studio.id}`}
+          href={href}
           className="inline-flex items-center gap-2.5 font-semibold hover:text-primary"
         >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
@@ -101,10 +110,17 @@ function StudioRow({ studio }: { studio: Studio }) {
         <StudioTrainerCount studioId={studio.id} />
       </TableCell>
       <TableCell className="w-8 text-right">
-        <ChevronRight
-          aria-hidden="true"
-          className="inline-block size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
-        />
+        <Link
+          href={href}
+          tabIndex={-1}
+          aria-label={studio.name}
+          className="inline-flex items-center justify-center rounded-md p-1 text-muted-foreground transition-colors group-hover:text-foreground"
+        >
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 transition-transform group-hover:translate-x-0.5"
+          />
+        </Link>
       </TableCell>
     </TableRow>
   );

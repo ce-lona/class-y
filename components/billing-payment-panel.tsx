@@ -314,13 +314,20 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
                 </dd>
               </dl>
             ) : (
-              <p className="flex flex-wrap items-center gap-1.5 text-sm text-warning">
-                <AlertTriangle className="size-4 shrink-0" />
-                <span>{P.payerMissing}</span>
+              // Fließtext: Icon, Hinweis und Link stehen in einer Zeile und brechen nur bei Bedarf um.
+              <p className="text-sm text-warning" data-testid="payer-missing">
+                <AlertTriangle className="mr-1.5 inline-block size-4 align-[-3px]" />
+                {P.payerMissing}
                 {!readOnly && (
-                  <Link href="/settings?section=company#payer-account" className="font-semibold underline">
-                    {P.payerLink}
-                  </Link>
+                  <>
+                    {" "}
+                    <Link
+                      href="/settings?section=company#payer-account"
+                      className="font-semibold whitespace-nowrap underline"
+                    >
+                      {P.payerLink}
+                    </Link>
+                  </>
                 )}
               </p>
             )}
