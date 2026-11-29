@@ -433,6 +433,12 @@ entrypoint = "./functions/send-support-message/index.ts"
 
 # Mails zu Gutschriften/Nachweisen aus der Outbox billing_notifications. Aufruf durch pg_cron
 # ohne Nutzer-JWT; die Function prüft selbst Authorization: Bearer <BILLING_NOTIFY_SECRET>.
+[functions.course-end-push]
+enabled = true
+verify_jwt = false
+import_map = "./functions/course-end-push/deno.json"
+entrypoint = "./functions/course-end-push/index.ts"
+
 [functions.send-billing-notifications]
 enabled = true
 verify_jwt = false

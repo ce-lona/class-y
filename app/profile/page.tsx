@@ -31,6 +31,7 @@ import { useMyContracts, useRespondToContract } from "@/hooks/useContracts";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
 import { BillingDetailsSection } from "@/components/billing-details-section";
 import { MailPreferencesSection } from "@/components/mail-preferences-section";
+import { PushPreferenceSection } from "@/components/push-preference-section";
 import type { MyContract } from "@/lib/contracts";
 import { fillTemplate } from "@/lib/format";
 import type { ProfileCountry } from "@/lib/profiles";
@@ -509,6 +510,7 @@ function ProfileContent() {
           <MyProfileSection userEmail={session.user.email} />
           {hasContracts && <BillingDetailsSection />}
           <MailPreferencesSection />
+          {hasContracts && <PushPreferenceSection />}
         </>
       ) : (
         <MyContractsSection />

@@ -108,3 +108,23 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   `20261128170000_platform_company_overview.sql`).
 - Offen (braucht Backend, Phase 3): Erinnerungs-Mails aus der Mehrfachauswahl, Vertretung ausschreiben,
   Studio-Freigabe als Sammelaktion.
+
+## Redesign Phase 3 (Branch `redesign/phase-3`, nicht auf main)
+
+- [x] Offene Vertretungen: Migration `20261129100000_open_substitutions.sql` (is_open, open_substitution,
+  take_open_substitution mit Zeilensperre, get_open_substitutions, get_company_open_substitutions), pgTAP 13.
+  UI: „An alle ausschreiben“, Panel „Offene Vertretungen“ mit Übernehmen, Übersicht-Aufgabe für Admins.
+- [x] Änderungsverlauf: Migration `20261129110000_audit_log.sql` (audit_log, Trigger, get_audit_log,
+  pg_cron „audit-log-purge“ 24 Monate), pgTAP 10. Einstellungen › Verlauf mit Filter und CSV.
+- [x] „Als Company-Admin ansehen“: Migration `20261129120000_platform_view_as.sql` (max. 2 Std., Schreibsperre
+  per Trigger, Einträge im Verlauf), pgTAP 9, E2E.
+- [x] Push nach Kursende: Migration `20261129130000_course_end_push.sql` (push_subscriptions, profiles.push_course_end,
+  course_push_log, get_due_course_pushes, pg_cron „course-end-push“ alle 5 Min. über Vault + pg_net), pgTAP 10,
+  Edge Function `course-end-push` (web-push), Service Worker mit Aktionen Gegeben/Ausgefallen → `/courses/confirm`,
+  Schalter im Profil.
+- [ ] Jennifer, für Push: VAPID-Schlüssel erzeugen (`npx web-push generate-vapid-keys`), Secrets der Function setzen
+  (`supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:… COURSE_PUSH_SECRET=…`),
+  `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in Vercel, Vault-Secrets `course_push_url`
+  (https://<projekt>.supabase.co/functions/v1/course-end-push) und `course_push_secret`,
+  `supabase functions deploy course-end-push`.
+- [ ] Jennifer: `supabase db push --linked` für die vier Phase-3-Migrationen.
