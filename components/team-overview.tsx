@@ -80,6 +80,7 @@ export function TeamOverview({
   const [selected, setSelected] = useState<string[]>([]);
   const review = useReviewContract(companyId);
   const [bulkError, setBulkError] = useState(false);
+  const [roleMessage, setRoleMessage] = useState<string | null>(null);
 
   const contractByEmail = useMemo(() => latestContracts(contracts ?? []), [contracts]);
   const studioName = new Map(studios.map((s) => [s.id, s.name]));
@@ -139,6 +140,11 @@ export function TeamOverview({
 
   return (
     <div className="space-y-3">
+      {roleMessage && (
+        <div className="rounded-xl border border-success/20 bg-success-bg px-4 py-3 text-sm font-medium text-success">
+          {roleMessage}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div role="group" aria-label={t.team.roleFilterLabel} className="flex flex-wrap gap-1.5">
           {filters.map((f) => {
@@ -377,6 +383,12 @@ export function TeamOverview({
           companyName={companyName}
           studios={studios}
           canManage
+          heldRoles={members.filter((m) => m.user_id === openMember.user_id).map((m) => m.role)}
+          adminCount={members.filter((m) => m.role === "company_admin").length}
+          onRoleChanged={(message) => {
+            setOpenKey(null);
+            setRoleMessage(message);
+          }}
           onClose={() => setOpenKey(null)}
           onOpenDetails={(m) => {
             setOpenKey(null);

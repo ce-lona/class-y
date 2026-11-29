@@ -10,6 +10,7 @@ import {
   formatContractValidity,
 } from "@/components/contract-status-badge";
 import { ContractBillingOptionsSection } from "@/components/contract-billing-options";
+import { TeamRoleSection } from "@/components/team-role-change";
 import { useReviewContract } from "@/hooks/useContracts";
 import { useExportUserData } from "@/hooks/useGdpr";
 import { gdprErrorMessage } from "@/components/privacy/company-privacy-panel";
@@ -83,6 +84,9 @@ export function TeamMemberPanel({
   companyName,
   studios,
   canManage,
+  heldRoles = [],
+  adminCount = 0,
+  onRoleChanged,
   onClose,
   onOpenDetails,
 }: {
@@ -93,6 +97,11 @@ export function TeamMemberPanel({
   studios: { id: string; name: string }[];
   /** Company-Admin (bestätigen, Datenauskunft). */
   canManage: boolean;
+  /** Alle Rollen der Person in dieser Company (für „Rolle ändern“). */
+  heldRoles?: TeamRole[];
+  /** Anzahl Company-Admins (der letzte kann nicht herabgestuft werden). */
+  adminCount?: number;
+  onRoleChanged?: (message: string) => void;
   onClose: () => void;
   onOpenDetails: (member: TeamMember) => void;
 }) {
@@ -163,6 +172,18 @@ export function TeamMemberPanel({
             )}
           </Section>
         )}
+
+        <Section title={t.team.panelRole}>
+          <TeamRoleSection
+            member={member}
+            companyId={companyId}
+            studios={studios}
+            heldRoles={heldRoles}
+            adminCount={adminCount}
+            canManage={canManage}
+            onChanged={(message) => onRoleChanged?.(message)}
+          />
+        </Section>
 
         {member.role === "trainer" && (
           <Section title={pending ? t.team.panelTerms : t.team.panelContract}>

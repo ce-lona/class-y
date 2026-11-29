@@ -51,3 +51,30 @@ export async function setTeamMemberName(input: {
   });
   if (error) throw error;
 }
+
+/** Rollen, die Company-Admins im Team direkt vergeben (Trainer:in entsteht über einen Vertrag). */
+export type AssignableRole = Exclude<TeamRole, "trainer">;
+
+export const ASSIGNABLE_ROLES: AssignableRole[] = ["company_admin", "coordinator", "bookkeeper"];
+
+/**
+ * Ändert die Rolle einer Person (RPC change_team_member_role). fromRole = null gibt einer Person
+ * der Company (z. B. Trainer:in) die Rolle zusätzlich. Verschickt keine E-Mail.
+ */
+export async function changeTeamMemberRole(input: {
+  companyId: string;
+  userId: string;
+  fromRole: AssignableRole | null;
+  toRole: AssignableRole;
+  studioIds?: string[];
+}): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("change_team_member_role", {
+    target_company_id: input.companyId,
+    target_user_id: input.userId,
+    p_from_role: input.fromRole,
+    p_to_role: input.toRole,
+    p_studio_ids: input.studioIds && input.studioIds.length > 0 ? input.studioIds : null,
+  });
+  if (error) throw error;
+}

@@ -49,6 +49,7 @@ import {
 } from "@/components/list-toolbar";
 import { useAddCompanyAdmin, useMyCompany } from "@/hooks/useCompanyAdmins";
 import { TeamOverview } from "@/components/team-overview";
+import { RoleExplanation, roleSummary } from "@/components/role-explanation";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { CompanyAdminsPanel } from "@/components/company-admins-panel";
 import { BookkeeperInviteDrawer, BookkeepersPanel } from "@/components/bookkeepers-panel";
@@ -472,42 +473,55 @@ export default function TrainersPage() {
       <legend className="mb-2 text-sm font-semibold">{t.team.colRole}</legend>
       {(
         [
-          { kind: "trainer", label: t.team.roleTrainer, hint: t.team.addTrainerHint, disabled: false },
+          { kind: "trainer", role: "trainer", label: t.team.roleTrainer, hint: roleSummary("trainer"), disabled: false },
           {
             kind: "coordinator",
+            role: "coordinator",
             label: t.team.roleStudioAdmin,
-            hint: noStudios ? t.coordinators.noStudiosYet : t.team.addStudioAdminHint,
+            hint: noStudios ? t.coordinators.noStudiosYet : roleSummary("coordinator"),
             disabled: noStudios,
           },
-          { kind: "admin", label: t.team.roleAdmin, hint: t.team.addAdminHint, disabled: false },
+          { kind: "admin", role: "company_admin", label: t.team.roleAdmin, hint: roleSummary("company_admin"), disabled: false },
           {
             kind: "bookkeeper",
+            role: "bookkeeper",
             label: t.team.roleBookkeeper,
-            hint: t.team.addBookkeeperHint,
+            hint: roleSummary("bookkeeper"),
             disabled: false,
           },
         ] as const
-      ).map(({ kind, label, hint, disabled }) => (
-        <button
+      ).map(({ kind, role, label, hint, disabled }) => (
+        <div
           key={kind}
-          type="button"
-          role="radio"
-          aria-checked={addRole === kind}
-          disabled={disabled}
-          onClick={() => {
-            startAdd(kind);
-            setUnifiedAdd(true);
-          }}
           className={cn(
-            "flex w-full flex-col items-start rounded-[10px] border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+            "rounded-[10px] border transition-colors",
             addRole === kind
               ? "border-primary bg-accent ring-1 ring-primary ring-inset"
               : "border-border bg-card hover:bg-muted/50"
           )}
         >
-          <span className="font-bold">{label}</span>
-          <span className="text-[13px] text-muted-foreground">{hint}</span>
-        </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={addRole === kind}
+            disabled={disabled}
+            onClick={() => {
+              startAdd(kind);
+              setUnifiedAdd(true);
+            }}
+            className="flex w-full flex-col items-start px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span className="font-bold">{label}</span>
+            <span className="text-[13px] text-muted-foreground">{hint}</span>
+          </button>
+          {addRole === kind && !disabled && (
+            <RoleExplanation
+              role={role}
+              companyId={companyId}
+              className="mx-3 mb-2.5 border-t border-border/60 pt-2"
+            />
+          )}
+        </div>
       ))}
     </fieldset>
   ) : null;
@@ -970,30 +984,33 @@ export default function TrainersPage() {
             )}
           </div>
 
-          <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3.5">
-            <p className="text-xs font-bold text-foreground">{t.coordinators.selectStudiosLabel}</p>
-            {(studios ?? []).map((studio) => (
-              <label
-                key={studio.id}
-                className="flex cursor-pointer items-center gap-2 text-xs font-medium"
-              >
-                <input
-                  type="checkbox"
-                  checked={coordStudioIds.includes(studio.id)}
-                  onChange={() => {
-                    setCoordError(null);
-                    setCoordStudioIds((prev) =>
-                      prev.includes(studio.id)
-                        ? prev.filter((id) => id !== studio.id)
-                        : [...prev, studio.id]
-                    );
-                  }}
-                  className="size-3.5 rounded accent-primary"
-                />
-                <span>{studio.name}</span>
-              </label>
-            ))}
-          </div>
+          {/* Mit nur einem Studio ist es automatisch gewählt, die Auswahl entfällt. */}
+          {(studios?.length ?? 0) > 1 && (
+            <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3.5">
+              <p className="text-xs font-bold text-foreground">{t.coordinators.selectStudiosLabel}</p>
+              {(studios ?? []).map((studio) => (
+                <label
+                  key={studio.id}
+                  className="flex cursor-pointer items-center gap-2 text-xs font-medium"
+                >
+                  <input
+                    type="checkbox"
+                    checked={coordStudioIds.includes(studio.id)}
+                    onChange={() => {
+                      setCoordError(null);
+                      setCoordStudioIds((prev) =>
+                        prev.includes(studio.id)
+                          ? prev.filter((id) => id !== studio.id)
+                          : [...prev, studio.id]
+                      );
+                    }}
+                    className="size-3.5 rounded accent-primary"
+                  />
+                  <span>{studio.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
 
           {coordError && <p className="text-sm text-destructive">{coordError}</p>}
 
