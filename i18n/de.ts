@@ -277,6 +277,9 @@ export const de = {
   overview: {
     reviews: "{count} Kurse sind noch zu prüfen",
     reviewsOne: "1 Kurs ist noch zu prüfen",
+    contractsToReview: "{count} Verträge sind noch zu prüfen",
+    contractsToReviewOne: "1 Vertrag ist noch zu prüfen",
+    contractsToReviewHint: "Stammdaten vollständig, deine Bestätigung fehlt: {names}",
     title: "Übersicht",
     subtitle: "{period} · {scope}",
     waitingTitle: "Wartet auf dich",
@@ -2451,12 +2454,12 @@ export const de = {
   },
   contractBoard: {
     tiles: {
-      todo: { title: "Du bist dran", hint: "freigeben, klären, bestätigen" },
+      todo: { title: "Zu prüfen", hint: "freigeben, klären, bestätigen" },
       wait: { title: "Warten auf andere", hint: "Annahme oder Stammdaten" },
       ready: { title: "Abrechnungsbereit", hint: "aktive Verträge ohne offene Punkte" },
     },
     groups: {
-      todo: { title: "Du bist dran", hint: "Freigeben, klären oder bestätigen" },
+      todo: { title: "Zu prüfen", hint: "Freigeben, klären oder bestätigen" },
       wait: { title: "Warten auf andere", hint: "Angebot annehmen oder Stammdaten ergänzen" },
       ready: { title: "Abrechnungsbereit", hint: "Nichts zu tun" },
       archive: { title: "Archiv", hint: "Beendet oder abgelehnt" },

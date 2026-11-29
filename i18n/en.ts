@@ -279,6 +279,9 @@ export const en: Messages = {
   overview: {
     reviews: "{count} classes still need to be reviewed",
     reviewsOne: "1 class still needs to be reviewed",
+    contractsToReview: "{count} contracts still need to be reviewed",
+    contractsToReviewOne: "1 contract still needs to be reviewed",
+    contractsToReviewHint: "Master data complete, your confirmation is missing: {names}",
     title: "Overview",
     subtitle: "{period} · {scope}",
     waitingTitle: "Waiting for you",
@@ -2446,12 +2449,12 @@ export const en: Messages = {
   },
   contractBoard: {
     tiles: {
-      todo: { title: "Your turn", hint: "approve, resolve, confirm" },
+      todo: { title: "To review", hint: "approve, resolve, confirm" },
       wait: { title: "Waiting for others", hint: "acceptance or personal details" },
       ready: { title: "Ready for billing", hint: "active contracts without open items" },
     },
     groups: {
-      todo: { title: "Your turn", hint: "Approve, resolve or confirm" },
+      todo: { title: "To review", hint: "Approve, resolve or confirm" },
       wait: { title: "Waiting for others", hint: "Accept offer or complete personal details" },
       ready: { title: "Ready for billing", hint: "Nothing to do" },
       archive: { title: "Archive", hint: "Ended or declined" },

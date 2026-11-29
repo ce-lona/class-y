@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -72,6 +72,14 @@ type TeamSection = "all" | "admins" | "bookkeepers" | "contracts" | "coordinator
 type AddKind = "admin" | "coordinator" | "bookkeeper" | "trainer";
 
 export default function TrainersPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">{t.common.loading}</p>}>
+      <TeamPage />
+    </Suspense>
+  );
+}
+
+function TeamPage() {
   const { data: company } = useMyCompany();
   const companyId = company?.id ?? "";
   const isFullAdmin = company?.role !== "coordinator";
@@ -104,7 +112,11 @@ export default function TrainersPage() {
   // Team-Tab: Company-Admins starten bei „Alle“, Studio-Admins sehen nur die Verträge.
   // /team zeigt zuerst alle Personen, /trainers (Studio-Admins, alte Links) die Verträge.
   const pathname = usePathname();
-  const [sectionChoice, setSection] = useState<TeamSection | null>(null);
+  // Deep-Link von der Übersicht: /team?tab=contracts öffnet direkt die Trainer-Verträge.
+  const searchParams = useSearchParams();
+  const [sectionChoice, setSection] = useState<TeamSection | null>(
+    searchParams.get("tab") === "contracts" ? "contracts" : null
+  );
   const chosenSection: TeamSection = !isFullAdmin
     ? "contracts"
     : (sectionChoice ?? (pathname?.startsWith("/team") ? "all" : "contracts"));

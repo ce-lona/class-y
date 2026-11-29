@@ -267,6 +267,36 @@ export default function OverviewPage() {
       ),
     });
   }
+  // Verträge mit vollständigen Stammdaten, die noch (erneut) bestätigt werden müssen.
+  // Freigaben und ungeklärte Beschäftigungsarten haben oben eigene Aufgaben.
+  const contractsToConfirm = (contracts ?? []).filter(
+    (c) =>
+      c.status === "active" &&
+      c.approval_status === "approved" &&
+      c.employment_type != null &&
+      (c.master_data_gaps?.length ?? 0) === 0 &&
+      (!c.confirmed_at || c.master_data_changed),
+  );
+  if (contractsToConfirm.length > 0) {
+    const names = contractsToConfirm.map((c) => c.trainer_name || c.trainer_email);
+    tasks.push({
+      id: "contracts-to-review",
+      tone: "warn",
+      icon: FileSignature,
+      title:
+        contractsToConfirm.length === 1
+          ? t.overview.contractsToReviewOne
+          : fillTemplate(t.overview.contractsToReview, { count: contractsToConfirm.length }),
+      hint: fillTemplate(t.overview.contractsToReviewHint, {
+        names: names.length > 4 ? `${names.slice(0, 4).join(", ")} …` : names.join(", "),
+      }),
+      action: (
+        <ActionLink href={isCoordinator ? "/trainers?group=todo" : "/team?tab=contracts&group=todo"}>
+          {t.overview.actionReview}
+        </ActionLink>
+      ),
+    });
+  }
   if (reviewCount > 0) {
     tasks.push({
       id: "reviews",

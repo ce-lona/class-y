@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,7 +116,12 @@ export function ContractBoard({
   onEditStudios?: (contract: CompanyContract) => void;
   onMessage: (message: string | null) => void;
 }) {
-  const [group, setGroup] = useState<BoardGroup | null>(null);
+  // Deep-Link von der Übersicht, z. B. /team?tab=contracts&group=todo.
+  const searchParams = useSearchParams();
+  const [group, setGroup] = useState<BoardGroup | null>(() => {
+    const g = searchParams.get("group");
+    return g && g !== "archive" && (BOARD_GROUPS as string[]).includes(g) ? (g as BoardGroup) : null;
+  });
   const [employment, setEmployment] = useState<EmploymentFilter>(ALL);
   const [openId, setOpenId] = useState<string | null>(null);
   const [focus, setFocus] = useState<DrawerFocus>(null);

@@ -232,6 +232,22 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   - UI: Ausgestellt-Zustand statt „schon eine Rechnung“-Fehler, Hinweis „Monat abgerechnet“ in
     Abrechnung › Gutschriften und unter class-y-Rechnungen, Logo auf der class-y-Rechnung kleiner.
 
+## Prod: Verträge von benesystem und beneFit Münster bestätigen (2026-11-29)
+
+- Ziel: alle Verträge beider Companies auf Prod „bestätigt“ (Wunsch Jennifer).
+- [x] Schema geprüft: A) `contracts.approval_status` pending_approval → approved (Firmen-Admin
+  bestätigt Angebot), B) `contracts.confirmed_at/confirmed_by` (für Abrechnung bestätigt, nur
+  status active + vollständige Stammdaten wie `confirm_contract`). status pending → active
+  (Annahme durch Trainer:in) wird bewusst NICHT gesetzt. Keine Trigger-Mails; Audit-Log-Eintrag
+  bei A. Nebenwirkung B: geplanter Abrechnungslauf (mode scheduled, run_day) erstellt danach
+  Gutschriften inkl. E-Mails.
+- [x] SQL (Vorschau + Transaktion): Projektdateien `vertraege-bestaetigen/vertraege-bestaetigen.sql`.
+- [x] Erledigt 2026-11-29 18:38 Berlin (per Chrome im SQL-Editor, nach OK von Jennifer): Companies heißen
+  in Prod „bene System GmbH“ und „beneFit MS1 GmbH“. 25 + 12 aktive Verträge confirmed_at gesetzt,
+  1 offenes Angebot (beneFit MS1) bleibt pending. Abrechnung beider Companies: manual.
+  Hinweis: Eine offene „Als Company-Admin ansehen“-Sitzung blockiert per guard_read_only_view auch SQL
+  unter ihrer User-ID.
+
 ## Kurskoordination nur bei mehr als einem Studio (2026-11-29)
 
 - Ziel (Jennifer): Firmen mit nur einem Studio haben keine Kurskoordination (Studio-Admin-Rolle).
@@ -241,6 +257,35 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   bleibt der Tab sichtbar (zum Verwalten/Entfernen), Einladen bleibt aus. Daten unverändert.
 - [x] Team › Alle: Filter-Chip „Kurskoordination“ ebenso; Rolle ändern/hinzufügen bietet sie nicht an.
 - [x] Einstellungen: Bereich „Rechte“ (Rechte der Kurskoordination) für Firmen-Admins nur ab 2 Studios.
+
+## Kurspläne: Kopf mit Studio-Umschalter (Variante B)
+
+- [x] Prototyp mit 3 Varianten, Jennifer hat B gewählt (29.11.2026):
+  https://claude.ai/artifact/JqKuwomhy36TR85JzsBBkX
+- [x] Studio-Umschalter (Segmented Control, seitlich wischbar) rechts neben dem Titel
+  „Kurspläne“ statt der Buttons darunter; bei nur einem Studio stilles Etikett.
+- [x] Weiße Statusleiste entfernt: „Aktiv seit…“, Kurse/Woche, Versionen und „Kursplan ändern“
+  sind jetzt die Kopfzeile der Stundenplan-Karte (`WeeklyTimetable` hat neues `header`-Prop).
+- Dateien: `app/(studio-admin)/plans/page.tsx`, `components/studio-schedule-section.tsx`,
+  `components/weekly-timetable.tsx`, `i18n/de.ts`/`en.ts` (`plans.studioSwitcherLabel`).
+
+## Team › Trainer-Verträge: Grund für gesperrte Buttons + neuer Prototyp (2026-11-29)
+
+- [x] Ursache geklärt: Jennifers Screenshot war im Modus „Als Company-Admin ansehen“
+  (`main[data-readonly]` in `app/globals.css` blasst alle Default-Buttons ab, ohne Grund).
+  Die Verträge selbst sind bestätigbar (Stammdaten vollständig, nur Bestätigung fehlt).
+- [x] HTML-Prototyp (3 Varianten A Filterzeile / B Liste+Details / C Gruppen aufklappen):
+  https://claude.ai/artifact/RpHxbXGTSnK9Eqr8BwDmnx (Datei: Projektdateien
+  `trainer-vertraege/trainer-vertraege-prototyp.html`). Schmale Suche, keine Status-Cards,
+  Mehrfach-Bestätigen, gesperrte Buttons mit Schloss + Grund, Leseansicht mit Banner.
+- [x] Prototyp v3 nach echter App (Spalten, Chips, Drawer mit Konditionen/Checkliste/Verlauf, alle
+  Next-Step-Fälle aus `lib/contractWorkflow.ts`), Segment-Balken in der Zeile entfernt.
+- [x] Gruppe „Du bist dran“ heißt jetzt „Zu prüfen“ (i18n de/en).
+- [x] Übersicht: Aufgabe „X Verträge sind noch zu prüfen“ (aktiv, freigegeben, Art geklärt, Stammdaten
+  vollständig, nicht/erneut zu bestätigen) mit Link `/team?tab=contracts&group=todo`
+  (Coordinator: `/trainers?group=todo`). Team-Seite liest `tab`/`group` per `useSearchParams` (Suspense).
+- [ ] Jennifer wählt Variante, dann Umbau in `components/contract-board.tsx` (+ Leseansicht-Grund
+  in `app/globals.css`/Button, ggf. mit Thread „Gründe für deaktivierte Buttons“ abstimmen).
 
 ## Gesperrte Buttons zeigen immer einen Grund (2026-11-29)
 
@@ -275,14 +320,3 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   `nextUnbilledMonth`). Keine Migration nötig.
 - [x] e2e credit-notes/billing-blocks wählen den Vormonat jetzt explizit.
 - [ ] Push + CI prüfen.
-
-## Kurspläne: Kopf mit Studio-Umschalter (Variante B)
-
-- [x] Prototyp mit 3 Varianten, Jennifer hat B gewählt (29.11.2026):
-  https://claude.ai/artifact/JqKuwomhy36TR85JzsBBkX
-- [x] Studio-Umschalter (Segmented Control, seitlich wischbar) rechts neben dem Titel
-  „Kurspläne“ statt der Buttons darunter; bei nur einem Studio stilles Etikett.
-- [x] Weiße Statusleiste entfernt: „Aktiv seit…“, Kurse/Woche, Versionen und „Kursplan ändern“
-  sind jetzt die Kopfzeile der Stundenplan-Karte (`WeeklyTimetable` hat neues `header`-Prop).
-- Dateien: `app/(studio-admin)/plans/page.tsx`, `components/studio-schedule-section.tsx`,
-  `components/weekly-timetable.tsx`, `i18n/de.ts`/`en.ts` (`plans.studioSwitcherLabel`).
