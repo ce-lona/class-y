@@ -57,7 +57,7 @@ test("Handbuch-Bildschirmfotos erzeugen", async ({ page, browser }, testInfo) =>
 
   await page.goto("/trainers");
   await settle(page);
-  await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+  await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
   await shoot(page, "trainers-offer");
 
   // Trainer-Ansicht mit frischem Konto

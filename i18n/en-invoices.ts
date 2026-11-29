@@ -215,7 +215,7 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
 
   lockTitle: "Month billed – changes only on request",
   lockBody:
-    "class-y has issued invoice {number} for {month}. Classes, documents and contracts that would change the number of active people in this month are locked. Everything else, e.g. credit notes for trainers with classes, continues as normal.",
+    "class-y has issued invoice {number} for {month}. Classes, documents and agreements that would change the number of active people in this month are locked. Everything else, e.g. credit notes for trainers with classes, continues as normal.",
   lockBodyGeneral:
     "For invoiced months, changes that would alter the number of active people are locked. If something is still missing, request a correction via “Request correction”.",
   lockLink: "Request correction",

@@ -104,7 +104,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
 
   // 2. Vertrag (freiberuflich, 37 € pro Kurs) ab Anfang Vormonat anbieten
   await page.goto("/trainers");
-  await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+  await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
   await page.getByLabel("E-Mail-Adresse der Person").fill(trainerEmail);
   await page.getByLabel("Betrag (€)").fill("37,00");
   await page.getByLabel("Gültig ab").fill(previousMonthStart);
@@ -127,8 +127,8 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     await trainer.goto("/profile?tab=contracts");
     const offer = trainer.getByRole("listitem").filter({ hasText: "37,00" });
     await offer.getByRole("button", { name: "Annehmen" }).click();
-    const dialog = trainer.getByRole("dialog", { name: "Vertrag annehmen" });
-    await dialog.getByRole("button", { name: "Vertrag annehmen" }).click();
+    const dialog = trainer.getByRole("dialog", { name: "Vereinbarung annehmen" });
+    await dialog.getByRole("button", { name: "Vereinbarung annehmen" }).click();
     await expect(dialog.getByText("Bitte stimme dem Gutschriftverfahren zu")).toBeVisible();
     await dialog.getByRole("button", { name: "Abbrechen" }).click();
 

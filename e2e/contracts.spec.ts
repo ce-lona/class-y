@@ -27,7 +27,7 @@ function trainerRow(page: Page, amount: string): Locator {
 }
 
 async function offerContract(page: Page, email: string, amount: string) {
-  await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+  await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
   await page.getByLabel("E-Mail-Adresse der Person").fill(email);
   await page.getByLabel("Betrag (€)").fill(amount);
   await page.getByLabel("Gültig ab").fill("2027-01-01");

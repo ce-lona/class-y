@@ -30,7 +30,7 @@ export const overviewHomeDe = {
 
   reviewTitle: "Zu prüfen",
   reviewEmptyTitle: "Nichts offen",
-  reviewEmptyText: "Kurse, Verträge und Gutschriften sind geprüft.",
+  reviewEmptyText: "Kurse, Personen und Gutschriften sind geprüft.",
 
   weekTitle: "Diese Woche",
   weekDone: "von {total} Kursen erfasst",

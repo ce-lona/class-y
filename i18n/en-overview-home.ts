@@ -28,7 +28,7 @@ export const overviewHomeEn: Messages["overviewHome"] = {
 
   reviewTitle: "To review",
   reviewEmptyTitle: "Nothing open",
-  reviewEmptyText: "Classes, contracts and credit notes are reviewed.",
+  reviewEmptyText: "Classes, people and credit notes are reviewed.",
 
   weekTitle: "This week",
   weekDone: "of {total} classes logged",

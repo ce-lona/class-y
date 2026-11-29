@@ -3,7 +3,7 @@
 // parallele Arbeiten an i18n/de.ts nicht kollidieren; eingebunden als t.teamGroups.
 
 export const teamGroupsDe = {
-  subtitle: "Alle Personen deiner Firma mit ihren Verträgen.",
+  subtitle: "Alle Personen deiner Firma mit Beschäftigungsart und Vergütung.",
   roleAll: "Alle",
   roleFilterLabel: "Nach Rolle filtern",
   rolePills: {
@@ -26,8 +26,8 @@ export const teamGroupsDe = {
     wait: { title: "Warten auf andere", hint: "Annahme oder Stammdaten" },
     team: { title: "Alle weiteren", hint: "" },
   },
-  archive: "{count} beendete Verträge",
-  archiveOne: "1 beendeter Vertrag",
+  archive: "{count} beendete Vereinbarungen",
+  archiveOne: "1 beendete Vereinbarung",
   adminLine: "Verwaltet die ganze Firma",
   bookkeeperLine: "Liest Gutschriften und Abrechnungen",
   coordinatorLine: "Koordiniert {studios}",

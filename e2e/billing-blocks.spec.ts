@@ -147,7 +147,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
 
   // 3. Vertrag (freiberuflich, 60 € pro Kurs) ab Anfang Vormonat
   await page.goto("/trainers");
-  await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+  await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
   await page.getByLabel("E-Mail-Adresse der Person").fill(trainerEmail);
   await page.getByLabel("Betrag (€)").fill("60,00");
   await page.getByLabel("Gültig ab").fill(previousMonthStart);

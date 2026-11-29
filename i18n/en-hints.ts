@@ -17,7 +17,7 @@ export const hintsEn: Messages["hints"] = {
   planNoSlots: "Add at least one course slot first.",
   planNoChanges: "The draft is the same as the current plan.",
   slotNoCourseTypes: "Add a course type under Settings › Course types first.",
-  slotNoTrainers: "Offer a contract to a trainer first.",
+  slotNoTrainers: "Offer an agreement to a trainer first.",
   ruleMissing: "Choose a studio and a trainer and enter an amount.",
   pushUnsupported: "This device or browser does not support push notifications.",
   commentEmpty: "Write what should be corrected first.",
@@ -36,7 +36,7 @@ export const hintsEn: Messages["hints"] = {
   zoomMax: "Largest zoom level reached.",
   printing: "Preparing to print.",
   affects: "Affects: {names}.",
-  checkContracts: "Check contracts",
+  checkContracts: "View in Staff",
   billingSkip: {
     admin: {
       contract_not_confirmed: {
@@ -48,12 +48,12 @@ export const hintsEn: Messages["hints"] = {
         other: "{count} people have an unresolved employment type",
       },
       no_active_contract: {
-        one: "1 person has no valid contract this month",
-        other: "{count} people have no valid contract this month",
+        one: "1 person has no valid agreement this month",
+        other: "{count} people have no valid agreement this month",
       },
       course_without_contract: {
-        one: "1 person has courses without a valid contract",
-        other: "{count} people have courses without a valid contract",
+        one: "1 person has courses without a valid agreement",
+        other: "{count} people have courses without a valid agreement",
       },
     },
     profileGap: "{count} × {reason}",

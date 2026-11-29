@@ -2,7 +2,7 @@
 import type { Messages } from "./types";
 
 export const profileCardsEn: Messages["profileCards"] = {
-  subtitle: "Your personal details, contracts and notifications.",
+  subtitle: "Your personal details, agreements and notifications.",
 
   masterTitle: "Personal details",
   edit: "Edit personal details",
@@ -27,7 +27,7 @@ export const profileCardsEn: Messages["profileCards"] = {
   yes: "Yes",
   billingSaveError: "Your billing details could not be saved.",
 
-  contractsTitle: "Contracts",
+  contractsTitle: "Agreements",
   openCount: "{count} open",
 
   notifyTitle: "Notifications",

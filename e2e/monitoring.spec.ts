@@ -28,7 +28,7 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
     .isVisible();
 
   if (!hasActive) {
-    await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+    await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
     await page.getByLabel("E-Mail-Adresse der Person").fill(adminEmail);
     await page.getByLabel("Betrag (€)").fill("40,00");
     await page.getByLabel("Gültig ab").fill("2026-01-01");

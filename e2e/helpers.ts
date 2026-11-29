@@ -44,7 +44,7 @@ export function uniqueName(prefix: string) {
 /** Stellt sicher, dass der eingeloggte Platform-Admin Company-Admin mindestens einer Company ist. */
 export async function ensureAdminHasCompany(page: Page) {
   await page.goto("/trainers");
-  const offerButton = page.getByRole("button", { name: "Vertrag anbieten" });
+  const offerButton = page.getByRole("button", { name: "Vereinbarung anbieten" });
   try {
     await expect(offerButton).toBeVisible({ timeout: 5_000 });
     return;
@@ -128,7 +128,7 @@ export async function createActiveTrainer(
   const email = uniqueEmail("e2e-trainer");
   const amount = "41,00";
   await adminPage.goto("/trainers");
-  await adminPage.getByRole("button", { name: "Vertrag anbieten" }).click();
+  await adminPage.getByRole("button", { name: "Vereinbarung anbieten" }).click();
   await adminPage.getByLabel("E-Mail-Adresse der Person").fill(email);
   await adminPage.getByLabel("Betrag (€)").fill(amount);
   await adminPage.getByLabel("Gültig ab").fill(new Date().toISOString().slice(0, 10));
@@ -175,7 +175,7 @@ export async function endTrainerContract(adminPage: Page, email: string) {
 export async function endContractInDrawer(adminPage: Page, row: Locator, email: string) {
   await row.getByText(email, { exact: true }).click();
   const drawer = adminPage.getByRole("dialog");
-  await drawer.getByRole("button", { name: "Vertrag beenden" }).click();
+  await drawer.getByRole("button", { name: "Vereinbarung beenden" }).click();
   await drawer.getByRole("button", { name: "Ja, beenden" }).click();
   await expect(drawer).toHaveCount(0);
 }
@@ -202,7 +202,7 @@ export async function acceptContractOffer(
   data: { name?: string; kleinunternehmer?: boolean } = {},
 ) {
   await offer.getByRole("button", { name: "Annehmen" }).click();
-  const dialog = page.getByRole("dialog", { name: "Vertrag annehmen" });
+  const dialog = page.getByRole("dialog", { name: "Vereinbarung annehmen" });
   await expect(dialog).toBeVisible();
   // Vorhandene Stammdaten (z.B. des Admin-Kontos) bleiben stehen, nur leere Felder werden gefüllt.
   const fillIfEmpty = async (label: string, value: string) => {
@@ -224,6 +224,6 @@ export async function acceptContractOffer(
       await dialog.getByLabel(/Kleinunternehmer:in nach § 19 UStG/).setChecked(data.kleinunternehmer);
     }
   }
-  await dialog.getByRole("button", { name: "Vertrag annehmen" }).click();
+  await dialog.getByRole("button", { name: "Vereinbarung annehmen" }).click();
   await expect(dialog).toHaveCount(0);
 }

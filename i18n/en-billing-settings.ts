@@ -72,7 +72,7 @@ export const billingSettingsEn: Messages["billingSettings"] = {
   coordModalTitle: "Course coordination",
   coordSearch: "Search trainer…",
   coordFilterAll: "All",
-  coordFilterActive: "Active contract",
+  coordFilterActive: "Active agreement",
   coordFilterCoordinators: "Coordination",
   coordSortFirst: "First name A–Z",
   coordSortLast: "Last name A–Z",

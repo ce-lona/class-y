@@ -11,7 +11,7 @@ test("Datenschutz: Firma-Export, Datenauskunft und Konto löschen", async ({ pag
   await ensureAdminHasCompany(page);
 
   // Person mit offenem Vertragsangebot anlegen (wird beim Löschen komplett entfernt)
-  await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+  await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
   await page.getByLabel("E-Mail-Adresse der Person").fill(personEmail);
   await page.getByLabel("Betrag (€)").fill("30");
   await page.getByLabel("Gültig ab").fill("2027-01-01");

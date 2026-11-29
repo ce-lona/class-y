@@ -51,7 +51,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
     .isVisible();
 
   if (!hasActive) {
-    await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+    await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
     await page.getByLabel("E-Mail-Adresse der Person").fill(adminEmail);
     await page.getByLabel("Betrag (€)").fill("50,00");
     await page.getByLabel("Gültig ab").fill("2026-01-01");

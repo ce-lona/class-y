@@ -222,7 +222,7 @@ export const platformInvoicesDe = {
   // Monatssperre (Company)
   lockTitle: "Monat abgerechnet – Änderungen nur nach Rückfrage",
   lockBody:
-    "Für {month} hat class-y die Rechnung {number} ausgestellt. Kurse, Belege und Verträge, die die Zahl aktiver Personen in diesem Monat verändern würden, sind gesperrt. Alles andere, z. B. Gutschriften für Trainer:innen mit Kursen, geht weiter.",
+    "Für {month} hat class-y die Rechnung {number} ausgestellt. Kurse, Belege und Vereinbarungen, die die Zahl aktiver Personen in diesem Monat verändern würden, sind gesperrt. Alles andere, z. B. Gutschriften für Trainer:innen mit Kursen, geht weiter.",
   lockBodyGeneral:
     "Für ausgestellte Monate sind Änderungen gesperrt, die die Zahl aktiver Personen verändern würden. Fehlt noch etwas, frag über „Korrektur anfragen“ nach.",
   lockLink: "Korrektur anfragen",

@@ -17,7 +17,7 @@ export const hintsDe = {
   planNoSlots: "Lege zuerst mindestens einen Kurs-Slot an.",
   planNoChanges: "Der Entwurf ist gleich wie der aktuelle Plan.",
   slotNoCourseTypes: "Lege zuerst unter Einstellungen › Kurstypen einen Kurstyp an.",
-  slotNoTrainers: "Biete zuerst einer Trainer:in einen Vertrag an.",
+  slotNoTrainers: "Biete zuerst einer Trainer:in eine Vereinbarung an.",
   ruleMissing: "Wähle Studio und Trainer:in und gib einen Betrag ein.",
   pushUnsupported: "Dieses Gerät oder dieser Browser unterstützt keine Push-Benachrichtigungen.",
   commentEmpty: "Schreib zuerst, was korrigiert werden soll.",
@@ -36,7 +36,7 @@ export const hintsDe = {
   zoomMax: "Größte Zoomstufe erreicht.",
   printing: "Der Druck wird vorbereitet.",
   affects: "Betrifft: {names}.",
-  checkContracts: "Verträge prüfen",
+  checkContracts: "Im Personal ansehen",
   billingSkip: {
     // Prüfliste Gutschriften: eine Zeile je Grund, {count} = Anzahl Personen.
     admin: {
@@ -49,12 +49,12 @@ export const hintsDe = {
         other: "Bei {count} Personen ist die Beschäftigungsart ungeklärt",
       },
       no_active_contract: {
-        one: "1 Person hat in diesem Monat keinen gültigen Vertrag",
-        other: "{count} Personen haben in diesem Monat keinen gültigen Vertrag",
+        one: "1 Person hat in diesem Monat keine gültige Vereinbarung",
+        other: "{count} Personen haben in diesem Monat keine gültige Vereinbarung",
       },
       course_without_contract: {
-        one: "1 Person hat Kurse ohne gültigen Vertrag",
-        other: "{count} Personen haben Kurse ohne gültigen Vertrag",
+        one: "1 Person hat Kurse ohne gültige Vereinbarung",
+        other: "{count} Personen haben Kurse ohne gültige Vereinbarung",
       },
     },
     profileGap: "{count} × {reason}",

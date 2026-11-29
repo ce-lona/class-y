@@ -16,7 +16,7 @@ test("Stammdaten unter /profile ansehen, alle auf einmal bearbeiten und nach Rel
   await page.goto("/profile");
   // Eine Seite ohne Tabs: Stammdaten, Verträge und Benachrichtigungen nebeneinander.
   await expect(page.getByRole("heading", { name: "Stammdaten", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Verträge", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vereinbarungen", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Benachrichtigungen", exact: true })).toBeVisible();
 
   // Ein Stift für die ganze Card: Werte werden an derselben Stelle zu Eingabefeldern.

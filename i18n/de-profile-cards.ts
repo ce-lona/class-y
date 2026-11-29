@@ -3,7 +3,7 @@
 // t.profileCards.
 
 export const profileCardsDe = {
-  subtitle: "Deine Stammdaten, Verträge und Benachrichtigungen.",
+  subtitle: "Deine Stammdaten, Vereinbarungen und Benachrichtigungen.",
 
   masterTitle: "Stammdaten",
   edit: "Stammdaten bearbeiten",
@@ -28,7 +28,7 @@ export const profileCardsDe = {
   yes: "Ja",
   billingSaveError: "Die Abrechnungsdaten konnten nicht gespeichert werden.",
 
-  contractsTitle: "Verträge",
+  contractsTitle: "Vereinbarungen",
   openCount: "{count} offen",
 
   notifyTitle: "Benachrichtigungen",

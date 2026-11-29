@@ -76,7 +76,7 @@ export const billingSettingsDe = {
   coordModalTitle: "Kurskoordination",
   coordSearch: "Trainer:in suchen…",
   coordFilterAll: "Alle",
-  coordFilterActive: "Aktiver Vertrag",
+  coordFilterActive: "Aktive Vereinbarung",
   coordFilterCoordinators: "Koordination",
   coordSortFirst: "Vorname A–Z",
   coordSortLast: "Nachname A–Z",

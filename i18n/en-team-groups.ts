@@ -2,7 +2,7 @@
 import type { Messages } from "./types";
 
 export const teamGroupsEn: Messages["teamGroups"] = {
-  subtitle: "Everyone in your company, with their contracts.",
+  subtitle: "Everyone in your company, with employment type and pay.",
   roleAll: "All",
   roleFilterLabel: "Filter by role",
   rolePills: {
@@ -25,8 +25,8 @@ export const teamGroupsEn: Messages["teamGroups"] = {
     wait: { title: "Waiting on others", hint: "acceptance or master data" },
     team: { title: "Everyone else", hint: "" },
   },
-  archive: "{count} ended contracts",
-  archiveOne: "1 ended contract",
+  archive: "{count} ended agreements",
+  archiveOne: "1 ended agreement",
   adminLine: "Manages the whole company",
   bookkeeperLine: "Reads credit notes and statements",
   coordinatorLine: "Coordinates {studios}",
