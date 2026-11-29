@@ -32,9 +32,10 @@ const buttonClass =
   "grid h-7 min-w-7 place-items-center rounded-md px-1.5 text-sm font-semibold text-foreground/80 transition-colors hover:bg-muted";
 
 /**
- * Zeitraum-Steuerung: Umschalter Tag | Woche | Monat | Quartal | Jahr, ‹ › zum Blättern
+ * Zeitraum-Steuerung: ‹ › zum Blättern
  * (unbegrenzt) und ein Klick aufs Label öffnet die Auswahl (Kalender, KW, Monat, Quartal, Jahr).
  * Das Label hat je Einheit eine feste Breite, damit Pfeile und „Heute“ beim Blättern nicht springen.
+ * Rechts daneben der Umschalter Tag | Woche | Monat | Quartal | Jahr, damit er nicht mitwandert.
  */
 export function PeriodControl({
   value,
@@ -71,28 +72,6 @@ export function PeriodControl({
         className,
       )}
     >
-      <div className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5">
-        {units.map((u) => {
-          const active = value.unit === u.value;
-          return (
-            <button
-              key={u.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => changeUnit(u.value)}
-              className={cn(
-                "h-6 rounded px-2 text-sm font-semibold transition-colors",
-                active
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {u.label}
-            </button>
-          );
-        })}
-      </div>
-
       {value.unit === "custom" ? (
         <>
           <input
@@ -176,6 +155,27 @@ export function PeriodControl({
           </button>
         </>
       )}
+      <div className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5">
+        {units.map((u) => {
+          const active = value.unit === u.value;
+          return (
+            <button
+              key={u.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => changeUnit(u.value)}
+              className={cn(
+                "h-6 rounded px-2 text-sm font-semibold transition-colors",
+                active
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {u.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
