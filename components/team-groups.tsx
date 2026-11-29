@@ -289,14 +289,7 @@ export function TeamGroups({
           </span>
           {G.groups[g].hint && <span className="font-normal">· {G.groups[g].hint}</span>}
         </div>
-        <div
-          className={cn(
-            "overflow-hidden rounded-xl border bg-card",
-            g === "todo" ? "border-warning/35" : "border-border",
-          )}
-        >
-          {list.map((p) => row(p, g === "todo"))}
-        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => row(p, g === "todo"))}</div>
       </section>
     );
 
@@ -329,7 +322,7 @@ export function TeamGroups({
       line.push(<span key="b">{G.bookkeeperLine}</span>);
     }
     line.push(
-      <span key="s" className="truncate" title={studiosText(p)}>
+      <span key="s" title={studiosText(p)}>
         {studiosText(p)}
       </span>,
     );
@@ -416,6 +409,9 @@ export function TeamGroups({
       return null;
     })();
 
+    const reasonText = step ? G.reasons[step.reason] : null;
+    const subShown = action ? sub : sub && sub !== reasonText ? sub : null;
+
     return (
       <div
         key={p.key}
@@ -430,45 +426,48 @@ export function TeamGroups({
           }
         }}
         className={cn(
-          "grid cursor-pointer grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 border-t border-border px-4 py-2.5 transition-colors outline-none first:border-t-0 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:grid-cols-[28px_minmax(0,1fr)_auto]",
-          highlight && "bg-warning-bg/40 hover:bg-warning-bg/60",
+          "flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-xl border bg-card px-3.5 py-3 transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring",
+          highlight ? "border-warning/35 bg-warning-bg/40 hover:bg-warning-bg/60" : "border-border",
           archived && "text-muted-foreground",
         )}
         data-testid="team-row"
       >
-        <span
-          className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-full font-heading text-[11px] font-extrabold",
-            roleAvatar[primary],
-          )}
-        >
-          {getInitials(p.name, p.email)}
-        </span>
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className={cn("truncate font-semibold", !archived && "text-foreground")}>{p.name || p.email}</span>
-            <span className="flex shrink-0 gap-1">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className={cn(
+              "grid size-7 shrink-0 place-items-center rounded-full font-heading text-[11px] font-extrabold",
+              roleAvatar[primary],
+            )}
+          >
+            {getInitials(p.name, p.email)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className={cn("truncate font-semibold", !archived && "text-foreground")}>{p.name || p.email}</span>
               {p.roles.map((r) => (
-                <span key={r} className={cn("rounded-md px-1.5 text-[12px] leading-5 font-bold whitespace-nowrap", roleBadge[r])}>
+                <span
+                  key={r}
+                  className={cn("shrink-0 rounded-md px-1.5 text-[12px] leading-5 font-bold whitespace-nowrap", roleBadge[r])}
+                >
                   {roleLabel[r]}
                 </span>
               ))}
-            </span>
-            {p.name && <span className="hidden truncate text-[12.5px] text-muted-foreground sm:inline">{p.email}</span>}
+            </div>
+            {p.name && <div className="truncate text-[12.5px] leading-tight text-muted-foreground">{p.email}</div>}
           </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground">
-            {line.map((node, i) => (
-              <span key={i} className={cn("flex min-w-0 items-center gap-1.5", i === line.length - 1 && "min-w-0")}>
-                {i > 0 && <span aria-hidden className="size-[3px] shrink-0 rounded-full bg-border" />}
-                {node}
-              </span>
-            ))}
-          </div>
+          {(action || status) && <div className="shrink-0">{action ?? status}</div>}
         </div>
-        {(action || status || sub) && (
-          <div className="col-start-2 flex min-w-0 items-center gap-2.5 md:col-start-3 md:justify-end">
-            {sub && <span className="truncate text-[12.5px] text-muted-foreground">{sub}</span>}
-            {action ?? status}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-[38px] text-[12.5px] text-muted-foreground">
+          {line.map((node, i) => (
+            <span key={i} className="flex min-w-0 items-center gap-1.5">
+              {i > 0 && <span aria-hidden className="size-[3px] shrink-0 rounded-full bg-border" />}
+              {node}
+            </span>
+          ))}
+        </div>
+        {subShown && (
+          <div className={cn("pl-[38px] text-[12.5px]", highlight ? "font-semibold text-warning" : "text-muted-foreground")}>
+            {subShown}
           </div>
         )}
       </div>
@@ -545,7 +544,11 @@ export function TeamGroups({
                 <ChevronRight className={cn("size-3.5 transition-transform", archiveOpen && "rotate-90")} />
                 {archived.length === 1 ? G.archiveOne : fillTemplate(G.archive, { count: archived.length })}
               </button>
-              {archiveOpen && <div className="border-t border-border">{archived.map((p) => row(p, false))}</div>}
+              {archiveOpen && (
+                <div className="grid gap-2.5 border-t border-border p-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                  {archived.map((p) => row(p, false))}
+                </div>
+              )}
             </div>
           )}
         </>
