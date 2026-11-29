@@ -176,7 +176,7 @@ function CourseTypeEditor({
     <div
       style={style}
       data-testid="course-type-editor"
-      className="relative col-span-full -my-px flex flex-col gap-3 border-y border-border bg-muted/60 px-4 py-3 [order:var(--o1)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:[order:var(--o2)]"
+      className="relative col-span-full -my-px flex flex-col gap-3 border-y border-border bg-muted/60 px-4 py-3 [order:var(--o1)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:[order:var(--o2)] lg:[order:var(--o3)]"
       onKeyDown={(e) => {
         if (e.key === "Escape") onCancel();
       }}
@@ -457,7 +457,7 @@ export function CourseTypesConfig({
       {isLoading ? (
         <p className="px-4 py-3 text-sm text-muted-foreground">{t.common.loading}</p>
       ) : n > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((ct, i) => {
             const editable = canEditType(ct);
             const selected = draft?.id === ct.id;
@@ -466,18 +466,20 @@ export function CourseTypesConfig({
             const studioNames = ct.studio_ids
               .map((id) => studios.find((s) => s.id === id)?.name)
               .filter((name): name is string => Boolean(name));
-            // Zwei Spalten: die letzte Zeile (bzw. Zeilenpaar) bekommt keinen Rand unten.
-            const lastPair = i >= n - (n % 2 || 2);
+            // Mehrspaltig: die letzte Reihe bekommt keinen Rand unten.
+            const lastRow = (cols: number) => i >= n - (n % cols || cols);
             return (
               <div
                 key={ct.id}
-                style={{ "--o1": 2 * i, "--o2": 2 * i } as CSSProperties}
+                style={{ "--o1": 2 * i, "--o2": 2 * i, "--o3": 2 * i } as CSSProperties}
                 className={cn(
-                  "[order:var(--o1)] sm:[order:var(--o2)]",
+                  "[order:var(--o1)] sm:[order:var(--o2)] lg:[order:var(--o3)]",
                   "border-b border-border",
                   i === n - 1 && "border-b-0",
-                  lastPair && "sm:border-b-0",
-                  i % 2 === 1 && "sm:border-l",
+                  lastRow(2) ? "sm:border-b-0" : "sm:border-b",
+                  lastRow(3) ? "lg:border-b-0" : "lg:border-b",
+                  i % 2 === 1 ? "sm:border-l" : "sm:border-l-0",
+                  i % 3 === 0 ? "lg:border-l-0" : "lg:border-l",
                 )}
               >
                 <div
@@ -552,7 +554,9 @@ export function CourseTypesConfig({
           {editingIndex >= 0 &&
             editor({
               "--o1": 2 * editingIndex + 1,
-              "--o2": 2 * Math.min(editingIndex | 1, n - 1) + 1,
+              // Bearbeiten öffnet unter der Reihe des Kurstyps, je nach Spaltenzahl.
+              "--o2": 2 * Math.min(Math.floor(editingIndex / 2) * 2 + 1, n - 1) + 1,
+              "--o3": 2 * Math.min(Math.floor(editingIndex / 3) * 3 + 2, n - 1) + 1,
             } as CSSProperties)}
         </div>
       ) : courseTypes && courseTypes.length > 0 ? (
