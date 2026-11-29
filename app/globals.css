@@ -122,8 +122,8 @@
   --link-600: #5450C4;
 
   /* Status */
-  --success: #3D7A1F;
-  --success-bg: #EAF4E2;
+  --success: #2A7262;
+  --success-bg: #E1F1EC;
   --warning: #9A6203;
   --warning-bg: #FCF1DC;
   --destructive-bg: #FDECEC;
@@ -194,8 +194,8 @@
   --link-400: #A3A2F0;
   --link-500: #A3A2F0;
   --link-600: #A3A2F0;
-  --success: #7DB35C;
-  --success-bg: rgba(61, 122, 31, 0.25);
+  --success: #72C2AD;
+  --success-bg: rgba(42, 114, 98, 0.3);
   --warning: #F0B44C;
   --warning-bg: rgba(184, 117, 3, 0.22);
   --destructive: #F38A8A;

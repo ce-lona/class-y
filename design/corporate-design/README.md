@@ -46,8 +46,8 @@ Rand `#4A4741`, gedämpfter Text `#ADA99F`, Primary `#79B0AD` mit Text `#0F2E2D`
 **Eingabefelder** — eigenes Token `--input` mit 3:1 (hell `#8D8980`, dunkel `#86827A`) für
 Input, Select, Textarea, Checkbox. Karten- und Tabellenränder bleiben bei `--border`.
 
-**Status** — `success #3D7A1F` (bg `#EAF4E2`, dunkel `#7DB35C` / `rgba(61,122,31,.25)`; bewusst
-gelbgrün, damit es sich von Petrol abhebt) · `warning #9A6203` (bg `#FCF1DC`, 4,6:1) ·
+**Status** — `success #2A7262` „Jade“ (bg `#E1F1EC`, dunkel `#72C2AD` / `rgba(42,114,98,.3)`;
+seit 2026-11 bläulich statt gelbgrün, damit es zur Petrol-Familie passt) · `warning #9A6203` (bg `#FCF1DC`, 4,6:1) ·
 `error #C81E1E` (bg `#FDECEC`)
 
 **Kurstypen** — 8 Tokens `--course-1 … --course-8`, ohne Status-Rot/Grün/Amber.
