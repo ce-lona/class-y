@@ -57,3 +57,22 @@ test("Team: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", asy
   await page.getByRole("row").nth(1).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Stammdaten" })).toBeVisible();
 });
+
+test("Plattform: Als Company-Admin ansehen ist nur lesend und steht im Verlauf", async ({ page }) => {
+  await loginAsPlatformAdmin(page);
+  await page.goto("/overview");
+  await page.getByRole("button", { name: "Als Company-Admin ansehen" }).click();
+  const bar = page.getByTestId("view-as-bar");
+  await expect(bar).toContainText("nur lesend");
+
+  // Schreibende Knöpfe sind gesperrt, Navigation bleibt bedienbar
+  await page.goto("/settings?section=studios");
+  await expect(page.getByRole("button", { name: "Neues Studio" })).toHaveCSS("pointer-events", "none");
+
+  await page.goto("/settings?section=log");
+  await expect(page.getByTestId("audit-log").getByText(/Als Company-Admin angesehen/).first()).toBeVisible();
+
+  await bar.getByRole("button", { name: "Ansicht beenden" }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toHaveAttribute("data-readonly");
+});

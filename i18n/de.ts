@@ -67,6 +67,14 @@ export const t = {
     contextIn: "Du bist in",
     toPlatform: "Zur Plattform",
   },
+  viewAs: {
+    start: "Als Company-Admin ansehen",
+    hint: "Zeigt die Company wie ein Company-Admin sie sieht, nur lesend. Start und Ende stehen im Verlauf.",
+    active: "Ansicht als Company-Admin von {company}, nur lesend",
+    until: "endet spätestens um {time}",
+    end: "Ansicht beenden",
+    blocked: "Während „Als Company-Admin ansehen“ sind Änderungen gesperrt.",
+  },
   auditLog: {
     title: "Verlauf",
     csv: "CSV",

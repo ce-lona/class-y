@@ -6,6 +6,7 @@ import { AlertTriangle, Check, Repeat, Clock, Euro, FileSignature, Receipt, Tag,
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { SetupChecklist } from "@/components/setup-checklist";
+import { ViewAsButton } from "@/components/app-shell/view-as-bar";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
 import { useCompanyOpenSubstitutions } from "@/hooks/useSubstitutions";
@@ -310,6 +311,7 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.overview.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -318,6 +320,8 @@ export default function OverviewPage() {
             scope: myCompany ? `${myCompany.name} · ${scopeLabel}` : scopeLabel,
           })}
         </p>
+      </div>
+        <ViewAsButton />
       </div>
 
       {myCompany && !isCoordinator && <SetupChecklist company={myCompany} />}

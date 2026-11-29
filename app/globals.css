@@ -237,3 +237,12 @@
     @apply font-sans;
   }
 }
+
+/* „Als Company-Admin ansehen“: nur lesend. Schreibende Bedienelemente sind gesperrt (der Server
+   blockiert Schreibzugriffe zusätzlich). Navigation, Filter und Tabs bleiben bedienbar. */
+main[data-readonly] [data-slot="button"]:is([data-variant="default"], [data-variant="destructive"]):not([data-ro-allow]),
+main[data-readonly] form :is(input, select, textarea, button[type="submit"]),
+main[data-readonly] input[type="checkbox"] {
+  pointer-events: none;
+  opacity: 0.45;
+}
