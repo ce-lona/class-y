@@ -124,11 +124,14 @@ select lives_ok(
   $$ select change_team_member_role('00000000-0000-0000-0000-00000000cc01',
        '00000000-0000-0000-0000-000000000ca2', 'coordinator', 'company_admin') $$,
   'Kurskoordination wird Company-Admin');
+-- company_admins zeigt per RLS nur die eigene Mitgliedschaft: ohne Rolle prüfen.
+reset role;
 select ok(
   exists (select 1 from company_admins where company_id = '00000000-0000-0000-0000-00000000cc01'
           and user_id = '00000000-0000-0000-0000-000000000ca2')
   and not exists (select 1 from studio_coordinators where user_id = '00000000-0000-0000-0000-000000000ca2'),
   'Admin-Rolle eingetragen, Kurskoordination entfernt');
+select pg_temp.login('00000000-0000-0000-0000-000000000ca1');
 
 select lives_ok(
   $$ select change_team_member_role('00000000-0000-0000-0000-00000000cc01',

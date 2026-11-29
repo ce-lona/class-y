@@ -25,6 +25,12 @@ values ('00000000-0000-0000-0000-00000000b8b8', '00000000-0000-0000-0000-0000000
 insert into course_types (id, company_id, name, default_duration_min)
 values ('00000000-0000-0000-0000-00000000c8c1', '00000000-0000-0000-0000-00000000a8a8', 'BODY PUMP', 60);
 
+create function pg_temp.login(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+end;
+$$;
 
 -- Slot liegt auf dem heutigen Wochentag, Einträge auf Vorwochen-Terminen.
 create function pg_temp.slots(p_partner uuid, p_trainer uuid default '00000000-0000-0000-0000-0000000008b1')
