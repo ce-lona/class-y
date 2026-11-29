@@ -73,7 +73,39 @@ const C = t.creditNotes;
 
 const S = t.hints.billingSkip;
 /** Gründe, die Admins selbst beheben (Team-Seite); den Rest ergänzt die Person im eigenen Profil. */
-const ADMIN_FIXABLE = new Set(["contract_not_confirmed", "course_without_contract", "employment_type_unresolved"]);
+type AdminReason = keyof typeof S.admin;
+const ADMIN_REASONS = Object.keys(S.admin) as AdminReason[];
+function isAdminReason(reason: string): reason is AdminReason {
+  return (ADMIN_REASONS as string[]).includes(reason);
+}
+
+interface SkipGroup {
+  reason: string;
+  names: string[];
+}
+
+/** Übersprungene Personen je Grund (jede Person einmal, auch mit Gutschrift + Nachweis). */
+function groupSkipped(rows: BillingPreviewRow[]): SkipGroup[] {
+  const byReason = new Map<string, Map<string, string>>();
+  for (const r of rows) {
+    for (const reason of r.skip_reasons) {
+      const people = byReason.get(reason) ?? new Map<string, string>();
+      people.set(r.trainer_id, r.trainer_name || S.unnamed);
+      byReason.set(reason, people);
+    }
+  }
+  const order = (reason: string) => (isAdminReason(reason) ? ADMIN_REASONS.indexOf(reason) : ADMIN_REASONS.length);
+  return Array.from(byReason, ([reason, people]) => ({ reason, names: Array.from(people.values()) })).sort(
+    (a, b) => order(a.reason) - order(b.reason),
+  );
+}
+
+/** Namen klein hinter der Zeile: höchstens vier, der Rest als „+n weitere“. */
+function shortNames(names: string[]): string {
+  return names.length > 4
+    ? `${names.slice(0, 4).join(", ")} ${fill(S.more, { count: names.length - 4 })}`
+    : names.join(", ");
+}
 
 function skipLabel(reason: string): string {
   return C.skipReasons[reason as keyof typeof C.skipReasons] ?? reason;
@@ -142,6 +174,17 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
 
   const rows = useMemo(() => preview.data ?? [], [preview.data]);
   const skipped = rows.filter((r) => r.skip_reasons.length > 0);
+  const skippedGroups = groupSkipped(skipped);
+  // Wo Admins es beheben: Trainer-Verträge, gefiltert auf „Zu erledigen“ (Kurskoordination: /trainers).
+  // Ohne Vertrag gibt es nichts zu filtern, dann nur die Vertragsliste.
+  const teamLink =
+    company.role === "bookkeeper"
+      ? null
+      : (reason: AdminReason) => {
+          const todo = reason !== "course_without_contract";
+          if (company.role === "coordinator") return todo ? "/trainers?group=todo" : "/trainers";
+          return todo ? "/team?tab=contracts&group=todo" : "/team?tab=contracts";
+        };
   const actionable = rows.filter((r) => r.skip_reasons.length === 0 && r.change !== "unchanged");
   // Lieferantennummer fehlt: nur Hinweis für Firmen-Admins, die Gutschrift entsteht trotzdem.
   const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin);
@@ -359,29 +402,31 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
               )
             ) : (
               <ul className="space-y-1.5 text-sm" data-testid="checklist-skipped">
-                {skipped.map((r) => {
-                  const adminFix = r.skip_reasons.some((x) => ADMIN_FIXABLE.has(x));
+                {skippedGroups.map(({ reason, names }) => {
+                  const count = names.length;
+                  const label = isAdminReason(reason)
+                    ? fill(count === 1 ? S.admin[reason].one : S.admin[reason].other, { count })
+                    : fill(S.profileGap, { count, reason: skipLabel(reason) });
                   return (
                     <li
-                      key={`${r.trainer_id}-${r.kind}-${r.purpose}`}
+                      key={reason}
                       className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-warning"
+                      title={names.join(", ")}
+                      data-testid={`checklist-skipped-${reason}`}
                     >
                       <AlertTriangle className="size-4 shrink-0" />
-                      <span>
-                        {fill(r.kind === "credit_note" ? S.noCreditNote : S.noStatement, {
-                          name: r.trainer_name ?? S.unnamed,
-                          reasons: r.skip_reasons.map(skipLabel).join(", "),
-                        })}
-                      </span>
-                      {adminFix ? (
-                        <Link href="/trainers" className="font-semibold underline">
-                          {S.openTeam}
-                        </Link>
-                      ) : (
+                      <span>{label}</span>
+                      {!isAdminReason(reason) && (
                         <span className="text-muted-foreground">
-                          {fill(S.personFixes, { name: r.trainer_name ?? S.unnamed })}
+                          ({count === 1 ? S.profileFixesOne : S.profileFixesOther})
                         </span>
                       )}
+                      {isAdminReason(reason) && teamLink && (
+                        <Link href={teamLink(reason)} className="font-semibold underline">
+                          {S.review}
+                        </Link>
+                      )}
+                      <span className="text-xs text-muted-foreground">{shortNames(names)}</span>
                     </li>
                   );
                 })}

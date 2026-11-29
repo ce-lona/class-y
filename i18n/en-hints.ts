@@ -37,10 +37,25 @@ export const hintsEn: Messages["hints"] = {
   affects: "Affects: {names}.",
   checkContracts: "Check contracts",
   billingSkip: {
-    noCreditNote: "No credit note for {name}: {reasons}.",
-    noStatement: "No activity statement for {name}: {reasons}.",
-    unnamed: "a person without a name",
-    openTeam: "Fix in Team",
-    personFixes: "{name} adds this in their own profile.",
+    admin: {
+      contract_not_confirmed: {
+        one: "1 contract not confirmed yet",
+        other: "{count} contracts not confirmed yet",
+      },
+      employment_type_unresolved: {
+        one: "1 contract has an unresolved employment type",
+        other: "{count} contracts have an unresolved employment type",
+      },
+      course_without_contract: {
+        one: "1 person has courses without a valid contract",
+        other: "{count} people have courses without a valid contract",
+      },
+    },
+    profileGap: "{count} × {reason}",
+    profileFixesOne: "the person adds this in their own profile",
+    profileFixesOther: "the people add this in their own profiles",
+    review: "Review",
+    unnamed: "no name",
+    more: "+{count} more",
   },
 };

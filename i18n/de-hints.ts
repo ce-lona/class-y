@@ -37,10 +37,26 @@ export const hintsDe = {
   affects: "Betrifft: {names}.",
   checkContracts: "Verträge prüfen",
   billingSkip: {
-    noCreditNote: "Keine Gutschrift für {name}: {reasons}.",
-    noStatement: "Kein Tätigkeitsnachweis für {name}: {reasons}.",
-    unnamed: "eine Person ohne Namen",
-    openTeam: "Im Team beheben",
-    personFixes: "Das ergänzt {name} im eigenen Profil.",
+    // Prüfliste Gutschriften: eine Zeile je Grund, {count} = Anzahl Personen.
+    admin: {
+      contract_not_confirmed: {
+        one: "1 Vertrag noch nicht bestätigt",
+        other: "{count} Verträge noch nicht bestätigt",
+      },
+      employment_type_unresolved: {
+        one: "Bei 1 Vertrag ist die Beschäftigungsart ungeklärt",
+        other: "Bei {count} Verträgen ist die Beschäftigungsart ungeklärt",
+      },
+      course_without_contract: {
+        one: "1 Person hat Kurse ohne gültigen Vertrag",
+        other: "{count} Personen haben Kurse ohne gültigen Vertrag",
+      },
+    },
+    profileGap: "{count} × {reason}",
+    profileFixesOne: "ergänzt die Person im eigenen Profil",
+    profileFixesOther: "ergänzen die Personen im eigenen Profil",
+    review: "Prüfen",
+    unnamed: "ohne Namen",
+    more: "+{count} weitere",
   },
 };

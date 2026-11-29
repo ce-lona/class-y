@@ -301,13 +301,16 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   PDF-Viewer, Rolle ändern, Person löschen (Datenschutz).
 - [x] „Als Firmen-Admin ansehen“: Aktions-Buttons bleiben blass, zeigen aber `viewAs.blocked`;
   Klick wird in `components/app-shell/read-only-hint.tsx` abgefangen (CSS in `app/globals.css`).
-- [x] Gutschriften-Prüfliste: statt „1 Person bekommt diesen Monat noch nichts“ je Person
-  „Keine Gutschrift für Name: Grund“ + „Im Team beheben“ bzw. „ergänzt Name im Profil“.
+- [x] Gutschriften-Prüfliste: übersprungene Personen nach Grund gruppiert, je Grund eine Zeile mit
+  Anzahl + Link (z. B. „3 Verträge noch nicht bestätigt · Prüfen“ → `/team?tab=contracts&group=todo`,
+  Kurskoordination `/trainers?group=todo`; „Kurse ohne Vertrag“ → Vertragsliste ohne Filter),
+  Profil-Lücken als „2 × Anschrift fehlt (ergänzen die Personen im eigenen Profil)“; Namen klein
+  dahinter (max. 4) und vollständig als title. Texte `t.hints.billingSkip`.
   Monats-Export: Warnungen „nicht erfasst“/„ohne Vertrag“ nennen die Betroffenen.
 - [x] E2E angepasst: `studio-admin.spec.ts` (Tooltip statt pointer-events), `sepa-mandate.spec.ts`.
 - Bewusst ohne Tooltip (Grund steht sichtbar daneben): Rollen-Auswahl ohne Studios,
   Push-Schalter (zusätzlich title), Felder in Nur-Lese-Einstellungen.
-- [ ] Push + CI prüfen.
+- [x] Push + CI prüfen.
 
 ## Abrechnung › Gutschriften: laufenden Monat vorab prüfen (2026-11-29)
 
