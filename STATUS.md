@@ -322,4 +322,16 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   neuesten mit Belegen), ohne bisherige Abrechnung der laufende Monat (`useLastBilledMonth`,
   `nextUnbilledMonth`). Keine Migration nötig.
 - [x] e2e credit-notes/billing-blocks wählen den Vormonat jetzt explizit.
-- [ ] Push + CI prüfen.
+- [x] Monatsauswahl als `‹ Monat ›` mit Jahresraster und Status je Monat (abgerechnet/läuft/offen),
+  `components/month-picker.tsx`, `useBilledMonths`, `billingStartMonth` (frühester
+  Vertragsbeginn bzw. Firmen-Erstellung, max. 24 Monate). e2e wählen den Vormonat über das Raster.
+- [x] Überweisung: Titel „Überweisungsdatei erstellen“, Konto-Warnung als eine Zeile.
+- [x] Migration `20261130201000_billing_no_active_contract` + pgTAP: Pauschale nur mit gültigem
+  Freiberufler-Vertrag im Monat, eigener Grund `no_active_contract`. pgTAP in CI grün.
+  **Prod braucht die Migration noch** (kein `supabase db push` ohne OK von Jennifer).
+- [x] Spalte „Beim nächsten Klick“ nicht umbenannt (Entscheidung: Vorschau-Tabelle wird nach
+  Prototyp umgebaut, inzwischen durch die neue Abrechnungsseite ersetzt).
+- [x] PDF-Entwurf vor dem Erstellen: Vorschau-Zeilen enthalten weder Kurszeilen noch
+  Empfängerdaten (Anschrift, IBAN, Steuernummer), ohne neue RPC also nicht baubar.
+- [x] Gepusht in 77cfab9 (zusammen mit anderen Änderungen). CI auf main rot, aber durch
+  andere Tests (course_plan_team_teach, course_type_durations), nicht durch diese Änderungen.
