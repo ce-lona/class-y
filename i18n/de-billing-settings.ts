@@ -82,7 +82,7 @@ export const billingSettingsDe = {
   coordNobody: "Niemand gefunden.",
   coordAmount: "Betrag je Monat",
   coordAdd: "Hinzufügen",
-  coordAmountInvalid: "Bitte einen Betrag über 0 € angeben.",
+  coordAmountInvalid: "Bitte einen Betrag angeben (0 € bis 100.000 €).",
   pickPerson: "Wähle zuerst eine Person.",
 
   // Provision

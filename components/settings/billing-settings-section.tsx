@@ -1067,12 +1067,14 @@ function CoordinationModal({
       );
   }, [team, taken, query, filter, sort, coordinators]);
 
-  const value = parseRateAmount(amount);
-  const ready = !!selected && Number.isFinite(value) && value > 0;
+  // 0 € ist erlaubt: als Kurskoordination hinterlegt, ohne Pauschale (z. B. mit „Eine Summenzeile“).
+  const value = amount.trim() ? parseRateAmount(amount) : NaN;
+  const valid = Number.isFinite(value) && value >= 0 && value <= 100000;
+  const ready = !!selected && valid;
 
   async function submit() {
     if (!selected) return;
-    if (!(Number.isFinite(value) && value > 0)) {
+    if (!valid) {
       setError(T.coordAmountInvalid);
       return;
     }

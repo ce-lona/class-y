@@ -78,7 +78,7 @@ export const billingSettingsEn: Messages["billingSettings"] = {
   coordNobody: "Nobody found.",
   coordAmount: "Amount per month",
   coordAdd: "Add",
-  coordAmountInvalid: "Please enter an amount above €0.",
+  coordAmountInvalid: "Please enter an amount (€0 to €100,000).",
   pickPerson: "Choose a person first.",
 
   provisionTitle: "Commission by participants",
