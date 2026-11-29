@@ -149,7 +149,13 @@ function SubstitutionRequestDrawer({
   const [notes, setNotes] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const eligibleColleagues = (colleagues ?? []).filter((c) => c.trainer_id !== currentUserId);
+  // Bei Team Teach im Plan gibt die andere Person den Kurs ohnehin: nicht als Vertretung anbieten.
+  const eligibleColleagues = (colleagues ?? []).filter(
+    (c) =>
+      c.trainer_id !== currentUserId &&
+      c.trainer_id !== item?.slot.scheduled_trainer_id &&
+      c.trainer_id !== item?.slot.team_teach_trainer_id
+  );
   const effectiveTrainerId =
     selectedTrainerId || eligibleColleagues[0]?.trainer_id || "";
 

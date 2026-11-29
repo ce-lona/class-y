@@ -205,8 +205,14 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   - Kurs-Ende-Push auch an die zweite Trainer:in.
   - Nachimport benesystem: `scripts/oneoff/benesystem_team_teach_sonntag.sql`.
 - [ ] Merge, danach Jennifer: `supabase db push --linked`, dann das Nachimport-Skript.
-- Offen: Monitoring zeigt bei geplanten/überfälligen Terminen nur die erste Trainer:in;
-  Vertretungsanfrage stellt weiterhin nur die erste Trainer:in; DSGVO-Export listet Slots nur
-  für die erste Trainer:in. `add_session_to_course_plan` (Branch `feature/adhoc-in-stundenplan`)
-  muss beim Neuveröffentlichen `team_teach_trainer_id` mitkopieren. „Überfällig selbst erledigen“
-  (`resolve_overdue_course`) legt den Eintrag nur für die erste Trainer:in an.
+- [x] Fix `20261130110000_course_plan_team_teach_fix.sql`: kein „Vertretung für“ bei Einträgen der
+  zweiten Trainer:in (get_my_course_sessions); Test-Fixture (RLS) korrigiert.
+- [x] Nacharbeiten `20261130111000_course_plan_team_teach_followup.sql`, pgTAP
+  `course_plan_team_teach_followup.test.sql` (lokal nicht ausgeführt):
+  - Monitoring: geplante/überfällige Team-Teach-Termine zeigen beide Namen.
+  - Vertretung je Person: beide Trainer:innen können für sich anfragen/ausschreiben, ersetzt wird
+    nur, wer fragt; Unique-Index jetzt je Slot, Datum und Person. Die andere Person des Slots
+    kann nicht vertreten/übernehmen.
+  - Überfällig selbst erledigen: erste, zweite oder beide (beide = Team-Teach-Modell).
+  - add_session_to_course_plan kopiert die zweite Trainer:in beim Neuveröffentlichen mit.
+- Offen: DSGVO-Export listet Slots nur für die erste Trainer:in.

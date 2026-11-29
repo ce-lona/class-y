@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
 
 const R = t.resolveOverdue;
+/** Auswahlwert „beide“ bei Team Teach im Plan. */
+const BOTH = "__both";
 
 /**
  * Überfälligen Plan-Termin als Company-Admin bzw. Studio-Admin für die Trainer:in erledigen:
@@ -61,7 +63,10 @@ function ResolveOverdueForm({
   onDone: () => void;
 }) {
   const [status, setStatus] = useState<"completed" | "cancelled">("completed");
-  const [trainerId, setTrainerId] = useState<string>(row.trainer_id ?? "");
+  // Team Teach im Plan: standardmäßig „beide“, sonst die Trainer:in aus dem Plan.
+  const [trainerId, setTrainerId] = useState<string>(
+    row.trainer_id && row.team_teach_partner_id ? BOTH : (row.trainer_id ?? "")
+  );
   const [courseTypeId, setCourseTypeId] = useState<string>("");
   const [participants, setParticipants] = useState("");
   const [notes, setNotes] = useState("");
@@ -78,18 +83,30 @@ function ResolveOverdueForm({
     isCourseTypeAvailableInStudio(ct, row.studio_id)
   );
 
-  // Geplante Trainer:in immer anbieten, auch wenn ihr Vertrag inzwischen beendet ist.
-  const trainerOptions = [
+  // Geplante Trainer:in(nen) immer anbieten, auch wenn ein Vertrag inzwischen beendet ist.
+  // Bei Team Teach im Plan zusätzlich „beide“: zwei Einträge im Team-Teach-Modell.
+  const partnerId = row.team_teach_partner_id ?? null;
+  const planned = [
     ...(row.trainer_id
       ? [{ trainer_id: row.trainer_id, display_name: row.trainer_name || row.trainer_email || "" }]
       : []),
-    ...(colleagues ?? []).filter((c) => c.trainer_id !== row.trainer_id),
+    ...(partnerId ? [{ trainer_id: partnerId, display_name: row.team_teach_partner_name ?? "" }] : []),
   ];
+  const plannedIds = planned.map((o) => o.trainer_id);
+  const trainerOptions = [
+    ...planned,
+    ...(colleagues ?? []).filter((c) => !plannedIds.includes(c.trainer_id)),
+  ];
+  const bothLabel = fillTemplate(R.teamTeachBoth, { names: planned.map((o) => o.display_name).join(" + ") });
   const trainerLabel = (id: string) => {
+    if (id === BOTH) return bothLabel;
     const name = trainerOptions.find((o) => o.trainer_id === id)?.display_name ?? "";
-    return id === row.trainer_id ? `${name} ${R.plannedSuffix}` : name;
+    return plannedIds.includes(id) ? `${name} ${R.plannedSuffix}` : name;
   };
-  const isSubstitution = !!row.trainer_id && !!trainerId && trainerId !== row.trainer_id;
+  const canBoth = !!row.trainer_id && !!partnerId && status === "completed";
+  const isBoth = canBoth && trainerId === BOTH;
+  const isSubstitution =
+    !!row.trainer_id && !!trainerId && trainerId !== BOTH && !plannedIds.includes(trainerId);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -116,7 +133,10 @@ function ResolveOverdueForm({
         slotId: row.course_plan_slot_id,
         date: row.course_date,
         status,
-        trainerId,
+        // „Beide“: erste Person bekommt den Eintrag, die zweite einen Team-Teach-Eintrag.
+        // Bei „ausgefallen“ zählt nur der eine Eintrag der ersten Person.
+        trainerId: trainerId === BOTH ? row.trainer_id : trainerId,
+        teamTeachTrainerId: isBoth ? partnerId : null,
         courseTypeId: needsCourseType ? courseTypeId : null,
         participantCount: participantsMode === "off" ? null : parseParticipants(participants),
         notes,
@@ -191,6 +211,7 @@ function ResolveOverdueForm({
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
+            {canBoth && <SelectItem value={BOTH}>{bothLabel}</SelectItem>}
             {trainerOptions.map((o) => (
               <SelectItem key={o.trainer_id} value={o.trainer_id}>
                 {trainerLabel(o.trainer_id)}
@@ -198,6 +219,7 @@ function ResolveOverdueForm({
             ))}
           </SelectContent>
         </Select>
+        {isBoth && <p className="text-xs text-muted-foreground">{R.teamTeachBothHint}</p>}
         {isSubstitution && (
           <p className="text-xs text-muted-foreground">
             {fillTemplate(R.substitutionHint, {

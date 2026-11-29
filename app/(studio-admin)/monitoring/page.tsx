@@ -186,6 +186,7 @@ function CoursesView() {
         r.trainer_email,
         r.studio_name,
         r.scheduled_trainer_name,
+        r.team_teach_partner_name,
         r.notes
       )
     );
@@ -426,6 +427,7 @@ function CoursesView() {
                         <div className="min-w-0">
                           <span className="font-medium text-foreground">
                             {row.trainer_name || row.trainer_email || t.courses.openTrainer}
+                            {row.team_teach_partner_name ? ` + ${row.team_teach_partner_name}` : ""}
                           </span>
                           {row.team_teach_lead_name && (
                             <span className="ml-1.5 text-xs font-semibold text-primary">

@@ -37,6 +37,9 @@ export interface MonitoringRow {
   team_teach_lead_name: string | null;
   /** Wer den Eintrag angelegt hat, falls nicht die Trainer:in selbst (z. B. ein Admin). */
   logged_by_name: string | null;
+  /** Team Teach im Plan (nur geplante/überfällige Termine): zweite Person bzw. ihre Vertretung. */
+  team_teach_partner_id?: string | null;
+  team_teach_partner_name?: string | null;
 }
 
 export interface TrainerMonitoringSummary {
@@ -191,6 +194,8 @@ export interface ResolveOverdueInput {
   courseTypeId?: string | null;
   participantCount?: number | null;
   notes?: string | null;
+  /** Team Teach: zweite Person, die mitgegeben hat (eigener Eintrag, eigener Vertrag). */
+  teamTeachTrainerId?: string | null;
 }
 
 /** Admin/Studio-Admin erledigt einen überfälligen Plan-Termin für die Trainer:in. */
@@ -204,6 +209,8 @@ export async function resolveOverdueCourse(input: ResolveOverdueInput): Promise<
     p_course_type_id: input.courseTypeId ?? null,
     p_participant_count: input.status === "completed" ? (input.participantCount ?? null) : null,
     p_notes: input.notes?.trim() || null,
+    p_team_teach_trainer_id:
+      input.status === "completed" ? (input.teamTeachTrainerId ?? null) : null,
   });
   if (error) throw error;
   return data as string;
