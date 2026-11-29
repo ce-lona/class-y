@@ -124,7 +124,7 @@ export function CourseReviewPanel({
           return (
             <li
               key={r.session_id}
-              className="grid items-center gap-x-3 gap-y-1 px-3.5 py-1.5 text-sm md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1.8fr)_auto]"
+              className="grid items-center gap-x-3 gap-y-1 px-3.5 py-1.5 text-sm md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1.8fr)_19rem]"
             >
               <div className="truncate">
                 <span className="font-semibold">{r.course_type_name ?? t.trainer.adHocBadge}</span>
