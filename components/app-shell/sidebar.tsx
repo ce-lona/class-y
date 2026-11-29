@@ -30,6 +30,7 @@ import { UserMenu } from "@/components/app-shell/user-menu";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyContracts } from "@/hooks/useContracts";
+import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { ALL_STUDIOS } from "@/store/studioFilterStore";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,8 @@ export interface NavItem {
   also?: string[];
   exact?: boolean;
   count?: number;
+  /** Farbe des Zählers: rot (Standard) oder amber für „zu prüfen“. */
+  countTone?: "warning";
   /** Auch für die Buchhaltung sichtbar (sonst nur Admins/Studio-Admins). */
   bookkeeper?: boolean;
 }
@@ -82,7 +85,12 @@ function NavLink({
       <Icon className="size-[18px] shrink-0" strokeWidth={1.8} />
       {!collapsed && <span className="truncate">{item.label}</span>}
       {!collapsed && !!item.count && (
-        <span className="ml-auto rounded-full bg-destructive-bg px-1.5 text-xs leading-[19px] font-bold text-destructive">
+        <span
+          className={cn(
+            "ml-auto rounded-full px-1.5 text-xs leading-[19px] font-bold",
+            item.countTone === "warning" ? "bg-warning-bg text-warning" : "bg-destructive-bg text-destructive",
+          )}
+        >
           {item.count}
         </span>
       )}
@@ -128,9 +136,17 @@ export function useAdminNavItems(): NavItem[] {
   const pending = (contracts ?? []).filter(
     (c) => c.status === "pending" && c.approval_status === "pending_approval",
   ).length;
+  const { queryStudioId } = useStudioFilter();
+  const { data: pendingReviews } = useCourseReviews(
+    myCompany && !isBookkeeper ? myCompany.id : undefined,
+    "pending",
+  );
+  const reviewCount = (pendingReviews ?? []).filter(
+    (r) => !queryStudioId || r.studio_id === queryStudioId,
+  ).length;
   const items: NavItem[] = [
     { href: "/overview", label: t.shell.overview, icon: Home },
-    { href: "/monitoring", label: t.shell.courses, icon: List },
+    { href: "/monitoring", label: t.shell.courses, icon: List, count: reviewCount, countTone: "warning" },
     { href: "/plans", label: t.shell.plans, icon: CalendarDays },
     isCoordinator
       ? { href: "/trainers", label: t.shell.trainers, icon: Users }

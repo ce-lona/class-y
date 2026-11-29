@@ -30,7 +30,7 @@ import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { formatMonth, getDefaultBillingMonth } from "@/lib/billingExport";
 import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
 import { fillTemplate, formatShortDayMonth, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
-import type { MonitoringRow, MonitoringStatus } from "@/lib/monitoring";
+import type { MonitoringStatus } from "@/lib/monitoring";
 import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
 
@@ -90,10 +90,10 @@ function Panel({
   );
 }
 
-/** Übersicht für Company- und Studio-Admins: Wartet auf dich, Heute, Woche je Studio. */
+/** Übersicht für Company- und Studio-Admins: Wartet auf dich, Heute. */
 export default function OverviewPage() {
   const { myCompany, isCoordinator } = useWorkspace();
-  const { companyId, queryStudioId, scopeLabel, studios, matches } = useStudioFilter();
+  const { companyId, queryStudioId, scopeLabel, matches } = useStudioFilter();
   const range = useMemo(() => getRange(DEFAULT_PERIOD), []);
   const today = todayISO();
   const billingMonth = getDefaultBillingMonth();
@@ -306,7 +306,7 @@ export default function OverviewPage() {
         reviewCount === 1
           ? t.overview.reviewsOne
           : fillTemplate(t.overview.reviews, { count: reviewCount }),
-      action: <ActionLink href="/monitoring?view=review">{t.overview.actionReview}</ActionLink>,
+      action: <ActionLink href="/monitoring">{t.overview.actionReview}</ActionLink>,
     });
   }
   if (openSubs && openSubs.length > 0) {
@@ -361,48 +361,6 @@ export default function OverviewPage() {
         action: <ActionLink href="/billing">{t.overview.actionBilling}</ActionLink>,
       });
     }
-  }
-
-  // Raster „Woche je Studio“: erfasst / geplant je Tag.
-  const days = useMemo(() => {
-    const start = new Date(`${range.from}T00:00:00`);
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      return { iso, label: `${t.plans.weekdaysShort[(i + 1) as keyof typeof t.plans.weekdaysShort]} ${d.getDate()}.` };
-    });
-  }, [range.from]);
-  const heatStudios = studios.filter((s) => matches(s.id));
-
-  function cell(studioId: string, iso: string) {
-    const list: MonitoringRow[] = week.filter((r) => r.studio_id === studioId && r.course_date === iso);
-    const done = list.filter((r) => r.status === "completed").length;
-    const bad = list.filter((r) => r.status === "overdue").length;
-    const future = iso > today;
-    if (list.length === 0) {
-      return (
-        <div key={iso} className="grid h-[26px] place-items-center rounded-md bg-muted/60 text-xs text-muted-foreground">
-          –
-        </div>
-      );
-    }
-    const cls = future
-      ? "bg-muted text-muted-foreground"
-      : bad
-        ? "bg-destructive-bg text-destructive"
-        : iso === today
-          ? "bg-warning-bg text-warning"
-          : "bg-success-bg text-success";
-    return (
-      <div
-        key={iso}
-        title={`${done} / ${list.length}`}
-        className={cn("grid h-[26px] place-items-center rounded-md text-xs font-bold tabular-nums", cls)}
-      >
-        {future ? list.length : `${done}/${list.length}`}
-      </div>
-    );
   }
 
   const todayLabel = new Date().toLocaleDateString(intlLocale(), {
@@ -489,26 +447,6 @@ export default function OverviewPage() {
             )}
           </Panel>
 
-          {heatStudios.length > 0 && (
-            <Panel title={t.overview.weekTitle} meta={t.overview.weekHint}>
-              <div className="overflow-x-auto p-4">
-                <div className="grid min-w-[520px] grid-cols-[130px_repeat(7,minmax(0,1fr))] items-center gap-1 text-[13px]">
-                  <div />
-                  {days.map((d) => (
-                    <div key={d.iso} className="text-center text-xs font-bold text-muted-foreground">
-                      {d.label}
-                    </div>
-                  ))}
-                  {heatStudios.map((s) => (
-                    <div key={s.id} className="contents">
-                      <div className="truncate font-semibold">{s.name}</div>
-                      {days.map((d) => cell(s.id, d.iso))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Panel>
-          )}
         </div>
 
         <Panel

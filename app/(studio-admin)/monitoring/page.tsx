@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckCheck, ClipboardCheck, Download, LayoutGrid, List, MapPin, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, CheckCheck, Download, LayoutGrid, MapPin, Sparkles, Users } from "lucide-react";
 import { TrainerFilterCombobox, type TrainerOption } from "@/components/trainer-filter-combobox";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
@@ -16,8 +16,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
-import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { CourseReviewList } from "@/components/course-review-list";
+import { CourseReviewPanel } from "@/components/course-review-panel";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { Button } from "@/components/ui/button";
 import { PeriodControl } from "@/components/period-control";
@@ -139,10 +139,6 @@ function CoursesView() {
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
-  const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
-  const pendingReviewCount = (pendingReviews ?? []).filter(
-    (r) => !queryStudioId || r.studio_id === queryStudioId
-  ).length;
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
@@ -236,6 +232,10 @@ function CoursesView() {
         <PeriodControl value={period} onChange={setPeriod} />
       </div>
 
+      {tab === "courses" && (
+        <CourseReviewPanel companyId={companyId} studioId={queryStudioId} />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div role="group" aria-label={t.monitoring.colStatus} className="flex flex-wrap gap-1.5">
           {STATUS_FILTERS.map((id) => {
@@ -289,45 +289,25 @@ function CoursesView() {
             onChange={setSearch}
             placeholder={t.monitoring.searchPlaceholder}
           />
-          <div role="tablist" className="inline-flex rounded-[9px] border border-border bg-card p-0.5">
-            {(
-              [
-                { key: "courses", label: t.courses.viewCourses, Icon: List, count: 0 },
-                { key: "review", label: t.courses.viewReview, Icon: ClipboardCheck, count: pendingReviewCount },
-              ] as const
-            ).map(({ key, label, Icon, count }) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                onClick={() => {
-                  setTab(key as MonitoringTab);
-                  syncUrl({ view: key as MonitoringTab });
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
-                  tab === key
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <Icon className="size-4" />
-                <span>{label}</span>
-                {count > 0 && (
-                  <span className="rounded-full bg-warning-bg px-1.5 text-xs font-bold text-warning tabular-nums">
-                    {count}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
       {/* Main Content Card */}
       {tab === "review" ? (
-        <CourseReviewList companyId={companyId} studioId={queryStudioId} />
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => {
+              setTab("courses");
+              syncUrl({ view: "courses" });
+            }}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" />
+            {t.reviews.backToCourses}
+          </button>
+          <CourseReviewList companyId={companyId} studioId={queryStudioId} />
+        </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           {isLoading ? (
@@ -341,6 +321,7 @@ function CoursesView() {
                   <TableHead className="w-9">
                     <input
                       type="checkbox"
+                      data-ro-allow
                       aria-label={t.bulk.selectAll}
                       className="size-[18px] cursor-pointer accent-primary"
                       checked={filteredRows.length > 0 && filteredRows.every((r) => selected.includes(r.row_key))}
@@ -360,6 +341,7 @@ function CoursesView() {
                     <TableCell>
                       <input
                         type="checkbox"
+                      data-ro-allow
                         aria-label={`${t.bulk.select}: ${row.course_type_name} ${formatCourseDateCell(row)}`}
                         className="size-[18px] cursor-pointer accent-primary"
                         checked={selected.includes(row.row_key)}

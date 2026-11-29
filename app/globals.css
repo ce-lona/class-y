@@ -239,7 +239,8 @@
 }
 
 /* „Als Company-Admin ansehen“: nur lesend. Schreibende Bedienelemente sind gesperrt (der Server
-   blockiert Schreibzugriffe zusätzlich). Navigation, Filter und Tabs bleiben bedienbar. */
+   blockiert Schreibzugriffe zusätzlich). Navigation, Filter, Tabs und Auswahl-Checkboxen
+   (data-ro-allow, z.B. Kurse › Export) bleiben bedienbar. */
 /* Aktions-Buttons bleiben erreichbar, damit der Grund erscheint (components/app-shell/read-only-hint.tsx
    fängt den Klick ab und zeigt ihn an). Felder bleiben ganz gesperrt. */
 main[data-readonly] [data-slot="button"]:is([data-variant="default"], [data-variant="destructive"]):not([data-ro-allow]),
@@ -248,7 +249,7 @@ main[data-readonly] form button[type="submit"]:not([data-ro-allow]) {
   opacity: 0.45;
 }
 main[data-readonly] form :is(input, select, textarea),
-main[data-readonly] input[type="checkbox"] {
+main[data-readonly] input[type="checkbox"]:not([data-ro-allow]) {
   pointer-events: none;
   opacity: 0.45;
 }

@@ -293,8 +293,6 @@ export const en: Messages = {
     todayTitle: "Today, {date}",
     todayCount: "{count} classes",
     todayEmpty: "No classes today.",
-    weekTitle: "Week per studio",
-    weekHint: "logged / planned",
     statCourses: "Classes this week",
     statCompleted: "logged",
     statOverdue: "overdue",
@@ -1943,7 +1941,7 @@ export const en: Messages = {
       steps: {
         overview: {
           title: "Overview",
-          text: "Your home page: what's waiting for you, today's classes and the week per studio.",
+          text: "Your home page: what's waiting for you and today's classes.",
         },
         monitoring: {
           title: "Classes",
@@ -2278,6 +2276,13 @@ export const en: Messages = {
     rejectConfirm: "Don't bill",
     rejectNotePlaceholder: "Reason (optional, not visible to the trainer)",
     approveSelected: "Confirm all",
+    panelScope: "from all periods",
+    showAll: "Show all {count}",
+    showLess: "Show less",
+    history: "History",
+    approveAllConfirm: "Confirm all {count}?",
+    approveAllYes: "Yes, confirm all",
+    backToCourses: "Back to classes",
     clearSelection: "Clear selection",
     select: "Select",
     selectedCount: "{count} selected",

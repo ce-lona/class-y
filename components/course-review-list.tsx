@@ -15,7 +15,7 @@ import { isMonthInvoicedError } from "@/lib/platformInvoices";
 
 const R = t.reviews;
 
-const reasonStyle: Record<ReviewReason, string> = {
+export const reasonStyle: Record<ReviewReason, string> = {
   trainer: "bg-warning-bg text-warning",
   time: "bg-warning-bg text-warning",
   type: "bg-warning-bg text-warning",
@@ -32,7 +32,7 @@ function minutesDiff(a: string, b: string): number {
 }
 
 /** Erklärt die Abweichung in einer Zeile (Plan gegenüber eingetragen). */
-function deviationText(r: CourseReview): string {
+export function deviationText(r: CourseReview): string {
   const parts: string[] = [];
   for (const reason of r.review_reasons) {
     if (reason === "adhoc") parts.push(R.detailAdhoc);

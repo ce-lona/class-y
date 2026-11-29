@@ -291,8 +291,6 @@ export const de = {
     todayTitle: "Heute, {date}",
     todayCount: "{count} Kurse",
     todayEmpty: "Heute keine Kurse.",
-    weekTitle: "Woche je Studio",
-    weekHint: "erfasst / geplant",
     statCourses: "Kurse diese Woche",
     statCompleted: "erfasst",
     statOverdue: "überfällig",
@@ -1946,7 +1944,7 @@ export const de = {
       steps: {
         overview: {
           title: "Übersicht",
-          text: "Deine Startseite: was auf dich wartet, die Kurse von heute und die Woche je Studio.",
+          text: "Deine Startseite: was auf dich wartet und die Kurse von heute.",
         },
         monitoring: {
           title: "Kurse",
@@ -2281,6 +2279,13 @@ export const de = {
     rejectConfirm: "Nicht abrechnen",
     rejectNotePlaceholder: "Grund (optional, sieht die Trainer:in nicht)",
     approveSelected: "Alle bestätigen",
+    panelScope: "aus allen Zeiträumen",
+    showAll: "Alle {count} anzeigen",
+    showLess: "Weniger anzeigen",
+    history: "Verlauf",
+    approveAllConfirm: "Alle {count} bestätigen?",
+    approveAllYes: "Ja, alle bestätigen",
+    backToCourses: "Zurück zu Kursen",
     clearSelection: "Auswahl aufheben",
     select: "Auswählen",
     selectedCount: "{count} ausgewählt",
