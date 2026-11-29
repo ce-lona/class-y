@@ -50,7 +50,7 @@ export default function Home() {
     if (isPlatformAdmin && (!company || (companies?.length ?? 0) >= PLATFORM_OVERVIEW_THRESHOLD)) {
       router.replace("/companies");
     } else if (company) {
-      router.replace("/overview");
+      router.replace(company.role === "bookkeeper" ? "/billing" : "/overview");
     } else if (hasActiveTrainerContract) {
       router.replace("/courses");
     }

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import type { ContractStatus } from "@/lib/contracts";
 
-export type TeamRole = "company_admin" | "coordinator" | "trainer";
+export type TeamRole = "company_admin" | "coordinator" | "bookkeeper" | "trainer";
 
 export interface TeamMember {
   user_id: string;
@@ -14,9 +14,9 @@ export interface TeamMember {
   updated_at: string | null;
 }
 
-const ROLE_ORDER: Record<TeamRole, number> = { company_admin: 0, coordinator: 1, trainer: 2 };
+const ROLE_ORDER: Record<TeamRole, number> = { company_admin: 0, coordinator: 1, bookkeeper: 2, trainer: 3 };
 
-/** Standard-Sortierung: Admins, dann Studio-Admins, dann Trainer:innen, je zuletzt geändert zuerst. */
+/** Standard-Sortierung: Admins, Studio-Admins, Buchhaltung, Trainer:innen, je zuletzt geändert zuerst. */
 export function sortTeam(members: TeamMember[]): TeamMember[] {
   return [...members].sort(
     (a, b) =>

@@ -6,8 +6,8 @@ import { useCompanyStore } from "@/store/companyStore";
 import { useMyContracts } from "@/hooks/useContracts";
 
 export type WorkspaceRole = "trainer" | "admin" | "platform";
-/** Rolle für Rundgang und Handbuch: Admin-Bereich unterscheidet Admin und Koordination. */
-export type HelpRole = "trainer" | "admin" | "coordinator" | "platform";
+/** Rolle für Rundgang und Handbuch: Admin-Bereich unterscheidet Admin, Koordination und Buchhaltung. */
+export type HelpRole = "trainer" | "admin" | "coordinator" | "bookkeeper" | "platform";
 
 /**
  * Bereich (Trainer, Admin/Studio-Admin, Plattform) aus den vorhandenen Rollen. Es gibt keinen
@@ -27,6 +27,8 @@ export function useWorkspace() {
   const hasAdminRole = Boolean(myCompany);
   const hasPlatformRole = Boolean(isPlatformAdmin);
   const isCoordinator = myCompany?.role === "coordinator";
+  // Buchhaltung: im Admin-Bereich nur „Abrechnung“, rein lesend (Rechte prüft die Datenbank).
+  const isBookkeeper = myCompany?.role === "bookkeeper";
   const showTrainerArea = !hasAdminRole && !hasPlatformRole && hasActiveContract;
   const hasNoRole = !hasAdminRole && !hasPlatformRole && !hasActiveContract;
 
@@ -40,7 +42,9 @@ export function useWorkspace() {
     ? null
     : activeRole === "admin" && isCoordinator
       ? "coordinator"
-      : activeRole;
+      : activeRole === "admin" && isBookkeeper
+        ? "bookkeeper"
+        : activeRole;
 
   return {
     activeRole,
@@ -51,6 +55,7 @@ export function useWorkspace() {
     hasNoRole,
     showTrainerArea,
     isCoordinator,
+    isBookkeeper,
     myCompany,
     myCompanies: myCompanies ?? [],
     selectCompany,

@@ -39,6 +39,7 @@ import {
   useResolveBillingComment,
 } from "@/hooks/useCreditNotes";
 import type { ManagedCompany } from "@/lib/companyAdmins";
+import { isBillingReadOnly } from "@/lib/billingAccess";
 import {
   creditNoteErrorCode,
   getBillingDocument,
@@ -77,18 +78,22 @@ function changeLabel(row: BillingPreviewRow): string {
 }
 
 /**
- * Abrechnung → „Gutschriften & Nachweise“ für Company-Admins und Koordinator:innen.
+ * Abrechnung → „Gutschriften & Nachweise“ für Company-Admins, Koordinator:innen und Buchhaltung.
  * Belege gelten immer für die ganze Company. Erstellen dürfen Company-Admins und Studio-Admins mit
  * dem Recht „Abrechnungen ausstellen“. Studio-Admins sehen Belege, die ihre Studios betreffen.
+ * Buchhaltung sieht alle Belege mit Beträgen und lädt PDFs, ohne Aktionen und Einstellungen.
  */
 export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) {
   const months = useMemo(() => getRecentMonths(13), []);
   const [month, setMonth] = useState<string>(() => getDefaultBillingMonth());
-  const { data: settings } = useBillingSettings(company.id);
+  const readOnly = isBillingReadOnly(company.role);
+  const { data: settings } = useBillingSettings(readOnly ? undefined : company.id);
   const isAdmin = company.role === "company_admin";
   // Studio-Admins nur mit Recht „Abrechnungen ausstellen“.
-  const { data: permissions } = useStudioAdminPermissions(isAdmin ? undefined : company.id);
-  const canIssue = isAdmin || permissions?.billing === "allowed";
+  const { data: permissions } = useStudioAdminPermissions(
+    isAdmin || readOnly ? undefined : company.id,
+  );
+  const canIssue = !readOnly && (isAdmin || permissions?.billing === "allowed");
   const monthOpen = isMonthOpen(month);
 
   const preview = useBillingPreview({
@@ -97,7 +102,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
     enabled: !!settings && canIssue && !monthOpen,
   });
   const documents = useBillingDocuments(company.id, month);
-  const comments = useBillingComments(company.id, month);
+  const comments = useBillingComments(company.id, month, !readOnly);
   const issue = useIssueBillingDocuments(company.id);
   const resolve = useResolveBillingComment(company.id);
   const [result, setResult] = useState<IssueResult | null>(null);
@@ -182,7 +187,15 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
       </div>
 
       {/* Erstellen */}
-      {!canIssue ? (
+      {readOnly ? (
+        <div
+          className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+          data-testid="billing-read-only"
+        >
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+          <p>{C.bookkeeperReadOnly}</p>
+        </div>
+      ) : !canIssue ? (
         <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" />
           <p>{C.coordinatorNoButton}</p>
@@ -365,7 +378,8 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
         </section>
       )}
 
-      {/* Korrekturwünsche */}
+      {/* Korrekturwünsche (nicht für die Buchhaltung) */}
+      {!readOnly && (
       <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="mb-3 flex items-center gap-2">
           <MessageSquare className="size-4 text-primary" />
@@ -430,6 +444,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
         )}
         {resolve.isError && <p className="mt-3 text-sm text-destructive">{C.errors.generic}</p>}
       </section>
+      )}
 
       {/* Belege */}
       <section className="rounded-xl border border-border bg-card p-5 sm:p-6">

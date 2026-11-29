@@ -42,6 +42,8 @@ export interface NavItem {
   also?: string[];
   exact?: boolean;
   count?: number;
+  /** Auch für die Buchhaltung sichtbar (sonst nur Admins/Studio-Admins). */
+  bookkeeper?: boolean;
 }
 
 export function isActive(pathname: string, item: Pick<NavItem, "href" | "also" | "exact">) {
@@ -118,22 +120,24 @@ function StudioFilterSelect() {
 }
 
 export function useAdminNavItems(): NavItem[] {
-  const { myCompany, isCoordinator } = useWorkspace();
+  const { myCompany, isCoordinator, isBookkeeper } = useWorkspace();
   const { data: contracts } = useCompanyContracts(
-    myCompany && !isCoordinator ? myCompany.id : undefined,
+    myCompany && !isCoordinator && !isBookkeeper ? myCompany.id : undefined,
   );
   const pending = (contracts ?? []).filter(
     (c) => c.status === "pending" && c.approval_status === "pending_approval",
   ).length;
-  return [
+  const items: NavItem[] = [
     { href: "/overview", label: t.shell.overview, icon: Home },
     { href: "/monitoring", label: t.shell.courses, icon: List },
     { href: "/plans", label: t.shell.plans, icon: CalendarDays },
     isCoordinator
       ? { href: "/trainers", label: t.shell.trainers, icon: Users }
       : { href: "/team", label: t.shell.team, icon: Users, also: ["/trainers"], count: pending },
-    { href: "/billing", label: t.shell.billing, icon: Receipt },
+    { href: "/billing", label: t.shell.billing, icon: Receipt, bookkeeper: true },
   ];
+  // Buchhaltung: nur Einträge mit bookkeeper-Flag (erlaubte Pfade: BOOKKEEPER_PATHS).
+  return isBookkeeper ? items.filter((item) => item.bookkeeper) : items;
 }
 
 export const trainerNavItems: NavItem[] = [
@@ -172,6 +176,7 @@ export function Sidebar({
     showTrainerArea,
     hasNoRole,
     isCoordinator,
+    isBookkeeper,
     myCompanies,
   } = useWorkspace();
   const adminItems = useAdminNavItems();
@@ -186,7 +191,9 @@ export function Sidebar({
     : hasAdminRole
       ? isCoordinator
         ? t.nav.roleCoordinator
-        : t.nav.roleAdmin
+        : isBookkeeper
+          ? t.nav.roleBookkeeper
+          : t.nav.roleAdmin
       : t.nav.roleTrainer;
 
   return (
@@ -264,7 +271,7 @@ export function Sidebar({
         {(hasAdminRole || onPlatformPage) && (
           <div className="mt-0.5 mb-1.5">
             <CompanySwitcher collapsed={collapsed} />
-            {showCompanyItems && !collapsed && <StudioFilterSelect />}
+            {showCompanyItems && !collapsed && !isBookkeeper && <StudioFilterSelect />}
           </div>
         )}
 
@@ -277,7 +284,7 @@ export function Sidebar({
       <div className="min-h-3 flex-1" />
 
       <div className="flex flex-col gap-0.5">
-        {showCompanyItems && (
+        {showCompanyItems && !isBookkeeper && (
           <NavLink
             item={{
               href: "/settings",

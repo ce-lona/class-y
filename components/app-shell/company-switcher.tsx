@@ -119,7 +119,9 @@ export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
     ? t.switcher.rolePlatform
     : myCompany?.role === "coordinator"
       ? t.switcher.roleStudioAdmin
-      : t.switcher.roleAdmin;
+      : myCompany?.role === "bookkeeper"
+        ? t.switcher.roleBookkeeper
+        : t.switcher.roleAdmin;
   const studiosText =
     studios.length === 1
       ? t.switcher.studiosCountOne
@@ -151,6 +153,11 @@ export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
           {company.role === "coordinator" && (
             <span className="block text-xs leading-tight text-muted-foreground">
               {t.switcher.roleStudioAdmin}
+            </span>
+          )}
+          {company.role === "bookkeeper" && (
+            <span className="block text-xs leading-tight text-muted-foreground">
+              {t.switcher.roleBookkeeper}
             </span>
           )}
         </span>

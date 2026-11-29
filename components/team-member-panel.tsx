@@ -22,6 +22,7 @@ import { t } from "@/i18n/de";
 const roleLabel: Record<TeamRole, string> = {
   company_admin: t.team.roleAdmin,
   coordinator: t.team.roleStudioAdmin,
+  bookkeeper: t.team.roleBookkeeper,
   trainer: t.team.roleTrainer,
 };
 
@@ -199,6 +200,12 @@ export function TeamMemberPanel({
           </Section>
         )}
 
+        {member.role === "bookkeeper" && (
+          <Section title={t.team.colStudios}>
+            <p className="text-sm text-muted-foreground">{t.team.panelBookkeeperAccess}</p>
+          </Section>
+        )}
+
         <Section title={t.team.panelMasterData} hint={t.team.panelMasterDataHint}>
           <KeyValues
             rows={[
@@ -244,7 +251,11 @@ export function TeamMemberPanel({
         {member.role !== "company_admin" && (
           <div className="mt-4 border-t border-border pt-4">
             <Button variant="outline" onClick={() => onOpenDetails(member)} className="w-full">
-              {member.role === "coordinator" ? t.team.panelEditStudioAdmins : t.team.panelEditContracts}
+              {member.role === "coordinator"
+                ? t.team.panelEditStudioAdmins
+                : member.role === "bookkeeper"
+                  ? t.team.panelEditBookkeepers
+                  : t.team.panelEditContracts}
             </Button>
           </div>
         )}

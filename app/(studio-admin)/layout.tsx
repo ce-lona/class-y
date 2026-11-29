@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Building2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
+import { isBookkeeperPath } from "@/lib/billingAccess";
 import { t } from "@/i18n/de";
 
 export default function StudioAdminLayout({
@@ -13,8 +14,12 @@ export default function StudioAdminLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const { session, isLoading: sessionLoading } = useAuthStore();
   const { data: company, isLoading: companyLoading } = useMyCompany();
+  // Buchhaltung darf im Admin-Bereich nur die Abrechnung öffnen (Rechte prüft die Datenbank,
+  // hier nur die passende Seite).
+  const bookkeeperRedirect = company?.role === "bookkeeper" && !isBookkeeperPath(pathname);
 
   useEffect(() => {
     if (!sessionLoading && !session) {
@@ -22,7 +27,11 @@ export default function StudioAdminLayout({
     }
   }, [sessionLoading, session, router]);
 
-  if (sessionLoading || companyLoading) {
+  useEffect(() => {
+    if (bookkeeperRedirect) router.replace("/billing");
+  }, [bookkeeperRedirect, router]);
+
+  if (sessionLoading || companyLoading || bookkeeperRedirect) {
     return (
       <div className="flex flex-1 items-center justify-center p-8">
         <p className="text-muted-foreground">{t.common.loading}</p>
