@@ -231,6 +231,7 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
     employees: "Active people, employed (minijob, permanent)",
     employees_statement: "Active people, employed with activity statement",
     discount: "{label} {percent} %",
+    discountBase: "{label} {percent} % on the base fee",
   },
 
   issuerTitle: "Your sender details",
@@ -267,6 +268,8 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
   discountPercent: "Discount (%)",
   discountUntil: "Discount up to and including month",
   discountUntilHint: "Leave empty for no end date.",
+  discountBaseOnly: "Discount on the base fee only",
+  discountBaseOnlyHint: "Otherwise it applies to all items. The follow-up discount always applies to all items.",
   followupLabel: "Follow-up discount label",
   followupPercent: "Follow-up discount afterwards (%)",
   pricingSaved: "Prices saved.",

@@ -32,7 +32,7 @@ function addressLines(a: PlatformInvoiceParty): string[] {
 export function platformInvoiceLineLabel(line: PlatformInvoiceLine): string {
   if (line.key === "discount") {
     const percent = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(Number(line.percent ?? 0));
-    return fill(L.lines.discount, { label: line.label ?? "", percent });
+    return fill(line.base_only ? L.lines.discountBase : L.lines.discount, { label: line.label ?? "", percent });
   }
   return L.lines[line.key] ?? line.key;
 }

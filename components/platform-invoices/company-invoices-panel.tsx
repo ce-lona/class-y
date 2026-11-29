@@ -38,9 +38,14 @@ function lineLabel(line: PlatformInvoiceLine): string {
     const percent = new Intl.NumberFormat(intlLocale(), {
       maximumFractionDigits: 2,
     }).format(Number(line.percent ?? 0));
-    return fill(L.lines.discount, { label: line.label ?? "", percent });
+    return fill(line.base_only ? L.lines.discountBase : L.lines.discount, { label: line.label ?? "", percent });
   }
   return L.lines[line.key as keyof typeof L.lines] ?? line.key;
+}
+
+function discountText(baseOnly: boolean, limited: boolean): string {
+  if (baseOnly) return limited ? U.discountBaseUntil : U.discountBaseOpen;
+  return limited ? U.discountUntil : U.discountOpen;
 }
 
 const pct = (n: number) => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(n);
@@ -161,7 +166,7 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
               </div>
               {pricing && pricing.discount_percent > 0 && (
                 <p className="text-xs font-semibold text-success" data-testid="usage-discount">
-                  {fill(pricing.discount_until ? U.discountUntil : U.discountOpen, {
+                  {fill(discountText(pricing.discount_base_only, !!pricing.discount_until), {
                     percent: pct(pricing.discount_percent),
                     label: pricing.discount_label ?? "",
                     until: pricing.discount_until ? formatMonth(pricing.discount_until.slice(0, 7)) : "",

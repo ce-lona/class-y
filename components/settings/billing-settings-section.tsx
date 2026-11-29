@@ -414,7 +414,8 @@ function useEffectivePrices(companyId: string, enabled: boolean) {
   const { data } = useCompanyPricingSummary(enabled ? companyId : undefined);
   const freelancerList = data?.freelancer_fee ?? DEFAULT_PRICING.freelancer_fee;
   const employeeList = data?.employee_fee ?? DEFAULT_PRICING.employee_fee;
-  const percent = data?.discount_percent ?? 0;
+  // Ein Rabatt nur auf die Grundgebühr ändert die Preise je Gutschrift nicht.
+  const percent = data?.discount_base_only ? 0 : (data?.discount_percent ?? 0);
   const until = data?.discount_until ? `${data.discount_until.slice(5, 7)}/${data.discount_until.slice(0, 4)}` : null;
   const pctText = new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(percent);
   return {

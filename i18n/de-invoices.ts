@@ -239,6 +239,7 @@ export const platformInvoicesDe = {
     employees: "Aktive Personen, angestellt (Minijob, fest)",
     employees_statement: "Aktive Personen, angestellt mit Tätigkeitsnachweis",
     discount: "{label} {percent} %",
+    discountBase: "{label} {percent} % auf die Grundgebühr",
   },
 
   // Absenderin
@@ -277,6 +278,8 @@ export const platformInvoicesDe = {
   discountPercent: "Rabatt (%)",
   discountUntil: "Rabatt bis einschließlich Monat",
   discountUntilHint: "Leer lassen für unbefristet.",
+  discountBaseOnly: "Rabatt nur auf die Grundgebühr",
+  discountBaseOnlyHint: "Sonst gilt er für alle Positionen. Der Folgerabatt gilt immer für alle.",
   followupLabel: "Bezeichnung Folgerabatt",
   followupPercent: "Folgerabatt danach (%)",
   pricingSaved: "Preise gespeichert.",

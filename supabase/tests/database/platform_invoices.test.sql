@@ -4,7 +4,7 @@
 begin;
 -- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
 set local class_y.allow_future_completed = 'on';
-select plan(32);
+select plan(37);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -108,6 +108,27 @@ select is((select l->>'amount' from jsonb_array_elements(
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
              (pg_temp.m() + interval '1 month')::date)->'lines'->-1->>'percent')::numeric,
   20::numeric, 'Nach Ablauf gilt der Folgerabatt');
+-- Rabatt nur auf die Grundgebühr (Bestandskunden: Beta-Rabatt nur auf die Nutzungsgebühr)
+update company_platform_pricing set discount_base_only = true
+where company_id = '00000000-0000-0000-0000-00000000f090';
+select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
+  39.11::numeric, 'Rabatt nur auf die Grundgebühr: 47,25 − 37 % von 22 (8,14)');
+select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines'->-1->>'base_only')::boolean,
+  true, 'Rabattzeile weiß, dass sie nur für die Grundgebühr gilt');
+select is((select (p->>'discount')::numeric = round((p->>'subtotal')::numeric * 0.20, 2)
+           from get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
+             (pg_temp.m() + interval '1 month')::date) p),
+  true, 'Folgerabatt gilt weiter für alle Positionen (20 % der Zwischensumme)');
+update company_platform_pricing set base_fee = 20, extra_studio_fee = 0, employee_fee = 0.50, discount_percent = 20
+where company_id = '00000000-0000-0000-0000-00000000f090';
+select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
+  21.50::numeric, 'Altpreise: 20 € pauschal ohne Studio-Aufpreis, 2 × 2,50 + 1 × 0,50, Beta-Rabatt 4 €');
+select ok(not (get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines')
+          @> '[{"key": "extra_studios"}]', 'Studio-Aufpreis von 0 € erscheint nicht als Position');
+update company_platform_pricing
+set base_fee = 22, extra_studio_fee = 19, employee_fee = 1.25, discount_percent = 37, discount_base_only = false
+where company_id = '00000000-0000-0000-0000-00000000f090';
+
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
              (pg_temp.m() - interval '1 month')::date)->'problems') ? 'before_billing_start',
   'Vor Abrechnungsbeginn wird nichts ausgestellt');

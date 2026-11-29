@@ -17,6 +17,8 @@ export interface PlatformInvoiceLine {
   key: PlatformInvoiceLineKey;
   label?: string;
   percent?: number;
+  /** Rabattzeile: gilt nur für die Grundgebühr. */
+  base_only?: boolean;
   quantity: number;
   unit_price: number;
   amount: number;
@@ -214,6 +216,8 @@ export interface CompanyPlatformPricing {
   discount_label: string;
   discount_percent: number;
   discount_until: string | null;
+  /** Erster Rabatt nur auf die Grundgebühr statt auf alle Positionen. */
+  discount_base_only: boolean;
   followup_discount_label: string;
   followup_discount_percent: number;
 }
@@ -227,6 +231,7 @@ export const DEFAULT_PRICING = {
   discount_label: "Beta-Rabatt",
   discount_percent: 0,
   discount_until: null,
+  discount_base_only: false,
   followup_discount_label: "Gründungskunden-Rabatt",
   followup_discount_percent: 0,
 } as const;
@@ -266,6 +271,8 @@ export interface CompanyPricingSummary {
   discount_label: string | null;
   /** Letzter Monat des Rabatts (Monatserster) oder null (unbefristet bzw. kein Rabatt). */
   discount_until: string | null;
+  /** Aktueller Rabatt gilt nur für die Grundgebühr. */
+  discount_base_only: boolean;
   /** Rabatt nach discount_until. */
   followup_discount_percent: number;
 }
@@ -282,6 +289,7 @@ export async function getCompanyPricingSummary(companyId: string): Promise<Compa
     freelancer_fee: Number(r.freelancer_fee),
     employee_fee: Number(r.employee_fee),
     discount_percent: Number(r.discount_percent ?? 0),
+    discount_base_only: Boolean(r.discount_base_only),
     followup_discount_percent: Number(r.followup_discount_percent ?? 0),
   };
 }
@@ -472,6 +480,7 @@ export async function getCompanyPlatformPricing(companyId: string): Promise<Comp
     freelancer_fee: num(row.freelancer_fee),
     employee_fee: num(row.employee_fee),
     discount_percent: num(row.discount_percent),
+    discount_base_only: Boolean(row.discount_base_only),
     followup_discount_percent: num(row.followup_discount_percent),
   };
 }

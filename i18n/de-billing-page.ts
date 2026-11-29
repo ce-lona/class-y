@@ -162,5 +162,7 @@ export const billingPageDe = {
     inclDiscount: "inkl. {percent} % Rabatt",
     discountUntil: "{label}: {percent} % auf alle Positionen bis {until}",
     discountOpen: "{label}: {percent} % auf alle Positionen",
+    discountBaseUntil: "{label}: {percent} % auf die Grundgebühr bis {until}",
+    discountBaseOpen: "{label}: {percent} % auf die Grundgebühr",
   },
 } as const;

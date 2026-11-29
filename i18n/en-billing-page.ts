@@ -154,5 +154,7 @@ export const billingPageEn: Messages["billingPage"] = {
     inclDiscount: "incl. {percent} % discount",
     discountUntil: "{label}: {percent} % on all items until {until}",
     discountOpen: "{label}: {percent} % on all items",
+    discountBaseUntil: "{label}: {percent} % on the base fee until {until}",
+    discountBaseOpen: "{label}: {percent} % on the base fee",
   },
 };

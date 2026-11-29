@@ -34,6 +34,7 @@ const schema = z.object({
   discount_label: z.string().trim().min(1),
   discount_percent: percent,
   discount_until: z.string().regex(/^(\d{4}-\d{2})?$/),
+  discount_base_only: z.boolean(),
   followup_discount_label: z.string().trim().min(1),
   followup_discount_percent: percent,
 });
@@ -51,6 +52,7 @@ function toForm(p: CompanyPlatformPricing | null | undefined): FormIn {
     discount_label: d.discount_label,
     discount_percent: d.discount_percent,
     discount_until: monthInputValue(d.discount_until),
+    discount_base_only: d.discount_base_only,
     followup_discount_label: d.followup_discount_label,
     followup_discount_percent: d.followup_discount_percent,
   };
@@ -83,6 +85,7 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
         discount_label: v.discount_label,
         discount_percent: v.discount_percent,
         discount_until: monthFromInput(v.discount_until),
+        discount_base_only: v.discount_base_only,
         followup_discount_label: v.followup_discount_label,
         followup_discount_percent: v.followup_discount_percent,
       });
@@ -153,6 +156,18 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
             />
             <p className="text-xs text-muted-foreground">{L.discountUntilHint}</p>
           </div>
+          <label className="flex items-start gap-3 text-sm sm:col-span-2 sm:pt-7">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-primary"
+              {...register("discount_base_only")}
+              data-testid="pricing-discount-base-only"
+            />
+            <span>
+              {L.discountBaseOnly}
+              <span className="block text-xs text-muted-foreground">{L.discountBaseOnlyHint}</span>
+            </span>
+          </label>
           {field("followup_discount_label", L.followupLabel)}
           {field("followup_discount_percent", L.followupPercent, { type: "number", step: "0.01", min: 0, max: 100 })}
         </div>
