@@ -58,6 +58,10 @@ export const platformInvoicesDe = {
   statusIssued: "Offen",
   statusPaid: "Bezahlt",
   statusCancelled: "Storniert",
+  statusDebitPending: "Lastschrift",
+  statusDebited: "Eingezogen",
+  debitedOn: "Eingezogen am {date}",
+  debitHint: "Wird am {date} per Lastschrift eingezogen (Mandat {reference}).",
   kindCancellation: "Storno",
   downloadPdf: "PDF",
   paidOn: "Bezahlt am {date}",
@@ -82,6 +86,7 @@ export const platformInvoicesDe = {
     "Rechnung {number} stornieren? Es wird eine Stornorechnung mit eigener Nummer erstellt. Danach kann der Monat neu abgerechnet werden.",
   markPaid: "Als bezahlt markieren",
   markUnpaid: "Wieder offen",
+  markDebited: "Als eingezogen markieren",
   allInvoices: "Alle Rechnungen",
   problems: {
     issuer_incomplete: "Deine Absenderdaten sind unvollständig (Name, Anschrift, Steuernummer).",
@@ -179,6 +184,10 @@ export const platformInvoicesDe = {
   issuerPrefix: "Präfix Rechnungsnummer",
   issuerPrefixHint: "Beispiel: {example}",
   issuerPaymentDays: "Zahlungsziel (Tage)",
+  issuerCreditorId: "Gläubiger-ID (SEPA)",
+  issuerCreditorIdHint:
+    "Von der Bundesbank. Sobald sie hier steht, können Firmen-Admins unter „class-y-Rechnungen“ die Lastschrift aktivieren.",
+  issuerCreditorIdInvalid: "Das sieht nicht nach einer Gläubiger-ID aus (z. B. DE98ZZZ09999999999).",
   issuerSaved: "Absenderdaten gespeichert.",
 
   // Preise je Company
@@ -198,6 +207,60 @@ export const platformInvoicesDe = {
   followupLabel: "Bezeichnung Folgerabatt",
   followupPercent: "Folgerabatt danach (%)",
   pricingSaved: "Preise gespeichert.",
+
+  // SEPA-Lastschrift
+  sepa: {
+    title: "Zahlung per Lastschrift",
+    hint: "Statt jede Rechnung zu überweisen, zieht class-y den Betrag zum Fälligkeitsdatum von eurem Konto ein. Ihr seht jede Rechnung vorher hier im Portal.",
+    hintReadOnly: "Die Lastschrift kann nur ein Firmen-Admin aktivieren oder widerrufen.",
+    inactive: "Noch nicht aktiv. Rechnungen werden per Überweisung bezahlt.",
+    active: "Aktiv seit {date}",
+    accountHolder: "Kontoinhaber",
+    iban: "IBAN",
+    bic: "BIC",
+    reference: "Mandatsreferenz",
+    creditorId: "Gläubiger-ID",
+    signedBy: "Erteilt von {name} am {date}",
+    mandateTitle: "SEPA-Lastschriftmandat",
+    consentLabel: "Ich bin berechtigt, für dieses Konto ein Lastschriftmandat zu erteilen, und stimme dem Mandat oben zu.",
+    consentText:
+      "Ich ermächtige / Wir ermächtigen {creditor}, Gläubiger-Identifikationsnummer {creditorId}, Zahlungen für die class-y-Rechnungen von meinem / unserem Konto mittels Lastschrift einzuziehen. Zugleich weise ich / weisen wir mein / unser Kreditinstitut an, die von {creditor} auf mein / unser Konto gezogenen Lastschriften einzulösen. Die Mandatsreferenz wird nach der Erteilung angezeigt. Der Einzug erfolgt zum Fälligkeitsdatum der jeweiligen Rechnung; die Rechnung im Portal gilt als Vorabankündigung und steht spätestens {days} Tage vorher bereit.\n\nHinweis: Ich kann / Wir können innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrages verlangen. Es gelten dabei die mit meinem / unserem Kreditinstitut vereinbarten Bedingungen.",
+    activate: "Lastschrift aktivieren",
+    activated: "Lastschrift aktiv. Ab der nächsten Rechnung wird eingezogen.",
+    revoke: "Mandat widerrufen",
+    revokeConfirm:
+      "Lastschriftmandat {reference} widerrufen? Neue Rechnungen müsst ihr dann wieder überweisen. Bereits ausgestellte Rechnungen mit Lastschrift-Hinweis klären wir bei Bedarf direkt.",
+    revoked: "Mandat widerrufen. Neue Rechnungen werden wieder per Überweisung bezahlt.",
+    replace: "Anderes Konto verwenden",
+    cancelReplace: "Abbrechen",
+    replaceHint: "Mit dem neuen Mandat wird das bisherige automatisch widerrufen.",
+    disabledConsent: "Bitte erst dem Mandat zustimmen.",
+    disabledIban: "Bitte eine gültige IBAN eingeben.",
+    disabledHolder: "Bitte den Kontoinhaber eingeben.",
+    holderRequired: "Bitte den Kontoinhaber eingeben.",
+    // Plattform
+    platformTitle: "Lastschriftmandate",
+    platformHint:
+      "Aktive Mandate der Firmen. Lege sie einmalig in Qonto an (oder importiere die CSV) und ziehe jede Rechnung zum Fälligkeitsdatum ein. Danach hier als eingezogen markieren.",
+    platformEmpty: "Noch keine Firma hat die Lastschrift aktiviert.",
+    platformNoCreditor: "Trag erst unten in deinen Absenderdaten die Gläubiger-ID ein. Vorher sehen die Firmen die Lastschrift nicht.",
+    colCompany: "Firma",
+    colSigned: "Erteilt am",
+    downloadCsv: "CSV für Qonto",
+    disabledNoMandates: "Es gibt noch keine aktiven Mandate.",
+    csvFile: "sepa-mandate-{date}.csv",
+    csvHeader: ["Firma", "Kontoinhaber", "IBAN", "BIC", "Mandatsreferenz", "Unterschriftsdatum", "Art"],
+    badge: "Lastschrift",
+    errors: {
+      sepa_not_available: "Die Lastschrift ist gerade nicht verfügbar.",
+      iban_invalid: "Diese IBAN ist ungültig.",
+      account_holder_required: "Bitte den Kontoinhaber eingeben.",
+      consent_required: "Bitte dem Mandat zustimmen.",
+      mandate_not_found: "Es gibt kein aktives Mandat mehr.",
+      not_authorized: "Dafür fehlt dir die Berechtigung.",
+      generic: "Das hat nicht geklappt. Bitte versuche es erneut.",
+    },
+  },
 
   // PDF
   pdf: {
@@ -220,6 +283,8 @@ export const platformInvoicesDe = {
     total: "Rechnungsbetrag",
     smallBusiness: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).",
     payment: "Bitte überweisen Sie den Betrag bis zum {date} unter Angabe der Rechnungsnummer.",
+    paymentDebit:
+      "Der Rechnungsbetrag wird am {date} per SEPA-Lastschrift von Ihrem Konto {iban} ({holder}) eingezogen. Mandatsreferenz: {reference}, Gläubiger-ID: {creditorId}. Bitte sorgen Sie für ausreichende Deckung.",
     bank: "Bankverbindung",
     accountHolder: "Kontoinhaberin",
     page: "Seite {page} von {pages}",

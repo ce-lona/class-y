@@ -67,6 +67,18 @@ export interface PlatformInvoiceSnapshot {
   total: number;
   cancels_number?: string;
   cancels_issue_date?: string;
+  /** Nur bei Rechnungen mit aktivem SEPA-Mandat (Migration 20261130170000). */
+  payment?: PlatformInvoiceSepaPayment;
+}
+
+export interface PlatformInvoiceSepaPayment {
+  method: "sepa_debit";
+  mandate_reference: string;
+  mandate_signed_at: string;
+  creditor_id: string;
+  account_holder: string;
+  iban_masked: string;
+  debit_date: string;
 }
 
 export type PlatformInvoiceStatus = "issued" | "paid" | "cancelled";
@@ -181,6 +193,7 @@ export interface PlatformInvoiceIssuer {
   bank_name: string | null;
   number_prefix: string;
   payment_days: number;
+  creditor_id: string | null;
 }
 
 export interface CompanyPlatformPricing {
@@ -419,6 +432,11 @@ export function activeInvoiceForMonth(invoices: PlatformInvoice[] | undefined, m
 export function isMonthInvoicedError(error: unknown): boolean {
   const message = typeof error === "object" && error !== null ? (error as { message?: unknown }).message : error;
   return typeof message === "string" && message.includes("month_invoiced");
+}
+
+/** Rechnung wird per SEPA-Lastschrift eingezogen (Mandat beim Ausstellen aktiv). */
+export function isSepaDebit(invoice: Pick<PlatformInvoice, "kind" | "snapshot">): boolean {
+  return invoice.kind === "invoice" && invoice.snapshot?.payment?.method === "sepa_debit";
 }
 
 export function pdfFileName(invoice: Pick<PlatformInvoice, "number" | "kind">): string {

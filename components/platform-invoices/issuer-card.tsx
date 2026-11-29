@@ -50,6 +50,12 @@ const schema = z.object({
     .toUpperCase()
     .regex(/^[A-Z0-9]{1,8}$/, t.creditNotes.prefixInvalid),
   payment_days: z.coerce.number().int().min(0).max(90),
+  creditor_id: z
+    .string()
+    .refine(
+      (v) => !v.trim() || /^[A-Z]{2}[0-9]{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/.test(v.replace(/\s+/g, "").toUpperCase()),
+      L.issuerCreditorIdInvalid,
+    ),
 });
 type FormIn = z.input<typeof schema>;
 type FormOut = z.output<typeof schema>;
@@ -75,6 +81,7 @@ function toForm(i: PlatformInvoiceIssuer | null | undefined): FormIn {
     bank_name: i?.bank_name ?? "",
     number_prefix: i?.number_prefix ?? "CY",
     payment_days: i?.payment_days ?? 14,
+    creditor_id: i?.creditor_id ?? "",
   };
 }
 
@@ -119,6 +126,7 @@ export function PlatformInvoiceIssuerCard() {
         bank_name: clean(v.bank_name),
         number_prefix: v.number_prefix,
         payment_days: v.payment_days,
+        creditor_id: clean(v.creditor_id)?.replace(/\s+/g, "").toUpperCase() ?? null,
       });
       reset(v as FormIn);
       setSaved(true);
@@ -219,6 +227,21 @@ export function PlatformInvoiceIssuerCard() {
               </FormField>
               <FormField id="issuer-bank_name" label={M.bankName} span={8}>
                 <Input id="issuer-bank_name" {...register("bank_name")} />
+              </FormField>
+              <FormField
+                id="issuer-creditor_id"
+                label={L.issuerCreditorId}
+                optional
+                span={8}
+                error={errors.creditor_id?.message}
+                hint={L.issuerCreditorIdHint}
+              >
+                <Input
+                  id="issuer-creditor_id"
+                  placeholder="DE98ZZZ09999999999"
+                  className="font-mono uppercase"
+                  {...register("creditor_id")}
+                />
               </FormField>
             </FormSection>
 

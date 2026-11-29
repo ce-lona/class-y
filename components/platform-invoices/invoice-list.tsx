@@ -18,6 +18,7 @@ import { fillTemplate, formatDateDE, todayISO } from "@/lib/format";
 import { getPlatformLogo } from "@/lib/companyLogo";
 import { buildPlatformInvoicePdf } from "@/lib/platformInvoicePdf";
 import {
+  isSepaDebit,
   pdfFileName,
   platformInvoiceErrorCode,
   type PlatformInvoice,
@@ -39,9 +40,10 @@ export async function downloadPlatformInvoicePdf(invoice: PlatformInvoice) {
 
 function StatusBadge({ invoice }: { invoice: PlatformInvoice }) {
   if (invoice.kind === "cancellation") return <Badge variant="outline">{L.kindCancellation}</Badge>;
-  if (invoice.status === "paid") return <Badge variant="secondary">{L.statusPaid}</Badge>;
+  const debit = isSepaDebit(invoice);
+  if (invoice.status === "paid") return <Badge variant="secondary">{debit ? L.statusDebited : L.statusPaid}</Badge>;
   if (invoice.status === "cancelled") return <Badge variant="destructive">{L.statusCancelled}</Badge>;
-  return <Badge variant="outline">{L.statusIssued}</Badge>;
+  return <Badge variant="outline">{debit ? L.statusDebitPending : L.statusIssued}</Badge>;
 }
 
 /** Company-Admin: Korrektur einer ausgestellten Rechnung anfragen (Text an die Plattform). */
@@ -211,7 +213,17 @@ export function PlatformInvoiceList({
                   <StatusBadge invoice={invoice} />
                   {invoice.paid_on && (
                     <span className="text-xs text-muted-foreground">
-                      {fillTemplate(L.paidOn, { date: formatDateDE(invoice.paid_on) })}
+                      {fillTemplate(isSepaDebit(invoice) ? L.debitedOn : L.paidOn, {
+                        date: formatDateDE(invoice.paid_on),
+                      })}
+                    </span>
+                  )}
+                  {!invoice.paid_on && invoice.status === "issued" && invoice.snapshot.payment && (
+                    <span className="text-xs text-muted-foreground">
+                      {fillTemplate(L.debitHint, {
+                        date: formatDateDE(invoice.snapshot.payment.debit_date),
+                        reference: invoice.snapshot.payment.mandate_reference,
+                      })}
                     </span>
                   )}
                   {latestRequest(invoice.id) && <RequestStatus request={latestRequest(invoice.id)!} />}
@@ -234,7 +246,7 @@ export function PlatformInvoiceList({
                           )
                         }
                       >
-                        {invoice.status === "paid" ? L.markUnpaid : L.markPaid}
+                        {invoice.status === "paid" ? L.markUnpaid : isSepaDebit(invoice) ? L.markDebited : L.markPaid}
                       </Button>
                       <Button
                         size="sm"

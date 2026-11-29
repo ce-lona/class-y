@@ -4,6 +4,7 @@ import { PlatformPage } from "@/components/platform/platform-page";
 import { PlatformInvoiceIssuerCard } from "@/components/platform-invoices/issuer-card";
 import { PlatformInvoiceList } from "@/components/platform-invoices/invoice-list";
 import { PlatformInvoiceOverviewPanel } from "@/components/platform-invoices/overview-panel";
+import { SepaMandatesPanel } from "@/components/platform-invoices/sepa-mandates-panel";
 import { useAllPlatformInvoices } from "@/hooks/usePlatformInvoices";
 import { t } from "@/i18n/de";
 
@@ -24,6 +25,7 @@ export default function PlatformInvoicesPage() {
             <PlatformInvoiceList invoices={invoices ?? []} manage showCompany />
           )}
         </section>
+        <SepaMandatesPanel />
         <PlatformInvoiceIssuerCard />
       </div>
     </PlatformPage>

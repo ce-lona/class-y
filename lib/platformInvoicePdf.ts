@@ -180,7 +180,20 @@ export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg
 
   // ── Hinweise ──
   if (issuer.small_business) paragraph(P.smallBusiness);
-  if (!isCancellation) paragraph(fill(P.payment, { date: formatDateDE(invoice.due_date) }));
+  const debit = !isCancellation ? s.payment : undefined;
+  if (debit) {
+    paragraph(
+      fill(P.paymentDebit, {
+        date: formatDateDE(debit.debit_date),
+        iban: debit.iban_masked,
+        holder: debit.account_holder,
+        reference: debit.mandate_reference,
+        creditorId: debit.creditor_id,
+      }),
+    );
+  } else if (!isCancellation) {
+    paragraph(fill(P.payment, { date: formatDateDE(invoice.due_date) }));
+  }
 
   // ── Fußzeile je Seite ──
   const footer: string[] = [];
