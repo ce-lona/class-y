@@ -10,10 +10,13 @@ import { t } from "@/i18n";
 export function PlatformPage({
   title,
   subtitle,
+  actions,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** Rechts neben dem Titel, z.B. kompakte Einstellungen der Seite. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -35,9 +38,12 @@ export function PlatformPage({
 
   return (
     <div className="flex w-full max-w-[1480px] flex-1 flex-col gap-5 px-4 py-6 sm:px-8">
-      <div>
-        <h1 className="font-heading text-2xl font-extrabold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        </div>
+        {actions}
       </div>
       {children}
     </div>

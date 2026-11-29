@@ -94,41 +94,75 @@ export interface SupportMessage {
   attachment_name: string | null;
   mail_status: SupportMailStatus;
   created_at: string;
+  answered_at: string | null;
   sender_email: string | null;
   sender_name: string | null;
 }
 
-/** Posteingang für Plattform-Admins (RLS: nur platform_admin sieht fremde Nachrichten). */
-export async function getRecentSupportMessages(limit = 20): Promise<SupportMessage[]> {
+export type SupportInboxState = "open" | "answered" | "all";
+export type SupportInboxFilter = "all" | "undelivered" | SupportTopic;
+
+export interface SupportInboxQuery {
+  state: SupportInboxState;
+  filter: SupportInboxFilter;
+  search: string;
+}
+
+export interface SupportInboxCounts {
+  open: number;
+  answered: number;
+  all: number;
+  undelivered: number;
+  question: number;
+  problem: number;
+  idea: number;
+  other: number;
+  /** Offene Nachrichten, die nicht per E-Mail zugestellt wurden (ohne Suche). */
+  undelivered_open: number;
+}
+
+export const SUPPORT_INBOX_PAGE_SIZE = 20;
+
+export function isUndelivered(status: SupportMailStatus): boolean {
+  return status === "failed" || status === "not_configured";
+}
+
+/** Eine Seite des Posteingangs (RLS + Funktion: nur Plattform-Admins). */
+export async function getSupportInboxPage(
+  query: SupportInboxQuery,
+  offset: number,
+): Promise<SupportMessage[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("support_messages")
-    .select("id, topic, message, role, attachment_name, mail_status, created_at, sender_id")
-    .order("created_at", { ascending: false })
-    .limit(limit);
+  const { data, error } = await supabase.rpc("support_inbox", {
+    p_state: query.state,
+    p_filter: query.filter,
+    p_search: query.search.trim() || null,
+    p_limit: SUPPORT_INBOX_PAGE_SIZE,
+    p_offset: offset,
+  });
   if (error) throw error;
+  return (data ?? []) as SupportMessage[];
+}
 
-  const ids = [...new Set((data ?? []).map((m) => m.sender_id as string))];
-  const { data: people } = ids.length
-    ? await supabase.rpc("support_sender_details", { p_user_ids: ids })
-    : { data: [] };
-  const byId = new Map(
-    ((people ?? []) as { id: string; email: string | null; full_name: string | null }[]).map(
-      (p) => [p.id, p],
-    ),
-  );
+export async function getSupportInboxCounts(
+  query: Pick<SupportInboxQuery, "state" | "search">,
+): Promise<SupportInboxCounts> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("support_inbox_counts", {
+    p_state: query.state,
+    p_search: query.search.trim() || null,
+  });
+  if (error) throw error;
+  return data as SupportInboxCounts;
+}
 
-  return (data ?? []).map((m) => ({
-    id: m.id,
-    topic: m.topic,
-    message: m.message,
-    role: m.role,
-    attachment_name: m.attachment_name,
-    mail_status: m.mail_status,
-    created_at: m.created_at,
-    sender_email: byId.get(m.sender_id)?.email ?? null,
-    sender_name: byId.get(m.sender_id)?.full_name ?? null,
-  }));
+export async function setSupportMessageAnswered(id: string, answered: boolean): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("set_support_message_answered", {
+    p_id: id,
+    p_answered: answered,
+  });
+  if (error) throw error;
 }
 
 export async function markOnboardingSeen(role: HelpRole): Promise<void> {

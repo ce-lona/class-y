@@ -1,11 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addSupportRecipient,
-  getRecentSupportMessages,
+  getSupportInboxCounts,
+  getSupportInboxPage,
   getSupportRecipients,
   markOnboardingSeen,
   removeSupportRecipient,
   sendSupportMessage,
+  setSupportMessageAnswered,
+  SUPPORT_INBOX_PAGE_SIZE,
+  type SupportInboxQuery,
 } from "@/lib/support";
 import type { HelpRole } from "@/hooks/useWorkspace";
 import type { Profile } from "@/lib/profiles";
@@ -44,11 +48,31 @@ export function useRemoveSupportRecipient() {
   });
 }
 
-export function useRecentSupportMessages(enabled = true) {
+export function useSupportInbox(query: SupportInboxQuery) {
+  return useInfiniteQuery({
+    queryKey: ["support-messages", "inbox", query],
+    queryFn: ({ pageParam }) => getSupportInboxPage(query, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length < SUPPORT_INBOX_PAGE_SIZE ? undefined : pages.length * SUPPORT_INBOX_PAGE_SIZE,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSupportInboxCounts(query: Pick<SupportInboxQuery, "state" | "search">) {
   return useQuery({
-    queryKey: ["support-messages"],
-    queryFn: () => getRecentSupportMessages(),
-    enabled,
+    queryKey: ["support-messages", "counts", query],
+    queryFn: () => getSupportInboxCounts(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSetSupportMessageAnswered() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, answered }: { id: string; answered: boolean }) =>
+      setSupportMessageAnswered(id, answered),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["support-messages"] }),
   });
 }
 

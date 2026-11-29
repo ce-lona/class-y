@@ -10,30 +10,32 @@ import {
 // send-support-message und invite-trainer, Mailpit). Ohne SUPPORT_SMTP_*-Secrets wird die
 // Nachricht nur gespeichert, der Posteingang zeigt sie trotzdem.
 
-test("Support: Empfänger pflegen, Nachricht senden, im Posteingang sehen", async ({ page }) => {
+test("Support: Empfänger pflegen, Nachricht senden, im Posteingang beantworten", async ({ page }) => {
   const extra = `e2e-support-${Date.now()}@example.test`;
   const text = `E2E-Supportnachricht ${Date.now()}`;
 
   await loginAsPlatformAdmin(page);
   await page.goto("/support");
-  await expect(page.getByRole("heading", { name: "Support-Empfänger" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Posteingang" })).toBeVisible();
 
   // Empfänger hinzufügen (ungültige Adresse wird abgelehnt). Eine feste Basisadresse sorgt dafür,
   // dass die Testadresse am Ende entfernt werden kann (die letzte Adresse ist nicht löschbar).
   const input = page.getByLabel("Neue Empfänger-Adresse");
+  const addRecipient = async (value: string) => {
+    if (!(await input.isVisible())) await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await input.fill(value);
+    await page.getByRole("button", { name: "Hinzufügen" }).click();
+  };
   const recipients = page.getByRole("list", { name: "Support-Empfänger" });
   const base = "e2e-support-base@example.test";
   await expect(recipients.or(page.getByText("Noch keine Adresse"))).toBeVisible();
   if ((await recipients.getByText(base).count()) === 0) {
-    await input.fill(base);
-    await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await addRecipient(base);
     await expect(recipients.getByText(base)).toBeVisible();
   }
-  await input.fill("keine-mail");
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await addRecipient("keine-mail");
   await expect(page.getByText("Das sieht nicht nach einer E-Mail-Adresse aus.")).toBeVisible();
-  await input.fill(extra);
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await addRecipient(extra);
   await expect(recipients.getByText(extra)).toBeVisible();
 
   // Nachricht über das Kontaktformular senden
@@ -46,10 +48,18 @@ test("Support: Empfänger pflegen, Nachricht senden, im Posteingang sehen", asyn
   await page.getByRole("button", { name: "Nachricht senden" }).click();
   await expect(page.getByText("Danke, deine Nachricht ist angekommen.")).toBeVisible();
 
-  // Posteingang zeigt die Nachricht; Testadresse wieder entfernen
+  // Posteingang zeigt die Nachricht unter „Offen“; als beantwortet markieren
   await page.goto("/support");
-  await expect(page.getByText(text)).toBeVisible();
+  const item = page.getByRole("listitem").filter({ hasText: text });
+  await expect(item).toBeVisible();
+  await item.getByRole("button", { name: "Als beantwortet markieren" }).click();
+  await expect(page.getByText(text)).toHaveCount(0);
+  await page.getByRole("button", { name: /^Beantwortet/ }).click();
+  await expect(item.getByRole("button", { name: "Wieder als offen markieren" })).toBeVisible();
+
+  // Testadresse wieder entfernen (mit Rückfrage)
   await recipients.getByRole("button", { name: `${extra} entfernen` }).click();
+  await recipients.getByRole("button", { name: "Ja" }).click();
   await expect(recipients.getByText(extra)).toHaveCount(0);
 });
 
