@@ -78,17 +78,15 @@ import {
   formatShortDayMonth,
   formatTimeShort,
   getCourseTypeAccent,
+  getIsoWeekday,
   toLocalISO,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CourseTypeIcon } from "@/components/course-type-icon";
-import { NoSearchResults, SearchInput, matchesSearch } from "@/components/list-toolbar";
 import { PeriodControl } from "@/components/period-control";
-import { DEFAULT_PERIOD, getDaysInRange, periodLabel, type Period } from "@/lib/period";
+import { DEFAULT_PERIOD, getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { t } from "@/i18n/de";
-
-type CoursesTab = "upcoming" | "logged";
 
 
 interface WeekSlotOccurrence {
@@ -99,6 +97,8 @@ interface WeekSlotOccurrence {
   session: MyCourseSession | null;
   outgoingSubstitution: MySubstitution | null;
   incomingAcceptedSubstitution: MySubstitution | null;
+  /** Team Teach laut Plan: Name der anderen Person (nur eigene Slots). */
+  planPartnerName?: string | null;
 }
 
 /** Anzeigename eines Slots: bei Kursspecials der Titel, sonst der Kurstyp. */
@@ -775,6 +775,212 @@ function PlannedCourseCard({
   );
 }
 
+/** Zustand eines Termins in der Zeitleiste „Meine Kurse“. */
+type OccurrenceState = "open" | "planned" | "done" | "cancelled" | "away";
+type StateFilter = Exclude<OccurrenceState, "away">;
+
+function occurrenceState(item: WeekSlotOccurrence): OccurrenceState {
+  const s = item.session;
+  if (s?.status === "completed") return "done";
+  if (s?.status === "cancelled") return "cancelled";
+  const out = item.outgoingSubstitution?.status;
+  if (!s && (out === "accepted" || out === "pending")) return "away";
+  return hasCourseStarted(item.isoDate, formatTimeShort(item.slot.start_time)) ? "open" : "planned";
+}
+
+const stateLabel: Record<OccurrenceState, string> = {
+  open: t.trainer.statOpen,
+  planned: t.trainer.statusPlanned,
+  done: t.trainer.statusCompleted,
+  cancelled: t.trainer.statusCancelled,
+  away: t.trainer.substitutionBadge,
+};
+
+const statePill: Record<OccurrenceState, string> = {
+  open: "bg-warning-bg text-warning",
+  planned: "bg-muted text-muted-foreground",
+  done: "bg-success-bg text-success",
+  cancelled: "bg-destructive-bg text-destructive",
+  away: "bg-link-500/12 text-link-600 dark:text-link-400",
+};
+
+function StatePill({ state, className }: { state: OccurrenceState; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap",
+        statePill[state],
+        className
+      )}
+    >
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      {stateLabel[state]}
+    </span>
+  );
+}
+
+/** Kennzeichen eines Termins: Vertretung, Ad-hoc, Team Teach, Teilnehmerzahl. */
+function occurrenceBadges(item: WeekSlotOccurrence): { key: string; label: string; className: string }[] {
+  const s = item.session;
+  const out: { key: string; label: string; className: string }[] = [];
+  const subFor =
+    item.incomingAcceptedSubstitution?.original_trainer_name ??
+    (s?.is_substitution ? s.scheduled_trainer_name : null);
+  if (item.incomingAcceptedSubstitution || s?.is_substitution) {
+    out.push({
+      key: "sub",
+      label: subFor ? `${t.trainer.substitutionFor} ${subFor}` : t.trainer.substitutionBadge,
+      className: "border-transparent bg-link-500/12 text-link-600 dark:text-link-400",
+    });
+  }
+  if (s && !s.course_plan_slot_id) {
+    out.push({ key: "adhoc", label: t.trainer.adHocBadge, className: "border-dashed" });
+  }
+  if (s?.team_teach_lead_name) {
+    out.push({
+      key: "tt",
+      label: fillTemplate(t.trainer.teamTeachLead, { name: s.team_teach_lead_name }),
+      className: "border-transparent bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200",
+    });
+  } else if (s?.team_teach_partner_name) {
+    out.push({
+      key: "tt",
+      label: fillTemplate(
+        s.team_teach_status === "accepted"
+          ? t.trainer.teamTeachWith
+          : s.team_teach_status === "declined"
+            ? t.trainer.teamTeachWithDeclined
+            : t.trainer.teamTeachWithPending,
+        { name: s.team_teach_partner_name }
+      ),
+      className: "border-transparent bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200",
+    });
+  } else if (!s && item.planPartnerName) {
+    out.push({
+      key: "tt",
+      label: fillTemplate(t.trainer.teamTeachWith, { name: item.planPartnerName }),
+      className: "border-transparent bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200",
+    });
+  }
+  if (s?.participant_count != null) {
+    out.push({
+      key: "tn",
+      label: fillTemplate(t.trainer.participantsShort, { count: s.participant_count }),
+      className: "tabular-nums text-foreground",
+    });
+  }
+  return out;
+}
+
+/** Eine Zeile der Liste: Uhrzeit | Kurs + Kennzeichen | Status. Klick öffnet die Details. */
+function CourseRow({ item, onOpen }: { item: WeekSlotOccurrence; onOpen: (key: string) => void }) {
+  const state = occurrenceState(item);
+  const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
+  const outgoing = item.outgoingSubstitution;
+  const where = [item.slot.studio_name, item.slot.company_name];
+  if (state === "away" && outgoing) {
+    where.push(
+      outgoing.status === "accepted"
+        ? `${t.trainer.substitutionAcceptedBadge} ${outgoing.substitute_trainer_name ?? ""}`.trim()
+        : outgoing.substitute_trainer_name
+          ? `${t.trainer.substitutionPendingBadge}: ${outgoing.substitute_trainer_name}`
+          : t.openSubs.badgeOpen
+    );
+  }
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(item.key)}
+        data-testid="course-row"
+        className="grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/50 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:px-4"
+      >
+        <span className="flex items-center gap-2 text-sm leading-5 font-bold tabular-nums">
+          <span className={cn("size-2.5 shrink-0 rounded-[3px]", accent.dot)} aria-hidden="true" />
+          <span>
+            {formatTimeShort(item.slot.start_time)}
+            <span className="hidden sm:inline">–{formatTimeShort(item.slot.end_time)}</span>
+          </span>
+        </span>
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={cn(
+                "font-heading text-[15px] leading-5 font-bold",
+                state === "cancelled" && "line-through decoration-muted-foreground"
+              )}
+            >
+              {slotName(item.slot) || t.trainer.adHocBadge}
+            </span>
+            {occurrenceBadges(item).map((b) => (
+              <Badge key={b.key} variant="outline" className={cn("font-semibold", b.className)}>
+                {b.label}
+              </Badge>
+            ))}
+          </span>
+          <span className="mt-0.5 block text-[13px] text-muted-foreground">
+            {where.filter(Boolean).join(" · ")}
+            {item.session?.notes ? ` · „${item.session.notes}“` : ""}
+          </span>
+        </span>
+        <span className="col-start-2 flex items-center gap-2 sm:col-start-3 sm:justify-end">
+          <StatePill state={state} />
+          {state === "open" && (
+            <span className={cn(buttonVariants({ size: "sm" }), "h-7 px-2.5 text-xs")}>
+              {t.trainer.confirmShort}
+            </span>
+          )}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Tage untereinander, links das Datum, rechts die Kurse des Tages. */
+function DayBlocks({
+  items,
+  todayIso,
+  onOpen,
+}: {
+  items: WeekSlotOccurrence[];
+  todayIso: string;
+  onOpen: (key: string) => void;
+}) {
+  const days = Array.from(new Set(items.map((i) => i.isoDate))).sort();
+  return (
+    <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      {days.map((iso) => {
+        const isToday = iso === todayIso;
+        const weekday = getIsoWeekday(iso) as keyof typeof t.plans.weekdaysShort;
+        return (
+          <div key={iso} className="sm:grid sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+            <div
+              className={cn(
+                "px-3.5 pt-3 text-sm leading-5 font-bold sm:px-4 sm:py-3",
+                isToday && "text-primary"
+              )}
+            >
+              {isToday ? t.trainer.today : `${t.plans.weekdaysShort[weekday]}, ${formatShortDayMonth(iso)}`}
+              {isToday && (
+                <span className="ml-1.5 font-semibold text-muted-foreground sm:ml-0 sm:block">
+                  {t.plans.weekdaysShort[weekday]}, {formatShortDayMonth(iso)}
+                </span>
+              )}
+            </div>
+            <ul className="divide-y divide-dashed divide-border">
+              {items
+                .filter((i) => i.isoDate === iso)
+                .map((item) => (
+                  <CourseRow key={item.key} item={item} onOpen={onOpen} />
+                ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function TrainerCoursesPage() {
   const session = useAuthStore((s) => s.session);
   const { showTrainerArea } = useWorkspace();
@@ -790,23 +996,21 @@ export default function TrainerCoursesPage() {
   const respondTeamTeach = useRespondTeamTeach();
   const cancelTeamTeach = useCancelTeamTeach();
 
-  const [tab, setTab] = useState<CoursesTab>("upcoming");
   const [companyFilter, setCompanyFilter] = useState<string>("all");
   const [studioFilter, setStudioFilter] = useState<string>("all");
-  const [loggedSearch, setLoggedSearch] = useState("");
+  const [stateFilter, setStateFilter] = useState<StateFilter | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [subDrawerItem, setSubDrawerItem] = useState<WeekSlotOccurrence | null>(null);
-  // Zeitraum-Steuerung: Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor.
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  // Zeitraum-Steuerung: Tag/Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor.
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
-  const [view, setView] = useState<"list" | "week">("list");
+  const [view, setView] = useState<"list" | "calendar">("list");
 
   const hasActiveContract = (myContracts ?? []).some((c) => c.status === "active");
   const weekDays = getDaysInRange(period);
   const weekStart = weekDays[0].isoDate;
   const weekEnd = weekDays[weekDays.length - 1].isoDate;
-  const weekLabel = periodLabel(period);
-  const isCurrentWeek = period.unit === "week" && period.offset === 0;
-  const isFuturePeriod = weekStart > toLocalISO(new Date());
+  const todayIso = toLocalISO(new Date());
 
   const incomingPendingRequests = (mySubstitutions ?? []).filter(
     (s) => s.direction === "incoming" && s.status === "pending"
@@ -823,38 +1027,27 @@ export default function TrainerCoursesPage() {
   const companyMap = new Map<string, string>();
   const studioEntries: { id: string; name: string; companyId: string }[] = [];
   const seenStudios = new Set<string>();
-
-  for (const sl of ownSlots) {
-    companyMap.set(sl.company_id, sl.company_name);
-    if (!seenStudios.has(sl.studio_id)) {
-      seenStudios.add(sl.studio_id);
-      studioEntries.push({ id: sl.studio_id, name: sl.studio_name, companyId: sl.company_id });
-    }
-  }
-  for (const sub of mySubstitutions ?? []) {
-    companyMap.set(sub.company_id, sub.company_name);
-    if (!seenStudios.has(sub.studio_id)) {
-      seenStudios.add(sub.studio_id);
-      studioEntries.push({ id: sub.studio_id, name: sub.studio_name, companyId: sub.company_id });
-    }
-  }
-  for (const ms of mySessions ?? []) {
-    companyMap.set(ms.company_id, ms.company_name);
-    if (!seenStudios.has(ms.studio_id)) {
-      seenStudios.add(ms.studio_id);
-      studioEntries.push({ id: ms.studio_id, name: ms.studio_name, companyId: ms.company_id });
-    }
-  }
+  const addStudio = (id: string, name: string, companyId: string, companyName: string) => {
+    companyMap.set(companyId, companyName);
+    if (seenStudios.has(id)) return;
+    seenStudios.add(id);
+    studioEntries.push({ id, name, companyId });
+  };
+  for (const sl of ownSlots) addStudio(sl.studio_id, sl.studio_name, sl.company_id, sl.company_name);
+  for (const sub of mySubstitutions ?? []) addStudio(sub.studio_id, sub.studio_name, sub.company_id, sub.company_name);
+  for (const ms of mySessions ?? []) addStudio(ms.studio_id, ms.studio_name, ms.company_id, ms.company_name);
 
   const companies = Array.from(companyMap.entries()).sort((a, b) => a[1].localeCompare(b[1], "de"));
   const studios = studioEntries
     .filter((st) => companyFilter === "all" || st.companyId === companyFilter)
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 
-  const showFilterBar = studios.length > 1;
+  const matchesFilter = (companyId: string, studioId: string) =>
+    (companyFilter === "all" || companyId === companyFilter) &&
+    (studioFilter === "all" || studioId === studioFilter);
 
-  // Für jeden Tag der aktuellen Woche die geplanten eigenen Slots + angenommene Vertretungen sammeln
-  const weekOccurrences: WeekSlotOccurrence[] = [];
+  // 1. Plan-Termine (eigene Slots) im Zeitraum, mit Eintrag und ausgehender Vertretung
+  const occurrences: WeekSlotOccurrence[] = [];
   const addedKeys = new Set<string>();
 
   for (const day of weekDays) {
@@ -862,8 +1055,7 @@ export default function TrainerCoursesPage() {
       (sl) =>
         sl.weekday === day.weekday &&
         sl.plan_valid_from <= day.isoDate &&
-        (companyFilter === "all" || sl.company_id === companyFilter) &&
-        (studioFilter === "all" || sl.studio_id === studioFilter)
+        matchesFilter(sl.company_id, sl.studio_id)
     );
     for (const slot of daySlots) {
       const key = `${slot.slot_id}-${day.isoDate}`;
@@ -887,7 +1079,7 @@ export default function TrainerCoursesPage() {
         outgoingList[0] ??
         null;
 
-      weekOccurrences.push({
+      occurrences.push({
         key,
         slot,
         isoDate: day.isoDate,
@@ -895,22 +1087,25 @@ export default function TrainerCoursesPage() {
         session: existing,
         outgoingSubstitution: outgoing,
         incomingAcceptedSubstitution: null,
+        planPartnerName: slot.team_teach_trainer_id
+          ? slot.scheduled_trainer_id === session?.user.id
+            ? slot.team_teach_trainer_name
+            : slot.scheduled_trainer_name
+          : null,
       });
     }
   }
 
-  // Angenommene eingehende Vertretungen dieser Woche mit in die Wochenliste aufnehmen
-  const incomingAcceptedThisWeek = (mySubstitutions ?? []).filter(
-    (sub) =>
-      sub.direction === "incoming" &&
-      sub.status === "accepted" &&
-      sub.date >= weekStart &&
-      sub.date <= weekEnd &&
-      (companyFilter === "all" || sub.company_id === companyFilter) &&
-      (studioFilter === "all" || sub.studio_id === studioFilter)
-  );
-
-  for (const sub of incomingAcceptedThisWeek) {
+  // 2. Angenommene eingehende Vertretungen im Zeitraum
+  for (const sub of mySubstitutions ?? []) {
+    if (
+      sub.direction !== "incoming" ||
+      sub.status !== "accepted" ||
+      sub.date < weekStart ||
+      sub.date > weekEnd ||
+      !matchesFilter(sub.company_id, sub.studio_id)
+    )
+      continue;
     const key = `${sub.course_plan_slot_id}-${sub.date}`;
     if (addedKeys.has(key)) continue;
     addedKeys.add(key);
@@ -918,9 +1113,8 @@ export default function TrainerCoursesPage() {
       (mySessions ?? []).find(
         (s) => s.course_plan_slot_id === sub.course_plan_slot_id && s.date === sub.date
       ) ?? null;
-    const isToday = weekDays.some((d) => d.isoDate === sub.date && d.isToday);
 
-    weekOccurrences.push({
+    occurrences.push({
       key,
       slot: {
         slot_id: sub.course_plan_slot_id,
@@ -943,26 +1137,25 @@ export default function TrainerCoursesPage() {
         team_teach_trainer_name: null,
       },
       isoDate: sub.date,
-      isToday,
+      isToday: sub.date === todayIso,
       session: existing,
       outgoingSubstitution: null,
       incomingAcceptedSubstitution: sub,
     });
   }
 
-  // Erfasste Kurse ohne eigenen Plan-Termin (Ad-hoc, spontane Vertretung, Slot eines
-  // archivierten Plans) gehören genauso in den Zeitraum, sonst „verschwinden“ sie nach dem Eintragen.
+  // 3. Erfasste Kurse ohne eigenen Plan-Termin (Ad-hoc, spontane Vertretung, Slot eines
+  // archivierten Plans), sonst „verschwinden“ sie nach dem Eintragen.
   const coveredSessionIds = new Set(
-    weekOccurrences.map((item) => item.session?.id).filter((id): id is string => Boolean(id))
+    occurrences.map((item) => item.session?.id).filter((id): id is string => Boolean(id))
   );
   for (const s of mySessions ?? []) {
     if (coveredSessionIds.has(s.id)) continue;
     if (s.date < weekStart || s.date > weekEnd) continue;
-    if (companyFilter !== "all" && s.company_id !== companyFilter) continue;
-    if (studioFilter !== "all" && s.studio_id !== studioFilter) continue;
+    if (!matchesFilter(s.company_id, s.studio_id)) continue;
     const day = weekDays.find((d) => d.isoDate === s.date);
     if (!day) continue;
-    weekOccurrences.push({
+    occurrences.push({
       key: `session-${s.id}`,
       slot: {
         slot_id: s.course_plan_slot_id ?? "",
@@ -992,54 +1185,37 @@ export default function TrainerCoursesPage() {
     });
   }
 
-  const todayIso = toLocalISO(new Date());
-
-  function isOpenItem(item: WeekSlotOccurrence): boolean {
-    const outStatus = item.outgoingSubstitution?.status;
-    return (
-      (!item.session || item.session.status === "planned") &&
-      outStatus !== "accepted" &&
-      outStatus !== "pending"
-    );
-  }
-
-  const chronological = (a: WeekSlotOccurrence, b: WeekSlotOccurrence) => {
+  occurrences.sort((a, b) => {
     const dateCmp = a.isoDate.localeCompare(b.isoDate);
     if (dateCmp !== 0) return dateCmp;
     return formatTimeShort(a.slot.start_time).localeCompare(formatTimeShort(b.slot.start_time));
-  };
-
-  // Noch nicht bestätigte Kurse (vergangen oder heute) stehen oben zum Prüfen.
-  const toConfirm = weekOccurrences
-    .filter((item) => isOpenItem(item) && item.isoDate <= todayIso)
-    .sort(chronological);
-  const upcoming = weekOccurrences
-    .filter((item) => item.isoDate > todayIso && (!item.session || item.session.status === "planned"))
-    .sort(chronological);
-  const done = weekOccurrences
-    .filter(
-      (item) =>
-        !toConfirm.includes(item) && !upcoming.includes(item)
-    )
-    .sort(chronological);
-
-  const filteredSessions = (mySessions ?? []).filter((s) => {
-    if (companyFilter !== "all" && s.company_id !== companyFilter) return false;
-    if (studioFilter !== "all" && s.studio_id !== studioFilter) return false;
-    return matchesSearch(loggedSearch, s.course_type_name, s.studio_name, s.company_name, s.notes);
   });
 
-  const highlightedKey =
-    toConfirm.find((item) => item.isToday)?.key ?? null;
+  const counts: Record<StateFilter, number> = { open: 0, planned: 0, done: 0, cancelled: 0 };
+  for (const item of occurrences) {
+    const st = occurrenceState(item);
+    if (st !== "away") counts[st] += 1;
+  }
 
-  // Ohne Zusatzangaben erfassbar: kein Pflichtfeld Teilnehmerzahl und kein Kursspecial ohne Format.
+  const visible = stateFilter
+    ? occurrences.filter((item) => occurrenceState(item) === stateFilter)
+    : occurrences;
+  const toConfirm = occurrences.filter((item) => occurrenceState(item) === "open");
+  const listRest = stateFilter ? visible : visible.filter((item) => occurrenceState(item) !== "open");
+
+  const openItem = openKey ? (occurrences.find((item) => item.key === openKey) ?? null) : null;
+
+  // Ohne Zusatzangaben erfassbar: noch kein Eintrag, Kurs hat begonnen, keine Pflicht-Teilnehmerzahl,
+  // kein Kursspecial ohne Format.
   const quickConfirmable = toConfirm.filter(
     (item) =>
+      !item.session &&
+      item.slot.slot_id &&
       item.slot.course_type_id &&
       trainerStudios?.find((st) => st.studio_id === item.slot.studio_id)?.participants_mode !== "required"
   );
 
-  /** Mehrfachauswahl: alle offenen, vergangenen Kurse auf einmal als gegeben erfassen. */
+  /** Mehrfachauswahl: alle offenen, begonnenen Plan-Kurse auf einmal als gegeben erfassen. */
   async function markAllGiven() {
     setActionError(null);
     try {
@@ -1062,10 +1238,11 @@ export default function TrainerCoursesPage() {
     }
   }
 
-  async function handleUndo(sessionId: string) {
+  async function handleRemove(sessionId: string) {
     setActionError(null);
     try {
       await deleteSession.mutateAsync(sessionId);
+      setOpenKey(null);
     } catch (error) {
       console.error(error);
       setActionError(t.trainer.deleteError);
@@ -1132,126 +1309,64 @@ export default function TrainerCoursesPage() {
 
   const chipClass = (selected: boolean) =>
     cn(
-      "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+      "rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
       selected
-        ? "bg-primary text-primary-foreground"
-        : "border border-border bg-background text-muted-foreground hover:text-foreground"
+        ? "border-foreground bg-foreground text-background"
+        : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
     );
 
-  const filterPanel = showFilterBar ? (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-3.5 lg:p-4">
-      <p className="hidden text-xs font-bold tracking-wide text-muted-foreground uppercase lg:block">
-        {t.trainer.filtersTitle}
-      </p>
-      {studios.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold text-muted-foreground lg:w-full">
-            <MapPin className="size-3.5" />
-            <span>{t.trainer.filterStudio}:</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setStudioFilter("all")}
-            className={chipClass(studioFilter === "all")}
-          >
-            {t.trainer.filterAll}
-          </button>
-          {studios.map((st) => (
-            <button
-              key={st.id}
-              type="button"
-              onClick={() => setStudioFilter(st.id)}
-              className={chipClass(studioFilter === st.id)}
-            >
-              {st.name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  ) : null;
-
-  const stats = [
-    { label: t.trainer.statOpen, value: toConfirm.length, tone: "text-warning" },
-    { label: t.trainer.statUpcoming, value: upcoming.length, tone: "text-primary" },
-    { label: t.trainer.statDone, value: done.length, tone: "text-success" },
+  const tiles: { key: StateFilter; label: string; tone: string }[] = [
+    { key: "open", label: t.trainer.statOpen, tone: "text-warning" },
+    { key: "planned", label: t.trainer.statusPlanned, tone: "text-primary" },
+    { key: "done", label: t.trainer.statusCompleted, tone: "text-success" },
+    { key: "cancelled", label: t.trainer.statusCancelled, tone: "text-muted-foreground" },
   ];
 
-  const statsPanel = (
-    <div className="rounded-xl border border-border bg-card p-3.5 lg:p-4">
-      <p className="mb-2.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-        {t.trainer.weekOverview}
-      </p>
-      <div className="grid grid-cols-3 gap-2">
-        {stats.map((stat) => (
-          <div key={stat.label} className="rounded-lg bg-background/60 px-2.5 py-2">
-            <div className={cn("font-heading text-2xl font-extrabold tabular-nums", stat.tone)}>
-              {stat.value}
-            </div>
-            <div className="text-[11px] font-semibold text-muted-foreground">{stat.label}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const loading = slotsLoading || sessionsLoading;
+  const groupByWeek = period.unit !== "day" && period.unit !== "week";
 
-  function renderSection(
-    title: string,
-    items: WeekSlotOccurrence[],
-    options: { hint?: string; tone?: "warning" | "default"; action?: React.ReactNode } = {}
-  ) {
+  function renderTimeline(items: WeekSlotOccurrence[], heading: string) {
     if (items.length === 0) return null;
-    return (
-      <section className="space-y-2.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2
-            className={cn(
-              "flex items-center gap-2 text-xs font-bold tracking-wide uppercase",
-              options.tone === "warning" ? "text-warning" : "text-muted-foreground"
-            )}
-          >
-            <span>{title}</span>
-            <span
-              className={cn(
-                "rounded-full px-1.5 py-0.5 text-[11px] leading-none",
-                options.tone === "warning" ? "bg-warning-bg" : "bg-muted text-foreground"
-              )}
-            >
-              {items.length}
+    if (!groupByWeek) {
+      return (
+        <section className="space-y-2">
+          <h2 className="font-heading text-sm font-extrabold">{heading}</h2>
+          <DayBlocks items={items} todayIso={todayIso} onOpen={setOpenKey} />
+        </section>
+      );
+    }
+    const weeks = new Map<string, WeekSlotOccurrence[]>();
+    for (const item of items) {
+      const monday = toLocalISO(mondayOf(new Date(`${item.isoDate}T00:00:00`)));
+      weeks.set(monday, [...(weeks.get(monday) ?? []), item]);
+    }
+    return Array.from(weeks.entries()).map(([monday, list]) => {
+      const start = new Date(`${monday}T00:00:00`);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      return (
+        <section key={monday} className="space-y-2">
+          <h2 className="flex flex-wrap items-baseline gap-x-2.5 font-heading text-sm font-extrabold">
+            <span>{fillTemplate(t.trainer.weekHeading, { week: isoWeek(start) })}</span>
+            <span className="font-sans text-[13px] font-semibold text-muted-foreground tabular-nums">
+              {formatShortDayMonth(monday)} – {formatShortDayMonth(toLocalISO(end))} ·{" "}
+              {fillTemplate(list.length === 1 ? t.trainer.coursesCountOne : t.trainer.coursesCount, {
+                count: list.length,
+              })}
             </span>
           </h2>
-          {options.action}
-        </div>
-        {options.hint && <p className="-mt-1 text-xs text-muted-foreground">{options.hint}</p>}
-        <div className="grid gap-3 xl:grid-cols-2">
-          {items.map((item) => {
-            const highlighted = item.key === highlightedKey;
-            return (
-              <div key={item.key} className={cn(highlighted && "xl:col-span-2")}>
-                <PlannedCourseCard
-                  item={item}
-                  studio={trainerStudios?.find((st) => st.studio_id === item.slot.studio_id)}
-                  currentUserId={session?.user.id}
-                  highlighted={highlighted}
-                  onLogged={setActionError}
-                  onRequestSubstitute={setSubDrawerItem}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    );
+          <DayBlocks items={list} todayIso={todayIso} onOpen={setOpenKey} />
+        </section>
+      );
+    });
   }
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-heading text-2xl font-extrabold tracking-tight">
-            {t.trainer.title}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.trainer.periodHint}</p>
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.trainer.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t.trainer.timelineHint}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1273,468 +1388,325 @@ export default function TrainerCoursesPage() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-        {/* Seitenleiste: auf Desktop rechts und mitlaufend, mobil oberhalb der Liste */}
-        <aside className="space-y-3 lg:sticky lg:top-24 lg:order-2">
-          {statsPanel}
-          {filterPanel}
-        </aside>
-
-        <div className="min-w-0 space-y-5 lg:order-1">
-          {/* Team-Teach-Anfragen: Kolleg:in hat eingetragen, dass wir zusammen gegeben haben */}
-          {(teamTeachInvites?.length ?? 0) > 0 && (
-            <section
-              className="space-y-2.5 rounded-2xl border border-primary/30 bg-primary-50/60 p-4 dark:bg-primary-950/40"
-              data-testid="team-teach-invites"
-            >
-              <div className="flex items-center gap-2 text-sm font-bold text-primary">
-                <Users className="size-4 shrink-0" />
-                <span>
-                  {t.trainer.teamTeachInvitesTitle} ({teamTeachInvites?.length})
-                </span>
-              </div>
-              <div className="grid gap-2.5 xl:grid-cols-2">
-                {(teamTeachInvites ?? []).map((inv) => (
-                  <div key={inv.invite_id} className="rounded-xl border border-border bg-card p-3.5 text-foreground">
-                    <p className="font-heading text-sm font-bold">{inv.course_type_name}</p>
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                      {formatDateDE(inv.date)}, {formatTimeShort(inv.start_time)} – {formatTimeShort(inv.end_time)} ·{" "}
-                      {inv.studio_name}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {fillTemplate(t.trainer.teamTeachInviteText, { name: inv.lead_name })}
-                    </p>
-                    <div className="mt-3 flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={respondTeamTeach.isPending}
-                        onClick={() => handleTeamTeachRespond(inv.invite_id, true)}
-                        className="flex-1 gap-1.5"
-                      >
-                        <Check className="size-3.5" />
-                        <span>{t.trainer.teamTeachAccept}</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={respondTeamTeach.isPending}
-                        onClick={() => handleTeamTeachRespond(inv.invite_id, false)}
-                        className="gap-1.5"
-                      >
-                        <X className="size-3.5" />
-                        <span>{t.trainer.teamTeachDecline}</span>
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-          {/* Offene Vertretungen in Studios, für die ich freigegeben bin: wer zuerst übernimmt */}
-          <OpenSubstitutionsPanel onError={setActionError} />
-
-          {/* Eingehende offene Vertretungsanfragen (immer pending bis zur Annahme) */}
-          {incomingPendingRequests.length > 0 && (
-            <section className="space-y-2.5 rounded-2xl border border-warning/35 bg-warning-bg p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-warning">
-                <Repeat className="size-4 shrink-0" />
-                <span>
-                  {t.trainer.incomingRequestsTitle} ({incomingPendingRequests.length})
-                </span>
-              </div>
-
-              <div className="grid gap-2.5 xl:grid-cols-2">
-                {incomingPendingRequests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="rounded-xl border border-border bg-card p-3.5 text-foreground"
-                  >
-                    <div className="space-y-1">
-                      <p className="font-heading text-sm font-bold">{req.course_type_name}</p>
-                      <p className="text-xs text-muted-foreground tabular-nums">
-                        {formatDateDE(req.date)}, {formatTimeShort(req.start_time)} –{" "}
-                        {formatTimeShort(req.end_time)}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-foreground">
-                          <Building2 className="size-3 shrink-0" />
-                          <span>{req.company_name}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-muted-foreground">
-                          <MapPin className="size-3 shrink-0" />
-                          <span>{req.studio_name}</span>
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {t.trainer.incomingRequestFor}{" "}
-                        <strong className="font-semibold text-foreground">
-                          {req.original_trainer_name}
-                        </strong>
-                      </p>
-                      {req.notes && (
-                        <p className="rounded-md bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
-                          {req.notes}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-3 flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={respondSub.isPending}
-                        onClick={() => handleRespond(req.id, "accepted")}
-                        className="flex-1 gap-1.5"
-                      >
-                        <Check className="size-3.5" />
-                        <span>{t.trainer.acceptSubstitution}</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={respondSub.isPending}
-                        onClick={() => handleRespond(req.id, "declined")}
-                        className="gap-1.5"
-                      >
-                        <X className="size-3.5" />
-                        <span>{t.trainer.declineSubstitution}</span>
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <div
-            role="tablist"
-            className="grid grid-cols-2 rounded-xl border border-border bg-muted/60 p-1 lg:inline-grid lg:w-auto lg:min-w-80"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "upcoming"}
-              onClick={() => setTab("upcoming")}
-              className={cn(
-                "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors",
-                tab === "upcoming"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span>{isCurrentWeek ? t.trainer.tabUpcoming : weekLabel}</span>
-              {toConfirm.length > 0 ? (
-                <span className="rounded-full bg-warning-bg px-1.5 py-0.5 text-[11px] leading-none font-bold text-warning">
-                  {toConfirm.length}
-                </span>
-              ) : weekOccurrences.length > 0 ? (
-                <span className="rounded-full bg-primary-100 px-1.5 py-0.5 text-[11px] leading-none font-bold text-primary-700 dark:bg-primary-900/60 dark:text-primary-200">
-                  {weekOccurrences.length}
-                </span>
-              ) : null}
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "logged"}
-              onClick={() => setTab("logged")}
-              className={cn(
-                "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors",
-                tab === "logged"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span>{t.trainer.tabLogged}</span>
-              {(mySessions?.length ?? 0) > 0 && (
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none font-bold text-foreground">
-                  {mySessions?.length}
-                </span>
-              )}
-            </button>
+      {/* Team-Teach-Anfragen: Kolleg:in hat eingetragen, dass wir zusammen gegeben haben */}
+      {(teamTeachInvites?.length ?? 0) > 0 && (
+        <section
+          className="space-y-2.5 rounded-2xl border border-primary/30 bg-primary-50/60 p-4 dark:bg-primary-950/40"
+          data-testid="team-teach-invites"
+        >
+          <div className="flex items-center gap-2 text-sm font-bold text-primary">
+            <Users className="size-4 shrink-0" />
+            <span>
+              {t.trainer.teamTeachInvitesTitle} ({teamTeachInvites?.length})
+            </span>
           </div>
-
-          {/* Company als Filter-Chips, Umschalter Liste | Woche */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5" data-testid="my-courses-toolbar">
-            <div role="group" aria-label={t.trainer.filterCompany} className="flex flex-wrap gap-1.5">
-              {companies.length > 1 &&
-                [["all", t.trainer.filterAll] as const, ...companies].map(([id, name]) => {
-                  const selected = companyFilter === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setCompanyFilter(id);
-                        setStudioFilter("all");
-                      }}
-                      className={cn(
-                        "rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
-                        selected
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
-                      )}
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-            </div>
-            {tab === "upcoming" && (
-              <div role="tablist" aria-label={t.trainer.viewLabel} className="inline-flex rounded-[9px] border border-border bg-card p-0.5">
-                {(
-                  [
-                    { key: "list", label: t.trainer.viewList, Icon: List },
-                    { key: "week", label: t.trainer.viewWeek, Icon: CalendarDays },
-                  ] as const
-                ).map(({ key, label, Icon }) => (
-                  <button
-                    key={key}
+          <div className="grid gap-2.5 xl:grid-cols-2">
+            {(teamTeachInvites ?? []).map((inv) => (
+              <div key={inv.invite_id} className="rounded-xl border border-border bg-card p-3.5 text-foreground">
+                <p className="font-heading text-sm font-bold">{inv.course_type_name}</p>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {formatDateDE(inv.date)}, {formatTimeShort(inv.start_time)} – {formatTimeShort(inv.end_time)} ·{" "}
+                  {inv.studio_name}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {fillTemplate(t.trainer.teamTeachInviteText, { name: inv.lead_name })}
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <Button
                     type="button"
-                    role="tab"
-                    aria-selected={view === key}
-                    onClick={() => setView(key)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13.5px] font-semibold",
-                      view === key ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"
-                    )}
+                    size="sm"
+                    disabled={respondTeamTeach.isPending}
+                    onClick={() => handleTeamTeachRespond(inv.invite_id, true)}
+                    className="flex-1 gap-1.5"
                   >
-                    <Icon className="size-4" />
-                    {label}
-                  </button>
-                ))}
+                    <Check className="size-3.5" />
+                    <span>{t.trainer.teamTeachAccept}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={respondTeamTeach.isPending}
+                    onClick={() => handleTeamTeachRespond(inv.invite_id, false)}
+                    className="gap-1.5"
+                  >
+                    <X className="size-3.5" />
+                    <span>{t.trainer.teamTeachDecline}</span>
+                  </Button>
+                </div>
               </div>
-            )}
+            ))}
           </div>
+        </section>
+      )}
 
-          {actionError && (
-            <div className="rounded-xl bg-destructive-bg px-4 py-3 text-sm text-destructive">
-              {actionError}
+      {/* Offene Vertretungen in Studios, für die ich freigegeben bin: wer zuerst übernimmt */}
+      <OpenSubstitutionsPanel onError={setActionError} />
+
+      {/* Eingehende offene Vertretungsanfragen (immer pending bis zur Annahme) */}
+      {incomingPendingRequests.length > 0 && (
+        <section className="space-y-2.5 rounded-2xl border border-warning/35 bg-warning-bg p-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-warning">
+            <Repeat className="size-4 shrink-0" />
+            <span>
+              {t.trainer.incomingRequestsTitle} ({incomingPendingRequests.length})
+            </span>
+          </div>
+          <div className="grid gap-2.5 xl:grid-cols-2">
+            {incomingPendingRequests.map((req) => (
+              <div key={req.id} className="rounded-xl border border-border bg-card p-3.5 text-foreground">
+                <div className="space-y-1">
+                  <p className="font-heading text-sm font-bold">{req.course_type_name}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {formatDateDE(req.date)}, {formatTimeShort(req.start_time)} –{" "}
+                    {formatTimeShort(req.end_time)}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-foreground">
+                      <Building2 className="size-3 shrink-0" />
+                      <span>{req.company_name}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                      <MapPin className="size-3 shrink-0" />
+                      <span>{req.studio_name}</span>
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t.trainer.incomingRequestFor}{" "}
+                    <strong className="font-semibold text-foreground">{req.original_trainer_name}</strong>
+                  </p>
+                  {req.notes && (
+                    <p className="rounded-md bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
+                      {req.notes}
+                    </p>
+                  )}
+                </div>
+                <div className="mt-3 flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={respondSub.isPending}
+                    onClick={() => handleRespond(req.id, "accepted")}
+                    className="flex-1 gap-1.5"
+                  >
+                    <Check className="size-3.5" />
+                    <span>{t.trainer.acceptSubstitution}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={respondSub.isPending}
+                    onClick={() => handleRespond(req.id, "declined")}
+                    className="gap-1.5"
+                  >
+                    <X className="size-3.5" />
+                    <span>{t.trainer.declineSubstitution}</span>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Status-Kacheln: Überblick über den Zeitraum und zugleich Filter */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-testid="my-courses-stats">
+        {tiles.map((tile) => (
+          <button
+            key={tile.key}
+            type="button"
+            aria-pressed={stateFilter === tile.key}
+            onClick={() => setStateFilter(stateFilter === tile.key ? null : tile.key)}
+            className={cn(
+              "flex items-baseline gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-left transition-colors",
+              stateFilter === tile.key ? "border-foreground" : "border-border hover:border-muted-foreground"
+            )}
+          >
+            <span className={cn("font-heading text-2xl leading-none font-extrabold tabular-nums", tile.tone)}>
+              {loading ? "–" : counts[tile.key]}
+            </span>
+            <span className="text-[13px] font-semibold text-muted-foreground">{tile.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Firma/Studio als Filter-Chips, Umschalter Liste | Kalender */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5" data-testid="my-courses-toolbar">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {companies.length > 1 && (
+            <div role="group" aria-label={t.trainer.filterCompany} className="flex flex-wrap gap-1.5">
+              {[["all", t.trainer.filterAll] as const, ...companies].map(([id, name]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={companyFilter === id}
+                  onClick={() => {
+                    setCompanyFilter(id);
+                    setStudioFilter("all");
+                  }}
+                  className={chipClass(companyFilter === id)}
+                >
+                  {name}
+                </button>
+              ))}
             </div>
           )}
-
-          {tab === "upcoming" && view === "week" && !slotsLoading && !sessionsLoading ? (
-            <TrainerWeekGrid days={weekDays} items={weekOccurrences} todayIso={todayIso} />
-          ) : tab === "upcoming" ? (
-            slotsLoading || sessionsLoading ? (
-              <p className="text-sm text-muted-foreground">{t.common.loading}</p>
-            ) : weekOccurrences.length > 0 ? (
-              <div className="space-y-6">
-                {isFuturePeriod && (
-                  <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                    {t.trainer.futureWeekHint}
-                  </p>
-                )}
-                {!isFuturePeriod && toConfirm.length === 0 && (
-                  <div className="flex items-center gap-2 rounded-xl border border-success/30 bg-success-bg px-4 py-3 text-sm font-medium text-success">
-                    <Check className="size-4 shrink-0" />
-                    <span>{t.trainer.allConfirmed}</span>
-                  </div>
-                )}
-                {renderSection(t.trainer.sectionToConfirm, toConfirm, {
-                  action:
-                    quickConfirmable.length > 1 ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={logAll.isPending}
-                        onClick={markAllGiven}
-                        className="gap-1.5 border-success/30 bg-success-bg text-success hover:bg-success-bg/80 hover:text-success"
-                      >
-                        <Check className="size-3.5" />
-                        {fillTemplate(t.bulk.markGiven, { count: quickConfirmable.length })}
-                      </Button>
-                    ) : undefined,
-                  hint: t.trainer.sectionToConfirmHint,
-                  tone: "warning",
-                })}
-                {renderSection(t.trainer.sectionUpcoming, upcoming)}
-                {renderSection(t.trainer.sectionDone, done)}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
-                <div className="flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
-                  <CalendarCheck className="size-5" />
-                </div>
-                <div className="space-y-1">
-                  <p className="font-heading text-base font-bold">
-                    {isCurrentWeek ? t.trainer.emptyWeek : t.trainer.emptyFutureWeek}
-                  </p>
-                  <p className="max-w-sm text-sm text-muted-foreground">
-                    {t.trainer.emptyWeekHint}
-                  </p>
-                </div>
-                <Link
-                  href="/courses/log"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "mt-1 gap-1.5"
-                  )}
+          {studios.length > 1 && (
+            <div role="group" aria-label={t.trainer.filterStudio} className="flex flex-wrap items-center gap-1.5">
+              <MapPin className="ml-1 size-3.5 text-muted-foreground" aria-hidden="true" />
+              {[{ id: "all", name: t.trainer.filterAll }, ...studios].map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  aria-pressed={studioFilter === st.id}
+                  onClick={() => setStudioFilter(st.id)}
+                  className={chipClass(studioFilter === st.id)}
                 >
-                  <Plus className="size-4" />
-                  <span>{t.trainer.logCourse}</span>
-                </Link>
-              </div>
-            )
-          ) : sessionsLoading ? (
-            <p className="text-sm text-muted-foreground">{t.common.loading}</p>
-          ) : (mySessions?.length ?? 0) === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-8 text-center">
-              <CalendarCheck className="size-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">{t.trainer.emptyLogged}</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <SearchInput
-                value={loggedSearch}
-                onChange={setLoggedSearch}
-                placeholder={t.trainer.searchLogged}
-                className="sm:w-80"
-              />
-              {filteredSessions.length === 0 ? (
-                <div className="rounded-2xl border border-border bg-card">
-                  <NoSearchResults
-                    onReset={() => {
-                      setLoggedSearch("");
-                      setCompanyFilter("all");
-                      setStudioFilter("all");
-                    }}
-                  />
-                </div>
-              ) : (
-                <ul className="grid gap-3 xl:grid-cols-2">
-                  {filteredSessions.map((s) => {
-                    const accent = getCourseTypeAccent(s.course_type_id ?? s.id);
-                    return (
-                      <li
-                        key={s.id}
-                        className={cn(
-                          "rounded-2xl border border-border border-l-4 bg-card p-4 shadow-xs",
-                          accent.border
-                        )}
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <CourseTypeIcon
-                                courseTypeId={s.course_type_id ?? s.id}
-                                name={s.course_type_name}
-                              />
-                              <span className="font-heading text-base font-bold">
-                                {s.course_type_name || t.trainer.adHocBadge}
-                              </span>
-                              <SessionStatusBadge status={s.status} />
-                              {s.is_substitution && (
-                                <Badge className="bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200">
-                                  {s.scheduled_trainer_name
-                                    ? `${t.trainer.substitutionFor} ${s.scheduled_trainer_name}`
-                                    : t.trainer.substitutionBadge}
-                                </Badge>
-                              )}
-                              {!s.course_plan_slot_id && (
-                                <Badge variant="outline">{t.trainer.adHocBadge}</Badge>
-                              )}
-                              {s.participant_count != null && (
-                                <Badge variant="outline" className="gap-1 tabular-nums">
-                                  <Users className="size-3" />
-                                  {fillTemplate(t.trainer.participantsShort, { count: s.participant_count })}
-                                </Badge>
-                              )}
-                            </div>
-
-                            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
-                              <span className="inline-flex items-center gap-1 tabular-nums">
-                                <Clock className="size-3.5" />
-                                <span>
-                                  {formatDateDE(s.date)}, {formatTimeShort(s.start_time)} –{" "}
-                                  {formatTimeShort(s.end_time)}
-                                </span>
-                              </span>
-                            </p>
-
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                              <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-foreground">
-                                <Building2 className="size-3 shrink-0" />
-                                <span>{s.company_name}</span>
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                                <MapPin className="size-3 shrink-0" />
-                                <span>{s.studio_name}</span>
-                              </span>
-                            </div>
-                          </div>
-
-                          {!s.locked_at && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={deleteSession.isPending}
-                              onClick={() => handleUndo(s.id)}
-                              className="gap-1 text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
-                            >
-                              <Trash2 className="size-3.5" />
-                              <span>{t.trainer.undo}</span>
-                            </Button>
-                          )}
-                        </div>
-
-                        {(s.team_teach_partner_name || s.team_teach_lead_name) && (
-                          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-medium text-primary">
-                            <Users className="size-3.5 shrink-0" />
-                            <span>
-                              {s.team_teach_lead_name
-                                ? fillTemplate(t.trainer.teamTeachLead, { name: s.team_teach_lead_name })
-                                : fillTemplate(
-                                    s.team_teach_status === "accepted"
-                                      ? t.trainer.teamTeachWith
-                                      : s.team_teach_status === "declined"
-                                        ? t.trainer.teamTeachWithDeclined
-                                        : t.trainer.teamTeachWithPending,
-                                    { name: s.team_teach_partner_name ?? "" },
-                                  )}
-                            </span>
-                            {s.team_teach_status === "pending" && s.team_teach_invite_id && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-xs"
-                                disabled={cancelTeamTeach.isPending}
-                                onClick={() => handleTeamTeachWithdraw(s.team_teach_invite_id!)}
-                              >
-                                {t.trainer.teamTeachWithdraw}
-                              </Button>
-                            )}
-                          </div>
-                        )}
-
-                        {s.notes && (
-                          <p className="mt-2.5 rounded-lg bg-background/70 px-3 py-2 text-xs text-muted-foreground">
-                            {s.notes}
-                          </p>
-                        )}
-
-                        {s.logged_by_name && (
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            {fillTemplate(t.resolveOverdue.loggedBy, { name: s.logged_by_name })}
-                          </p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+                  {st.name}
+                </button>
+              ))}
             </div>
           )}
         </div>
+        <div role="tablist" aria-label={t.trainer.viewLabel} className="inline-flex rounded-[9px] border border-border bg-card p-0.5">
+          {(
+            [
+              { key: "list", label: t.trainer.viewList, Icon: List },
+              { key: "calendar", label: t.trainer.viewWeek, Icon: CalendarDays },
+            ] as const
+          ).map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              onClick={() => setView(key)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13.5px] font-semibold",
+                view === key ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Icon className="size-4" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {actionError && (
+        <div className="rounded-xl bg-destructive-bg px-4 py-3 text-sm text-destructive">{actionError}</div>
+      )}
+
+      {loading ? (
+        <p className="text-sm text-muted-foreground">{t.common.loading}</p>
+      ) : view === "calendar" ? (
+        <TrainerCalendar days={weekDays} items={visible} onOpen={setOpenKey} />
+      ) : visible.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
+            <CalendarCheck className="size-5" />
+          </div>
+          <div className="space-y-1">
+            <p className="font-heading text-base font-bold">
+              {stateFilter ? t.trainer.emptyFilter : t.trainer.emptyPeriod}
+            </p>
+            <p className="max-w-sm text-sm text-muted-foreground">{t.trainer.emptyWeekHint}</p>
+          </div>
+          <Link href="/courses/log" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-1 gap-1.5")}>
+            <Plus className="size-4" />
+            <span>{t.trainer.logCourse}</span>
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-6" data-testid="my-courses-list">
+          {!stateFilter && toConfirm.length > 0 && (
+            <section className="space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="flex flex-wrap items-baseline gap-x-2.5 font-heading text-sm font-extrabold text-warning">
+                  <span>{t.trainer.sectionToConfirm}</span>
+                  <span className="font-sans text-[13px] font-semibold text-muted-foreground">
+                    {t.trainer.sectionToConfirmHint}
+                  </span>
+                </h2>
+                {quickConfirmable.length > 1 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={logAll.isPending}
+                    onClick={markAllGiven}
+                    className="gap-1.5 border-success/30 bg-success-bg text-success hover:bg-success-bg/80 hover:text-success"
+                  >
+                    <Check className="size-3.5" />
+                    {fillTemplate(t.bulk.markGiven, { count: quickConfirmable.length })}
+                  </Button>
+                )}
+              </div>
+              <DayBlocks items={toConfirm} todayIso={todayIso} onOpen={setOpenKey} />
+            </section>
+          )}
+          {renderTimeline(
+            listRest,
+            stateFilter ? stateLabel[stateFilter] : t.trainer.allCoursesInPeriod
+          )}
+        </div>
+      )}
+
+      <Drawer
+        open={Boolean(openItem)}
+        onClose={() => setOpenKey(null)}
+        title={openItem ? slotName(openItem.slot) || t.trainer.adHocBadge : ""}
+        description={
+          openItem
+            ? `${formatDateDE(openItem.isoDate)}, ${formatTimeShort(openItem.slot.start_time)} – ${formatTimeShort(openItem.slot.end_time)}`
+            : undefined
+        }
+      >
+        {openItem && (
+          <div className="space-y-4" data-testid="course-detail">
+            <PlannedCourseCard
+              item={openItem}
+              studio={trainerStudios?.find((st) => st.studio_id === openItem.slot.studio_id)}
+              currentUserId={session?.user.id}
+              onLogged={setActionError}
+              onRequestSubstitute={(item) => {
+                setOpenKey(null);
+                setSubDrawerItem(item);
+              }}
+            />
+            {openItem.session?.team_teach_status === "pending" && openItem.session.team_teach_invite_id && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={cancelTeamTeach.isPending}
+                onClick={() => handleTeamTeachWithdraw(openItem.session!.team_teach_invite_id!)}
+              >
+                {t.trainer.teamTeachWithdraw}
+              </Button>
+            )}
+            {openItem.session?.logged_by_name && (
+              <p className="text-xs text-muted-foreground">
+                {fillTemplate(t.resolveOverdue.loggedBy, { name: openItem.session.logged_by_name })}
+              </p>
+            )}
+            {openItem.session && !openItem.session.locked_at && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={deleteSession.isPending}
+                onClick={() => handleRemove(openItem.session!.id)}
+                className="gap-1.5 text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
+              >
+                <Trash2 className="size-3.5" />
+                <span>{t.trainer.removeEntry}</span>
+              </Button>
+            )}
+          </div>
+        )}
+      </Drawer>
 
       <SubstitutionRequestDrawer
         item={subDrawerItem}
@@ -1745,63 +1717,122 @@ export default function TrainerCoursesPage() {
   );
 }
 
-/** Woche-Ansicht „Meine Kurse“: Tage als Spalten (bei Monat/Quartal/Jahr als Kalender). */
-function TrainerWeekGrid({
+/** Kalender „Meine Kurse“: Woche als Spalten, Monat/Quartal/Jahr als Monatsraster. */
+function TrainerCalendar({
   days,
   items,
-  todayIso,
+  onOpen,
 }: {
   days: { weekday: number; isoDate: string; isToday: boolean }[];
   items: WeekSlotOccurrence[];
-  todayIso: string;
+  onOpen: (key: string) => void;
 }) {
-  const lead = days.length > 7 ? days[0].weekday - 1 : 0;
-  const statusOf = (item: WeekSlotOccurrence) => {
-    if (item.session?.status === "completed") return { label: t.trainer.statusCompleted, cls: "bg-success-bg text-success" };
-    if (item.session?.status === "cancelled") return { label: t.trainer.statusCancelled, cls: "text-muted-foreground line-through" };
-    if (item.outgoingSubstitution?.status === "accepted") return { label: t.trainer.substitutionBadge, cls: "bg-link-500/12 text-link-600 dark:text-link-400" };
-    if (item.isoDate <= todayIso) return { label: t.trainer.statOpen, cls: "bg-warning-bg text-warning" };
-    return { label: t.trainer.statusPlanned, cls: "bg-muted text-muted-foreground" };
-  };
+  const compact = days.length > 7;
+  const lead = compact ? days[0].weekday - 1 : 0;
   return (
     <div className="overflow-x-auto pb-1" data-testid="trainer-week-grid">
-      <div className="grid min-w-[910px] grid-cols-7 gap-2.5">
+      {compact && (
+        <div className="mb-1.5 grid min-w-[640px] grid-cols-7 gap-1.5 px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+          {[1, 2, 3, 4, 5, 6, 7].map((wd) => (
+            <span key={wd}>{t.plans.weekdaysShort[wd as keyof typeof t.plans.weekdaysShort]}</span>
+          ))}
+        </div>
+      )}
+      <div className={cn("grid grid-cols-7", compact ? "min-w-[640px] gap-1.5" : "min-w-[910px] gap-2.5")}>
         {Array.from({ length: lead }, (_, i) => (
           <div key={`lead-${i}`} />
         ))}
         {days.map((day) => {
-          const list = items
-            .filter((item) => item.isoDate === day.isoDate)
-            .sort((a, b) => a.slot.start_time.localeCompare(b.slot.start_time));
+          const list = items.filter((item) => item.isoDate === day.isoDate);
           return (
             <div
               key={day.isoDate}
               className={cn(
-                "flex min-h-40 flex-col rounded-xl border border-border bg-card",
+                "flex flex-col rounded-xl border border-border bg-card",
+                compact ? "min-h-24 gap-1 p-1.5" : "min-h-40",
                 day.isToday && "border-primary ring-1 ring-primary ring-inset"
               )}
             >
-              <div className="flex items-baseline justify-between border-b border-border/60 px-3 py-2">
-                <b className="font-heading text-sm">
-                  {t.plans.weekdaysShort[day.weekday as keyof typeof t.plans.weekdaysShort]}{" "}
-                  {formatShortDayMonth(day.isoDate)}
-                </b>
-                <span className="text-xs text-muted-foreground">{list.length || ""}</span>
-              </div>
+              {compact ? (
+                <span className="px-0.5 text-xs font-bold tabular-nums">{Number(day.isoDate.slice(8))}</span>
+              ) : (
+                <div className="flex items-baseline justify-between border-b border-border/60 px-3 py-2">
+                  <b className="font-heading text-sm">
+                    {t.plans.weekdaysShort[day.weekday as keyof typeof t.plans.weekdaysShort]}{" "}
+                    {formatShortDayMonth(day.isoDate)}
+                  </b>
+                  <span className="text-xs text-muted-foreground">{list.length || ""}</span>
+                </div>
+              )}
               {list.map((item) => {
-                const accent = getCourseTypeAccent(item.slot.course_type_id ?? "special");
-                const status = statusOf(item);
+                const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
+                const state = occurrenceState(item);
+                const adhocPlanned = item.session && !item.session.course_plan_slot_id && state === "planned";
+                if (compact) {
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => onOpen(item.key)}
+                      title={`${formatTimeShort(item.slot.start_time)} ${slotName(item.slot)} · ${stateLabel[state]}`}
+                      className={cn(
+                        "flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-left text-xs leading-tight hover:bg-muted",
+                        state === "open" ? "bg-warning-bg" : "bg-muted/60"
+                      )}
+                    >
+                      <span className={cn("size-1.5 shrink-0 rounded-full", accent.dot)} aria-hidden="true" />
+                      <b className="tabular-nums">{formatTimeShort(item.slot.start_time)}</b>
+                      <span
+                        className={cn(
+                          "truncate",
+                          state === "cancelled" && "text-muted-foreground line-through"
+                        )}
+                      >
+                        {slotName(item.slot) || t.trainer.adHocBadge}
+                      </span>
+                    </button>
+                  );
+                }
+                const tn = item.session?.participant_count;
                 return (
-                  <div key={item.key} className={cn("mx-2 mt-2 rounded-lg border-l-[3px] bg-background px-2.5 py-2", accent.border)}>
-                    <div className="font-heading text-sm font-bold tabular-nums">{formatTimeShort(item.slot.start_time)}</div>
-                    <div className="text-sm leading-tight font-semibold">{slotName(item.slot)}</div>
-                    <div className="text-xs text-muted-foreground">{item.slot.studio_name}</div>
-                    <span className={cn("mt-1 inline-block rounded-md px-1.5 text-[11.5px] font-bold", status.cls)}>
-                      {status.label}
-                    </span>
-                  </div>
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => onOpen(item.key)}
+                    className={cn(
+                      "mx-2 mt-2 rounded-lg border-l-[3px] px-2.5 py-2 text-left transition-colors hover:bg-muted",
+                      adhocPlanned ? "border border-dashed border-border bg-transparent" : "bg-background",
+                      accent.border
+                    )}
+                  >
+                    <div className="font-heading text-sm font-bold tabular-nums">
+                      {formatTimeShort(item.slot.start_time)}–{formatTimeShort(item.slot.end_time)}
+                    </div>
+                    <div
+                      className={cn(
+                        "text-sm leading-tight font-semibold",
+                        state === "cancelled" && "line-through decoration-muted-foreground"
+                      )}
+                    >
+                      {slotName(item.slot) || t.trainer.adHocBadge}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {[
+                        item.slot.studio_name,
+                        item.session && !item.session.course_plan_slot_id ? t.trainer.adHocBadge : null,
+                        item.incomingAcceptedSubstitution || item.session?.is_substitution
+                          ? t.trainer.substitutionBadge
+                          : null,
+                        tn != null ? fillTemplate(t.trainer.participantsShort, { count: tn }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                    <StatePill state={state} className="mt-1 text-[11px]" />
+                  </button>
                 );
               })}
+              {!compact && <div className="pb-2" />}
             </div>
           );
         })}

@@ -56,7 +56,7 @@ test("Prüfliste: Ad-hoc-Kurs in den Kursplan übernehmen, gleiche Kurse werden 
   const courseTypeName = uniqueName("E2E Spinning");
   const lena = await createActiveTrainer(page, browser, testInfo, { name: uniqueName("E2E Lena") });
 
-  // Studio, Kurstyp und Kursplan (gültig seit letzter Woche) mit einem Kurs um 07:00
+  // Studio, Kurstyp und Kursplan (gültig seit zwei Wochen) mit einem Kurs um 07:00
   await page.goto("/settings?section=studios");
   await page.getByRole("button", { name: "Neues Studio" }).click();
   await page.getByLabel("Name").fill(studioName);
@@ -74,7 +74,7 @@ test("Prüfliste: Ad-hoc-Kurs in den Kursplan übernehmen, gleiche Kurse werden 
   await page.getByRole("button", { name: studioName }).click();
   await page.waitForURL(/[?&]studio=/);
   await page.getByRole("button", { name: "Kursplan anlegen" }).click();
-  await page.locator("#plan-valid-from").fill(isoDate(-7));
+  await page.locator("#plan-valid-from").fill(isoDate(-14));
   await page.locator("#slot-start").fill("07:00");
   await page.locator("#slot-end").fill("08:00");
   await page.locator("#slot-course-type").click();
@@ -86,12 +86,12 @@ test("Prüfliste: Ad-hoc-Kurs in den Kursplan übernehmen, gleiche Kurse werden 
   await page.getByTestId("plan-preview").getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
 
-  // Lena trägt drei Kurse ohne Plan ein: zweimal dasselbe Muster (heute und vor einer Woche,
+  // Lena trägt drei Kurse ohne Plan ein (gestern, damit sie schon „gegeben“ sein dürfen): zweimal dasselbe Muster (gestern und eine Woche davor,
   // 5 Minuten später), einmal zu einer anderen Uhrzeit.
   const base = { studio: studioName, courseType: courseTypeName };
-  await logAdHoc(lena.trainer, { ...base, date: isoDate(0), start: "12:00", end: "13:00", note: "E2E Muster heute" });
-  await logAdHoc(lena.trainer, { ...base, date: isoDate(-7), start: "12:05", end: "13:00", note: "E2E Muster Vorwoche" });
-  await logAdHoc(lena.trainer, { ...base, date: isoDate(0), start: "18:00", end: "19:00", note: "E2E Abendkurs" });
+  await logAdHoc(lena.trainer, { ...base, date: isoDate(-1), start: "12:00", end: "13:00", note: "E2E Muster heute" });
+  await logAdHoc(lena.trainer, { ...base, date: isoDate(-8), start: "12:05", end: "13:00", note: "E2E Muster Vorwoche" });
+  await logAdHoc(lena.trainer, { ...base, date: isoDate(-1), start: "18:00", end: "19:00", note: "E2E Abendkurs" });
 
   // Prüfliste: Kurs von heute in den Kursplan übernehmen
   await page.goto("/monitoring?view=review");

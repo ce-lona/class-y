@@ -84,19 +84,20 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
 
   await page.locator("#slot-weekday").click();
   await page.getByRole("option", { name: todayWeekdayDE() }).click();
-  await page.locator("#slot-start").fill("07:00");
-  await page.locator("#slot-end").fill("08:00");
+  await page.locator("#slot-start").fill("00:00");
+  await page.locator("#slot-end").fill("00:45");
   await page.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.locator("#slot-trainer").click();
   await page.getByRole("option", { name: new RegExp(lena.email) }).click();
   await page.getByRole("button", { name: "Hinzufügen" }).click();
 
+  // Alle Kurse kurz nach Mitternacht: „gegeben“ geht erst ab Kursbeginn.
   // Kursspecial: feste Zeit, Format und Trainer:in offen
   await page.getByLabel(/Kursspecial/).check();
   await page.locator("#slot-title").fill(specialTitle);
-  await page.locator("#slot-start").fill("20:00");
-  await page.locator("#slot-end").fill("21:00");
+  await page.locator("#slot-start").fill("00:05");
+  await page.locator("#slot-end").fill("01:05");
   await expect(page.locator("#slot-course-type")).toContainText("Offen");
   await expect(page.locator("#slot-trainer")).toContainText("Offen");
   await page.getByRole("button", { name: "Hinzufügen" }).click();
@@ -122,8 +123,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
   await lenaPage.waitForURL("/courses");
 
-  await lenaPage.getByRole("tab", { name: /Erfasst/ }).click();
-  const lenaRow = lenaPage.getByRole("listitem").filter({ hasText: courseTypeName });
+  const lenaRow = lenaPage.getByTestId("course-row").filter({ hasText: "18 TN" });
   await expect(lenaRow).toContainText("18 TN");
   await expect(lenaRow).toContainText(/Team Teach mit .*wartet auf Bestätigung/);
 
@@ -144,10 +144,9 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await marcoPage.locator("#log-participants").fill("25");
   await marcoPage.getByRole("button", { name: "Kurs speichern" }).click();
   await marcoPage.waitForURL("/courses");
-  await marcoPage.getByRole("tab", { name: /Erfasst/ }).click();
-  await expect(marcoPage.getByRole("listitem").filter({ hasText: "25 TN" })).toBeVisible();
+  await expect(marcoPage.getByTestId("course-row").filter({ hasText: "25 TN" })).toBeVisible();
   await expect(
-    marcoPage.getByRole("listitem").filter({ hasText: /Team Teach, eingetragen von/ }),
+    marcoPage.getByTestId("course-row").filter({ hasText: /Team Teach, eingetragen von/ }),
   ).toBeVisible();
 
   // 6. Lena gibt spontan einen Zusatzkurs ohne Plan
@@ -155,8 +154,8 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await lenaPage.getByRole("tab", { name: "Ad-hoc" }).click();
   await lenaPage.locator("#adhoc-studio").click();
   await lenaPage.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await lenaPage.locator("#adhoc-start").fill("12:00");
-  await lenaPage.locator("#adhoc-end").fill("13:00");
+  await lenaPage.locator("#adhoc-start").fill("00:10");
+  await lenaPage.locator("#adhoc-end").fill("00:55");
   await lenaPage.locator("#adhoc-course-type").click();
   await lenaPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await lenaPage.locator("#log-participants").fill("9");

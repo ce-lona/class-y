@@ -496,6 +496,39 @@ export function LogCourseForm({
                 )}
               </div>
 
+              {activeSlot && (() => {
+                const isPartner = !!selfId && activeSlot.team_teach_trainer_id === selfId;
+                const isOpen = activeSlot.scheduled_trainer_id === null;
+                const isSub = !isOpen && activeSlot.scheduled_trainer_id !== selfId && !isPartner;
+                return (
+                  <p
+                    data-testid="log-slot-summary"
+                    className={cn(
+                      "flex items-start gap-2 rounded-lg px-3 py-2 text-sm",
+                      isSub
+                        ? "bg-link-500/12 text-link-600 dark:text-link-400"
+                        : "bg-primary-50 text-primary-700 dark:bg-primary-950/50 dark:text-primary-200",
+                    )}
+                  >
+                    {isSub ? <Repeat className="mt-0.5 size-4 shrink-0" /> : <Check className="mt-0.5 size-4 shrink-0" />}
+                    <span>
+                      {isSub
+                        ? fillTemplate(t.trainer.pickedSubstitution, {
+                            name: activeSlot.team_teach_trainer_name
+                              ? `${activeSlot.scheduled_trainer_name} + ${activeSlot.team_teach_trainer_name}`
+                              : (activeSlot.scheduled_trainer_name ?? ""),
+                          })
+                        : isOpen
+                          ? t.trainer.pickedOpenSlot
+                          : fillTemplate(t.trainer.pickedOwnSlot, {
+                              studio: activeSlot.studio_name,
+                              time: `${formatTimeShort(activeSlot.start_time)} – ${formatTimeShort(activeSlot.end_time)}`,
+                            })}
+                    </span>
+                  </p>
+                );
+              })()}
+
               {needsCourseType && activeSlot && (
                 <div className="space-y-1.5">
                   <Label htmlFor="special-course-type">{t.trainer.specialCourseType}</Label>
@@ -628,6 +661,10 @@ export function LogCourseForm({
                 </span>
               </label>
             </div>
+          )}
+
+          {mode === "adhoc" && (
+            <p className="text-xs text-muted-foreground">{t.trainer.adhocReviewHint}</p>
           )}
 
           {/* Status & Notizen */}

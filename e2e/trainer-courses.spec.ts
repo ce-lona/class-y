@@ -29,7 +29,7 @@ function todayISO(): string {
   return `${y}-${m}-${d}`;
 }
 
-test("Trainer-Kurserfassung: geplanten Kurs als gegeben markieren, Ad-hoc-Vertretung eintragen und entfernen", async ({
+test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung eintragen und entfernen", async ({
   page,
 }) => {
   await loginAsPlatformAdmin(page);
@@ -82,8 +82,9 @@ test("Trainer-Kurserfassung: geplanten Kurs als gegeben markieren, Ad-hoc-Vertre
   await page.locator("#plan-valid-from").fill(todayISO());
   await page.locator("#slot-weekday").click();
   await page.getByRole("option", { name: todayWeekdayDE() }).click();
-  await page.locator("#slot-start").fill("17:00");
-  await page.locator("#slot-end").fill("17:45");
+  // Kurz nach Mitternacht: „gegeben“ geht erst ab Kursbeginn.
+  await page.locator("#slot-start").fill("00:00");
+  await page.locator("#slot-end").fill("00:45");
   await page.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   // Explizit den eigenen Account wählen: Standard ist die erste aktive Trainer:in der Company.
@@ -100,14 +101,16 @@ test("Trainer-Kurserfassung: geplanten Kurs als gegeben markieren, Ad-hoc-Vertre
   await expect(page.getByText(courseTypeName).first()).toBeVisible();
   await expect(page.getByRole("main").getByText(studioName).first()).toBeVisible();
 
+  // Eine Zeitleiste: der heutige Kurs steht unter „Zu bestätigen“, Details im Drawer
   await page.goto("/courses");
-  const todayCard = page
-    .locator("div.rounded-2xl")
-    .filter({ hasText: courseTypeName })
-    .first();
-  await expect(todayCard).toBeVisible();
-  await todayCard.getByRole("button", { name: "Als gegeben markieren" }).click();
-  await expect(todayCard.getByText("Gegeben")).toBeVisible();
+  const todayRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
+  await expect(todayRow).toContainText("Zu bestätigen");
+  await todayRow.click();
+  const detail = page.getByTestId("course-detail");
+  await detail.getByRole("button", { name: "Als gegeben markieren" }).click();
+  await expect(detail.getByText("Gegeben")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(todayRow).toContainText("Gegeben");
 
   // 3b. In die nächste Woche blättern: derselbe Slot steht dort als anstehender Kurs,
   // "Vertreten" ist möglich, "Als gegeben markieren" für zukünftige Termine nicht.
@@ -115,13 +118,17 @@ test("Trainer-Kurserfassung: geplanten Kurs als gegeben markieren, Ad-hoc-Vertre
   const thisWeekLabel = await periodLabel.textContent();
   await page.getByRole("button", { name: "Nächster Zeitraum" }).click();
   await expect(periodLabel).not.toHaveText(thisWeekLabel ?? "");
-  const nextWeekCard = page
-    .locator("div.rounded-2xl")
-    .filter({ hasText: courseTypeName })
-    .first();
-  await expect(nextWeekCard).toBeVisible();
-  await expect(nextWeekCard.getByRole("button", { name: "Vertreten" })).toBeVisible();
-  await expect(nextWeekCard.getByRole("button", { name: "Als gegeben markieren" })).toHaveCount(0);
+  const nextWeekRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
+  await expect(nextWeekRow).toContainText("Geplant");
+  await nextWeekRow.click();
+  await expect(detail.getByRole("button", { name: "Vertreten" })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Als gegeben markieren" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  // Kalender-Ansicht zeigt denselben Kurs
+  await page.getByRole("tab", { name: "Kalender" }).click();
+  await expect(page.getByTestId("trainer-week-grid")).toContainText(courseTypeName);
+  await page.getByRole("tab", { name: "Liste" }).click();
   await page.getByRole("button", { name: "Heute", exact: true }).click();
   await expect(periodLabel).toHaveText(thisWeekLabel ?? "");
 
@@ -132,8 +139,8 @@ test("Trainer-Kurserfassung: geplanten Kurs als gegeben markieren, Ad-hoc-Vertre
 
   await page.locator("#adhoc-studio").click();
   await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await page.locator("#adhoc-start").fill("19:00");
-  await page.locator("#adhoc-end").fill("19:45");
+  await page.locator("#adhoc-start").fill("00:10");
+  await page.locator("#adhoc-end").fill("00:55");
   await page.locator("#adhoc-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.getByLabel("Das war eine Vertretung").check();
@@ -142,16 +149,14 @@ test("Trainer-Kurserfassung: geplanten Kurs als gegeben markieren, Ad-hoc-Vertre
 
   await page.waitForURL("/courses");
 
-  // 5. Im Tab "Erfasst" beide Sessions prüfen und die Ad-hoc-Session wieder entfernen
-  await page.getByRole("tab", { name: /Erfasst/ }).click();
-  const adHocRow = page
-    .getByRole("listitem")
-    .filter({ hasText: "Spontane Vertretung E2E" });
+  // 5. Die Ad-hoc-Session steht direkt in der Zeitleiste und lässt sich wieder entfernen
+  const adHocRow = page.getByTestId("course-row").filter({ hasText: "Spontane Vertretung E2E" });
   await expect(adHocRow).toBeVisible();
   await expect(adHocRow).toContainText("Ad-hoc");
   await expect(adHocRow).toContainText("Vertretung");
   await expect(adHocRow).toContainText("Gegeben");
 
-  await adHocRow.getByRole("button", { name: "Entfernen" }).click();
+  await adHocRow.click();
+  await detail.getByRole("button", { name: "Eintrag entfernen" }).click();
   await expect(adHocRow).toHaveCount(0);
 });
