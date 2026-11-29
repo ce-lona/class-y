@@ -91,6 +91,22 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.getByRole("button", { name: "Hinzufügen" }).click();
 
+  // Klick auf einen Kurs öffnet den Bearbeiten-Dialog; Löschen fragt per Popconfirm nach
+  const slotDialog = page.getByTestId("slot-edit-dialog");
+  await page.getByRole("button", { name: `${courseTypeName}, Mittwoch 07:30–08:30 bearbeiten` }).click();
+  await slotDialog.getByRole("button", { name: "Löschen" }).click();
+  await page.getByTestId("slot-delete-confirm").getByRole("button", { name: "Löschen" }).click();
+  await expect(slotDialog).toBeHidden();
+  await expect(page.locator('[data-marker="new"]')).toHaveCount(0);
+
+  // Die Quick-Add-Leiste behält ihre Werte: Slot erneut hinzufügen und im Dialog die Endzeit ändern
+  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await page.getByRole("button", { name: `${courseTypeName}, Mittwoch 07:30–08:30 bearbeiten` }).click();
+  await slotDialog.locator("#edit-slot-end").fill("08:45");
+  await slotDialog.getByRole("button", { name: "Änderung übernehmen" }).click();
+  await expect(slotDialog).toBeHidden();
+  await expect(page.getByRole("button", { name: `${courseTypeName}, Mittwoch 07:30–08:45 bearbeiten` })).toBeVisible();
+
   // Neuer Slot ist im Raster markiert; die Vorschau listet ihn als Änderung (+)
   await expect(page.locator('[data-marker="new"]')).toHaveCount(1);
   await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
@@ -99,5 +115,5 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await preview.getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
   await expect(page.getByText("2 Kurse / Woche").first()).toBeVisible();
-  await expect(page.getByText("07:30–08:30").first()).toBeVisible();
+  await expect(page.getByText("07:30–08:45").first()).toBeVisible();
 });

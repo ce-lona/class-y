@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Building2, Clock, MapPin, Pencil, Trash2 } from "lucide-react";
-import { formatTimeShort, getCourseTypeAccent, getInitials } from "@/lib/format";
+import { AlertTriangle, Building2, Clock, MapPin } from "lucide-react";
+import { fillTemplate, formatTimeShort, getCourseTypeAccent, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CourseTypeIcon } from "@/components/course-type-icon";
 import { t } from "@/i18n/de";
@@ -47,7 +47,6 @@ function sortSlots(slots: TimetableSlot[]): TimetableSlot[] {
 
 function SlotCard({
   slot,
-  onRemove,
   onEdit,
   isEditing,
   hideTrainer,
@@ -55,7 +54,6 @@ function SlotCard({
   warning,
 }: {
   slot: TimetableSlot;
-  onRemove?: (id: string) => void;
   onEdit?: (slot: TimetableSlot) => void;
   isEditing?: boolean;
   hideTrainer?: boolean;
@@ -75,7 +73,9 @@ function SlotCard({
   return (
     <div
       className={cn(
-        "group relative rounded-lg border border-border border-l-[3px] bg-background/60 p-2.5 transition-colors hover:border-primary-300 dark:bg-card/80 dark:hover:border-primary-700",
+        "group relative rounded-lg border border-border border-l-[3px] bg-background/60 p-2.5 transition-colors dark:bg-card/80",
+        onEdit &&
+          "cursor-pointer hover:border-primary-300 has-[[data-slot-edit]:focus-visible]:ring-2 has-[[data-slot-edit]:focus-visible]:ring-ring/60 dark:hover:border-primary-700",
         accent.border,
         slot.is_special && "border-dashed bg-primary-50/50 dark:bg-primary-950/30",
         marker === "new" && "border-dashed bg-success-bg/60 dark:bg-success-bg",
@@ -84,6 +84,22 @@ function SlotCard({
       )}
       data-marker={marker}
     >
+      {/* Ganze Karte klickbar: unsichtbarer Button über der Karte (gültiges HTML, per Tab erreichbar). */}
+      {onEdit && (
+        <button
+          type="button"
+          data-slot-edit
+          onClick={() => onEdit(slot)}
+          aria-label={fillTemplate(t.plans.editSlotAria, {
+            course: heading,
+            day: t.plans.weekdays[slot.weekday as keyof typeof t.plans.weekdays] ?? "",
+            time: `${formatTimeShort(slot.start_time)}–${formatTimeShort(slot.end_time)}`,
+          })}
+          aria-haspopup="dialog"
+          title={t.plans.editSlot}
+          className="absolute inset-0 z-10 rounded-lg outline-none"
+        />
+      )}
       <div className="flex items-center justify-between gap-1">
         <span className="inline-flex items-center gap-1 text-[11px] font-bold tracking-tight text-muted-foreground tabular-nums">
           <Clock className="size-3 shrink-0" />
@@ -101,32 +117,6 @@ function SlotCard({
             </span>
           )}
         </span>
-        {(onEdit || onRemove) && (
-          <span className="flex items-center gap-0.5">
-            {onEdit && (
-              <button
-                type="button"
-                onClick={() => onEdit(slot)}
-                aria-label={`${heading} ${t.plans.editSlot}`}
-                title={t.plans.editSlot}
-                className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-primary-50 hover:text-primary dark:hover:bg-primary-900/40"
-              >
-                <Pencil className="size-3.5" />
-              </button>
-            )}
-            {onRemove && (
-              <button
-                type="button"
-                onClick={() => onRemove(slot.id)}
-                aria-label={t.plans.removeSlot}
-                title={t.plans.removeSlot}
-                className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-destructive-bg hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            )}
-          </span>
-        )}
       </div>
 
       {slot.is_special && (
@@ -197,7 +187,6 @@ function SlotCard({
 
 export function WeeklyTimetable({
   slots,
-  onRemoveSlot,
   onEditSlot,
   editingSlotId,
   hideTrainer = false,
@@ -205,7 +194,7 @@ export function WeeklyTimetable({
   warnings,
 }: {
   slots: TimetableSlot[];
-  onRemoveSlot?: (id: string) => void;
+  /** Klick auf einen Kurs (ganze Karte ist ein Button). */
   onEditSlot?: (slot: TimetableSlot) => void;
   editingSlotId?: string | null;
   hideTrainer?: boolean;
@@ -247,7 +236,6 @@ export function WeeklyTimetable({
                     <SlotCard
                       key={slot.id}
                       slot={slot}
-                      onRemove={onRemoveSlot}
                       onEdit={onEditSlot}
                       isEditing={editingSlotId === slot.id}
                       hideTrainer={hideTrainer}
@@ -317,7 +305,6 @@ export function WeeklyTimetable({
                 <SlotCard
                   key={slot.id}
                   slot={slot}
-                  onRemove={onRemoveSlot}
                   onEdit={onEditSlot}
                   isEditing={editingSlotId === slot.id}
                   hideTrainer={hideTrainer}
