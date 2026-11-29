@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Clock, MapPin, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, Building2, Clock, MapPin, Pencil, Trash2 } from "lucide-react";
 import { formatTimeShort, getCourseTypeAccent, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CourseTypeIcon } from "@/components/course-type-icon";
 import { t } from "@/i18n/de";
+
+/** Markierung im Bearbeiten-Modus (Kursplan-Version gegenüber der aktiven Version). */
+export type SlotMarker = "new" | "changed";
 
 export interface TimetableSlot {
   id: string;
@@ -40,12 +43,16 @@ function SlotCard({
   onEdit,
   isEditing,
   hideTrainer,
+  marker,
+  warning,
 }: {
   slot: TimetableSlot;
   onRemove?: (id: string) => void;
   onEdit?: (slot: TimetableSlot) => void;
   isEditing?: boolean;
   hideTrainer?: boolean;
+  marker?: SlotMarker;
+  warning?: string;
 }) {
   const accent = getCourseTypeAccent(slot.course_type_id);
   const displayName = slot.trainer_name || slot.trainer_email;
@@ -55,8 +62,11 @@ function SlotCard({
       className={cn(
         "group relative rounded-lg border border-border border-l-[3px] bg-background/60 p-2.5 transition-colors hover:border-primary-300 dark:bg-card/80 dark:hover:border-primary-700",
         accent.border,
+        marker === "new" && "border-dashed bg-success-bg/60 dark:bg-success-bg",
+        marker === "changed" && "bg-link-500/8",
         isEditing && "ring-2 ring-primary ring-offset-1 ring-offset-card"
       )}
+      data-marker={marker}
     >
       <div className="flex items-center justify-between gap-1">
         <span className="inline-flex items-center gap-1 text-[11px] font-bold tracking-tight text-muted-foreground tabular-nums">
@@ -64,6 +74,16 @@ function SlotCard({
           <span>
             {formatTimeShort(slot.start_time)}–{formatTimeShort(slot.end_time)}
           </span>
+          {marker && (
+            <span
+              className={cn(
+                "rounded px-1 text-[10px] font-bold",
+                marker === "new" ? "bg-success-bg text-success" : "bg-link-500/12 text-link-600 dark:text-link-400"
+              )}
+            >
+              {marker === "new" ? t.plans.markerNew : t.plans.markerChanged}
+            </span>
+          )}
         </span>
         {(onEdit || onRemove) && (
           <span className="flex items-center gap-0.5">
@@ -112,6 +132,13 @@ function SlotCard({
         </div>
       )}
 
+      {warning && (
+        <p className="mt-1.5 flex items-start gap-1 text-[11.5px] leading-tight font-semibold text-destructive">
+          <AlertTriangle className="mt-px size-3 shrink-0" />
+          <span>{warning}</span>
+        </p>
+      )}
+
       {(slot.company_name || slot.studio_name) && (
         <div className="mt-2 space-y-0.5 border-t border-border/70 pt-1.5 text-[11px] text-muted-foreground">
           {slot.company_name && (
@@ -138,12 +165,16 @@ export function WeeklyTimetable({
   onEditSlot,
   editingSlotId,
   hideTrainer = false,
+  markers,
+  warnings,
 }: {
   slots: TimetableSlot[];
   onRemoveSlot?: (id: string) => void;
   onEditSlot?: (slot: TimetableSlot) => void;
   editingSlotId?: string | null;
   hideTrainer?: boolean;
+  markers?: Record<string, SlotMarker>;
+  warnings?: Record<string, string>;
 }) {
   const firstDayWithSlots = WEEKDAYS.find((day) => slots.some((s) => s.weekday === day)) ?? 1;
   const [selectedDay, setSelectedDay] = useState<number>(firstDayWithSlots);
@@ -184,6 +215,8 @@ export function WeeklyTimetable({
                       onEdit={onEditSlot}
                       isEditing={editingSlotId === slot.id}
                       hideTrainer={hideTrainer}
+                      marker={markers?.[slot.id]}
+                      warning={warnings?.[slot.id]}
                     />
                   ))
                 ) : (
@@ -252,6 +285,8 @@ export function WeeklyTimetable({
                   onEdit={onEditSlot}
                   isEditing={editingSlotId === slot.id}
                   hideTrainer={hideTrainer}
+                  marker={markers?.[slot.id]}
+                  warning={warnings?.[slot.id]}
                 />
               ))}
             </div>
