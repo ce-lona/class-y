@@ -6,7 +6,7 @@ export type PermissionLevel = "allowed" | "denied" | "approval";
 export interface StudioAdminPermissions {
   course_types: PermissionLevel;
   contracts: PermissionLevel;
-  /** Nur bei nicht getrennter Abrechnung relevant; kennt kein "approval". */
+  /** Abrechnungen für die ganze Company ausstellen; kennt kein "approval". */
   billing: Exclude<PermissionLevel, "approval">;
 }
 

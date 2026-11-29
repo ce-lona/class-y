@@ -22,7 +22,6 @@ const settingsSchema = z.object({
   mode: z.enum(["manual", "scheduled"]),
   run_day: z.coerce.number().int().min(1).max(28),
   review_days: z.coerce.number().int().min(1).max(14),
-  split_by_studio: z.boolean(),
   employee_statements: z.boolean(),
   payment_days: z.coerce.number().int().min(0).max(90),
   number_prefix: z
@@ -165,7 +164,6 @@ export function BillingSettingsPanel({ company }: { company: ManagedCompany }) {
       mode: "manual",
       run_day: 1,
       review_days: 3,
-      split_by_studio: false,
       employee_statements: false,
       payment_days: 10,
       number_prefix: "GS",
@@ -183,7 +181,6 @@ export function BillingSettingsPanel({ company }: { company: ManagedCompany }) {
       mode: settings.mode,
       run_day: settings.run_day,
       review_days: settings.review_days,
-      split_by_studio: settings.split_by_studio,
       employee_statements: settings.employee_statements,
       payment_days: settings.payment_days,
       number_prefix: settings.number_prefix,
@@ -274,13 +271,6 @@ export function BillingSettingsPanel({ company }: { company: ManagedCompany }) {
             </div>
             <p className="-mt-3 text-xs text-muted-foreground">{t.creditNotes.reviewDaysHint}</p>
 
-            <Toggle
-              id="split_by_studio"
-              label={t.creditNotes.splitLabel}
-              hint={t.creditNotes.splitHint}
-              disabled={!canEdit}
-              {...register("split_by_studio")}
-            />
             <Toggle
               id="employee_statements"
               label={t.creditNotes.statementsLabel}

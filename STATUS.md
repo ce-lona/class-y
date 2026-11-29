@@ -18,6 +18,14 @@ Regeln für alle Agenten:
 - E-Mail-Benachrichtigungen zu Gutschriften gepusht (Commit 6ae57f8), Links auf `APP_URL` class-y.de.
 - Offen: XRechnung/ZUGFeRD (Iteration 2).
 
+## Abrechnung nur noch je Company
+
+- [x] Branch `billing/per-company`: Einstellung „Gutschriften je Studio getrennt“ entfernt
+  (Migration `20261129140000_billing_per_company.sql`, Spalte `split_by_studio` gelöscht),
+  Belege immer je Person und Company, Studio-Admins mit Recht „Abrechnungen ausstellen“ erstellen
+  company-weit. Gutschrift-PDF listet Kurse chronologisch mit Studio-Spalte statt Gruppen je Studio.
+- [ ] PR/Merge, danach Jennifer: `supabase db push --linked`.
+
 ## Vertretungen
 
 - [x] Wochen-Pfeile für künftige Vertretungen (Commit 2eda74d) ist auf origin/main, CI grün
