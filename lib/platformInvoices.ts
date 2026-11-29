@@ -442,3 +442,107 @@ export function isSepaDebit(invoice: Pick<PlatformInvoice, "kind" | "snapshot">)
 export function pdfFileName(invoice: Pick<PlatformInvoice, "number" | "kind">): string {
   return `${invoice.kind === "cancellation" ? "Stornorechnung" : "Rechnung"}_${invoice.number}.pdf`;
 }
+
+/** Absenderdaten vollständig? Gleiche Regel wie das Problem „issuer_incomplete“ in der DB. */
+export function isPlatformInvoiceIssuerComplete(issuer: PlatformInvoiceIssuer | null | undefined): boolean {
+  const has = (v: string | null | undefined) => !!v && v.trim() !== "";
+  return (
+    !!issuer &&
+    has(issuer.name) &&
+    has(issuer.street) &&
+    has(issuer.postal_code) &&
+    has(issuer.city) &&
+    (has(issuer.tax_number) || has(issuer.vat_id))
+  );
+}
+
+function addDaysISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(y, m - 1, d + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Entwurf einer Rechnung aus der Vorschau, damit sie vor dem Erstellen als PDF angesehen werden
+ * kann. Baut den Snapshot so nach, wie ihn issue_platform_invoice in der DB zusammensetzt
+ * (platform_invoice_recipient / platform_invoice_issuer_snapshot); ohne Lastschrift-Hinweis.
+ */
+export function draftPlatformInvoice(
+  preview: PlatformInvoicePreview,
+  issuer: PlatformInvoiceIssuer | null,
+  company: {
+    name: string;
+    legal_name?: string | null;
+    street: string | null;
+    house_number: string | null;
+    postal_code: string | null;
+    city: string | null;
+    country: string | null;
+    vat_id?: string | null;
+    studio_code?: string | null;
+    invoice_email?: string | null;
+  },
+  number: string,
+  issueDate: string,
+): PlatformInvoice {
+  const paymentDays = issuer?.payment_days ?? 14;
+  return {
+    id: `draft:${preview.company_id}:${preview.period_month}`,
+    company_id: preview.company_id,
+    kind: "invoice",
+    number,
+    period_month: preview.period_month,
+    issue_date: issueDate,
+    due_date: addDaysISO(issueDate, paymentDays),
+    status: "issued",
+    cancels_id: null,
+    net: Number(preview.net),
+    total: Number(preview.total),
+    paid_on: null,
+    cancelled_at: null,
+    created_at: issueDate,
+    snapshot: {
+      issuer: {
+        name: issuer?.name ?? "",
+        business_name: issuer?.business_name ?? null,
+        street: issuer?.street ?? null,
+        house_number: issuer?.house_number ?? null,
+        postal_code: issuer?.postal_code ?? null,
+        city: issuer?.city ?? null,
+        country: issuer?.country ?? null,
+        email: issuer?.email ?? null,
+        phone: issuer?.phone ?? null,
+        website: issuer?.website ?? null,
+        tax_number: issuer?.tax_number ?? null,
+        vat_id: issuer?.vat_id ?? null,
+        small_business: issuer?.small_business ?? true,
+        account_holder: issuer?.account_holder ?? issuer?.name ?? null,
+        iban: issuer?.iban ?? null,
+        bic: issuer?.bic ?? null,
+        bank_name: issuer?.bank_name ?? null,
+        payment_days: paymentDays,
+      },
+      recipient: {
+        name: company.legal_name || company.name,
+        display_name: company.name,
+        street: company.street,
+        house_number: company.house_number,
+        postal_code: company.postal_code,
+        city: company.city,
+        country: company.country,
+        vat_id: company.vat_id ?? null,
+        studio_code: company.studio_code ?? null,
+        invoice_email: company.invoice_email ?? null,
+      },
+      period_from: preview.period_from,
+      period_to: preview.period_to,
+      counts: preview.counts,
+      lines: preview.lines,
+      subtotal: Number(preview.subtotal),
+      discount: Number(preview.discount),
+      net: Number(preview.net),
+      vat: 0,
+      total: Number(preview.total),
+    },
+  };
+}

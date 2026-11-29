@@ -15,6 +15,9 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   // 1. Plattform: Gläubiger-ID in den Absenderdaten
   await page.goto("/platform-invoices");
   const name = page.locator("#issuer-name");
+  // Absenderformular ist eingeklappt, sobald die Pflichtangaben vollständig sind.
+  await expect(page.getByTestId("issuer-bar")).toBeVisible();
+  if (!(await name.isVisible())) await page.getByTestId("issuer-edit").click();
   await expect(name).toBeVisible();
   if (!(await name.inputValue()).trim()) await name.fill("E2E Betreiberin");
   await page.locator("#issuer-creditor_id").fill("DE98ZZZ09999999999");
