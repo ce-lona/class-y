@@ -211,14 +211,22 @@ export function FormToggleCard({
     <label
       htmlFor={id}
       className={cn(
-        "col-span-2 flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors sm:col-span-12",
+        "relative col-span-2 flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors sm:col-span-12",
         "has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
         checked
           ? "border-primary bg-primary-50 dark:border-primary-700 dark:bg-primary-900/30"
           : "border-border hover:border-primary-300 dark:hover:border-primary-700",
       )}
     >
-      <input id={id} type="checkbox" role="switch" className="peer sr-only" checked={checked} {...props} />
+      {/* Unsichtbar über der ganzen Karte statt sr-only: Klicks (auch aus Tests) treffen so direkt das Feld. */}
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        className="peer absolute inset-0 size-full cursor-pointer appearance-none rounded-lg opacity-0 disabled:cursor-not-allowed"
+        checked={checked}
+        {...props}
+      />
       <span
         aria-hidden
         className={cn(

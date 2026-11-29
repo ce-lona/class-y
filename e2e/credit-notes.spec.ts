@@ -115,7 +115,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     await expect(dialog.getByText("Bitte stimme dem Gutschriftverfahren zu")).toBeVisible();
     await dialog.getByRole("button", { name: "Abbrechen" }).click();
 
-    await acceptContractOffer(trainer, offer, { name: trainerName });
+    await acceptContractOffer(trainer, offer, { name: trainerName, kleinunternehmer: false });
     await expect(offer).toContainText("Aktiv");
     await expect(offer).toContainText("Wartet auf Bestätigung durchs Studio");
 

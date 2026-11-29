@@ -44,6 +44,8 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await expect(page.getByText("Lädt…")).toHaveCount(0);
   const hasActive = await page
     .getByRole("row")
+    // Der eigene Vertrag zählt: aktive Verträge anderer Test-Personen helfen hier nicht.
+    .filter({ hasText: adminEmail })
     .filter({ hasText: "Aktiv" })
     .first()
     .isVisible();

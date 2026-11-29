@@ -140,7 +140,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     await trainer.waitForURL("/");
     await trainer.goto("/profile?tab=contracts");
     const offer = trainer.getByRole("listitem").filter({ hasText: "60,00" });
-    await acceptContractOffer(trainer, offer, { name: trainerName });
+    await acceptContractOffer(trainer, offer, { name: trainerName, kleinunternehmer: false });
     await expect(offer).toContainText("Aktiv");
 
     await page.goto("/trainers");

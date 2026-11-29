@@ -21,6 +21,8 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   await expect(page.getByText("Lädt…")).toHaveCount(0);
   const hasActive = await page
     .getByRole("row")
+    // Der eigene Vertrag zählt: aktive Verträge anderer Test-Personen helfen hier nicht.
+    .filter({ hasText: adminEmail })
     .filter({ hasText: "Aktiv" })
     .first()
     .isVisible();

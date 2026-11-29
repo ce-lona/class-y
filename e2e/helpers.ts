@@ -200,7 +200,7 @@ export const E2E_IBAN = "DE02 1203 0000 0000 2020 51";
 export async function acceptContractOffer(
   page: Page,
   offer: Locator,
-  data: { name?: string } = {},
+  data: { name?: string; kleinunternehmer?: boolean } = {},
 ) {
   await offer.getByRole("button", { name: "Annehmen" }).click();
   const dialog = page.getByRole("dialog", { name: "Vertrag annehmen" });
@@ -220,6 +220,10 @@ export async function acceptContractOffer(
   if (await taxNumber.isVisible()) {
     await taxNumber.fill("99/123/45678");
     await dialog.getByLabel(/Gutschriftverfahren/).check();
+    // § 19 UStG ist für neue Personen standardmäßig an; Specs mit USt-Beträgen schalten ihn ab.
+    if (data.kleinunternehmer !== undefined) {
+      await dialog.getByLabel(/Kleinunternehmer:in nach § 19 UStG/).setChecked(data.kleinunternehmer);
+    }
   }
   await dialog.getByRole("button", { name: "Vertrag annehmen" }).click();
   await expect(dialog).toHaveCount(0);

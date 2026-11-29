@@ -23,6 +23,8 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   const activeTab = page.getByRole("button", { name: /^Aktiv\s+\d+/ });
   const hasActiveContract = await page
     .getByRole("row")
+    // Der eigene Vertrag zählt: aktive Verträge anderer Test-Personen helfen hier nicht.
+    .filter({ hasText: adminEmail })
     .filter({ hasText: "Aktiv" })
     .first()
     .isVisible();
@@ -77,7 +79,7 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await page.getByTestId("plan-preview").getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
   await expect(page.getByText(courseTypeName).first()).toBeVisible();
-  await expect(page.getByText("18:00–19:00").first()).toBeVisible();
+  await expect(page.getByText("18:00 – 19:00").first()).toBeVisible();
   await expect(page.getByText("1 Kurs / Woche").first()).toBeVisible();
 
   // 5. Bearbeiten-Modus öffnen (bestehender Slot ist vorbefüllt), zweiten Slot ergänzen & Version 2 veröffentlichen
@@ -115,5 +117,5 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await preview.getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
   await expect(page.getByText("2 Kurse / Woche").first()).toBeVisible();
-  await expect(page.getByText("07:30–08:45").first()).toBeVisible();
+  await expect(page.getByText("07:30 – 08:45").first()).toBeVisible();
 });
