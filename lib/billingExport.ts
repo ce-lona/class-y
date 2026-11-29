@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { formatDateDE, formatTimeShort, getIsoWeekday, toLocalISO } from "@/lib/format";
 import { A4_HEIGHT, PdfDocument } from "@/lib/pdf";
+import { employmentTypeLabel } from "@/lib/employmentType";
 import { t } from "@/i18n/de";
 
 export type BillingScope = "company" | "mine";
@@ -181,9 +182,13 @@ function rateModelLabel(model: string | null): string {
   return t.contracts.rateModels[model as keyof typeof t.contracts.rateModels] ?? model;
 }
 
-function employmentLabel(type: string | null): string {
-  if (!type) return "";
-  return t.contracts.employmentTypes[type as keyof typeof t.contracts.employmentTypes] ?? type;
+/**
+ * Ohne Vertrag bleibt die Spalte leer. Mit Vertrag (Vergütung vorhanden), aber ohne
+ * Beschäftigungsart heißt es „ungeklärt“, nie ein angenommener Standardwert.
+ */
+function employmentLabel(type: string | null, rateModel: string | null): string {
+  if (!type) return rateModel ? t.contracts.employmentTypeUnresolved : "";
+  return employmentTypeLabel(type);
 }
 
 function fill(template: string, values: Record<string, string | number>): string {
@@ -356,7 +361,7 @@ export function buildDetailCsv(summary: BillingSummary): string {
           t.billing.categories[row.category],
           row.substituted_trainer_name,
           row.is_ad_hoc ? c.yes : c.no,
-          employmentLabel(row.employment_type),
+          employmentLabel(row.employment_type, row.rate_model),
           rateModelLabel(row.rate_model),
           row.rate_amount != null ? formatDecimalDE(row.rate_amount) : null,
           row.fee != null ? formatDecimalDE(row.fee) : null,
@@ -554,8 +559,12 @@ export function buildBillingPdf(
     pdf.text(M_LEFT, y, trainer.trainer_email, { size: 8.5, color: MUTED });
     y += 12;
     const info: string[] = [];
-    if (trainer.employment_type) {
-      info.push(fill(t.billing.pdfEmployment, { type: employmentLabel(trainer.employment_type) }));
+    if (trainer.employment_type || trainer.rate_model) {
+      info.push(
+        fill(t.billing.pdfEmployment, {
+          type: employmentLabel(trainer.employment_type, trainer.rate_model),
+        }),
+      );
     }
     if (trainer.rate_model) {
       const rate =

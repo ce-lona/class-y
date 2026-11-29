@@ -62,6 +62,14 @@ import {
   useSetContractStudios,
 } from "@/hooks/useContracts";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
+import { useContractBillingOptions } from "@/hooks/useBillingRules";
+import { masterDataGapLabels } from "@/lib/creditNotes";
+import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
+import {
+  EmploymentTypeRequestedBadge,
+  EmploymentTypeUnresolvedBadge,
+} from "@/components/employment-type-badge";
+import { EmploymentTypeEditor } from "@/components/employment-type-editor";
 import { useConfirmContract } from "@/hooks/useCreditNotes";
 import {
   useCompanyCoordinators,
@@ -107,6 +115,17 @@ export default function TrainersPage() {
   const contractPermission = isFullAdmin ? "allowed" : (permissions?.contracts ?? "approval");
   const canOffer = contractPermission !== "denied";
   const canEndContracts = contractPermission === "allowed";
+  // Beschäftigungsart festlegen / Anträge entscheiden: wie „Verträge beenden“ (DB prüft erneut).
+  const canEditEmployment = contractPermission === "allowed";
+  const { data: employmentRequests } = useCompanyEmploymentTypeRequests(companyId || undefined);
+  const requestByContract = new Map((employmentRequests ?? []).map((r) => [r.contract_id, r]));
+  const [employmentContractId, setEmploymentContractId] = useState<string | null>(null);
+  // Lieferantennummer (nur Firmen-Admins pflegen und sehen sie): fehlt → Hinweis, kein Sperrgrund.
+  const { data: billingOptions } = useContractBillingOptions(companyId || undefined, isFullAdmin);
+  const supplierMissingFor = (contractId: string) => {
+    const options = billingOptions?.find((o) => o.contract_id === contractId);
+    return !!options && !options.supplier_number?.trim();
+  };
   const confirm = useConfirmContract(companyId);
   const inviteCoordinator = useInviteStudioCoordinator(companyId);
   const updateCoordinatorStudios = useUpdateCoordinatorStudios(companyId);
@@ -458,6 +477,17 @@ export default function TrainersPage() {
     setSearch("");
     setStudioFilter("all");
   }
+
+  // Offene oder aktive, von der Firma bestätigte Verträge ohne Beschäftigungsart.
+  const unresolvedContracts = (contracts ?? []).filter(
+    (c) =>
+      c.employment_type == null &&
+      c.approval_status === "approved" &&
+      (c.status === "active" || c.status === "pending")
+  );
+  const employmentContract = employmentContractId
+    ? (contracts ?? []).find((c) => c.id === employmentContractId) ?? null
+    : null;
 
   const filterTabs: { id: ContractFilter; label: string; count: number }[] = [
     { id: "activeOpen", label: t.contracts.filters.activeOpen, count: counts.activeOpen },
@@ -1239,6 +1269,37 @@ export default function TrainersPage() {
         )
       ) : (
         <>
+          {(unresolvedContracts.length > 0 || (employmentRequests?.length ?? 0) > 0) && (
+            <div
+              className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning-bg px-4 py-3 text-sm text-warning"
+              data-testid="employment-type-banner"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <div className="space-y-0.5">
+                {unresolvedContracts.length > 0 && (
+                  <p>
+                    {unresolvedContracts.length === 1
+                      ? t.employmentType.bannerUnresolvedOne
+                      : t.employmentType.bannerUnresolved.replace(
+                          "{count}",
+                          String(unresolvedContracts.length)
+                        )}
+                  </p>
+                )}
+                {(employmentRequests?.length ?? 0) > 0 && (
+                  <p>
+                    {employmentRequests?.length === 1
+                      ? t.employmentType.bannerRequestsOne
+                      : t.employmentType.bannerRequests.replace(
+                          "{count}",
+                          String(employmentRequests?.length ?? 0)
+                        )}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           {contracts && contracts.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               {filterTabs.map((tab) => {
@@ -1347,6 +1408,18 @@ export default function TrainersPage() {
                         </TableCell>
                         <TableCell className="whitespace-normal px-3 text-muted-foreground">
                           <p className="font-medium text-foreground">{formatContractTerms(c)}</p>
+                          {(c.employment_type == null || requestByContract.has(c.id)) &&
+                            c.status !== "ended" &&
+                            c.status !== "declined" && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {c.employment_type == null && <EmploymentTypeUnresolvedBadge />}
+                                {requestByContract.has(c.id) && (
+                                  <EmploymentTypeRequestedBadge
+                                    requestedType={requestByContract.get(c.id)!.requested_type}
+                                  />
+                                )}
+                              </div>
+                            )}
                           <div className="mt-1 flex flex-wrap gap-1 md:hidden">{studioBadges}</div>
                           <p className="mt-0.5 text-xs text-muted-foreground lg:hidden">
                             {formatContractValidity(c)}
@@ -1373,11 +1446,18 @@ export default function TrainersPage() {
                           ) : (
                             <ContractStatusBadge status={c.status} />
                           )}
-                          {c.status === "active" && (
+                          {(c.status === "active" ||
+                            (c.status === "pending" && c.approval_status === "approved")) && (
                             <ContractBillingHint
                               gaps={c.master_data_gaps ?? []}
                               confirmed={!!c.confirmed_at}
                               changed={c.master_data_changed}
+                              pending={c.status === "pending"}
+                              supplierMissing={
+                                isFullAdmin &&
+                                c.employment_type === "freelancer" &&
+                                supplierMissingFor(c.id)
+                              }
                             />
                           )}
                         </TableCell>
@@ -1436,6 +1516,25 @@ export default function TrainersPage() {
                                   {t.roleModel.editStudiosButton}
                                 </Button>
                               )}
+                              {(canEditEmployment ||
+                                c.employment_type == null ||
+                                requestByContract.has(c.id)) && (
+                                <Button
+                                  size="sm"
+                                  variant={
+                                    c.employment_type == null || requestByContract.has(c.id)
+                                      ? "default"
+                                      : "outline"
+                                  }
+                                  onClick={() => {
+                                    setSuccess(null);
+                                    setEmploymentContractId(c.id);
+                                  }}
+                                  data-testid={`contract-employment-${c.id}`}
+                                >
+                                  {t.employmentType.listButton}
+                                </Button>
+                              )}
                               {canEndContracts && (
                                 <Button
                                   size="sm"
@@ -1477,6 +1576,27 @@ export default function TrainersPage() {
             )}
           </div>
 
+          <Drawer
+            open={!!employmentContract}
+            onClose={() => setEmploymentContractId(null)}
+            title={t.employmentType.sectionTitle}
+            description={
+              employmentContract
+                ? employmentContract.trainer_name || employmentContract.trainer_email
+                : undefined
+            }
+          >
+            {employmentContract && (
+              <EmploymentTypeEditor
+                key={employmentContract.id}
+                companyId={companyId}
+                contract={employmentContract}
+                request={requestByContract.get(employmentContract.id) ?? null}
+                canEdit={canEditEmployment}
+              />
+            )}
+          </Drawer>
+
           {end.isError && <p className="text-sm text-destructive">{t.contracts.endError}</p>}
           {review.isError && <p className="text-sm text-destructive">{t.roleModel.approveError}</p>}
           {confirm.isError && <p className="text-sm text-destructive">{t.creditNotes.confirmError}</p>}
@@ -1490,26 +1610,48 @@ function ContractBillingHint({
   gaps,
   confirmed,
   changed,
+  pending = false,
+  supplierMissing = false,
 }: {
   gaps: string[];
   confirmed: boolean;
   changed: boolean;
+  /** Offenes Angebot: nur fehlende Stammdaten, Bestätigung kommt erst nach der Annahme. */
+  pending?: boolean;
+  /** Nur Hinweis für Firmen-Admins, blockiert die Gutschrift nicht. */
+  supplierMissing?: boolean;
 }) {
+  const supplier = supplierMissing ? (
+    <p className="mt-1 text-xs font-medium text-warning" data-testid="supplier-number-missing">
+      {t.creditNotes.supplierNumberMissing}
+    </p>
+  ) : null;
   if (gaps.length > 0) {
-    const labels = gaps
-      .map((gap) => t.creditNotes.skipReasons[gap as keyof typeof t.creditNotes.skipReasons] ?? gap)
-      .join(", ");
     return (
-      <p className="mt-1 text-xs font-medium text-destructive" title={labels}>
-        {t.creditNotes.masterDataMissing}
-      </p>
+      <>
+        <p className="mt-1 text-xs font-medium text-destructive">
+          {t.creditNotes.masterDataMissing}: {masterDataGapLabels(gaps)}
+        </p>
+        {supplier}
+      </>
     );
   }
+  if (pending) return supplier;
   if (!confirmed) {
-    return <p className="mt-1 text-xs font-medium text-warning">{t.creditNotes.notConfirmed}</p>;
+    return (
+      <>
+        <p className="mt-1 text-xs font-medium text-warning">{t.creditNotes.notConfirmed}</p>
+        {supplier}
+      </>
+    );
   }
   if (changed) {
-    return <p className="mt-1 text-xs font-medium text-warning">{t.creditNotes.masterDataChanged}</p>;
+    return (
+      <>
+        <p className="mt-1 text-xs font-medium text-warning">{t.creditNotes.masterDataChanged}</p>
+        {supplier}
+      </>
+    );
   }
-  return null;
+  return supplier;
 }

@@ -12,6 +12,7 @@ import {
   Send,
 } from "lucide-react";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
+import { useContractBillingOptions } from "@/hooks/useBillingRules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -118,6 +119,24 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
   const rows = useMemo(() => preview.data ?? [], [preview.data]);
   const skipped = rows.filter((r) => r.skip_reasons.length > 0);
   const actionable = rows.filter((r) => r.skip_reasons.length === 0 && r.change !== "unchanged");
+  // Lieferantennummer fehlt: nur Hinweis für Firmen-Admins, die Gutschrift entsteht trotzdem.
+  const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin);
+  const withoutSupplier = Array.from(
+    new Set(
+      rows
+        .filter(
+          (r) =>
+            r.kind === "credit_note" &&
+            Number(r.gross) > 0 &&
+            r.skip_reasons.length === 0 &&
+            (billingOptions ?? []).some((o) => o.trainer_id === r.trainer_id) &&
+            !(billingOptions ?? []).some(
+              (o) => o.trainer_id === r.trainer_id && !!o.supplier_number?.trim(),
+            ),
+        )
+        .map((r) => r.trainer_name),
+    ),
+  );
   const nextNew = actionable.filter((r) => r.change === "new" && r.kind === "credit_note").length;
   const nextCorrections = actionable.filter((r) => r.change === "changed" && r.kind === "credit_note").length;
   const nextStatements = actionable.filter((r) => r.kind === "statement").length;
@@ -311,6 +330,12 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                   ))}
                 </ul>
               </div>
+            )}
+            {isAdmin && withoutSupplier.length > 0 && (
+              <p className="flex flex-wrap items-center gap-2 text-sm text-warning" data-testid="checklist-supplier-missing">
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>{fill(t.creditNotes.supplierNumberMissingList, { names: withoutSupplier.join(", ") })}</span>
+              </p>
             )}
           </div>
 

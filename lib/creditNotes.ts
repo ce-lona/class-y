@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { t } from "@/i18n/de";
 
 /**
  * Gutschriften (Freiberufler:innen), Stornogutschriften und Tätigkeitsnachweise (Angestellte).
@@ -32,7 +33,8 @@ export type BillingSkipReason =
   | "address_missing"
   | "iban_missing"
   | "tax_number_missing"
-  | "consent_missing";
+  | "consent_missing"
+  | "employment_type_unresolved";
 
 export interface BillingSettings {
   company_id: string;
@@ -482,6 +484,13 @@ export async function commentBillingDocument(documentId: string, body: string): 
 }
 
 /** Bekannte Fehlercodes aus der Datenbank → Schlüssel für t.creditNotes.errors. */
+/** Fehlende Stammdaten als lesbare Liste, z. B. „IBAN fehlt, Anschrift fehlt“. */
+export function masterDataGapLabels(gaps: readonly string[]): string {
+  return gaps
+    .map((gap) => t.creditNotes.skipReasons[gap as BillingSkipReason] ?? gap)
+    .join(", ");
+}
+
 export function creditNoteErrorCode(error: unknown): string {
   const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error ?? "");
   const known = [

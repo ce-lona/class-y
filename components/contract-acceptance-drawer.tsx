@@ -54,7 +54,8 @@ export function ContractAcceptanceDrawer({
       iban: "",
       tax_number: "",
       vat_id: "",
-      kleinunternehmer: false,
+      // § 19 UStG ist der Standard (die meisten sind Kleinunternehmer:innen).
+      kleinunternehmer: true,
       consent: false,
     },
   });
@@ -72,7 +73,7 @@ export function ContractAcceptanceDrawer({
       iban: formatIban(details?.iban),
       tax_number: details?.tax_number ?? "",
       vat_id: details?.vat_id ?? "",
-      kleinunternehmer: profile?.kleinunternehmer ?? false,
+      kleinunternehmer: profile?.kleinunternehmer ?? true,
       consent: !!contract.credit_note_consent_at,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,6 +116,11 @@ export function ContractAcceptanceDrawer({
       })}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        {contract && contract.employment_type == null && (
+          <p className="rounded-lg bg-warning-bg px-3 py-2.5 text-sm text-warning" data-testid="accept-unresolved-hint">
+            {t.employmentType.acceptUnresolvedHint}
+          </p>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="full_name">{t.profile.fullName}</Label>
           <Input id="full_name" autoComplete="name" {...register("full_name")} />

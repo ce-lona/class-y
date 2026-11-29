@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePayroll } from "@/hooks/useBillingRules";
+import { useCompanyContracts } from "@/hooks/useContracts";
 import { usePaymentSettings } from "@/hooks/usePaymentSettings";
 import { isBillingReadOnly } from "@/lib/billingAccess";
 import type { ManagedCompany } from "@/lib/companyAdmins";
@@ -56,6 +57,11 @@ export function BillingPayrollPanel({ company }: { company: ManagedCompany }) {
   const payroll = usePayroll(company.id, month);
   const { data: rules } = usePaymentSettings(company.id);
   const rows = useMemo(() => payroll.data ?? [], [payroll.data]);
+  // Ungeklärte Beschäftigungsart: weder Lohnliste noch Gutschrift, bis die Firma sie festlegt.
+  const { data: contracts } = useCompanyContracts(company.id);
+  const unresolvedNames = (contracts ?? [])
+    .filter((c) => c.status === "active" && c.employment_type == null)
+    .map((c) => c.trainer_name || c.trainer_email);
 
   function onDownload() {
     const labels = { employmentType: typeLabel, studio: studioLabel };
@@ -110,6 +116,12 @@ export function BillingPayrollPanel({ company }: { company: ManagedCompany }) {
           {L.download}
         </Button>
       </div>
+
+      {unresolvedNames.length > 0 && (
+        <p className="rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning" data-testid="payroll-unresolved">
+          {fill(t.employmentType.payrollHint, { names: unresolvedNames.join(", ") })}
+        </p>
+      )}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-5">

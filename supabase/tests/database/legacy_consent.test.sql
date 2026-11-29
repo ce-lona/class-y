@@ -32,7 +32,8 @@ insert into contracts (id, company_id, trainer_id, employment_type, rate_model, 
 values ('00000000-0000-0000-0000-00000000d4c1', '00000000-0000-0000-0000-00000000d090',
         '00000000-0000-0000-0000-0000000008b1', 'freelancer', 'per_course', 45,
         date_trunc('month', current_date - interval '2 months')::date - 30, 'active', now(), now());
-update profiles set full_name = 'Paula Alt', street = 'Ring', house_number = '3', postal_code = '48143', city = 'Münster'
+update profiles set full_name = 'Paula Alt', street = 'Ring', house_number = '3', postal_code = '48143', city = 'Münster',
+                    kleinunternehmer = false
 where id = '00000000-0000-0000-0000-0000000008b1';
 insert into trainer_billing_details (user_id, tax_number, iban)
 values ('00000000-0000-0000-0000-0000000008b1', '33/444/55555', 'DE02120300000000202051');

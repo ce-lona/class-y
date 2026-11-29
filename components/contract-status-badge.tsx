@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { ContractStatus } from "@/lib/contracts";
+import { employmentTypeLabel } from "@/lib/employmentType";
 import { formatDateDE } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
@@ -34,13 +35,12 @@ export function ContractStatusBadge({ status }: { status: ContractStatus }) {
 }
 
 export function formatContractTerms(c: {
-  employment_type: string;
+  employment_type: string | null;
   rate_model: string;
   rate_amount: number;
 }) {
-  const employment =
-    t.contracts.employmentTypes[c.employment_type as keyof typeof t.contracts.employmentTypes] ??
-    c.employment_type;
+  // Ungeklärt wird als solches angezeigt, nie als Platzhalter (siehe EmploymentTypeUnresolvedBadge).
+  const employment = employmentTypeLabel(c.employment_type);
   const model =
     t.contracts.rateModels[c.rate_model as keyof typeof t.contracts.rateModels] ?? c.rate_model;
   const amount = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(

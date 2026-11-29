@@ -6,7 +6,8 @@ export interface MyContract {
   id: string;
   company_id: string;
   company_name: string;
-  employment_type: string;
+  /** `null` = Beschäftigungsart ungeklärt. */
+  employment_type: string | null;
   rate_model: string;
   rate_amount: number;
   valid_from: string;
@@ -102,7 +103,8 @@ export interface CompanyContract {
   id: string;
   trainer_email: string;
   trainer_name: string | null;
-  employment_type: string;
+  /** `null` = Beschäftigungsart ungeklärt. */
+  employment_type: string | null;
   rate_model: string;
   rate_amount: number;
   valid_from: string;

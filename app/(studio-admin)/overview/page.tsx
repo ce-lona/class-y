@@ -25,6 +25,7 @@ import { useCompanyOpenSubstitutions } from "@/hooks/useSubstitutions";
 import { useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
 import { useCourseTypes, useReviewCourseType } from "@/hooks/useCourseTypes";
 import { useBillingComments, useBillingDocuments } from "@/hooks/useCreditNotes";
+import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { formatMonthDE, getDefaultBillingMonth } from "@/lib/billingExport";
 import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
 import { fillTemplate, formatShortDayMonth, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
@@ -112,6 +113,7 @@ export default function OverviewPage() {
   const { data: documents } = useBillingDocuments(!isCoordinator ? companyId : undefined, billingMonth);
   const { data: comments } = useBillingComments(!isCoordinator ? companyId : undefined, billingMonth);
   const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
+  const { data: employmentRequests } = useCompanyEmploymentTypeRequests(companyId || undefined);
   const reviewCount = (pendingReviews ?? []).filter((r) => matches(r.studio_id)).length;
 
   const week = useMemo(() => (rows ?? []).filter((r) => matches(r.studio_id)), [rows, matches]);
@@ -213,6 +215,46 @@ export default function OverviewPage() {
       icon: Clock,
       title: fillTemplate(t.overview.pendingOwnOffers, { count: pendingOffers.length }),
       hint: t.overview.pendingOwnOffersHint,
+    });
+  }
+  // Beschäftigungsart ungeklärt: keine Gutschrift, bis geklärt. Offene Anträge der Trainer:innen.
+  const contractName = (id: string) => {
+    const c = (contracts ?? []).find((x) => x.id === id);
+    return c ? c.trainer_name || c.trainer_email : "—";
+  };
+  const unresolvedContracts = (contracts ?? []).filter(
+    (c) =>
+      c.employment_type == null &&
+      c.approval_status === "approved" &&
+      (c.status === "active" || c.status === "pending"),
+  );
+  if (unresolvedContracts.length > 0 || (employmentRequests?.length ?? 0) > 0) {
+    const parts: string[] = [];
+    if (unresolvedContracts.length > 0) {
+      parts.push(
+        fillTemplate(t.employmentType.dashboardUnresolved, {
+          names: unresolvedContracts.map((c) => c.trainer_name || c.trainer_email).join(", "),
+        }),
+      );
+    }
+    if ((employmentRequests?.length ?? 0) > 0) {
+      parts.push(
+        fillTemplate(t.employmentType.dashboardRequests, {
+          names: (employmentRequests ?? []).map((r) => contractName(r.contract_id)).join(", "),
+        }),
+      );
+    }
+    tasks.push({
+      id: "employment-type",
+      tone: "warn",
+      icon: FileSignature,
+      title: t.employmentType.dashboardTitle,
+      hint: parts.join(" "),
+      action: (
+        <ActionLink href={isCoordinator ? "/trainers" : "/team"}>
+          {t.employmentType.dashboardLink}
+        </ActionLink>
+      ),
     });
   }
   if (reviewCount > 0) {

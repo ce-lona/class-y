@@ -29,6 +29,8 @@ import { useAuthStore } from "@/store/authStore";
 import { useMyProfile, useUpdateMyProfile } from "@/hooks/useProfile";
 import { useConfirmCreditNoteConsent, useMyContracts, useRespondToContract } from "@/hooks/useContracts";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
+import { EmploymentTypeRequestSection } from "@/components/employment-type-request";
+import { useMyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { BillingDetailsSection } from "@/components/billing-details-section";
 import { MailPreferencesSection } from "@/components/mail-preferences-section";
 import { PushPreferenceSection } from "@/components/push-preference-section";
@@ -67,7 +69,7 @@ function MyProfileSection({ userEmail }: { userEmail: string | undefined }) {
       postal_code: "",
       city: "",
       country: "DE",
-      kleinunternehmer: false,
+      kleinunternehmer: true,
     },
   });
 
@@ -298,6 +300,7 @@ function MyContractsSection() {
   const respond = useRespondToContract();
   const confirmConsent = useConfirmCreditNoteConsent();
   const [accepting, setAccepting] = useState<MyContract | null>(null);
+  const { data: employmentRequests } = useMyEmploymentTypeRequests();
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card">
@@ -338,9 +341,13 @@ function MyContractsSection() {
                   <p className="text-sm text-muted-foreground">
                     {formatContractTerms(c)} · {formatContractValidity(c)}
                   </p>
-                  {c.status === "active" && (c.master_data_gaps?.length ?? 0) > 0 && (
-                    <p className="text-sm font-medium text-destructive">
-                      {t.creditNotes.needsMasterData}:{" "}
+                  {(c.status === "active" || c.status === "pending") &&
+                    (c.master_data_gaps?.length ?? 0) > 0 && (
+                    <p className="text-sm font-medium text-destructive" data-testid="my-contract-gaps">
+                      {c.status === "pending"
+                        ? t.creditNotes.pendingMasterData
+                        : t.creditNotes.needsMasterData}
+                      :{" "}
                       {c.master_data_gaps
                         .map(
                           (gap) =>
@@ -351,6 +358,7 @@ function MyContractsSection() {
                         .join(", ")}
                     </p>
                   )}
+                  <EmploymentTypeRequestSection contract={c} requests={employmentRequests ?? []} />
                   {c.credit_note_consent_source === "legacy_import" && (
                     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm" data-testid="legacy-consent">
                       <span>{t.billingBlocks.consent.legacyNotice}</span>

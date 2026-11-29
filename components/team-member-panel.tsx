@@ -12,6 +12,14 @@ import {
 import { ContractBillingOptionsSection } from "@/components/contract-billing-options";
 import { TeamRoleSection } from "@/components/team-role-change";
 import { useReviewContract } from "@/hooks/useContracts";
+import { useContractBillingOptions } from "@/hooks/useBillingRules";
+import { masterDataGapLabels } from "@/lib/creditNotes";
+import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
+import { EmploymentTypeEditor } from "@/components/employment-type-editor";
+import {
+  EmploymentTypeRequestedBadge,
+  EmploymentTypeUnresolvedBadge,
+} from "@/components/employment-type-badge";
 import { useExportUserData } from "@/hooks/useGdpr";
 import { gdprErrorMessage } from "@/components/privacy/company-privacy-panel";
 import type { CompanyContract } from "@/lib/contracts";
@@ -106,6 +114,8 @@ export function TeamMemberPanel({
   onOpenDetails: (member: TeamMember) => void;
 }) {
   const review = useReviewContract(companyId);
+  const { data: employmentRequests } = useCompanyEmploymentTypeRequests(companyId || undefined);
+  const { data: billingOptions } = useContractBillingOptions(companyId || undefined, canManage);
   const exportUser = useExportUserData();
   const [error, setError] = useState<string | null>(null);
 
@@ -142,6 +152,18 @@ export function TeamMemberPanel({
   }
 
   const contractStudios = contract?.studio_ids ?? [];
+  const employmentRequest = contract
+    ? (employmentRequests ?? []).find((r) => r.contract_id === contract.id) ?? null
+    : null;
+  const contractOpen = contract?.status === "active" || contract?.status === "pending";
+  // Lieferantennummer: nur Hinweis für Firmen-Admins bei Freiberufler:innen, kein Sperrgrund.
+  const contractOptions = contract ? billingOptions?.find((o) => o.contract_id === contract.id) : undefined;
+  const supplierMissing =
+    canManage &&
+    contractOpen &&
+    contract?.employment_type === "freelancer" &&
+    !!contractOptions &&
+    !contractOptions.supplier_number?.trim();
   const coordinatorStudios = member.role === "coordinator" ? (member.studio_ids ?? []) : [];
 
   return (
@@ -193,11 +215,36 @@ export function TeamMemberPanel({
                   [t.team.panelTerms, formatContractTerms(contract)],
                   [t.team.panelValidity, formatContractValidity(contract)],
                   [t.team.colStatus, <ContractStatusBadge key="s" status={contract.status} />],
+                  ...(contractOpen && (contract.employment_type == null || employmentRequest)
+                    ? ([
+                        [
+                          t.employmentType.label,
+                          <span key="e" className="flex flex-wrap gap-1">
+                            {contract.employment_type == null && <EmploymentTypeUnresolvedBadge />}
+                            {employmentRequest && (
+                              <EmploymentTypeRequestedBadge requestedType={employmentRequest.requested_type} />
+                            )}
+                          </span>,
+                        ],
+                      ] as [string, React.ReactNode][])
+                    : []),
                 ]}
               />
             ) : (
               <p className="text-sm text-muted-foreground">{t.team.panelNoContract}</p>
             )}
+          </Section>
+        )}
+
+        {member.role === "trainer" && contract && contractOpen && !pending && (
+          <Section title={t.employmentType.sectionTitle}>
+            <EmploymentTypeEditor
+              key={contract.id}
+              companyId={companyId}
+              contract={{ ...contract, trainer_name: contract.trainer_name ?? member.full_name }}
+              request={employmentRequest}
+              canEdit={canManage}
+            />
           </Section>
         )}
 
@@ -243,15 +290,27 @@ export function TeamMemberPanel({
                 ? ([
                     [
                       t.team.panelBilling,
-                      (contract.master_data_gaps?.length ?? 0) === 0 ? (
-                        <span key="b" className="rounded-md bg-success-bg px-2 py-px text-[12.5px] font-bold text-success">
-                          {t.team.panelDataComplete}
-                        </span>
-                      ) : (
-                        <span key="b" className="rounded-md bg-destructive-bg px-2 py-px text-[12.5px] font-bold text-destructive">
-                          {t.team.panelDataGaps}
-                        </span>
-                      ),
+                      <span key="b" className="flex flex-col items-start gap-1">
+                        {(contract.master_data_gaps?.length ?? 0) === 0 ? (
+                          <span className="rounded-md bg-success-bg px-2 py-px text-[12.5px] font-bold text-success">
+                            {t.team.panelDataComplete}
+                          </span>
+                        ) : (
+                          <>
+                            <span className="rounded-md bg-destructive-bg px-2 py-px text-[12.5px] font-bold text-destructive">
+                              {t.team.panelDataGaps}
+                            </span>
+                            <span className="text-[13px] font-normal text-destructive" data-testid="panel-master-data-gaps">
+                              {masterDataGapLabels(contract.master_data_gaps)}
+                            </span>
+                          </>
+                        )}
+                        {supplierMissing && (
+                          <span className="text-[13px] font-normal text-warning" data-testid="panel-supplier-missing">
+                            {t.creditNotes.supplierNumberMissing}
+                          </span>
+                        )}
+                      </span>,
                     ],
                   ] as [string, React.ReactNode][])
                 : []),

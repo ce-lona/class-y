@@ -66,6 +66,7 @@ function wrap(pdf: PdfDocument, text: string, maxWidth: number, size: number): s
 }
 
 function employmentLabel(type: string | null): string {
+  // Belege entstehen nur mit geklärter Beschäftigungsart; ältere Kopien ohne Wert bleiben „–“.
   if (!type) return "–";
   return t.contracts.employmentTypes[type as keyof typeof t.contracts.employmentTypes] ?? type;
 }
