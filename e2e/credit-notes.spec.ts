@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  fillNewPassword,
   acceptContractOffer,
   endTrainerContract,
   ensureAdminHasCompany,
@@ -102,7 +103,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
   try {
     // 3. Trainer:in: Passwort setzen, Angebot nur mit Stammdaten + Zustimmung annehmbar
     await openEmailLink(trainer, await getInviteLink(trainerEmail));
-    await trainer.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
+    await fillNewPassword(trainer, `E2e-${Date.now()}`);
     await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
     await trainer.waitForURL("/");
 

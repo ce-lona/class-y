@@ -16,6 +16,7 @@ import {
 } from "@/lib/period";
 import { toLocalISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n/de";
 
 type StepUnit = Exclude<PeriodUnit, "custom">;
@@ -74,21 +75,19 @@ export function PeriodControl({
     >
       {value.unit === "custom" ? (
         <>
-          <input
-            type="date"
+          <DateInput
             aria-label={t.period.from}
             value={value.from ?? ""}
-            onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
-            className="h-7 rounded-md border border-border bg-card px-1.5 text-sm"
+            onChange={(iso) => iso && onChange({ ...value, from: iso })}
+            className="w-36 [&_input]:h-7 [&_input]:rounded-md [&_input]:text-sm"
           />
           <span className="px-1 text-sm text-muted-foreground">–</span>
-          <input
-            type="date"
+          <DateInput
             aria-label={t.period.to}
             value={value.to ?? ""}
             min={value.from}
-            onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
-            className="h-7 rounded-md border border-border bg-card px-1.5 text-sm"
+            onChange={(iso) => iso && onChange({ ...value, to: iso })}
+            className="w-36 [&_input]:h-7 [&_input]:rounded-md [&_input]:text-sm"
           />
         </>
       ) : (

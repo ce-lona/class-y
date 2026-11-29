@@ -15,7 +15,12 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
-export const resetPasswordSchema = z.object({ password });
+export const resetPasswordSchema = z
+  .object({ password, passwordConfirm: z.string() })
+  .refine((v) => v.password === v.passwordConfirm, {
+    message: t.auth.passwordMismatch,
+    path: ["passwordConfirm"],
+  });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export const countryOptions = [

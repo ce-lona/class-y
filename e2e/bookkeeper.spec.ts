@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  fillNewPassword,
   createActiveTrainer,
   endTrainerContract,
   ensureAdminHasCompany,
@@ -124,7 +125,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   const bookkeeper = await context.newPage();
   try {
     await openEmailLink(bookkeeper, inviteLink);
-    await bookkeeper.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
+    await fillNewPassword(bookkeeper, `E2e-${Date.now()}`);
     await bookkeeper.getByRole("button", { name: "Neues Passwort setzen" }).click();
     await bookkeeper.waitForURL("/billing");
 

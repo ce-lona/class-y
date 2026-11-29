@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
+  fillNewPassword,
   acceptContractOffer,
   endContractInDrawer,
   ensureAdminHasCompany,
@@ -57,7 +58,7 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
   try {
     await openEmailLink(trainer, await getInviteLink(trainerEmail));
     await expect(trainer.getByRole("heading", { name: "Neues Passwort setzen" })).toBeVisible();
-    await trainer.getByLabel("Neues Passwort").fill(trainerPassword);
+    await fillNewPassword(trainer, trainerPassword);
     await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
     await trainer.waitForURL("/");
 

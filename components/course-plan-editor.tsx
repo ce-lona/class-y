@@ -31,6 +31,7 @@ import { isCourseTypeAvailableInStudio, type CourseType } from "@/lib/courseType
 import type { ActiveCompanyTrainer, CoursePlan, PlanSlotDetailed } from "@/lib/coursePlans";
 import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n/de";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -238,11 +239,10 @@ export function CoursePlanEditor({
             <Label htmlFor="plan-valid-from" className="text-xs">
               {t.plans.validFrom}
             </Label>
-            <Input
+            <DateInput
               id="plan-valid-from"
-              type="date"
               value={validFrom}
-              onChange={(e) => setValidFrom(e.target.value)}
+              onChange={setValidFrom}
               className="w-40"
             />
           </div>

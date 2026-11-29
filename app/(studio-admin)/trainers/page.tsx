@@ -65,6 +65,7 @@ import {
   type OfferContractFormInput,
 } from "@/lib/validators";
 import { ContractBoard, type ContractFilter } from "@/components/contract-board";
+import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n/de";
 
 type TeamSection = "all" | "admins" | "bookkeepers" | "contracts" | "coordinators";
@@ -726,7 +727,20 @@ export default function TrainersPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="contract-from">{t.contracts.validFrom}</Label>
-              <Input id="contract-from" type="date" {...register("validFrom")} />
+              <Controller
+                control={control}
+                name="validFrom"
+                render={({ field }) => (
+                  <DateInput
+                    id="contract-from"
+                    name={field.name}
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    aria-invalid={!!errors.validFrom}
+                  />
+                )}
+              />
               {errors.validFrom && (
                 <p className="text-sm text-destructive">{errors.validFrom.message}</p>
               )}
@@ -734,7 +748,20 @@ export default function TrainersPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="contract-to">{t.contracts.validTo}</Label>
-              <Input id="contract-to" type="date" {...register("validTo")} />
+              <Controller
+                control={control}
+                name="validTo"
+                render={({ field }) => (
+                  <DateInput
+                    id="contract-to"
+                    name={field.name}
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    aria-invalid={!!errors.validTo}
+                  />
+                )}
+              />
               {errors.validTo && (
                 <p className="text-sm text-destructive">{errors.validTo.message}</p>
               )}

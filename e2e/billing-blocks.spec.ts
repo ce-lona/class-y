@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  fillNewPassword,
   acceptContractOffer,
   endTrainerContract,
   ensureAdminHasCompany,
@@ -134,7 +135,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
   const trainer = await trainerContext.newPage();
   try {
     await openEmailLink(trainer, await getInviteLink(trainerEmail));
-    await trainer.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
+    await fillNewPassword(trainer, `E2e-${Date.now()}`);
     await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
     await trainer.waitForURL("/");
     await trainer.goto("/profile?tab=contracts");

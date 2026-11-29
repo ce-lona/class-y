@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { updatePassword } from "@/lib/auth";
 import { isPasswordPwned } from "@/lib/passwordBreach";
@@ -69,16 +69,32 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="password">{t.auth.newPassword}</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="new-password"
+                aria-invalid={!!errors.password}
                 {...register("password")}
               />
               {errors.password ? (
                 <p className="text-sm text-destructive">{errors.password.message}</p>
               ) : (
                 <p className="text-xs text-muted-foreground">{t.auth.passwordMinLength}</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="password-confirm">{t.auth.confirmPassword}</Label>
+              <PasswordInput
+                id="password-confirm"
+                autoComplete="new-password"
+                aria-invalid={!!errors.passwordConfirm}
+                aria-describedby={errors.passwordConfirm ? "password-confirm-error" : undefined}
+                {...register("passwordConfirm")}
+              />
+              {errors.passwordConfirm && (
+                <p id="password-confirm-error" role="alert" className="text-sm text-destructive">
+                  {errors.passwordConfirm.message}
+                </p>
               )}
             </div>
 

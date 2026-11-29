@@ -18,6 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { AddressFields } from "@/components/address-fields";
 import { useAuthStore } from "@/store/authStore";
@@ -289,9 +290,9 @@ export default function CompanyDetailPage({
                   <Label htmlFor="test-admin-password" className="sr-only">
                     {t.auth.password}
                   </Label>
-                  <Input
+                  <PasswordInput
                     id="test-admin-password"
-                    type="password"
+                    autoComplete="new-password"
                     placeholder={t.auth.password}
                     {...registerTestAdmin("password")}
                   />

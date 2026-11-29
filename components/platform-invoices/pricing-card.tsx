@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Percent } from "lucide-react";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import {
   type CompanyPlatformPricing,
 } from "@/lib/platformInvoices";
 import { todayISO } from "@/lib/format";
+import { MonthInput } from "@/components/ui/date-input";
 import { t } from "@/i18n/de";
 
 const L = t.platformInvoices;
@@ -60,7 +61,7 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
   const { data: pricing, isLoading } = useCompanyPlatformPricing(companyId);
   const save = useSaveCompanyPlatformPricing();
   const [saved, setSaved] = useState(false);
-  const { register, handleSubmit, reset, formState } = useForm<FormIn, unknown, FormOut>({
+  const { register, control, handleSubmit, reset, formState } = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(schema),
     defaultValues: toForm(null),
   });
@@ -123,12 +124,33 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
           {field("employee_fee", L.employeeFee, moneyProps)}
         </div>
         <div className="grid gap-4 sm:grid-cols-4">
-          {field("billing_start", L.billingStart, { type: "month" })}
+          <div className="space-y-1.5">
+            <Label htmlFor="pricing-billing_start">{L.billingStart}</Label>
+            <Controller
+              control={control}
+              name="billing_start"
+              render={({ field: f }) => (
+                <MonthInput
+                  id="pricing-billing_start"
+                  value={f.value}
+                  onChange={f.onChange}
+                  aria-invalid={!!formState.errors.billing_start}
+                />
+              )}
+            />
+            {formState.errors.billing_start && <p className="text-sm text-destructive">{L.errors.generic}</p>}
+          </div>
           {field("discount_label", L.discountLabel)}
           {field("discount_percent", L.discountPercent, { type: "number", step: "0.01", min: 0, max: 100 })}
           <div className="space-y-1.5">
             <Label htmlFor="pricing-discount_until">{L.discountUntil}</Label>
-            <Input id="pricing-discount_until" type="month" {...register("discount_until")} />
+            <Controller
+              control={control}
+              name="discount_until"
+              render={({ field: f }) => (
+                <MonthInput id="pricing-discount_until" value={f.value} onChange={f.onChange} clearable />
+              )}
+            />
             <p className="text-xs text-muted-foreground">{L.discountUntilHint}</p>
           </div>
           {field("followup_discount_label", L.followupLabel)}

@@ -7,6 +7,12 @@ import {
   expect,
 } from "@playwright/test";
 
+/** Neues Passwort auf /reset-password eingeben (Feld + Wiederholung). */
+export async function fillNewPassword(page: Page, password: string) {
+  await page.getByLabel("Neues Passwort").fill(password);
+  await page.getByLabel("Passwort wiederholen").fill(password);
+}
+
 export async function loginAsPlatformAdmin(page: Page) {
   const email = process.env.E2E_PLATFORM_ADMIN_EMAIL;
   const password = process.env.E2E_PLATFORM_ADMIN_PASSWORD;
@@ -18,7 +24,7 @@ export async function loginAsPlatformAdmin(page: Page) {
 
   await page.goto("/login");
   await page.getByLabel("E-Mail-Adresse").fill(email);
-  await page.getByLabel("Passwort").fill(password);
+  await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Anmelden" }).click();
   // Platform-Admins werden von "/" direkt weitergeleitet; die E-Mail ist dort nur kurz sichtbar.
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
@@ -139,7 +145,7 @@ export async function createActiveTrainer(
   });
   const trainer = await context.newPage();
   await openEmailLink(trainer, await getInviteLink(email));
-  await trainer.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
+  await fillNewPassword(trainer, `E2e-${Date.now()}`);
   await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
   await trainer.waitForURL("/");
 

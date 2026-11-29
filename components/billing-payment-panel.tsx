@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AlertTriangle, Check, ChevronRight, Download, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -48,6 +47,7 @@ import {
   type PaymentTransfer,
 } from "@/lib/paymentRun";
 import { cn } from "@/lib/utils";
+import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n/de";
 
 const P = t.billingBlocks.payment;
@@ -322,12 +322,11 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
             )}
             <div className="mt-3 space-y-1">
               <Label htmlFor="execution-date">{P.execution}</Label>
-              <Input
+              <DateInput
                 id="execution-date"
-                type="date"
                 value={executionDate}
                 min={today}
-                onChange={(e) => setExecutionDate(e.target.value)}
+                onChange={setExecutionDate}
                 className="w-44"
               />
             </div>

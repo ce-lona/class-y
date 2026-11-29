@@ -4,7 +4,6 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -20,6 +19,7 @@ import {
   platformInvoiceErrorCode,
   type PlatformInvoiceOverviewRow,
 } from "@/lib/platformInvoices";
+import { MonthInput } from "@/components/ui/date-input";
 import { t } from "@/i18n/de";
 
 const L = t.platformInvoices;
@@ -127,12 +127,11 @@ export function PlatformInvoiceOverviewPanel() {
       <div className="flex flex-wrap items-end gap-4">
         <div className="space-y-1.5">
           <Label htmlFor="invoice-month">{L.monthLabel}</Label>
-          <Input
+          <MonthInput
             id="invoice-month"
-            type="month"
             value={monthInput}
-            onChange={(e) => {
-              setMonthInput(e.target.value);
+            onChange={(ym) => {
+              setMonthInput(ym);
               setOpen(null);
             }}
             className="w-44"

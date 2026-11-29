@@ -50,6 +50,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CourseTypeIcon } from "@/components/course-type-icon";
+import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n/de";
 
 type LogMode = "planned" | "adhoc";
@@ -341,12 +342,11 @@ export function LogCourseForm({
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="log-date">{t.trainer.date}</Label>
-                <Input
+                <DateInput
                   id="log-date"
-                  type="date"
                   value={date}
-                  onChange={(e) => {
-                    setDate(e.target.value);
+                  onChange={(iso) => {
+                    setDate(iso);
                     setSelectedSlotId("");
                   }}
                 />
@@ -588,12 +588,7 @@ export function LogCourseForm({
 
               <div className="space-y-1.5">
                 <Label htmlFor="adhoc-date">{t.trainer.date}</Label>
-                <Input
-                  id="adhoc-date"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
+                <DateInput id="adhoc-date" value={date} onChange={setDate} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
