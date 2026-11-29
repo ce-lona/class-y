@@ -9,7 +9,7 @@ Regeln für alle Agenten:
 - Vor jedem Commit/Push `pwd` und `git remote -v` prüfen. Mehrere Agenten arbeiten parallel im
   selben Ordner: nur eigene Dateien/Hunks committen.
 - Nach jedem Push den GitHub-Actions-Lauf prüfen und rote Läufe selbst beheben.
-- Prod-Migrationen führt Jennifer selbst aus (`supabase db push --linked`).
+- Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
 ## Gutschriften und Belege
@@ -34,7 +34,7 @@ Regeln für alle Agenten:
   einen frischen, separaten Supabase-Stack. Hinweis: `trainer-courses`, `plans` und `monitoring`
   scheitern auf frisch geseedeter DB, weil die Seed-Verträge auf zwei Studios beschränkt sind
   (unabhängig von diesem Branch); mit beendeten Seed-Verträgen laufen sie grün.
-- [ ] PR, danach Jennifer: `supabase db push --linked`.
+- [x] Auf main, Migrationen auf Prod (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod).
 - Team Teach: beide immer voll nach eigenem Vertrag (Entscheidung Jennifer 2026-11-29, keine
   Option „zur Hälfte“).
 - Offen/später: einmalige Kursspecials ohne Neuveröffentlichung, Liste „Vor dem Lauf“ in der
@@ -45,7 +45,7 @@ Regeln für alle Agenten:
   (Migration `20261129140000_billing_per_company.sql`, Spalte `split_by_studio` gelöscht),
   Belege immer je Person und Company, Studio-Admins mit Recht „Abrechnungen ausstellen“ erstellen
   company-weit. Gutschrift-PDF listet Kurse chronologisch mit Studio-Spalte statt Gruppen je Studio.
-- [ ] PR/Merge, danach Jennifer: `supabase db push --linked`.
+- [x] Auf main, Migration auf Prod (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod).
 
 ## Vertretungen
 
@@ -72,8 +72,7 @@ Regeln für alle Agenten:
 - [x] UI: Rechte-Karte in Einstellungen, Bestätigen/Ablehnen + „Studios“ auf der Trainer-Seite,
   Kurstypen für Studio-Admins, Company-Auswahl (`store/companyStore.ts`, `availableRoles[].key/companyId`).
 - [x] pgTAP: `studio_admin_permissions.test.sql` (39 Tests), alle Testdateien grün (lokal).
-- [ ] Commit/Push + CI, dann Jennifer: `supabase db push --linked` und
-  `supabase functions deploy invite-platform-admin`.
+- [x] Auf main, Migration auf Prod, Function `invite-platform-admin` deployt (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod).
 - Offen/später: Vertragsänderungen durch Studio-Admins „mit Bestätigung“ (aktuell nur Angebote;
   Beenden nur mit Recht „darf“), E-Mail an Company-Admin bei neuen Bestätigungsanfragen.
 
@@ -133,8 +132,7 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - [x] Kursplan bearbeiten: Markierungen neu/geändert/entfernt (`lib/planDiff.ts`), Konfliktprüfung (gleichzeitig in
   anderem Studio, doppelt, fehlende Studio-Freigabe), Vorschau-Drawer mit betroffenen Trainer:innen.
 - [x] Einrichtungs-Checkliste auf der Übersicht (`components/setup-checklist.tsx`), ausblendbar.
-- [ ] Jennifer: `supabase db push --linked` (Migrationen `20261128160000_company_team.sql`,
-  `20261128170000_platform_company_overview.sql`).
+- [x] Migrationen `20261128160000_company_team.sql`, `20261128170000_platform_company_overview.sql` auf Prod (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod).
 - Offen (braucht Backend, Phase 3): Erinnerungs-Mails aus der Mehrfachauswahl, Vertretung ausschreiben,
   Studio-Freigabe als Sammelaktion.
 
@@ -155,15 +153,16 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   (`supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:… COURSE_PUSH_SECRET=…`),
   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in Vercel, Vault-Secrets `course_push_url`
   (https://<projekt>.supabase.co/functions/v1/course-end-push) und `course_push_secret`,
-  `supabase functions deploy course-end-push`.
-- [ ] Jennifer: `supabase db push --linked` für die vier Phase-3-Migrationen.
+  `supabase functions deploy course-end-push` (Function ist deployt; ob VAPID- und Vault-Secrets
+  gesetzt sind, ist nicht geprüft).
+- [x] Die vier Phase-3-Migrationen sind auf Prod (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod).
 
 ## Abrechnungs-Bausteine (Branch `feature/billing-blocks`, Redesign Phase 4)
 
 - [x] Migrationen `20261129160000_billing_blocks.sql` (Abzugszeile, Rundung, Provision, Kurskoordination,
   Gutschrift-Form, Überweisung/bezahlt, Lohnliste) und `20261129161000_legacy_credit_note_consent.sql`
   (übernommene Zustimmung zum Gutschriftverfahren), pgTAP `billing_blocks` und `legacy_consent` grün.
-- [ ] Fast-Forward auf main, danach Jennifer: `supabase db push --linked`.
+- [x] Auf main, Migrationen auf Prod (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod).
 - Nacharbeit beim Merge mit `feature/bookkeeper-role`: `billing_can_read_payments()` auf
   `can_read_company_billing()` umstellen (erledigt in `feature/bookkeeper-role`).
 
@@ -182,8 +181,7 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   `can_read_company_billing()`, neue RPC `get_billing_payment_settings` (Auftraggeberkonto,
   Rundung) statt direktem Lesen von `company_billing_rules`; Überweisung/Lohnliste für die
   Buchhaltung nur mit Downloads (ohne „als bezahlt markieren“).
-- [ ] Reihenfolge auf main: erst `feature/billing-blocks`, dann `feature/bookkeeper-role` (beides
-  Fast-Forward), danach Jennifer: `supabase db push --linked`, `supabase functions deploy invite-bookkeeper`.
+- [x] Beides auf main, Migrationen auf Prod, Function `invite-bookkeeper` deployt (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod).
 - Offen beim Zusammenführen: Plattform-Rechnungen (`feature/company-invoices`) für die
   Buchhaltung freischalten (`can_read_platform_invoices`, `/invoices` mit `bookkeeper: true`,
   `BOOKKEEPER_PATHS`).
@@ -204,7 +202,8 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   - Abrechnung: Partner:in des Slots bzw. bestätigtes Team Teach ist „gegeben“, nicht „Vertretung“.
   - Kurs-Ende-Push auch an die zweite Trainer:in.
   - Nachimport benesystem: `scripts/oneoff/benesystem_team_teach_sonntag.sql`.
-- [ ] Merge, danach Jennifer: `supabase db push --linked`, dann das Nachimport-Skript.
+- [x] Auf main, Migration auf Prod (geprüft 30.11. mit `supabase migration list --linked`: alle Migrationen auf Prod). Ob das Nachimport-Skript
+  `scripts/oneoff/benesystem_team_teach_sonntag.sql` gelaufen ist, ist nicht vermerkt.
 - [x] Fix `20261130110000_course_plan_team_teach_fix.sql`: kein „Vertretung für“ bei Einträgen der
   zweiten Trainer:in (get_my_course_sessions); Test-Fixture (RLS) korrigiert.
 - [x] Nacharbeiten `20261130111000_course_plan_team_teach_followup.sql`, pgTAP
@@ -328,10 +327,33 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - [x] Überweisung: Titel „Überweisungsdatei erstellen“, Konto-Warnung als eine Zeile.
 - [x] Migration `20261130201000_billing_no_active_contract` + pgTAP: Pauschale nur mit gültigem
   Freiberufler-Vertrag im Monat, eigener Grund `no_active_contract`. pgTAP in CI grün.
-  **Prod braucht die Migration noch** (kein `supabase db push` ohne OK von Jennifer).
+  Migration ist auf Prod (30.11. geprüft).
 - [x] Spalte „Beim nächsten Klick“ nicht umbenannt (Entscheidung: Vorschau-Tabelle wird nach
   Prototyp umgebaut, inzwischen durch die neue Abrechnungsseite ersetzt).
 - [x] PDF-Entwurf vor dem Erstellen: Vorschau-Zeilen enthalten weder Kurszeilen noch
   Empfängerdaten (Anschrift, IBAN, Steuernummer), ohne neue RPC also nicht baubar.
-- [x] Gepusht in 77cfab9 (zusammen mit anderen Änderungen). CI auf main rot, aber durch
-  andere Tests (course_plan_team_teach, course_type_durations), nicht durch diese Änderungen.
+- [x] Gepusht in 77cfab9. Die rote CI (course_plan_team_teach, course_type_durations,
+  course_end_push) ist mit 90c2dc8 behoben, siehe unten.
+
+## Rote CI auf main reparieren (2026-11-30)
+
+- Ziel: pgTAP wieder grün, damit Playwright in der CI läuft.
+- [x] `course_plan_team_teach` Test 18: ungeprüfte Kurse werden seit `20261130202000_no_time_tolerance`
+  immer zurückgehalten (`review_pending`); Test gibt Agnes' Vertretung jetzt erst frei.
+- [x] `course_type_durations` Test 3: der Trigger verwirft Formate ≤ 0, bevor der Check greift;
+  Test prüft jetzt das Verwerfen statt eines Fehlers.
+- [x] `course_end_push`: zwischen 00:00 und 01:40 Berlin lag der Beginn auf dem Vortag (Beginn > Ende);
+  dann feste Zeiten 00:00–00:01.
+- [x] Commit `90c2dc8`, keine Migration nötig. Danach lief pgTAP grün, Playwright zeigte 8 Fehler:
+  - 7 × Studio-Link doppelt (Pfeil-Link in der Studio-Tabelle hatte denselben Namen): Pfeil-Link jetzt
+    `aria-hidden` (`components/settings/studios-section.tsx`).
+  - `studio-admin.spec.ts` Personal: Gruppe „Alle weiteren“ ist nicht immer da; Test erwartet jetzt
+    irgendeine Gruppe.
+- [ ] CI-Lauf nach dem zweiten Fix prüfen.
+
+## Offen (Überblick, Details in HANDOFF.md, lokal)
+
+- Trainerin E 01.11. als Team Teach nachtragen (Prod, braucht OK von Jennifer).
+- Einladung Studioleitung (echte Mail, braucht OK), Gläubiger-ID, Connect GitHub.
+- Trainer-Verträge-Prototyp A/B/C und Abrechnungs-Prototyp: Entscheidung von Jennifer.
+- Monats-Export ist entfernt (`d07d2da`).

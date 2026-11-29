@@ -113,7 +113,7 @@ function StudioRow({ studio }: { studio: Studio }) {
         <Link
           href={href}
           tabIndex={-1}
-          aria-label={studio.name}
+          aria-hidden="true"
           className="inline-flex items-center justify-center rounded-md p-1 text-muted-foreground transition-colors group-hover:text-foreground"
         >
           <ChevronRight

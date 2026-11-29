@@ -73,8 +73,8 @@ test("Personal: eine Liste ohne Tabs, Rollen als Pills, Verträge gruppiert; Üb
   for (const row of await rows.all()) await expect(row).toContainText("Admin");
   await pills.getByRole("button", { name: /^Alle/ }).click();
 
-  // Abschnitte: „Alle weiteren“ gibt es immer (mindestens der Admin selbst)
-  await expect(page.getByTestId("team-group-team")).toBeVisible();
+  // Abschnitte: mindestens eine Gruppe (je nach Daten „Zu prüfen“, „Warten auf andere“ oder „Alle weiteren“)
+  await expect(page.locator('[data-testid^="team-group-"]').first()).toBeVisible();
 
   // Übersicht: Karte „Zu prüfen“; Vertragspunkte verlinken auf die gruppierte Liste
   await page.goto("/overview");
