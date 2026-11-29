@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
 
 const OTP_TYPES: EmailOtpType[] = ["invite", "recovery", "email", "email_change", "signup", "magiclink"];
 
@@ -9,34 +9,79 @@ function safeNext(next: string | null): string {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
-  const tokenHash = searchParams.get("token_hash");
-  const type = searchParams.get("type") as EmailOtpType | null;
+/**
+ * GET löst den Einmal-Link NICHT ein. Mail-Programme, Link-Vorschauen und Virenscanner rufen Links
+ * oft schon vorab auf und würden den Token sonst verbrauchen („Link ungültig oder abgelaufen“).
+ * Stattdessen geht es auf die Zwischenseite /auth/accept (gleicher Host, Parameter bleiben erhalten);
+ * erst deren Button schickt den POST unten.
+ */
+export function GET(request: NextRequest) {
+  const target = request.nextUrl.clone();
+  target.pathname = "/auth/accept";
+  return NextResponse.redirect(target);
+}
+
+/**
+ * POST von /auth/accept: Token einlösen. Die Weiterleitung ist relativ zum aufgerufenen Host, das
+ * Session-Cookie landet also auf derselben Host-Variante (z. B. www.class-y.de), auf der danach
+ * /reset-password läuft.
+ */
+export async function POST(request: NextRequest) {
+  const form = await request.formData();
+  const field = (name: string) => {
+    const value = form.get(name);
+    return typeof value === "string" && value !== "" ? value : null;
+  };
+  const code = field("code");
+  const tokenHash = field("token_hash");
+  const type = field("type") as EmailOtpType | null;
 
   const redirectTo = request.nextUrl.clone();
-  redirectTo.pathname = safeNext(searchParams.get("next"));
+  redirectTo.pathname = safeNext(field("next"));
   redirectTo.search = "";
 
-  const supabase = await createClient();
+  // Session-Cookies ausdrücklich auf die Redirect-Antwort schreiben (nicht nur über next/headers),
+  // ohne domain-Option -> Host-Cookie genau für den aufgerufenen Host.
+  const pendingCookies: { name: string; value: string; options: Record<string, unknown> }[] = [];
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { flowType: "pkce" },
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          pendingCookies.push(...cookiesToSet);
+        },
+      },
+    },
+  );
+  const finish = (url: URL) => {
+    const response = NextResponse.redirect(url, 303);
+    for (const { name, value, options } of pendingCookies) {
+      response.cookies.set(name, value, options);
+    }
+    return response;
+  };
 
   // PKCE-Flow: vom Browser ausgelöst (z. B. "Passwort vergessen").
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(redirectTo);
+      return finish(redirectTo);
     }
   }
 
-  // token_hash-Flow: serverseitig ausgelöste Einladungen (supabase/templates/invite.html).
+  // token_hash-Flow: serverseitig ausgelöste Einladungen bzw. Reset-Mails (supabase/templates/*.html).
   if (tokenHash && type && OTP_TYPES.includes(type)) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     if (!error) {
-      return NextResponse.redirect(redirectTo);
+      return finish(redirectTo);
     }
   }
 
   redirectTo.pathname = "/auth/error";
-  return NextResponse.redirect(redirectTo);
+  return finish(redirectTo);
 }

@@ -6,6 +6,7 @@ import {
   loginAsPlatformAdmin,
   uniqueEmail,
   uniqueName,
+  openEmailLink,
 } from "./helpers";
 
 // Rolle „Buchhaltung“ gegen den lokalen Stack (supabase start inkl. Edge Functions, Mailpit):
@@ -122,7 +123,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   });
   const bookkeeper = await context.newPage();
   try {
-    await bookkeeper.goto(inviteLink);
+    await openEmailLink(bookkeeper, inviteLink);
     await bookkeeper.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
     await bookkeeper.getByRole("button", { name: "Neues Passwort setzen" }).click();
     await bookkeeper.waitForURL("/billing");

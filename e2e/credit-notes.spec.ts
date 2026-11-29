@@ -7,6 +7,7 @@ import {
   loginAsPlatformAdmin,
   uniqueEmail,
   uniqueName,
+  openEmailLink,
 } from "./helpers";
 
 // Gutschriften-Flow gegen den lokalen Stack (supabase start, functions serve, Mailpit):
@@ -100,7 +101,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
   const trainer = await trainerContext.newPage();
   try {
     // 3. Trainer:in: Passwort setzen, Angebot nur mit Stammdaten + Zustimmung annehmbar
-    await trainer.goto(await getInviteLink(trainerEmail));
+    await openEmailLink(trainer, await getInviteLink(trainerEmail));
     await trainer.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
     await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
     await trainer.waitForURL("/");

@@ -7,6 +7,7 @@ import {
   loginAsPlatformAdmin,
   uniqueEmail,
   uniqueName,
+  openEmailLink,
 } from "./helpers";
 
 // Abrechnungs-Bausteine gegen den lokalen Stack (supabase start, functions serve, Mailpit):
@@ -132,7 +133,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
   });
   const trainer = await trainerContext.newPage();
   try {
-    await trainer.goto(await getInviteLink(trainerEmail));
+    await openEmailLink(trainer, await getInviteLink(trainerEmail));
     await trainer.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
     await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
     await trainer.waitForURL("/");

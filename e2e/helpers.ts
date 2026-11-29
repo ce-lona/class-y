@@ -90,6 +90,18 @@ export async function getInviteLink(email: string): Promise<string> {
 }
 
 /**
+ * Öffnet einen Link aus einer Einladungs- oder Reset-Mail. /auth/confirm löst beim bloßen Öffnen nichts
+ * ein (Schutz vor Link-Vorschauen), sondern zeigt die Zwischenseite /auth/accept; erst der Button löst ein.
+ */
+export async function openEmailLink(page: Page, link: string) {
+  await page.goto(link);
+  await page.waitForURL(/\/auth\/accept/);
+  await page
+    .getByRole("button", { name: /^(Einladung annehmen|Weiter zum neuen Passwort|Bestätigen)$/ })
+    .click();
+}
+
+/**
  * Legt per Vertragsangebot eine neue Trainer:in an, die das Angebot annimmt (lokaler Stack mit
  * Mailpit nötig). Der eingeloggte Platform-Admin muss Company-Admin sein (ensureAdminHasCompany).
  * Liefert die Seite der Trainer:in in einem eigenen Browser-Kontext.
@@ -119,7 +131,7 @@ export async function createActiveTrainer(
     recordVideo: { dir: testInfo.outputPath("trainer-video") },
   });
   const trainer = await context.newPage();
-  await trainer.goto(await getInviteLink(email));
+  await openEmailLink(trainer, await getInviteLink(email));
   await trainer.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
   await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
   await trainer.waitForURL("/");

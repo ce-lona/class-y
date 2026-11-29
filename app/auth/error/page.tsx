@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { t } from "@/i18n/de";
@@ -25,7 +25,12 @@ export default function AuthErrorPage() {
             </h1>
             <p className="text-sm text-muted-foreground">{t.auth.linkInvalidText}</p>
           </div>
-          <div className="pt-2">
+          <p className="text-sm text-muted-foreground">{t.auth.linkInvalidHint}</p>
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
+            <Link href="/forgot-password" className={buttonVariants()}>
+              <RotateCcw className="size-4" />
+              <span>{t.auth.requestNewLink}</span>
+            </Link>
             <Link href="/login" className={buttonVariants({ variant: "outline" })}>
               <ArrowLeft className="size-4" />
               <span>{t.auth.backToLogin}</span>

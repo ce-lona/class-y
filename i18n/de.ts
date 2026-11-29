@@ -364,6 +364,18 @@ export const t = {
     backToHome: "Zur Startseite",
     linkInvalidTitle: "Link ungültig oder abgelaufen",
     linkInvalidText: "Bitte fordere einen neuen Bestätigungs- oder Reset-Link an.",
+    linkInvalidHint:
+      "Jeder Link funktioniert nur einmal. Über „Passwort vergessen“ bekommst du mit deiner E-Mail-Adresse jederzeit einen neuen Link und legst damit dein Passwort fest – auch wenn die Einladung abgelaufen ist.",
+    requestNewLink: "Neuen Link anfordern",
+    acceptInviteTitle: "Einladung annehmen",
+    acceptInviteText: "Du wurdest zu class-y eingeladen. Im nächsten Schritt legst du dein Passwort fest.",
+    acceptInviteButton: "Einladung annehmen",
+    acceptRecoveryTitle: "Passwort zurücksetzen",
+    acceptRecoveryText: "Im nächsten Schritt legst du ein neues Passwort für deinen class-y-Zugang fest.",
+    acceptRecoveryButton: "Weiter zum neuen Passwort",
+    acceptLinkTitle: "Anmeldung bestätigen",
+    acceptLinkText: "Bestätige, um mit dem Link aus deiner E-Mail fortzufahren.",
+    acceptLinkButton: "Bestätigen",
   },
   companies: {
     title: "Companies",

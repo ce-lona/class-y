@@ -5,6 +5,7 @@ import {
   getInviteLink,
   loginAsPlatformAdmin,
   uniqueEmail,
+  openEmailLink,
 } from "./helpers";
 
 // Vertragsfluss gegen den lokalen Stack: braucht `supabase start`, `supabase functions serve`
@@ -52,7 +53,7 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
   });
   const trainer = await trainerContext.newPage();
   try {
-    await trainer.goto(await getInviteLink(trainerEmail));
+    await openEmailLink(trainer, await getInviteLink(trainerEmail));
     await expect(trainer.getByRole("heading", { name: "Neues Passwort setzen" })).toBeVisible();
     await trainer.getByLabel("Neues Passwort").fill(trainerPassword);
     await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
