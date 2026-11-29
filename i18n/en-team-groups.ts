@@ -11,6 +11,14 @@ export const teamGroupsEn: Messages["teamGroups"] = {
     bookkeeper: "Bookkeeping",
     trainer: "Trainers",
   },
+  cols: {
+    name: "Name",
+    role: "Role",
+    employment: "Type",
+    rate: "Rate",
+    studios: "Studios",
+    action: "Action",
+  },
   export: "Export",
   groups: {
     todo: { title: "To review", hint: "approve, review, confirm" },

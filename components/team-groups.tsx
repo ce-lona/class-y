@@ -5,7 +5,7 @@ import { AlertTriangle, ChevronRight, Clock, Download, Users } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { ContractStatusBadge } from "@/components/contract-status-badge";
 import { Chip, formatRateAmount, rateModelLabel } from "@/components/contract-chips";
-import { contractDateLabel, waitingLabel } from "@/components/contract-board";
+import { waitingLabel } from "@/components/contract-board";
 import { ContractDetailDrawer, type DrawerFocus } from "@/components/contract-detail-drawer";
 import { matchesSearch, NoSearchResults, SearchInput } from "@/components/list-toolbar";
 import { TeamMemberPanel } from "@/components/team-member-panel";
@@ -266,67 +266,40 @@ export function TeamGroups({
     );
   }
 
-  const section = (g: Exclude<TeamGroup, "archive">, Icon: typeof Users, list: Person[]) =>
-    list.length === 0 ? null : (
-      <section
-        key={g}
-        ref={(el) => {
-          sectionRefs.current[g] = el;
-        }}
-        className="space-y-1.5"
-        data-testid={`team-group-${g}`}
-      >
-        <div className="flex items-center gap-1.5 px-0.5 text-xs font-bold text-muted-foreground">
+  const groupRow = (g: Exclude<TeamGroup, "archive">, Icon: typeof Users, count: number) => (
+    <tr
+      key={`group-${g}`}
+      ref={(el) => {
+        sectionRefs.current[g] = el;
+      }}
+      data-testid={`team-group-${g}`}
+    >
+      <td colSpan={6} className="border-b border-border bg-background px-3.5 py-1.5">
+        <h2 className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
           <Icon className="size-3.5" />
-          <h2>{G.groups[g].title}</h2>
+          {G.groups[g].title}
           <span
             className={cn(
               "rounded-full px-1.5 text-[11px] leading-[17px]",
               g === "todo" ? "bg-warning-bg text-warning" : "bg-muted text-muted-foreground",
             )}
           >
-            {list.length}
+            {count}
           </span>
-          {G.groups[g].hint && <span className="font-normal">· {G.groups[g].hint}</span>}
-        </div>
-        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => row(p, g === "todo"))}</div>
-      </section>
-    );
+        </h2>
+      </td>
+    </tr>
+  );
+
+  const groupRows = (g: Exclude<TeamGroup, "archive">, Icon: typeof Users, list: Person[]) =>
+    list.length === 0 ? [] : [groupRow(g, Icon, list.length), ...list.map((p) => row(p, g === "todo"))];
 
   const row = (p: Person, highlight: boolean) => {
     const c = p.contract;
     const step = p.step;
     const archived = p.group === "archive";
     const primary = p.roles[0];
-    const line: React.ReactNode[] = [];
-    if (c && !(step?.group === "archive" && !archived)) {
-      line.push(
-        c.employment_type == null ? (
-          <span key="e" className="inline-flex items-center gap-1 font-semibold text-warning">
-            <AlertTriangle className="size-3" />
-            {t.contracts.employmentTypeUnresolved}
-          </span>
-        ) : (
-          <span key="e">{employmentTypeLabel(c.employment_type)}</span>
-        ),
-        <span key="r" className="whitespace-nowrap">
-          {formatRateAmount(c.rate_amount)} {rateModelLabel(c.rate_model)}
-        </span>,
-        <span key="d" className="whitespace-nowrap">
-          {contractDateLabel(c)}
-        </span>,
-      );
-    } else if (p.roles.includes("company_admin")) {
-      line.push(<span key="a">{G.adminLine}</span>);
-    } else if (p.roles.includes("bookkeeper") && !p.roles.includes("coordinator")) {
-      line.push(<span key="b">{G.bookkeeperLine}</span>);
-    }
-    line.push(
-      <span key="s" title={studiosText(p)}>
-        {studiosText(p)}
-      </span>,
-    );
-
+    const showContract = !!c && !(step?.group === "archive" && !archived);
     const sub = (() => {
       if (!c || !step) return null;
       switch (step.reason) {
@@ -409,13 +382,10 @@ export function TeamGroups({
       return null;
     })();
 
-    const reasonText = step ? G.reasons[step.reason] : null;
-    const subShown = action ? sub : sub && sub !== reasonText ? sub : null;
-
+    const td = "overflow-hidden border-b border-border px-2.5 py-0 text-ellipsis whitespace-nowrap";
     return (
-      <div
+      <tr
         key={p.key}
-        role="button"
         tabIndex={0}
         onClick={() => openPerson(p)}
         onKeyDown={(e) => {
@@ -426,51 +396,66 @@ export function TeamGroups({
           }
         }}
         className={cn(
-          "flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-xl border bg-card px-3.5 py-3 transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring",
-          highlight ? "border-warning/35 bg-warning-bg/40 hover:bg-warning-bg/60" : "border-border",
+          "h-[42px] cursor-pointer outline-none hover:bg-muted/40 focus-visible:bg-muted/40",
+          highlight && "bg-warning-bg/40 hover:bg-warning-bg/60",
           archived && "text-muted-foreground",
         )}
         data-testid="team-row"
       >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            className={cn(
-              "grid size-7 shrink-0 place-items-center rounded-full font-heading text-[11px] font-extrabold",
-              roleAvatar[primary],
-            )}
-          >
-            {getInitials(p.name, p.email)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span className={cn("truncate font-semibold", !archived && "text-foreground")}>{p.name || p.email}</span>
-              {p.roles.map((r) => (
-                <span
-                  key={r}
-                  className={cn("shrink-0 rounded-md px-1.5 text-[12px] leading-5 font-bold whitespace-nowrap", roleBadge[r])}
-                >
-                  {roleLabel[r]}
-                </span>
-              ))}
-            </div>
-            {p.name && <div className="truncate text-[12.5px] leading-tight text-muted-foreground">{p.email}</div>}
-          </div>
-          {(action || status) && <div className="shrink-0">{action ?? status}</div>}
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-[38px] text-[12.5px] text-muted-foreground">
-          {line.map((node, i) => (
-            <span key={i} className="flex min-w-0 items-center gap-1.5">
-              {i > 0 && <span aria-hidden className="size-[3px] shrink-0 rounded-full bg-border" />}
-              {node}
+        <td className={cn(td, "pl-3.5")} title={p.email}>
+          <span className="flex min-w-0 items-center gap-2">
+            <span
+              className={cn(
+                "grid size-6 shrink-0 place-items-center rounded-full font-heading text-[10px] font-extrabold",
+                roleAvatar[primary],
+              )}
+            >
+              {getInitials(p.name, p.email)}
             </span>
-          ))}
-        </div>
-        {subShown && (
-          <div className={cn("pl-[38px] text-[12.5px]", highlight ? "font-semibold text-warning" : "text-muted-foreground")}>
-            {subShown}
-          </div>
-        )}
-      </div>
+            <span className={cn("truncate font-semibold", !archived && "text-foreground")}>{p.name || p.email}</span>
+          </span>
+        </td>
+        <td className={td}>
+          <span className="flex min-w-0 gap-1">
+            <span className={cn("truncate rounded-md px-1.5 text-[12px] leading-5 font-bold", roleBadge[primary])}>
+              {roleLabel[primary]}
+            </span>
+            {p.roles.length > 1 && (
+              <span
+                className="shrink-0 rounded-md bg-muted px-1.5 text-[12px] leading-5 font-bold text-foreground/80"
+                title={p.roles.slice(1).map((r) => roleLabel[r]).join(", ")}
+              >
+                +{p.roles.length - 1}
+              </span>
+            )}
+          </span>
+        </td>
+        <td className={td}>
+          {!showContract ? (
+            <span className="text-muted-foreground">—</span>
+          ) : c!.employment_type == null ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-warning">
+              <AlertTriangle className="size-3" />
+              {t.contracts.employmentTypeUnresolved}
+            </span>
+          ) : (
+            employmentTypeLabel(c!.employment_type)
+          )}
+        </td>
+        <td className={cn(td, "text-right tabular-nums")}>
+          {showContract ? (
+            `${formatRateAmount(c!.rate_amount)} ${rateModelLabel(c!.rate_model)}`
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </td>
+        <td className={cn(td, "text-foreground/80")} title={studiosText(p)}>
+          {studiosText(p)}
+        </td>
+        <td className={cn(td, "pr-3 text-right")} title={sub ?? undefined}>
+          {action ?? status}
+        </td>
+      </tr>
     );
   };
 
@@ -480,7 +465,7 @@ export function TeamGroups({
     <div className="space-y-4">
       <StickyPageHeader ref={stickyRef}>
       {header}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex max-w-[1000px] flex-wrap items-center gap-2">
         <div role="group" aria-label={G.roleFilterLabel} className="flex flex-wrap gap-1.5">
           {(["all", ...ROLES] as const).map((r) => {
             const selected = role === r;
@@ -505,12 +490,12 @@ export function TeamGroups({
             );
           })}
         </div>
-        <SearchInput value={search} onChange={setSearch} placeholder={t.team.searchPlaceholder} />
         <span className="flex-1" />
         <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1.5">
           <Download className="size-3.5" />
           {G.export}
         </Button>
+        <SearchInput value={search} onChange={setSearch} placeholder={t.team.searchPlaceholder} />
       </div>
       </StickyPageHeader>
       {roleMessage && (
@@ -530,27 +515,51 @@ export function TeamGroups({
         </div>
       ) : (
         <>
-          {section("todo", AlertTriangle, byGroup("todo"))}
-          {section("wait", Clock, byGroup("wait"))}
-          {section("team", Users, byGroup("team"))}
-          {archived.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-border bg-card" data-testid="team-group-archive">
-              <button
-                type="button"
-                aria-expanded={archiveOpen}
-                onClick={() => setArchiveOpen((v) => !v)}
-                className="flex w-full items-center gap-1.5 px-4 py-2.5 text-left text-[13px] font-semibold text-muted-foreground hover:bg-muted/40"
-              >
-                <ChevronRight className={cn("size-3.5 transition-transform", archiveOpen && "rotate-90")} />
-                {archived.length === 1 ? G.archiveOne : fillTemplate(G.archive, { count: archived.length })}
-              </button>
-              {archiveOpen && (
-                <div className="grid gap-2.5 border-t border-border p-2.5 sm:grid-cols-2 xl:grid-cols-3">
-                  {archived.map((p) => row(p, false))}
-                </div>
-              )}
-            </div>
-          )}
+          <div className="max-w-[1000px] overflow-x-auto rounded-xl border border-border bg-card">
+            <table className="w-full min-w-[760px] table-fixed border-collapse text-[13.5px]">
+              <colgroup>
+                <col className="w-[23%]" />
+                <col className="w-[14%]" />
+                <col className="w-[13%]" />
+                <col className="w-[16%]" />
+                <col />
+                <col className="w-[170px]" />
+              </colgroup>
+              <thead>
+                <tr className="text-left text-xs font-bold text-muted-foreground">
+                  <th className="border-b border-border py-2.5 pr-2.5 pl-3.5">{G.cols.name}</th>
+                  <th className="border-b border-border px-2.5 py-2.5">{G.cols.role}</th>
+                  <th className="border-b border-border px-2.5 py-2.5">{G.cols.employment}</th>
+                  <th className="border-b border-border px-2.5 py-2.5 text-right">{G.cols.rate}</th>
+                  <th className="border-b border-border px-2.5 py-2.5">{G.cols.studios}</th>
+                  <th className="border-b border-border px-2.5 py-2.5">
+                    <span className="sr-only">{G.cols.action}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="[&>tr:last-child>td]:border-b-0">
+                {groupRows("todo", AlertTriangle, byGroup("todo"))}
+                {groupRows("wait", Clock, byGroup("wait"))}
+                {groupRows("team", Users, byGroup("team"))}
+                {archived.length > 0 && (
+                  <tr data-testid="team-group-archive">
+                    <td colSpan={6} className="border-b border-border bg-background px-3.5 py-1.5">
+                      <button
+                        type="button"
+                        aria-expanded={archiveOpen}
+                        onClick={() => setArchiveOpen((v) => !v)}
+                        className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"
+                      >
+                        <ChevronRight className={cn("size-3.5 transition-transform", archiveOpen && "rotate-90")} />
+                        {archived.length === 1 ? G.archiveOne : fillTemplate(G.archive, { count: archived.length })}
+                      </button>
+                    </td>
+                  </tr>
+                )}
+                {archiveOpen && archived.map((p) => row(p, false))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
 

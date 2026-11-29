@@ -12,6 +12,14 @@ export const teamGroupsDe = {
     bookkeeper: "Buchhaltung",
     trainer: "Trainer:innen",
   },
+  cols: {
+    name: "Name",
+    role: "Rolle",
+    employment: "Art",
+    rate: "Satz",
+    studios: "Studios",
+    action: "Aktion",
+  },
   export: "Exportieren",
   groups: {
     todo: { title: "Zu prüfen", hint: "freigeben, prüfen, bestätigen" },
