@@ -229,6 +229,7 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
     extra_studios: "Additional studios",
     freelancers: "Active people, freelance",
     employees: "Active people, employed (minijob, permanent)",
+    employees_statement: "Active people, employed with activity statement",
     discount: "{label} {percent} %",
   },
 

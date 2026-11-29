@@ -27,6 +27,8 @@ export interface BillingRules {
   provision_weekend: number;
   coordination_enabled: boolean;
   coordination_document: "own" | "line";
+  /** Bezeichnung der Zusammengefassten Gutschrift (coordination_document = "line"). */
+  coordination_label: string;
   payer_name: string | null;
   payer_iban: string | null;
   payer_bic: string | null;
@@ -61,6 +63,7 @@ export function defaultBillingRules(companyId: string): BillingRules {
     provision_weekend: 35,
     coordination_enabled: false,
     coordination_document: "own",
+    coordination_label: "Kurskoordination",
     payer_name: null,
     payer_iban: null,
     payer_bic: null,
@@ -127,6 +130,7 @@ export async function saveBillingRules(companyId: string, current: BillingRules,
     provision_weekend: merged.provision_weekend,
     coordination_enabled: merged.coordination_enabled,
     coordination_document: merged.coordination_document,
+    coordination_label: merged.coordination_label,
     payer_name: merged.payer_name,
     payer_iban: merged.payer_iban,
     payer_bic: merged.payer_bic,
@@ -145,34 +149,109 @@ export function billingHours(minutes: number, round45: boolean): number {
   return minutes / 60;
 }
 
-export type ProvisionWindow = "wd_07_12" | "wd_12_18" | "wd_18_21" | "wd_21_23" | "weekend";
+// ─────────────────────────────────────────────────────────────────
+// Provision: Zeitfenster und Kursformate (Migration 20261130210000_billing_settings_redesign.sql)
+// ─────────────────────────────────────────────────────────────────
 
-export const PROVISION_WINDOWS: { key: ProvisionWindow; from: string; to: string }[] = [
-  { key: "wd_07_12", from: "07:00", to: "12:00" },
-  { key: "wd_12_18", from: "12:00", to: "18:00" },
-  { key: "wd_18_21", from: "18:00", to: "21:00" },
-  { key: "wd_21_23", from: "21:00", to: "23:00" },
-];
+/** 'wd' = Mo–Fr, 'we' = Sa+So, 'all' = Mo–So, '1'–'7' = einzelner Tag (ISO, 1 = Montag). */
+export type ProvisionDays = "wd" | "we" | "all" | "1" | "2" | "3" | "4" | "5" | "6" | "7";
+export const PROVISION_DAYS: ProvisionDays[] = ["wd", "we", "all", "1", "2", "3", "4", "5", "6", "7"];
 
-/** Schwelle für einen Kursstart (isoWeekday 1 = Montag); null = außerhalb aller Fenster. */
-export function provisionThreshold(rules: BillingRules, isoWeekday: number, start: string): number | null {
-  if (isoWeekday >= 6) return rules.provision_weekend;
-  const hhmm = start.slice(0, 5);
-  const w = PROVISION_WINDOWS.find((x) => x.from <= hhmm && hhmm < x.to);
-  return w ? rules[`provision_${w.key}` as const] : null;
+export interface ProvisionRule {
+  id: string;
+  kind: "window" | "format";
+  days: ProvisionDays | null;
+  /** "HH:MM"; beide null = ganztags */
+  start_time: string | null;
+  end_time: string | null;
+  course_type_id: string | null;
+  /** Schwelle für alle Studios; bei Formaten optional. */
+  threshold: number | null;
+  position: number;
+  /** Abweichende Schwellen je Studio. */
+  studios: Record<string, number>;
 }
 
-/** Provision eines Kurses: Betrag je angefangene Stunde, wenn die Schwelle erreicht ist. */
-export function provisionAmount(
-  rules: BillingRules,
-  isoWeekday: number,
-  start: string,
-  minutes: number,
-  participants: number,
-): number {
-  const threshold = provisionThreshold(rules, isoWeekday, start);
-  if (threshold == null || participants < threshold || minutes <= 0) return 0;
-  return Math.ceil(minutes / 60) * rules.provision_amount;
+const hhmm = (v: string | null) => (v ? v.slice(0, 5) : null);
+
+export async function getProvisionRules(companyId: string): Promise<ProvisionRule[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("company_provision_rules")
+    .select("id, kind, days, start_time, end_time, course_type_id, threshold, position, company_provision_rule_studios(studio_id, threshold)")
+    .eq("company_id", companyId)
+    .order("position")
+    .order("created_at");
+  if (error) throw error;
+  type Row = Omit<ProvisionRule, "studios"> & {
+    company_provision_rule_studios: { studio_id: string; threshold: number }[] | null;
+  };
+  return ((data ?? []) as unknown as Row[]).map(({ company_provision_rule_studios, ...r }) => ({
+    ...r,
+    start_time: hhmm(r.start_time),
+    end_time: hhmm(r.end_time),
+    threshold: r.threshold == null ? null : Number(r.threshold),
+    studios: Object.fromEntries((company_provision_rule_studios ?? []).map((s) => [s.studio_id, Number(s.threshold)])),
+  }));
+}
+
+export interface ProvisionRuleInput {
+  id?: string;
+  kind: "window" | "format";
+  days?: ProvisionDays | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  course_type_id?: string | null;
+  threshold: number | null;
+  position?: number;
+  studios: Record<string, number | null>;
+}
+
+/** Legt eine Regel an oder ändert sie, inklusive der Schwellen je Studio. */
+export async function saveProvisionRule(companyId: string, input: ProvisionRuleInput): Promise<string> {
+  const supabase = createClient();
+  const row = {
+    company_id: companyId,
+    kind: input.kind,
+    days: input.kind === "window" ? input.days ?? "wd" : null,
+    start_time: input.kind === "window" ? input.start_time || null : null,
+    end_time: input.kind === "window" ? input.end_time || null : null,
+    course_type_id: input.kind === "format" ? input.course_type_id ?? null : null,
+    threshold: input.threshold,
+    ...(input.position != null ? { position: input.position } : {}),
+  };
+  let id = input.id;
+  if (id) {
+    const { error } = await supabase.from("company_provision_rules").update(row).eq("id", id);
+    if (error) throw error;
+  } else {
+    const { data, error } = await supabase.from("company_provision_rules").insert(row).select("id").single();
+    if (error) throw error;
+    id = (data as { id: string }).id;
+  }
+  const keep = Object.entries(input.studios).filter(([, v]) => v != null) as [string, number][];
+  const drop = Object.entries(input.studios).filter(([, v]) => v == null).map(([k]) => k);
+  if (keep.length) {
+    const { error } = await supabase
+      .from("company_provision_rule_studios")
+      .upsert(keep.map(([studio_id, threshold]) => ({ rule_id: id, studio_id, threshold })));
+    if (error) throw error;
+  }
+  if (drop.length) {
+    const { error } = await supabase
+      .from("company_provision_rule_studios")
+      .delete()
+      .eq("rule_id", id)
+      .in("studio_id", drop);
+    if (error) throw error;
+  }
+  return id!;
+}
+
+export async function deleteProvisionRule(id: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("company_provision_rules").delete().eq("id", id);
+  if (error) throw error;
 }
 
 /** Abzug einer Gutschrift (netto vor Abzug); 0, wenn aus oder unter der Mindestsumme. */
@@ -278,6 +357,8 @@ export function billingBlocksErrorCode(error: unknown): string {
     "invalid_bic",
     "credit_note_label_required",
     "studio_not_in_company",
+    "course_type_not_in_company",
+    "company_provision_rules_times",
     "not_authorized",
     "company_billing_rules_deduction_confirmed",
     "duplicate key",

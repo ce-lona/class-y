@@ -85,8 +85,8 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
   await address.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Rechnungsanschrift gespeichert.")).toBeVisible();
   await page.goto("/settings?section=billing");
-  await expect(page.getByRole("heading", { name: "Gutschriften & Nachweise" })).toBeVisible();
-  await expect(page.getByText("Die Rechnungsanschrift der Firma fehlt noch.")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Gutschriften", exact: true })).toBeVisible();
+  await expect(page.getByText("Die Rechnungsanschrift der Firma fehlt.")).toHaveCount(0);
 
   await page.goto("/studios");
   await page.getByRole("button", { name: "Neues Studio" }).click();

@@ -48,6 +48,10 @@ export interface BillingSettings {
   notify_document_ready: boolean;
   notify_review_reminder: boolean;
   notify_correction_request: boolean;
+  /** Admins, die Korrekturwünsche per Mail bekommen; null = alle Firmen-Admins. */
+  correction_admin_ids: string[] | null;
+  /** Kurskoordinator:innen der betroffenen Studios bekommen die Mail auch. */
+  correction_coordinators: boolean;
   billing_address_complete: boolean;
   can_edit: boolean;
 }
@@ -345,9 +349,20 @@ export async function getBillingSettings(companyId: string): Promise<BillingSett
     target_company_id: companyId,
   });
   if (error) throw error;
-  const row = (data as BillingSettings[] | null)?.[0];
+  const row = (data as Omit<BillingSettings, "correction_admin_ids" | "correction_coordinators">[] | null)?.[0];
   if (!row) throw new Error("not_found");
-  return row;
+  // Empfänger der Korrekturwunsch-Mails stehen nur in der Tabelle (RLS: Admins und Koordinator:innen).
+  const { data: extra } = await supabase
+    .from("company_billing_settings")
+    .select("correction_admin_ids, correction_coordinators")
+    .eq("company_id", companyId)
+    .maybeSingle();
+  const e = extra as { correction_admin_ids: string[] | null; correction_coordinators: boolean } | null;
+  return {
+    ...row,
+    correction_admin_ids: e?.correction_admin_ids ?? null,
+    correction_coordinators: e?.correction_coordinators ?? true,
+  };
 }
 
 export async function saveBillingSettings(companyId: string, input: BillingSettingsInput): Promise<void> {

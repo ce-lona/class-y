@@ -85,7 +85,7 @@ select is((select legal_name from companies where id = '00000000-0000-0000-0000-
 -- ── Vorschau ──
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'counts'),
-  '{"studios": 2, "employees": 1, "freelancers": 2}'::jsonb,
+  '{"studios": 2, "employees": 1, "freelancers": 2, "employees_statement": 0}'::jsonb,
   'Zählt Studios und aktive Personen je Art (Absage zählt nicht)');
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
   58.00::numeric, 'Listenpreis: 29 + 19 + 2 × 4 + 1 × 2');

@@ -5,7 +5,13 @@ import { createClient } from "@/lib/supabase/client";
  * lesen zusätzlich Company-Admins (später Buchhaltung). Siehe Migration 20261129211000.
  */
 
-export type PlatformInvoiceLineKey = "base" | "extra_studios" | "freelancers" | "employees" | "discount";
+export type PlatformInvoiceLineKey =
+  | "base"
+  | "extra_studios"
+  | "freelancers"
+  | "employees"
+  | "employees_statement"
+  | "discount";
 
 export interface PlatformInvoiceLine {
   key: PlatformInvoiceLineKey;
@@ -51,6 +57,8 @@ export interface PlatformInvoiceCounts {
   studios: number;
   freelancers: number;
   employees: number;
+  /** Davon Angestellte mit Tätigkeitsnachweis (Preis wie eine Gutschrift); fehlt bei älteren Rechnungen. */
+  employees_statement?: number;
 }
 
 export interface PlatformInvoiceSnapshot {

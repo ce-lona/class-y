@@ -1,5 +1,6 @@
 // English UI texts. Same structure as i18n/de.ts; TypeScript (type Messages) reports missing
 // or extra keys. New texts go into de.ts and here.
+import { billingSettingsEn } from "./en-billing-settings";
 import { companyBentoEn, companyLogoEn, companyMasterDataEn, platformInvoicesEn } from "./en-invoices";
 import { formsEn } from "./en-forms";
 import { hintsEn } from "./en-hints";
@@ -2638,4 +2639,5 @@ export const en: Messages = {
   companyLogo: companyLogoEn,
   platformInvoices: platformInvoicesEn,
   hints: hintsEn,
+  billingSettings: billingSettingsEn,
 };

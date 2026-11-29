@@ -7,8 +7,7 @@ import { CourseSettingsCard } from "@/components/course-settings-card";
 import { AuditLogSection } from "@/components/settings/audit-log-section";
 import { CompanyBentoSection } from "@/components/settings/company-bento-section";
 import { CourseTypesConfig } from "@/components/course-types-config";
-import { BillingSettingsPanel } from "@/components/billing-settings-panel";
-import { BillingRulesCards } from "@/components/billing-rules-cards";
+import { BillingSettingsSection } from "@/components/settings/billing-settings-section";
 import { StudioAdminPermissionsCard } from "@/components/studio-admin-permissions-card";
 import { StudiosSection } from "@/components/settings/studios-section";
 import { CompanyPrivacyPanel } from "@/components/privacy/company-privacy-panel";
@@ -207,8 +206,7 @@ function SettingsContent() {
 
         {active === "billing" && (
           <>
-            <BillingSettingsPanel company={company} />
-            {company.role === "company_admin" && <BillingRulesCards companyId={company.id} />}
+            <BillingSettingsSection company={company} />
           </>
         )}
 

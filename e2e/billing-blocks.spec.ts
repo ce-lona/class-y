@@ -58,25 +58,36 @@ async function setDeduction(page: Page, on: boolean) {
   await page.goto("/settings?section=billing");
   const card = page.locator("#sec-deduction");
   await expect(card).toBeVisible();
-  const toggle = card.getByRole("switch", { name: "Abzugszeile einschalten" });
-  const confirm = card.getByLabel(/Der Abzug ist in unseren Freelancer-Verträgen vereinbart/);
+  const toggle = card.getByRole("switch", { name: "Abzugszeile" });
+  const isOn = (await toggle.getAttribute("aria-checked")) === "true";
   if (on) {
-    if (await confirm.isChecked()) await confirm.uncheck();
-    // Ohne Bestätigung lässt sich die Abzugszeile nicht einschalten.
+    if (!isOn) {
+      await toggle.click();
+      // Beim ersten Einschalten ist die Bestätigung „im Freelancer-Vertrag vereinbart“ Pflicht.
+      const dialog = page.getByRole("dialog", { name: "Abzugszeile einschalten?" });
+      if (await dialog.isVisible()) {
+        await dialog.getByLabel(/Ja, der Abzug ist in unseren Freelancer-Verträgen vereinbart/).check();
+        await dialog.getByRole("button", { name: "Einschalten" }).click();
+      }
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+    }
+    // Felder speichern beim Verlassen.
+    for (const [id, value] of [
+      ["#deduction-label", "Verwaltungspauschale"],
+      ["#deduction-amount", "2,50"],
+      ["#deduction-min", "50,00"],
+    ] as const) {
+      await card.locator(id).fill(value);
+      await card.locator(id).press("Enter");
+      await expect(page.locator("[data-testid=billing-extras]").getByLabel("Gespeichert")).toBeVisible();
+    }
+    await page.reload();
+    await expect(card.locator("#deduction-amount")).toHaveValue("2,50");
+    await expect(card.getByText("Vertraglich bestätigt")).toBeVisible();
+  } else if (isOn) {
     await toggle.click();
-    await expect(card.getByText(/Bitte zuerst bestätigen/)).toBeVisible();
-    await card.getByLabel("Bezeichnung auf der Gutschrift").fill("Verwaltungspauschale");
-    await card.getByLabel("Betrag je Gutschrift").fill("2,50");
-    await card.getByLabel("Mindestsumme der Gutschrift").fill("50,00");
-    await confirm.check();
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-checked", "true");
-  } else if ((await toggle.getAttribute("aria-checked")) === "true") {
-    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
   }
-  await card.getByRole("button", { name: "Speichern" }).click();
-  await expect(card.getByText("Gespeichert.")).toBeVisible();
-  if (on) await expect(card.getByText(/Bestätigt von .* am /)).toBeVisible();
 }
 
 test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status, Lohnliste", async ({

@@ -2,6 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addCoordinationFee,
   deleteCoordinationFee,
+  deleteProvisionRule,
+  getProvisionRules,
+  saveProvisionRule,
+  type ProvisionRuleInput,
   getBillingRules,
   getContractBillingOptions,
   getCoordinationFees,
@@ -34,6 +38,36 @@ export function useSaveBillingRules(companyId: string) {
       saveBillingRules(companyId, current, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["billing-rules", companyId] });
+      invalidateAmounts(queryClient, companyId);
+    },
+  });
+}
+
+export function useProvisionRules(companyId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["provision-rules", companyId],
+    queryFn: () => getProvisionRules(companyId!),
+    enabled: !!companyId && enabled,
+  });
+}
+
+export function useSaveProvisionRule(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ProvisionRuleInput) => saveProvisionRule(companyId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["provision-rules", companyId] });
+      invalidateAmounts(queryClient, companyId);
+    },
+  });
+}
+
+export function useDeleteProvisionRule(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteProvisionRule,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["provision-rules", companyId] });
       invalidateAmounts(queryClient, companyId);
     },
   });

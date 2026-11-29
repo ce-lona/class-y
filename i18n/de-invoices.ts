@@ -237,6 +237,7 @@ export const platformInvoicesDe = {
     extra_studios: "Weitere Studios",
     freelancers: "Aktive Personen, freiberuflich",
     employees: "Aktive Personen, angestellt (Minijob, fest)",
+    employees_statement: "Aktive Personen, angestellt mit Tätigkeitsnachweis",
     discount: "{label} {percent} %",
   },
 

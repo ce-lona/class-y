@@ -1,3 +1,4 @@
+import { billingSettingsDe } from "./de-billing-settings";
 import { companyBentoDe, companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
 import { hintsDe } from "./de-hints";
@@ -2643,4 +2644,5 @@ export const de = {
   companyLogo: companyLogoDe,
   platformInvoices: platformInvoicesDe,
   hints: hintsDe,
+  billingSettings: billingSettingsDe,
 } as const;
