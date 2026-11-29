@@ -157,3 +157,12 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   (https://<projekt>.supabase.co/functions/v1/course-end-push) und `course_push_secret`,
   `supabase functions deploy course-end-push`.
 - [ ] Jennifer: `supabase db push --linked` für die vier Phase-3-Migrationen.
+
+## Abrechnungs-Bausteine (Branch `feature/billing-blocks`, Redesign Phase 4)
+
+- [x] Migrationen `20261129160000_billing_blocks.sql` (Abzugszeile, Rundung, Provision, Kurskoordination,
+  Gutschrift-Form, Überweisung/bezahlt, Lohnliste) und `20261129161000_legacy_credit_note_consent.sql`
+  (übernommene Zustimmung zum Gutschriftverfahren), pgTAP `billing_blocks` und `legacy_consent` grün.
+- [ ] Fast-Forward auf main, danach Jennifer: `supabase db push --linked`.
+- Nacharbeit beim Merge mit `feature/bookkeeper-role`: `billing_can_read_payments()` auf
+  `can_read_company_billing()` umstellen.

@@ -30,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { BillingStatusBadge, kindLabel } from "@/components/billing-status-badge";
+import { downloadCourseListCsv } from "@/components/credit-note-course-list";
 import {
   useBillingComments,
   useBillingDocuments,
@@ -62,6 +63,10 @@ const C = t.creditNotes;
 
 function skipLabel(reason: string): string {
   return C.skipReasons[reason as keyof typeof C.skipReasons] ?? reason;
+}
+
+async function downloadBillingDocumentCsv(documentId: string) {
+  downloadCourseListCsv(await getBillingDocument(documentId));
 }
 
 export async function downloadBillingDocumentPdf(documentId: string, trainerName?: string | null) {
@@ -132,6 +137,15 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
     setPdfError(false);
     try {
       await downloadBillingDocumentPdf(id, name);
+    } catch {
+      setPdfError(true);
+    }
+  }
+
+  async function onCsv(id: string) {
+    setPdfError(false);
+    try {
+      await downloadBillingDocumentCsv(id);
     } catch {
       setPdfError(true);
     }
@@ -275,7 +289,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                 </p>
                 <ul className="ml-6 list-disc space-y-0.5 text-muted-foreground">
                   {skipped.map((r) => (
-                    <li key={`${r.trainer_id}-${r.kind}`}>
+                    <li key={`${r.trainer_id}-${r.kind}-${r.purpose}`}>
                       <span className="font-medium text-foreground">{r.trainer_name}</span>:{" "}
                       {r.skip_reasons.map(skipLabel).join(", ")}
                     </li>
@@ -311,7 +325,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                   </TableHeader>
                   <TableBody>
                     {rows.map((r) => (
-                      <TableRow key={`${r.trainer_id}-${r.kind}`} data-testid="billing-preview-row">
+                      <TableRow key={`${r.trainer_id}-${r.kind}-${r.purpose}`} data-testid="billing-preview-row">
                         <TableCell className="px-3.5 font-semibold">
                           {r.trainer_name}
                           {r.kind === "credit_note" && r.kleinunternehmer && (
@@ -320,6 +334,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                         </TableCell>
                         <TableCell className="px-3 text-muted-foreground">
                           {kindLabel(r.kind)}
+                          {r.purpose === "coordination" && ` · ${t.billingBlocks.coordination.purpose}`}
                           {r.current_number && <span className="ml-1.5 tabular-nums">{r.current_number}</span>}
                         </TableCell>
                         <TableCell className="px-3 text-right tabular-nums">{r.course_count}</TableCell>
@@ -472,6 +487,9 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                       <span className="tabular-nums">
                         {d.number ?? fill(C.version, { version: d.version })}
                       </span>
+                      {d.purpose === "coordination" && (
+                        <span className="block text-xs">{t.billingBlocks.coordination.purpose}</span>
+                      )}
                     </TableCell>
                     <TableCell className="px-3 text-right tabular-nums">{d.course_count}</TableCell>
                     <TableCell className="px-3 text-right tabular-nums">
@@ -484,6 +502,9 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                     <TableCell className="px-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <BillingStatusBadge status={d.status} reviewDue={d.review_due} />
+                        {d.paid_at && (
+                          <Badge className="bg-success-bg font-medium text-success">{t.billingBlocks.trainer.paid}</Badge>
+                        )}
                         {d.open_comments > 0 && (
                           <Badge className="gap-1 bg-warning-bg text-warning">
                             <MessageSquare className="size-3" />
@@ -494,15 +515,28 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                     </TableCell>
                     <TableCell className="px-3.5 text-right">
                       {d.can_view_amounts && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="gap-1.5"
-                          onClick={() => onPdf(d.id, d.trainer_name)}
-                        >
-                          <Download className="size-3.5" />
-                          <span>{C.downloadPdf}</span>
-                        </Button>
+                        <div className="flex justify-end gap-1.5">
+                          {d.course_count > 0 && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="gap-1.5"
+                              onClick={() => onCsv(d.id)}
+                            >
+                              <Download className="size-3.5" />
+                              <span>{t.billingBlocks.trainer.coursesCsv}</span>
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-1.5"
+                            onClick={() => onPdf(d.id, d.trainer_name)}
+                          >
+                            <Download className="size-3.5" />
+                            <span>{C.downloadPdf}</span>
+                          </Button>
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>

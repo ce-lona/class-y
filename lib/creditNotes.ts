@@ -15,6 +15,16 @@ export type BillingDocumentStatus =
   | "issued"
   | "superseded";
 export type BillingChange = "new" | "unchanged" | "changed";
+/** courses = Kurs-Gutschrift/Nachweis, coordination = eigene Gutschrift „Kurskoordination“. */
+export type BillingPurpose = "courses" | "coordination";
+
+/** Abrechnungs-Bausteine auf einem Beleg (snapshot.extras); leer = keine. */
+export interface BillingExtras {
+  provision?: { amount: number; count: number; hours: number; rate: number };
+  coordination?: { studio_id: string; studio: string; amount: number }[];
+  deduction?: { label: string; amount: number };
+  summary?: { label: string; amount: number };
+}
 export type BillingSkipReason =
   | "contract_not_confirmed"
   | "course_without_contract"
@@ -45,6 +55,8 @@ export interface BillingPreviewRow {
   trainer_id: string;
   trainer_name: string;
   kind: "credit_note" | "statement";
+  purpose: BillingPurpose;
+  extras: BillingExtras;
   employment_type: string | null;
   kleinunternehmer: boolean;
   course_count: number;
@@ -68,11 +80,13 @@ export interface BillingDocumentListItem {
   trainer_id: string;
   trainer_name: string | null;
   kind: BillingDocumentKind;
+  purpose: BillingPurpose;
   number: string | null;
   version: number;
   issue_date: string;
   status: BillingDocumentStatus;
   review_due: string | null;
+  paid_at: string | null;
   net: number | null;
   vat: number | null;
   gross: number | null;
@@ -102,11 +116,15 @@ export interface MyBillingDocument {
   studio_name: string | null;
   month: string;
   kind: BillingDocumentKind;
+  purpose: BillingPurpose;
   number: string | null;
   version: number;
   issue_date: string;
   status: BillingDocumentStatus;
   review_due: string | null;
+  net: number;
+  paid_at: string | null;
+  extras: BillingExtras;
   gross: number;
   vat: number;
   course_count: number;
@@ -127,6 +145,9 @@ export interface BillingLine {
   ad_hoc: boolean;
   rate_model: string | null;
   fee: number | null;
+  /** Nur bei Provision: Teilnehmerzahl und Provision des Kurses. */
+  participants?: number;
+  provision?: number;
 }
 
 export interface BillingAddress {
@@ -168,6 +189,8 @@ export interface BillingSnapshot {
   };
   cancels?: { number: string; issue_date: string };
   correction_request?: string | null;
+  extras?: BillingExtras;
+  purpose?: BillingPurpose;
 }
 
 export interface BillingDocument {
@@ -347,6 +370,7 @@ export async function getBillingPreview(params: {
     gross: toNumber(r.gross),
     current_gross: toNullableNumber(r.current_gross),
     skip_reasons: r.skip_reasons ?? [],
+    extras: r.extras ?? {},
   }));
 }
 
@@ -408,6 +432,8 @@ export async function getMyBillingDocuments(): Promise<MyBillingDocument[]> {
     ...d,
     gross: toNumber(d.gross),
     vat: toNumber(d.vat),
+    net: toNumber(d.net),
+    extras: d.extras ?? {},
   }));
 }
 

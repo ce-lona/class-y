@@ -27,7 +27,7 @@ import {
 } from "@/components/contract-status-badge";
 import { useAuthStore } from "@/store/authStore";
 import { useMyProfile, useUpdateMyProfile } from "@/hooks/useProfile";
-import { useMyContracts, useRespondToContract } from "@/hooks/useContracts";
+import { useConfirmCreditNoteConsent, useMyContracts, useRespondToContract } from "@/hooks/useContracts";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
 import { BillingDetailsSection } from "@/components/billing-details-section";
 import { MailPreferencesSection } from "@/components/mail-preferences-section";
@@ -296,6 +296,7 @@ function MyProfileSection({ userEmail }: { userEmail: string | undefined }) {
 function MyContractsSection() {
   const { data: contracts, isLoading, isError } = useMyContracts();
   const respond = useRespondToContract();
+  const confirmConsent = useConfirmCreditNoteConsent();
   const [accepting, setAccepting] = useState<MyContract | null>(null);
 
   return (
@@ -349,6 +350,22 @@ function MyContractsSection() {
                         )
                         .join(", ")}
                     </p>
+                  )}
+                  {c.credit_note_consent_source === "legacy_import" && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm" data-testid="legacy-consent">
+                      <span>{t.billingBlocks.consent.legacyNotice}</span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={confirmConsent.isPending}
+                        onClick={() => confirmConsent.mutate(c.id)}
+                      >
+                        {t.billingBlocks.consent.confirm}
+                      </Button>
+                      {confirmConsent.isError && (
+                        <span className="text-destructive">{t.billingBlocks.errors.generic}</span>
+                      )}
+                    </div>
                   )}
                   {c.status === "active" && (c.master_data_gaps?.length ?? 0) === 0 && (
                     <p className="text-xs text-muted-foreground">

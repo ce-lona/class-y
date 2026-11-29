@@ -1,19 +1,36 @@
 "use client";
 
-import { FileSpreadsheet, Receipt } from "lucide-react";
+import { Euro, FileSpreadsheet, Receipt, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
 
-export type BillingTab = "documents" | "export";
+export type BillingTab = "documents" | "payment" | "payroll" | "export";
 
-/** Umschalter auf der Abrechnungsseite: Gutschriften & Nachweise | Monats-Export. */
-export function BillingTabs({ value, onChange }: { value: BillingTab; onChange: (tab: BillingTab) => void }) {
+/**
+ * Umschalter auf der Abrechnungsseite: Gutschriften & Nachweise | Überweisung | Lohnliste |
+ * Monats-Export. Überweisung und Lohnliste nur für Company-Admins.
+ */
+export function BillingTabs({
+  value,
+  onChange,
+  showAdminTabs = false,
+}: {
+  value: BillingTab;
+  onChange: (tab: BillingTab) => void;
+  showAdminTabs?: boolean;
+}) {
   const tabs = [
     { key: "documents" as const, label: t.creditNotes.tabDocuments, Icon: Receipt },
+    ...(showAdminTabs
+      ? [
+          { key: "payment" as const, label: t.billingBlocks.tabs.payment, Icon: Euro },
+          { key: "payroll" as const, label: t.billingBlocks.tabs.payroll, Icon: Users },
+        ]
+      : []),
     { key: "export" as const, label: t.creditNotes.tabExport, Icon: FileSpreadsheet },
   ];
   return (
-    <div role="tablist" className="inline-flex rounded-xl border border-border bg-card p-1">
+    <div role="tablist" className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1">
       {tabs.map(({ key, label, Icon }) => (
         <button
           key={key}

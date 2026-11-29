@@ -29,3 +29,17 @@ Referenz: `design/prototype/index.html` (klickbarer Prototyp, im Browser öffnen
 - Änderungsverlauf: Tabelle `audit_log` + Trigger auf Verträge, Pläne, Kurstypen, Rechte, Team, Abrechnung; Einstellungen › Verlauf mit Filter und CSV; 24 Monate Aufbewahrung.
 - „Als Company-Admin ansehen“ für Plattform-Admins: nur lesend (UI-Sperre, Schreib-RPCs prüfen Flag), Eintrag im Verlauf.
 - Push nach Kursende (PWA Web Push): VAPID-Schlüssel, Subscription-Tabelle, Service Worker mit Aktionen „Gegeben“/„Ausgefallen“, Cron-Edge-Function 15 Min. nach Kursende, Schalter im Profil. Braucht Secrets und Deploy durch Jennifer.
+
+## Phase 4: Abrechnungs-Bausteine (Prototyp seit 29.11.)
+
+Im Prototyp über „Neue Bausteine“ in der Prototyp-Leiste erreichbar. Grundlage: Doc „class-y: Pricing-Strategie & Feature-Check“.
+
+Die Altdaten aus gsystem (Personen, Verträge, Kurse November aus dem Umfragetool) spielt jd einmalig zusammen mit Claude per Skript ein, ohne eigene Oberfläche. Danach gehen die Einladungslinks raus; ab 01.01.2027 tragen Trainer:innen ihre Kurse selbst in class-y ein.
+
+3. **Abzugszeile** (Einstellungen › Abrechnung): Bezeichnung frei, Betrag 0 € bis Freelancer-Gebühr (4 €), Mindestsumme (Standard 50 €, netto vor Abzug), Bestätigung „im Freelancer-Vertrag vereinbart“ als Pflicht vor dem Einschalten. Abzug vor USt, nur Freelancer-Gutschriften, Storno nimmt ihn mit.
+4. **Rundung** 45–59 Min. = volle Stunde als Company-Schalter (Stundenhonorar und Lohnliste).
+5. **Provision nach Teilnehmerzahl** (Münster): 5 € je angefangene Kursstunde, wenn der Kurs die Schwelle seines Zeitfensters erreicht (wie gsystem `get_provision`: Mo–Fr 07–12 Uhr ab 25 TN, 12–23 Uhr ab 35 TN, Sa/So ab 35 TN, außerhalb der Fenster nichts; Schwellen je Company einstellbar), je Vertrag wählbar („je Kurs + Provision“), eigene Zeile auf Gutschrift und Lohnliste.
+6. **Kurskoordinations-Pauschale** (Münster): Studio, Person, Betrag/Monat; bei Freelancern eigene Gutschrift oder Zeile, bei Angestellten Zeile in der Lohnliste.
+7. **Überweisungsdatei** (Abrechnung › Überweisung): SEPA-XML pain.001 und CSV aus freigegebenen Gutschriften; vor Ablauf der Prüffrist nur bereits freigegebene, danach alle; Korrekturwunsch, fehlende IBAN, übersprungene ausgeschlossen; Stornos verrechnet; Auftraggeber-Konto in Einstellungen › Company; „Als bezahlt markieren“.
+8. **Lohnliste** (Abrechnung › Lohnliste): nur Minijob und Festanstellung, je Person und Studio Kurse, Minuten, Stunden, Satz, Betrag; Personalnummer; eine Datei oder je Art.
+9. **Gutschrift als Summenzeile** (Team › Person › Gutschrift): je Freelancer wählbar „Mit Kursliste“ (Standard) oder „Eine Summenzeile“ mit freier Bezeichnung (z. B. Kurskoordination), Kurshonorare und Koordinationspauschale als ein Betrag; Kurse in der App und als CSV einsehbar (Fall Trainer B, benesystem). Abzug wie bei allen anderen.

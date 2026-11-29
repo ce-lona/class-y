@@ -15,16 +15,18 @@
    TYPE   Manrope für Überschriften, Source Sans 3 für Text, Newsreader nur für die Wortmarke
    LAYOUT Desktop: Sidebar 248px + volle Breite, Details im Seitenpanel. Trainer mobil: Telefon mit Bottom-Bar */
 :root{
-  --bg:#F5F4F1;--panel:#FFFFFF;--side:#FBFAF8;--ink:#201F1C;--ink2:#45423D;--mute:#7C7870;--line:#E5E3DF;--line2:#EFEDEA;--hover:#F2F1EF;
+  --bg:#F5F4F1;--panel:#FFFFFF;--side:#FBFAF8;--ink:#201F1C;--ink2:#45423D;--mute:#6B675F;--line:#E5E3DF;--line2:#EFEDEA;--hover:#F2F1EF;--field:#8D8980;
+  --t0:#5450C4;--t1:#8A4FA0;--t2:#B83A7A;--t3:#2B6CB0;--t4:#1F8AA8;--t5:#5C6B7A;--t6:#8A5A3C;--t7:#6D4AC7;
   --pri:#1F5F5C;--prifg:#FFFFFF;--pritx:#1F5F5C;--prisoft:#E3EFEE;--link:#5450C4;--linksoft:#ECEBFB;
-  --ok:#1D8A5F;--oksoft:#E7F6EE;--warn:#9A6203;--warnsoft:#FCF1DC;--err:#C81E1E;--errsoft:#FDECEC;
+  --ok:#3D7A1F;--oksoft:#EAF4E2;--warn:#9A6203;--warnsoft:#FCF1DC;--err:#C81E1E;--errsoft:#FDECEC;
   --shadow:0 12px 32px rgba(32,31,28,.14),0 2px 6px rgba(32,31,28,.06);
   --chrome:#201F1C;--chromeink:#F2F1EF;--chromemute:#A9A59C;
 }
 :root[data-theme=dark]{
   --bg:#2B2926;--panel:#35332F;--side:#302E2A;--ink:#F2F1EF;--ink2:#D8D5CE;--mute:#ADA99F;--line:#4A4741;--line2:#413E39;--hover:#3E3B37;
   --pri:#79B0AD;--prifg:#0F2E2D;--pritx:#A7CDCB;--prisoft:rgba(121,176,173,.17);--link:#A3A2F0;--linksoft:rgba(139,138,232,.18);
-  --ok:#63C99B;--oksoft:rgba(29,138,95,.2);--warn:#F0B44C;--warnsoft:rgba(184,117,3,.22);--err:#F38A8A;--errsoft:rgba(220,38,38,.2);
+  --ok:#7DB35C;--oksoft:rgba(61,122,31,.25);--field:#86827A;
+  --t0:#A3A2F0;--t1:#C79BD6;--t2:#E58AB6;--t3:#7FB0E8;--t4:#6CC3DB;--t5:#A3B0BD;--t6:#C79A7A;--t7:#A993EE;--warn:#F0B44C;--warnsoft:rgba(184,117,3,.22);--err:#F38A8A;--errsoft:rgba(220,38,38,.2);
   --shadow:0 12px 32px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.25);
   --chrome:#151412;
   color-scheme:dark;
@@ -82,7 +84,7 @@ svg.i.s{width:15px;height:15px}
 .sq{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:800 12px Manrope;color:#fff;flex:none}
 .scope{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:0 4px}
 .scope select{flex:1}
-select.sel,input.inp,textarea.inp{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;font-size:14.5px;min-height:36px}
+select.sel,input.inp,textarea.inp{border:1px solid var(--field);background:var(--panel);border-radius:8px;padding:7px 10px;font-size:14.5px;min-height:36px}
 select.sel{padding-right:28px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 input.inp:focus,select.sel:focus,textarea.inp:focus{border-color:var(--pri);outline:none;box-shadow:0 0 0 3px var(--prisoft)}
 .user{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px;border-radius:10px;text-align:left;margin-top:4px;border-top:1px solid var(--line)}
@@ -388,6 +390,22 @@ tfoot td{font-weight:700;border-top:1px solid var(--line);border-bottom:0}
 .pinb.on svg{fill:#C98A12}
 .pop .pi .pinb{margin-left:auto}
 .pop .foot{border-top:1px solid var(--line);margin-top:4px;padding:6px 8px 2px;font-size:12px;color:var(--mute)}
+/* Neue Bausteine */
+.cn{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13.5px;background:var(--bg)}
+.cnh{font-weight:700;margin-bottom:6px}
+.cnr{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-variant-numeric:tabular-nums}
+.cnr.neg{color:var(--err)}
+.cnr.sum{border-top:1px solid var(--line);margin-top:4px;padding-top:5px}
+.cnr.tot{font-weight:800;border-top:1px solid var(--line);margin-top:4px;padding-top:5px}
+.confirm{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.confirm.on{border-color:var(--pri);background:var(--prisoft)}
+.confirm .cb{margin-top:2px}
+.code{font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;margin:0;max-height:220px}
+.rows-t{width:100%}.rows-t th{position:static;padding:6px 0;background:none}.rows-t td{padding:7px 0;border-bottom:1px solid var(--line2)}.rows-t td+td,.rows-t th+th{padding-left:12px}.rows-t tr:last-child td{border-bottom:0}
+.inset{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+table.mini-t{width:auto;min-width:60%}
+table.mini-t td,table.mini-t th{padding:6px 10px 6px 0;border:0}
+table.mini-t th{position:static}
 @media (max-width:1100px){.grid2,.grid-rail{grid-template-columns:minmax(0,1fr)}.wrap{padding:18px 20px 40px}.notes{display:none}}
 @media (max-width:900px){
   .ctxbar{padding:8px 20px}
@@ -460,7 +478,7 @@ const WDL=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonn
 const TODAY=6, NOW='16:10';
 const dateOf=d=>`${WD[d-1]} ${22+d}.11.`;
 const SQC=['#1F5F5C','#5450C4','#9A6203','#B23A63','#1D8A5F','#56677A','#7D4A96','#B2531C'];
-const TYC=['#2E7672','#6C6ADD','#C98A12','#C2416B','#1D8A5F','#6B7C8F','#8A4FA0','#C25A1E'];
+const TYC=[0,1,2,3,4,5,6,7].map(i=>`var(--t${i})`);
 const POOL=['Lena Vogt','Jonas Brandt','Aylin Demir','Marco Pohl','Sophie Krüger','Ben Hartmann','Nils Weber','Hanna Schulz','Emre Yilmaz','Mara Busch','Felix Lorenz','Ida Sommer','Paul Winter','Nora Haas','Tim Berger','Jule Franke'];
 const COS=[
  {id:'c1',name:'Kraftwerk Fitness',studios:['Mitte','Kreuzberg','Prenzlauer Berg'],since:'02.09.2026'},
@@ -563,7 +581,7 @@ function proto(){
   <div class="grp"><span class="lbl">Navigation</span><div class="seg"><button data-a="nav" data-v="sidebar" class="${S.nav==='sidebar'?'on':''}">Sidebar (Empfehlung)</button><button data-a="nav" data-v="bars" class="${S.nav==='bars'?'on':''}">Zwei Leisten</button></div></div>
   <div class="grp"><span class="lbl">Gerät</span><div class="seg"><button data-a="device" data-v="desktop" class="${S.device==='desktop'?'on':''}">Desktop</button><button data-a="device" data-v="mobile" class="${S.device==='mobile'?'on':''}" ${S.role!=='trainer'?'disabled title="Mobil nur für Trainer:innen"':''}>Mobil</button></div></div>
   <div class="grp"><div class="seg"><button data-a="theme" data-v="light" class="${S.theme==='light'?'on':''}">Hell</button><button data-a="theme" data-v="dark" class="${S.theme==='dark'?'on':''}">Dunkel</button></div></div>
-  <button class="concept" data-a="concept">Konzept &amp; Rollen</button></div>`;
+  <button class="concept" data-a="newpop">Neue Bausteine</button><button class="concept" data-a="concept" style="margin-left:0">Konzept &amp; Rollen</button></div>`;
 }
 
 /* ---------- Navigation ---------- */
@@ -773,8 +791,10 @@ function pBilling(){
   const c=co(),D=data(c);const isS=S.role==='studio';
   const stl={approved:['Freigegeben','b-ok'],auto:['Automatisch freigegeben','b-ok'],open:['Offen bis 05.12.','b-warn'],corr:['Korrektur angefordert','b-err'],skip:['Übersprungen','b-err'],issued:['Ausgestellt','b-pri']};
   const rows=D.bill;const tot=rows.reduce((a,b)=>a+b.net+b.vat,0);
-  const tog=`<div class="tog"><button class="${S.bill==='docs'?'on':''}" data-a="bill" data-v="docs">${ic('receipt','s')}Gutschriften &amp; Nachweise</button><button class="${S.bill==='export'?'on':''}" data-a="bill" data-v="export">${ic('download','s')}Monats-Export</button></div>`;
+  const tog=`<div class="tog"><button class="${S.bill==='docs'?'on':''}" data-a="bill" data-v="docs">${ic('receipt','s')}Gutschriften &amp; Nachweise</button>${isS?'':`<button class="${S.bill==='pay'?'on':''}" data-a="bill" data-v="pay">${ic('euro','s')}Überweisung</button><button class="${S.bill==='payroll'?'on':''}" data-a="bill" data-v="payroll">${ic('users','s')}Lohnliste</button>`}<button class="${S.bill==='export'?'on':''}" data-a="bill" data-v="export">${ic('download','s')}Monats-Export</button></div>`;
   const head=ph('Abrechnung',isS?'Abgerechnet wird je Company. Du siehst den Status für deine Studios.':'Gutschriften für Freiberufler:innen, Tätigkeitsnachweise für Angestellte.',`<select class="sel" aria-label="Monat"><option>Oktober 2026</option><option>September 2026</option></select>${tog}`);
+  if(S.bill==='pay'&&!isS)return head+pPay();
+  if(S.bill==='payroll'&&!isS)return head+pPayroll();
   if(S.bill==='export'){
     const D2=rows.map(r=>({...r,given:r.n,sub:Math.floor(r.n/7),canc:r.n%3}));
     return head+`<div class="toolbar"><div class="chips"><select class="sel"><option>${scopeLabel()}</option></select><select class="sel"><option>Alle Trainer:innen</option></select></div><div class="chips"><button class="btn" data-a="toast" data-v="CSV (Einzelkurse) erstellt">${ic('download','s')}CSV Einzelkurse</button><button class="btn" data-a="toast" data-v="CSV (Summen) erstellt">${ic('download','s')}CSV Summen</button><button class="btn p" data-a="toast" data-v="PDF erstellt">${ic('download','s')}PDF</button></div></div>
@@ -793,13 +813,13 @@ function pSettings(){
   const subs=isS?[['studios','Studios','building'],['types','Kurstypen','tag'],['perm','Rechte','lock']]:[['company','Company','building'],['studios','Studios','layers'],['types','Kurstypen','tag'],['perm','Rechte der Studio-Admins','lock'],['billing','Abrechnung','receipt'],['privacy','Datenschutz','shield'],['log','Verlauf','clock']];
   const cur=subs.some(s=>s[0]===S.set)?S.set:subs[0][0];
   let body='';
-  if(cur==='company')body=`<div class="panel"><div class="hd"><h2>Company</h2></div><div class="bd" style="max-width:620px"><div class="field"><label for="cn">Name</label><input class="inp" id="cn" value="${esc(c.name)}"></div><div class="flbl" style="margin-bottom:6px">Rechnungsanschrift</div><div class="field"><input class="inp" id="cs" value="Torstraße 112"></div><div class="row2"><div class="field"><input class="inp" id="cz" value="10119"></div><div class="field"><input class="inp" id="cc" value="Berlin"></div></div><div class="field"><label for="cu">USt-IdNr.</label><input class="inp" id="cu" value="DE 123 456 789"><span class="hint">Erscheint auf allen Gutschriften.</span></div><button class="btn p" data-a="toast" data-v="Gespeichert">Speichern</button></div></div>`+
+  if(cur==='company')body=`<div class="panel"><div class="hd"><h2>Company</h2></div><div class="bd" style="max-width:620px"><div class="field"><label for="cn">Name</label><input class="inp" id="cn" value="${esc(c.name)}"></div><div class="flbl" style="margin-bottom:6px">Rechnungsanschrift</div><div class="field"><input class="inp" id="cs" value="Torstraße 112"></div><div class="row2"><div class="field"><input class="inp" id="cz" value="10119"></div><div class="field"><input class="inp" id="cc" value="Berlin"></div></div><div class="field"><label for="cu">USt-IdNr.</label><input class="inp" id="cu" value="DE 123 456 789"><span class="hint">Erscheint auf allen Gutschriften.</span></div><div class="field"><label for="ci">Konto für Überweisungen</label><input class="inp" id="ci" value="DE44 1001 0010 0123 4508 15"><span class="hint">Auftraggeber in der SEPA-Datei für Gutschriften.</span></div><button class="btn p" data-a="toast" data-v="Gespeichert">Speichern</button></div></div>`+
    (S.role==='platform'?`<div class="panel" style="margin-top:16px;border-style:dashed"><div class="hd"><h2>${ic('shield','s')} Nur für Plattform-Admins</h2></div><div class="bd"><div class="switchrow"><div><div class="t1">Test-Admin anlegen</div><div class="t2">Legt ein Admin-Konto mit Passwort an, ohne Einladung. Nur für Tests.</div></div><button class="btn sm">Anlegen</button></div><div class="switchrow"><div><div class="t1">Company löschen</div><div class="t2">Offboarding nach Kündigung, 30 Tage Frist.</div></div><button class="btn sm d" data-a="setsub" data-v="privacy">Zum Datenschutz</button></div></div></div>`:'');
   if(cur==='studios')body=`<div class="toolbar"><h2>Studios</h2>${isS?'':`<button class="btn p">${ic('plus','s')}Studio anlegen</button>`}</div><div class="tblw"><table><thead><tr><th>Studio</th><th>Adresse</th><th>Aktiver Plan</th><th class="num">Kurse / Woche</th><th class="num">Trainer:innen</th></tr></thead><tbody>${myStudios().map((s,i)=>`<tr class="cl" data-a="plan-go" data-v="${s.id}"><td><b>${esc(s.name)}</b></td><td class="muted sm">${['Torstraße 112','Oranienstraße 45','Kastanienallee 7','Hauptstraße 3'][i%4]}</td><td><span class="badge b-ok">seit 02.11.</span></td><td class="num">${D.slots.filter(x=>x.studio===s.id).length}</td><td class="num">${new Set(D.slots.filter(x=>x.studio===s.id).map(x=>x.trainer)).size}</td></tr>`).join('')}</tbody></table></div>${isS?'<p class="muted sm">Studios legt der Company-Admin an.</p>':''}`;
   if(cur==='types'){
     const own=isS?S.perm.ct!=='denied':true;
     body=`<div class="toolbar"><h2>Kurstypen</h2>${own?`<button class="btn p">${ic('plus','s')}${isS&&S.perm.ct==='approval'?'Kurstyp vorschlagen':'Kurstyp anlegen'}</button>`:''}</div>${isS?`<div class="banner info"><span class="sp">Company-weite Kurstypen siehst du lesend. Kurstypen deiner Studios ${S.perm.ct==='allowed'?'pflegst du selbst':S.perm.ct==='approval'?'schlägst du vor, der Company-Admin bestätigt':'pflegt der Company-Admin'}.</span></div>`:''}
-    <div class="tblw"><table><thead><tr><th>Kurstyp</th><th class="num">Dauer</th><th>Studios</th><th>Status</th><th></th></tr></thead><tbody>${D.types.map((t,i)=>`<tr><td><span class="tdot" style="background:${t.color}"></span><b>${esc(t.name)}</b></td><td class="num">${t.dur} Min.</td><td class="sm">${i%4===3?esc(c.st[0].name):'Alle Studios'}</td><td><span class="badge b-ok">Bestätigt</span></td><td class="muted sm">${isS&&i%4!==3?'company-weit':''}</td></tr>`).join('')}${S.done.aerial?'':`<tr class="pend"><td><span class="tdot" style="background:#C2416B"></span><b>Aerial Yoga</b></td><td class="num">60 Min.</td><td class="sm">${esc(c.st[0].name)}</td><td><span class="badge b-warn">Vorschlag von Tobias Reiter</span></td><td class="nw">${isS?'<span class="muted sm">wartet</span>':`<button class="btn sm ok" data-a="approve" data-v="aerial">Bestätigen</button> <button class="btn sm" data-a="reject" data-v="aerial">Ablehnen</button>`}</td></tr>`}</tbody></table></div>`;
+    <div class="tblw"><table><thead><tr><th>Kurstyp</th><th class="num">Dauer</th><th>Studios</th><th>Status</th><th></th></tr></thead><tbody>${D.types.map((t,i)=>`<tr><td><span class="tdot" style="background:${t.color}"></span><b>${esc(t.name)}</b></td><td class="num">${t.dur} Min.</td><td class="sm">${i%4===3?esc(c.st[0].name):'Alle Studios'}</td><td><span class="badge b-ok">Bestätigt</span></td><td class="muted sm">${isS&&i%4!==3?'company-weit':''}</td></tr>`).join('')}${S.done.aerial?'':`<tr class="pend"><td><span class="tdot" style="background:var(--t2)"></span><b>Aerial Yoga</b></td><td class="num">60 Min.</td><td class="sm">${esc(c.st[0].name)}</td><td><span class="badge b-warn">Vorschlag von Tobias Reiter</span></td><td class="nw">${isS?'<span class="muted sm">wartet</span>':`<button class="btn sm ok" data-a="approve" data-v="aerial">Bestätigen</button> <button class="btn sm" data-a="reject" data-v="aerial">Ablehnen</button>`}</td></tr>`}</tbody></table></div>`;
   }
   if(cur==='perm'){
     const row=(k,t,h,opts)=>`<div class="switchrow"><div><div class="t1">${t}</div><div class="t2">${h}</div></div><div class="seg2">${opts.map(([v,l])=>`<button class="${S.perm[k]===v?'on':''}" ${isS?'disabled':''} data-a="perm" data-v="${k}:${v}">${l}</button>`).join('')}</div></div>`;
@@ -812,7 +832,7 @@ function pSettings(){
   if(cur==='billing'){
     const t=(k,a,b)=>`<div class="switchrow"><div><div class="t1">${a}</div><div class="t2">${b}</div></div><button class="tg ${S.tg[k]?'on':''}" data-a="tg" data-v="${k}" aria-label="${a}"></button></div>`;
     body=`<div class="panel"><div class="hd"><h2>Abrechnung</h2></div><div class="bd">${t('split','Gutschriften je Studio getrennt','Jedes Studio stellt eigene Gutschriften aus. Studio-Admins rechnen dann ihre Studios selbst ab.')}${t('stm','Tätigkeitsnachweis für Angestellte','Minijob und Festanstellung bekommen einen Nachweis ihrer Kurse.')}${t('auto','Automatisch am 3. des Folgemonats','Zusätzlich zum manuellen Erstellen.')}<div class="switchrow"><div><div class="t1">Prüffrist für Trainer:innen</div><div class="t2">Danach gilt eine Gutschrift ohne Rückmeldung als freigegeben.</div></div><select class="sel"><option>7 Tage</option><option>14 Tage</option></select></div>
-    <h3 style="margin:16px 0 0">E-Mails an Admins</h3>${t('n1','Beleg erstellt','Zusammenfassung nach jedem Lauf.')}${t('n2','Korrekturwunsch','Sofort, wenn eine Trainer:in eine Korrektur anfordert.')}${t('n3','Erinnerung Prüffrist','Zwei Tage vor Ablauf.')}</div></div>`;
+    <h3 style="margin:16px 0 0">E-Mails an Admins</h3>${t('n1','Beleg erstellt','Zusammenfassung nach jedem Lauf.')}${t('n2','Korrekturwunsch','Sofort, wenn eine Trainer:in eine Korrektur anfordert.')}${t('n3','Erinnerung Prüffrist','Zwei Tage vor Ablauf.')}</div></div>`+setBillingExtra();
   }
   if(cur==='log'){
     const L=[['heute 16:02','Miriam Albers','Vertrag','Vertragsangebot von Clara Neumann bestätigt'],['heute 15:20','Tobias Reiter','Vertrag','Vertragsangebot an Clara Neumann erstellt (wartet auf Bestätigung)'],['heute 11:48','Tobias Reiter','Kurstyp','Kurstyp „Aerial Yoga“ für Mitte vorgeschlagen'],['gestern 18:05','Miriam Albers','Kursplan','Kursplan Kreuzberg Version 4 veröffentlicht, gilt ab 02.11.'],['gestern 09:12','System','Abrechnung','Erinnerung Prüffrist an 3 Trainer:innen gesendet'],['26.11. 14:30','Daniel Fuchs','Rechte','Recht „Verträge anbieten“ von Darf nicht auf Mit Bestätigung geändert'],['25.11. 10:02','Miriam Albers','Team','Paula Lenz als Studio-Admin für Prenzlauer Berg eingeladen'],['24.11. 16:44','Jonas Brandt','Abrechnung','Korrektur zur Gutschrift GS-2026-10-011 angefordert'],['03.11. 05:05','System','Abrechnung','Gutschriften Oktober erstellt: 6 Gutschriften, 3 Nachweise, 2 übersprungen'],['02.11. 08:00','Miriam Albers','Studio','Studio „Prenzlauer Berg“: Adresse geändert'],['30.10. 12:15','Alex Kern','Plattform','Als Plattform-Admin angesehen (nur lesend), Support-Anfrage']];
@@ -889,11 +909,11 @@ function tCourses(){
   </div><div class="stack">${nx?`<div class="next"><div class="k">Nächster Kurs · ${nx.d===TODAY?'heute':WDL[nx.d-1]}</div><div class="tm">${nx.start}</div><div class="c">${esc(nx.type.name)}</div><div class="m">${esc(nx.co.name)} · ${esc(stName(nx.studio))}</div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn sm" data-a="subreq" data-v="o${nx.id}${nx.co.id}">${ic('repeat','s')}Vertretung finden</button></div></div>`:''}
    <div class="panel"><div class="hd"><h2>Ad-hoc oder Vertretung?</h2></div><div class="bd sm"><p class="muted" style="margin-top:0">Kurse außerhalb deines Plans oder spontane Vertretungen trägst du selbst ein.</p><button class="btn p" data-a="log">${ic('plus','s')}Kurs eintragen</button></div></div></div></div>`;
 }
-const TDOCS=[['Gutschrift Oktober','Kraftwerk Fitness','GS-2026-10-010',486.4,'open'],['Tätigkeitsnachweis Oktober','Yogaloft','TN-2026-10-003',null,'issued'],['Gutschrift September','Kraftwerk Fitness','GS-2026-09-007',422.4,'approved'],['Gutschrift August','Kraftwerk Fitness','GS-2026-08-004',390.0,'auto']];
+const TDOCS=[['Gutschrift Oktober','Kraftwerk Fitness','GS-2026-10-010',497.5,'open'],['Tätigkeitsnachweis Oktober','Yogaloft','TN-2026-10-003',null,'issued'],['Gutschrift September','Kraftwerk Fitness','GS-2026-09-007',422.4,'approved'],['Gutschrift August','Kraftwerk Fitness','GS-2026-08-004',390.0,'auto']];
 function tBilling(){
   const sl={open:['Offen bis 05.12.','b-warn'],issued:['Ausgestellt','b-pri'],approved:['Freigegeben','b-ok'],auto:['Automatisch freigegeben','b-ok'],corr:['Korrektur angefordert','b-err']};
   return ph('Abrechnung','Deine Gutschriften und Nachweise. Prüfe neue Gutschriften und gib sie frei.',`<select class="sel"><option>Alle Companies</option><option>Kraftwerk Fitness</option><option>Yogaloft</option></select>`)+
-  `<div class="grid-rail"><div class="panel">${TDOCS.map((d,i)=>{const st=i===0&&S.done.doc?S.done.doc:d[4];return `<div class="doc"><div class="ic">${ic(d[3]?'receipt':'file')}</div><div><div style="font-weight:700">${d[0]} <span class="badge ${sl[st][1]}">${sl[st][0]}</span></div><div class="muted sm">${d[1]} · ${d[2]}${d[3]?' · '+eur(d[3]):''}</div>${i===0&&S.expand==='doc'&&st==='open'?`<div class="sm" style="margin-top:10px;border-top:1px solid var(--line2);padding-top:10px">16 Kurse · 14 gegeben, 2 Vertretungen · Kleinunternehmer:in, ohne MwSt.<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm p" data-a="docst" data-v="approved">${ic('check','s')}Freigeben</button><button class="btn sm" data-a="docst" data-v="corr">Korrektur anfordern</button><button class="btn sm g">${ic('download','s')}PDF</button></div></div>`:''}</div><div>${st==='open'&&S.expand!=='doc'?`<button class="btn sm p" data-a="expand" data-v="doc">Prüfen</button>`:`<button class="btn sm g">${ic('download','s')}PDF</button>`}</div></div>`}).join('')}</div>
+  `<div class="grid-rail"><div class="panel">${TDOCS.map((d,i)=>{const st=i===0&&S.done.doc?S.done.doc:d[4];return `<div class="doc"><div class="ic">${ic(d[3]?'receipt':'file')}</div><div><div style="font-weight:700">${d[0]} <span class="badge ${sl[st][1]}">${sl[st][0]}</span></div><div class="muted sm">${d[1]} · ${d[2]}${d[3]?' · '+eur(d[3]):''}</div>${i===0&&S.expand==='doc'&&st==='open'?`<div class="sm" style="margin-top:10px;border-top:1px solid var(--line2);padding-top:10px">${cnBox('Gutschrift GS-2026-10-010',480,true,[['Provision Teilnehmer:innen (4 Kurse über der Schwelle, je 1 angef. Std. à 5,00 €)',20]],'15 Kurse à 32,00 € (13 gegeben, 2 Vertretungen)')}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm p" data-a="docst" data-v="approved">${ic('check','s')}Freigeben</button><button class="btn sm" data-a="docst" data-v="corr">Korrektur anfordern</button><button class="btn sm g">${ic('download','s')}PDF</button></div></div>`:''}</div><div>${st==='open'&&S.expand!=='doc'?`<button class="btn sm p" data-a="expand" data-v="doc">Prüfen</button>`:`<button class="btn sm g">${ic('download','s')}PDF</button>`}</div></div>`}).join('')}</div>
   <div class="panel"><div class="hd"><h2>Monats-Export</h2></div><div class="bd"><div class="field"><label for="em">Monat</label><select class="sel" id="em"><option>November 2026 (läuft)</option><option>Oktober 2026</option></select></div><div class="field"><label for="ec">Company</label><select class="sel" id="ec"><option>Kraftwerk Fitness</option><option>Yogaloft</option></select></div><div style="display:flex;gap:8px"><button class="btn">${ic('download','s')}CSV</button><button class="btn">${ic('download','s')}PDF</button></div></div></div></div>`;
 }
 function tProfile(){
@@ -904,6 +924,7 @@ function tProfile(){
   <div class="switchrow"><div><div class="t1">Zustimmung zum Gutschriftverfahren</div><div class="t2">Erteilt am 02.10.2026</div></div><span class="badge b-ok">Erteilt</span></div><button class="btn p" style="margin-top:10px" data-a="toast" data-v="Gespeichert">Speichern</button></div></div>
   <div class="stack"><div class="panel"><div class="hd"><h2>Verträge</h2></div>
    ${S.done.offer?'':`<div class="task" style="background:var(--warnsoft)"><div class="tx"><div class="t1">Neues Angebot · Yogaloft</div><div class="t2">Freiberuflich · 0,55 € / Min. · ab 01.12.2026 · Friedrichshain</div></div><div class="ac"><button class="btn sm p" data-a="offer">Annehmen</button><button class="btn sm" data-a="offer">Ablehnen</button></div></div>`}
+   ${S.done.offer2?'':`<div class="task" style="background:var(--warnsoft)"><div class="tx"><div class="t1">Neues Angebot · Zirkeltraining Nord <span class="badge b-pri">aus gsystem übernommen</span></div><div class="t2">Freiberuflich · 32,00 € / Std. · ab 01.12.2026 · alle Studios. Deine Stammdaten bleiben, wie sie sind.</div></div><div class="ac"><button class="btn sm p" data-a="offer2">Annehmen</button><button class="btn sm" data-a="offer2">Ablehnen</button></div></div>`}
    <div class="task"><div class="tx"><div class="t1">Kraftwerk Fitness <span class="badge b-ok">Aktiv</span></div><div class="t2">Freiberuflich · 32,00 € / Kurs · seit 01.09.2026 · alle Studios</div></div></div>
    <div class="task"><div class="tx"><div class="t1">Yogaloft <span class="badge b-ok">Aktiv</span></div><div class="t2">Freiberuflich · 0,50 € / Min. · 01.09.–30.11.2026 · Friedrichshain</div></div></div></div>
   <div class="panel"><div class="hd"><h2>Benachrichtigungen</h2></div><div class="bd"><div class="switchrow"><div><div class="t1">Push nach Kursende</div><div class="t2">15 Minuten nach Kursende: „Kurs gegeben?“ mit Antwort direkt in der Nachricht.</div></div><button class="tg on" aria-label="Push nach Kursende"></button></div><div class="switchrow"><div><div class="t1">Neue Gutschrift</div></div><button class="tg on" aria-label="Neue Gutschrift"></button></div><div class="switchrow"><div><div class="t1">Erinnerung Prüffrist</div></div><button class="tg on" aria-label="Erinnerung"></button></div></div></div></div></div>`;
@@ -920,6 +941,7 @@ function drawer(){
     if(p.pending)bd+=`<div class="dsec"><div class="banner" style="margin:0"><span class="sp"><b>Angebot von ${p.pending}</b> wartet auf deine Bestätigung. Die Trainer:in sieht es erst danach.</span></div></div>`;
     if(p.emp)bd+=`<div class="dsec"><h3>Vertrag</h3><dl class="kv"><dt>Beschäftigung</dt><dd>${p.emp}</dd><dt>Vergütung</dt><dd>${p.rate}</dd><dt>Gültig</dt><dd>${p.pending?'ab 01.12.2026':'seit 01.09.2026, unbefristet'}</dd><dt>Status</dt><dd>${p.pending?'<span class="badge b-warn">Wartet auf Bestätigung</span>':'<span class="badge b-ok">Aktiv, angenommen</span>'}</dd></dl>${isS?'':`<div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm">Bearbeiten</button>${p.pending?'':'<button class="btn sm g">Vertrag beenden</button>'}</div>`}</div>
     <div class="dsec"><h3>Freigegebene Studios</h3><p class="muted sm" style="margin:0 0 8px">${isS?'Festgelegt vom Company-Admin.':'Ohne Auswahl gilt der Vertrag für alle Studios.'}</p><div class="chips">${c.st.map(s=>{const on=p.studios==='all'||p.studios?.includes(s.id);return `<button class="chip ${on?'on':''}" ${isS?'disabled':''}>${on?ic('check','s'):''}${esc(s.name)}</button>`}).join('')}</div></div>`;
+    if(p.emp==='Freiberuflich'&&!isS)bd+=gsec(p,c);
     if(p.role==='studio')bd+=`<div class="dsec"><h3>Studios als Studio-Admin</h3><div class="chips">${c.st.map(s=>{const on=p.studios?.includes(s.id);return `<button class="chip ${on?'on':''}">${on?ic('check','s'):''}${esc(s.name)}</button>`}).join('')}</div><p class="muted sm" style="margin:8px 0 0">Rechte gelten wie unter Einstellungen › Rechte festgelegt.</p></div>`;
     bd+=`<div class="dsec"><h3>Stammdaten</h3><p class="muted sm" style="margin:0 0 8px">Pflegt die Person selbst.</p><dl class="kv"><dt>E-Mail</dt><dd>${esc(p.name.split(' ')[0].toLowerCase())}@beispiel.de</dd><dt>Telefon</dt><dd>0151 2345678</dd>${p.role==='trainer'?`<dt>Steuer</dt><dd>${p.klein?'Kleinunternehmer:in':'regelbesteuert'}</dd><dt>Abrechnung</dt><dd>${p.issue?`<span class="badge b-err">${p.issue}</span>`:'<span class="badge b-ok">Daten vollständig</span>'}</dd>`:''}</dl></div>`;
     if(!isS)bd+=`<div class="dsec"><h3>Datenschutz</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm">${ic('download','s')}Datenauskunft</button><button class="btn sm d">${ic('trash','s')}Konto löschen</button></div></div>`;
@@ -1014,6 +1036,129 @@ function concept(){
   <p class="muted sm" style="margin-top:14px">Alle Namen, Companies und Zahlen im Prototyp sind Beispieldaten.</p></div></div>`;
 }
 
+/* ---------- Neue Bausteine: Import, Abzugszeile, Überweisung, Lohnliste, Sonderfälle ---------- */
+const FEE=4;
+const de2=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=s=>{const v=parseFloat(String(s).replace(/\./g,'').replace(',','.'));return isNaN(v)?0:v};
+Object.assign(S,{ded:{on:true,conf:true,label:'Verwaltungspauschale',amt:2.5,min:50},rnd:true,
+ prov:{on:true,amt:5,w0:25,w1:35,w2:35,w3:35,we:35},koordOn:true,koordDoc:'own',
+ koord:[{st:0,p:'Marco Pohl',amt:120},{st:1,p:'Aylin Demir',amt:80}],
+ pf:'before',sepaDone:false,paid:false,payFiles:'one',newpop:false});
+
+
+/* Einstellungen › Abrechnung: neue Abschnitte */
+function cnLines(base,klein,extra=[],lbl='Honorar laut Kursliste'){
+  const d=S.ded;const pre=base+extra.reduce((a,x)=>a+x[1],0);const on=d.on&&d.conf&&pre>=d.min&&d.amt>0;
+  const L=[[lbl,base],...extra];if(on)L.push([d.label||'Abzug',-d.amt]);
+  const net=L.reduce((a,x)=>a+x[1],0);const vat=klein?0:net*.19;
+  return {L,net,vat,tot:net+vat,on,below:d.on&&d.conf&&pre<d.min};
+}
+const cnBox=(t,base,klein,extra,lbl)=>{const x=cnLines(base,klein,extra,lbl);return `<div class="cn"><div class="cnh">${t}</div>${x.L.map(l=>`<div class="cnr ${l[1]<0?'neg':''}"><span>${esc(l[0])}</span><span>${l[1]<0?'− ':''}${eur(Math.abs(l[1]))}</span></div>`).join('')}<div class="cnr sum"><span>Netto</span><span>${eur(x.net)}</span></div><div class="cnr"><span>${klein?'Kleinunternehmer:in, keine USt':'USt 19 %'}</span><span>${eur(x.vat)}</span></div><div class="cnr tot"><span>Auszahlung</span><span>${eur(x.tot)}</span></div>${x.below?`<div class="muted sm" style="margin-top:6px">Unter ${eur(S.ded.min)}: kein Abzug.</div>`:''}</div>`};
+function setBillingExtra(){
+  const d=S.ded;const c=co();const ro=S.role==='studio';
+  const ded=`<div class="panel" id="sec-ded" style="margin-top:16px"><div class="hd"><div><h2>Weitergabe an Trainer:innen</h2><div class="muted sm">Abzugszeile auf Freelancer-Gutschriften · nur für Company-Admins sichtbar</div></div><button class="tg ${d.on&&d.conf?'on':''}" data-a="dedon" aria-label="Abzugszeile"></button></div><div class="bd">
+   <div class="grid2" style="grid-template-columns:minmax(0,1fr) 300px"><div>
+   <div class="row2"><div class="field"><label for="dl">Bezeichnung auf der Gutschrift</label><input class="inp" id="dl" data-s="ded.label" value="${esc(d.label)}"><span class="hint">Frei wählbar, z. B. Verwaltungspauschale oder Bearbeitungsgebühr.</span></div>
+   <div class="field"><label for="da">Betrag je Gutschrift</label><input class="inp" id="da" data-s="ded.amt" value="${de2(d.amt)}" inputmode="decimal"><span class="hint">0,00 € bis ${de2(FEE)} €, höchstens die class-y-Gebühr je aktiver freiberuflicher Person.</span></div></div>
+   <input type="range" min="0" max="${FEE}" step="0.5" value="${d.amt}" data-s="ded.amt" style="width:100%;accent-color:var(--pri)" aria-label="Betrag">
+   <div class="field" style="margin-top:8px;max-width:50%"><label for="dm">Mindestsumme der Gutschrift</label><input class="inp" id="dm" data-s="ded.min" value="${de2(d.min)}" inputmode="decimal"><span class="hint">Netto vor Abzug. Darunter entfällt der Abzug.</span></div>
+   <ul class="sm muted" style="padding-left:18px;margin:4px 0 12px"><li>Abzug vor Umsatzsteuer, einmal je Gutschrift und Monat.</li><li>Nur auf Freelancer-Gutschriften, nie auf Tätigkeitsnachweisen für Angestellte.</li><li>Ein Storno nimmt den Abzug mit zurück.</li></ul>
+   <label class="confirm ${d.conf?'on':''}"><input type="checkbox" class="cb" data-a="dedconf" ${d.conf?'checked':''}><span><b>Der Abzug ist in unseren Freelancer-Verträgen vereinbart.</b><br><span class="muted sm">Ohne diese Bestätigung lässt sich die Abzugszeile nicht einschalten. Bestätigt von ${d.conf?'Miriam Albers am 29.11.2026':'noch niemandem'}.</span></span></label></div>
+   <div><div class="flbl" style="margin-bottom:6px">Vorschau</div>${cnBox('16 Kurse, regelbesteuert',512,false)}${cnBox('Ein Kurs, Kleinunternehmer:in',42,true)}</div></div></div></div>`;
+  const rnd=`<div class="panel" style="margin-top:16px"><div class="hd"><h2>Rundung</h2></div><div class="bd"><div class="switchrow" style="padding-top:0"><div><div class="t1">45 bis 59 Minuten als volle Stunde abrechnen</div><div class="t2">Gilt für Vergütung je Stunde und für die Lohnliste. Beispiel: 50 Min. → 1 Std., 40 Min. bleiben 0,67 Std. Vergütung je Kurs oder je Minute ist nicht betroffen.</div></div><button class="tg ${S.rnd?'on':''}" data-a="rnd" aria-label="Rundung"></button></div></div></div>`;
+  const p=S.prov;const WIN=[['07:00','12:00','w0'],['12:00','18:00','w1'],['18:00','21:00','w2'],['21:00','23:00','w3']];
+  const thr=(d,t)=>{if(d>=6)return p.we;const w=WIN.find(x=>x[0]<=t&&t<x[1]);return w?p[w[2]]:null};
+  const exA=[[1,'09:30',60,28],[2,'18:15',75,36],[3,'12:30',60,30],[6,'10:00',90,36],[3,'06:30',60,40]];
+  const tin=(k,v)=>`<input class="inp" data-s="prov.${k}" value="${v}" style="width:72px;min-height:30px;padding:3px 8px" aria-label="Schwelle">`;
+  const prov=`<div class="panel" id="sec-prov" style="margin-top:16px"><div class="hd"><div><h2>Provision nach Teilnehmerzahl</h2><div class="muted sm">Zuschlag je angefangene Kursstunde, wenn der Kurs die Schwelle seines Zeitfensters erreicht</div></div><button class="tg ${p.on?'on':''}" data-a="provon" aria-label="Provision"></button></div><div class="bd" style="${p.on?'':'opacity:.5'}">
+   <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)"><div>
+   <div class="field" style="max-width:200px"><label for="pva">Betrag je angefangene Stunde</label><input class="inp" id="pva" data-s="prov.amt" value="${de2(p.amt)}"><span class="hint">Dauer wird auf volle Stunden aufgerundet.</span></div>
+   <div class="flbl" style="margin:4px 0 4px">Schwelle nach Kursstart</div><table class="rows-t"><thead><tr><th>Kursstart</th><th class="num">Ab Teilnehmer:innen</th></tr></thead><tbody>${WIN.map(w=>`<tr><td>Mo–Fr ${w[0]}–${w[1]} Uhr</td><td class="num">${tin(w[2],p[w[2]])}</td></tr>`).join('')}<tr><td>Sa und So, ganztags</td><td class="num">${tin('we',p.we)}</td></tr></tbody></table>
+   <p class="muted sm" style="margin:8px 0 0">Start außerhalb aller Fenster: keine Provision. Ein Fenster gilt von Beginn bis ausschließlich Ende.</p></div>
+   <div class="inset"><div class="flbl" style="margin-bottom:6px">Beispiele</div><table class="rows-t"><thead><tr><th>Kurs</th><th class="num">TN</th><th class="num">Schwelle</th><th class="num">Provision</th></tr></thead><tbody>${exA.map(([d,t,m,tn])=>{const th=thr(d,t);const h=Math.ceil(m/60);const ok=th!=null&&tn>=th;return `<tr><td>${WD[d-1]} ${t}, ${m} Min.</td><td class="num">${tn}</td><td class="num">${th==null?'<span class="muted">kein Fenster</span>':th}</td><td class="num"><b>${ok?eur(h*p.amt):'—'}</b>${ok&&h>1?` <span class="muted sm">${h} Std.</span>`:''}</td></tr>`}).join('')}</tbody></table></div></div>
+   <p class="muted sm" style="margin:12px 0 0">Werte aus gsystem (benefit Münster). Grundlage ist die erfasste oder importierte Teilnehmerzahl. Gilt für Verträge mit Vergütung „je Kurs + Provision“. Steht als eigene Zeile auf der Gutschrift und in der Lohnliste.</p></div></div>`;
+  const ko=`<div class="panel" id="sec-koord" style="margin-top:16px"><div class="hd"><div><h2>Kurskoordinations-Pauschale</h2><div class="muted sm">Fester Monatsbetrag je Studio für die Person, die den Kursbetrieb koordiniert</div></div><button class="tg ${S.koordOn?'on':''}" data-a="koordon" aria-label="Koordination"></button></div><div class="bd" style="${S.koordOn?'':'opacity:.5'}">
+   <table class="rows-t"><thead><tr><th>Studio</th><th>Person</th><th class="num">Betrag / Monat</th><th></th></tr></thead><tbody>${S.koord.map((k,i)=>`<tr><td>${esc((c.st[k.st]||c.st[0]).name)}</td><td><select class="sel">${data(c).trainers.map(t=>`<option ${t.name===k.p?'selected':''}>${esc(t.name)}</option>`).join('')}</select></td><td class="num">${eur(k.amt)}</td><td class="num"><button class="btn sm g" data-a="koorddel" data-v="${i}" aria-label="Entfernen">${ic('trash','s')}</button></td></tr>`).join('')}</tbody></table>
+   <button class="btn sm" style="margin-top:8px" data-a="koordadd">${ic('plus','s')}Pauschale hinzufügen</button>
+   <div class="field" style="margin-top:14px"><span class="flbl">Beleg für Freiberufler:innen</span><div class="seg2" style="align-self:flex-start"><button class="${S.koordDoc==='own'?'on':''}" data-a="koorddoc" data-v="own">Eigene Gutschrift „Kurskoordination“</button><button class="${S.koordDoc==='line'?'on':''}" data-a="koorddoc" data-v="line">Zeile auf der Kurs-Gutschrift</button></div><span class="hint">Wird monatlich mit den Gutschriften erstellt, ohne Abzugszeile, und steht in der Überweisungsdatei. Bei Angestellten erscheint sie in der Lohnliste.</span></div></div></div>`;
+  return ded+rnd+prov+ko;
+}
+
+/* Abrechnung › Überweisung und Lohnliste */
+const iban=i=>`DE${(12+i*7)%89+10} •••• •••• ${String(1000+i*317).slice(-4)}`;
+function payRows(){
+  const c=co(),D=data(c);const R=[];
+  D.bill.filter(r=>r.free).forEach((r,i)=>{
+    const x=cnLines(r.net,r.klein,r.name==='Lena Vogt'?[['Provision Teilnehmer:innen (4 Kurse über der Schwelle, je 1 angef. Std. à 5,00 €)',20]]:[]);
+    let inc=true,why='';
+    if(r.st==='skip'){inc=false;why=r.issue||'Daten unvollständig, keine Gutschrift'}
+    else if(r.st==='corr'){inc=false;why='Korrekturwunsch offen'}
+    else if(r.st==='open'&&S.pf==='before'){inc=false;why='In Prüffrist bis 05.12.'}
+    R.push({n:r.name,ib:r.st==='skip'&&r.issue==='IBAN fehlt'?'':iban(i),ref:`GS-2026-10-0${10+D.bill.indexOf(r)} Oktober 2026`,amt:x.tot,inc,why,st:r.st});
+  });
+  if(S.koordOn&&S.koordDoc==='own')S.koord.forEach((k,j)=>{const t=D.bill.find(b=>b.name===k.p);if(t&&t.free)R.push({n:k.p,ib:iban(20+j),ref:`GS-2026-10-0${30+j} Kurskoordination`,amt:k.amt*(t.klein?1:1.19),inc:true,why:'',st:'approved',ko:true})});
+  {const k=R.findIndex(r=>r.inc&&!r.ko);if(k>=0)R.splice(k+1,0,{n:R[k].n,ib:R[k].ib,ref:'ST-2026-09-002 Storno September',amt:-64,inc:true,why:'',st:'storno'})}
+  return R;
+}
+function pPay(){
+  const R=payRows();const inc=R.filter(r=>r.inc);const sum=inc.reduce((a,r)=>a+r.amt,0);const exc=R.filter(r=>!r.inc);
+  const ready=S.pf!=='before';
+  return `<div class="banner ${ready?'info':''}"><span class="sp">${ready?'<b>Prüffrist für Oktober abgelaufen (05.12.).</b> Alle freigegebenen und automatisch freigegebenen Gutschriften sind enthalten.':'<b>Prüffrist läuft bis 05.12.</b> Bis dahin enthält die Datei nur Gutschriften, die schon freigegeben sind. Ab 06.12. ist der Rest automatisch freigegeben.'}</span><span class="muted sm">Prototyp:</span><div class="seg2"><button class="${S.pf==='before'?'on':''}" data-a="pf" data-v="before">Heute</button><button class="${S.pf!=='before'?'on':''}" data-a="pf" data-v="after">Nach Prüffrist</button></div></div>
+  <div class="grid-rail"><div><div class="statline" style="margin:0 0 12px"><span><b>${inc.length}</b> Überweisungen</span><span><b>${eur(sum)}</b> gesamt</span><span><b>${exc.length}</b> nicht enthalten</span></div>
+  <div class="tblw"><table><thead><tr><th>Empfänger:in</th><th>IBAN</th><th>Verwendungszweck</th><th class="num">Betrag</th><th>Status</th></tr></thead><tbody>${R.map(r=>`<tr style="${r.inc?'':'opacity:.62'}"><td><b>${esc(r.n)}</b>${r.ko?'<div class="muted sm">Kurskoordination</div>':''}</td><td class="nw sm">${r.ib||'<span style="color:var(--err)">fehlt</span>'}</td><td class="sm">${r.ref}</td><td class="num"><b>${r.amt<0?'− ':''}${eur(Math.abs(r.amt))}</b></td><td>${r.inc?(r.st==='storno'?'<span class="badge b-link">Verrechnet</span><div class="muted sm">mit der Gutschrift darüber</div>':S.paid?'<span class="badge b-ok">Bezahlt</span>':'<span class="badge b-ok">Enthalten</span>'):`<span class="badge">Nicht enthalten</span><div class="muted sm">${r.why}</div>`}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Summe der Datei</td><td class="num">${eur(sum)}</td><td></td></tr></tfoot></table></div>
+  <p class="muted sm">Stornos werden mit der neuen Gutschrift derselben Person verrechnet, es gibt keine negativen Überweisungen. Die Datei enthält nur Freelancer-Gutschriften. Angestellte laufen über die Lohnliste.</p></div>
+  <div class="stack"><div class="panel"><div class="hd"><h2>Datei erstellen</h2><span class="badge">SEPA</span></div><div class="bd"><dl class="kv" style="grid-template-columns:110px 1fr"><dt>Auftraggeber</dt><dd>${esc(co().name)} GmbH</dd><dt>Konto</dt><dd>DE44 •••• •••• 0815</dd><dt>Ausführung</dt><dd><input class="inp" value="${ready?'07.12.2026':'01.12.2026'}" style="width:120px;min-height:30px;padding:3px 8px"></dd></dl>
+   <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button class="btn p" style="justify-content:center" data-a="sepa" data-v="xml">${ic('download','s')}SEPA-XML (pain.001)</button><button class="btn" style="justify-content:center" data-a="sepa" data-v="csv">${ic('download','s')}CSV für das Online-Banking</button></div>
+   <p class="muted sm" style="margin:10px 0 0">Die XML-Datei lädst du im Online-Banking als Sammelüberweisung hoch. class-y überweist selbst kein Geld.</p></div></div>
+   ${S.sepaDone?`<div class="panel"><div class="hd"><h2>Exportiert</h2></div><div class="bd sm"><p style="margin-top:0">Heute von ${P0().name}. Ein zweiter Export enthält dieselben Positionen, solange sie nicht als bezahlt markiert sind.</p><button class="btn sm ${S.paid?'':'ok'}" data-a="paid" ${S.paid?'disabled':''}>${ic('check','s')}${S.paid?'Als bezahlt markiert':'Als bezahlt markieren'}</button><p class="muted" style="margin-bottom:0">Bezahlt erscheint auch bei den Trainer:innen an der Gutschrift.</p></div></div>`:''}
+   <div class="panel"><div class="hd"><h2>Fehlt etwas?</h2></div><div class="bd sm">${exc.map(r=>`<div style="margin-bottom:6px"><b>${esc(r.n)}</b> · <span class="muted">${r.why}</span></div>`).join('')||'<span class="muted">Alles enthalten.</span>'}<button class="btn sm g" style="margin-top:4px" data-a="bill" data-v="docs">Zu den Gutschriften ${ic('right','s')}</button></div></div></div></div>`;
+}
+function payrollRows(){
+  const c=co(),D=data(c);const R=[];
+  D.bill.filter(r=>!r.free).forEach((r,i)=>{
+    const sts=r.studios==='all'?c.st.slice(0,2):c.st.filter(s=>r.studios.includes(s.id));
+    sts.forEach((s,j)=>{const n=j?Math.max(2,r.n-9):Math.min(r.n,9);const min=n*60-(j?0:10);const h=S.rnd?n*1:(min/60);
+      const rate=r.emp==='Minijob'?r.rv:0;R.push({pn:`P-${100+D.bill.indexOf(r)}`,n:r.name,art:r.emp,st:s.name,k:n,min,h,rate,amt:rate?h*rate:null})});
+  });
+  if(S.koordOn)S.koord.forEach(k=>{const t=D.bill.find(b=>b.name===k.p);if(t&&!t.free)R.push({pn:'P-'+(100+D.bill.indexOf(t)),n:k.p,art:t.emp,st:'Kurskoordination',k:0,min:0,h:0,rate:0,amt:k.amt,ko:true})});
+  return R;
+}
+function pPayroll(){
+  const R=payrollRows();const arts=['Minijob','Festangestellt'];
+  const csv=['Personalnr;Name;Beschäftigung;Studio;Kurse;Minuten;Stunden;Satz;Betrag',...R.map(r=>[r.pn,r.n,r.art,r.st,r.k,r.min,de2(r.h),r.rate?de2(r.rate):'',r.amt!=null?de2(r.amt):''].join(';'))].join('\n');
+  return `<div class="toolbar"><div class="chips"><select class="sel" aria-label="Monat"><option>November 2026</option><option>Oktober 2026</option></select><div class="seg2"><button class="${S.payFiles==='one'?'on':''}" data-a="payfiles" data-v="one">Eine Datei</button><button class="${S.payFiles==='two'?'on':''}" data-a="payfiles" data-v="two">Je Beschäftigungsart</button></div></div><button class="btn p" data-a="toast" data-v="${S.payFiles==='one'?'lohnliste-2026-11.csv erstellt':'lohnliste-2026-11-minijob.csv und -festangestellt.csv erstellt'}">${ic('download','s')}Lohnliste als CSV</button></div>
+  <div class="grid-rail"><div>${arts.map(a=>{const L=R.filter(r=>r.art===a);if(!L.length)return'';return `<h3 style="margin:4px 0 8px">${a} <span class="muted sm" style="font-weight:600">${new Set(L.map(r=>r.n)).size} Personen</span></h3><div class="tblw" style="margin-bottom:16px"><table><thead><tr><th>Personalnr.</th><th>Person</th><th>Studio</th><th class="num">Kurse</th><th class="num">Minuten</th><th class="num">Stunden</th><th class="num">Satz</th><th class="num">Betrag</th></tr></thead><tbody>${L.map(r=>`<tr><td class="muted sm">${r.pn}</td><td><b>${esc(r.n)}</b></td><td>${r.ko?'<span class="badge b-pri">Kurskoordination</span>':esc(r.st)}</td><td class="num">${r.k||'—'}</td><td class="num">${r.min||'—'}</td><td class="num">${r.h?de2(r.h):'—'}</td><td class="num">${r.rate?eur(r.rate):'<span class="muted">'+(r.ko?'Pauschale':'Festgehalt')+'</span>'}</td><td class="num">${r.amt!=null?eur(r.amt):'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Summe ${a}</td><td class="num">${de2(L.reduce((x,r)=>x+r.h,0))}</td><td></td><td class="num">${eur(L.reduce((x,r)=>x+(r.amt||0),0))}</td></tr></tfoot></table></div>`}).join('')}
+  <div class="flbl" style="margin-bottom:6px">Vorschau CSV</div><pre class="code">${esc(csv)}</pre></div>
+  <div class="stack"><div class="panel"><div class="hd"><h2>Für das Lohnbüro</h2></div><div class="bd sm"><p style="margin-top:0">Nur Minijob und Festanstellung, je Person und Studio. Freiberufler:innen laufen über Gutschriften und die Überweisungsdatei.</p><p>Stunden ${S.rnd?'mit Rundung: 45 bis 59 Min. zählen als volle Stunde':'minutengenau, ohne Rundung'}. <button class="btn sm g" data-a="setgo" data-v="billing">Ändern</button></p><p class="muted" style="margin-bottom:0">Festangestellte haben keinen Betrag, die Stunden dienen als Nachweis. Personalnummern pflegt der Company-Admin im Team.</p></div></div>
+  <div class="panel"><div class="hd"><h2>Offen</h2></div><div class="bd sm"><div style="display:flex;gap:8px"><span style="color:var(--warn)">${ic('alert','s')}</span>3 Kurse im November noch nicht erfasst. Sie fehlen in der Liste.</div><button class="btn sm g" style="margin-top:6px" data-a="goto" data-v="courses:overdue">Ansehen ${ic('right','s')}</button></div></div></div></div>`;
+}
+
+
+/* Gutschrift-Form je Person: Kursliste oder eine Summenzeile */
+S.gform={};S.glabel={};
+function gsec(p,c){
+  const g=S.gform[p.name]||'list';const b=data(c).bill.find(x=>x.name===p.name)||{n:14,net:14*(p.rv||30),klein:p.klein};
+  const ko=S.koordOn?S.koord.find(k=>k.p===p.name):null;const lbl=S.glabel[p.name]||'Kurskoordination';
+  const prev=g==='sum'?cnBox('Vorschau Oktober',b.net+(ko?ko.amt:0),b.klein,[],`${lbl} Oktober 2026`):cnBox('Vorschau Oktober',b.net,b.klein,ko&&S.koordDoc==='line'?[['Kurskoordination '+esc((c.st[ko.st]||c.st[0]).name),ko.amt]]:[],`${b.n} Kurse laut Kursliste`);
+  return `<div class="dsec"><h3>Gutschrift</h3><div class="seg2" style="margin-bottom:10px"><button class="${g==='list'?'on':''}" data-a="gform" data-v="${esc(p.name)}|list">Mit Kursliste</button><button class="${g==='sum'?'on':''}" data-a="gform" data-v="${esc(p.name)}|sum">Eine Summenzeile</button></div>
+  ${g==='sum'?`<div class="field"><label for="gl">Bezeichnung der Zeile</label><input class="inp" id="gl" data-s="glabel" data-k="${esc(p.name)}" value="${esc(lbl)}"><span class="hint">Kurshonorare${ko?' und Koordinationspauschale':''} stehen als ein Betrag auf der Gutschrift. Die Kurse sieht die Person in der App und als CSV, Admins in Kurse und im Monats-Export.</span></div>`:`<p class="muted sm" style="margin:0 0 10px">Standard: jeder Kurs mit Datum, Dauer und Honorar auf der Gutschrift.</p>`}
+  ${prev}${g==='sum'?`<button class="btn sm" data-a="toast" data-v="kurse-${esc(p.name.split(' ')[1]||p.name).toLowerCase()}-2026-10.csv erstellt">${ic('download','s')}Kurse zur Gutschrift als CSV</button>`:''}</div>`;
+}
+/* Prototyp: Sprungliste zu den neuen Bausteinen */
+const JUMPS=[
+ ['Company-Admin','Abzugszeile auf Gutschriften','company','settings',{set:'billing',scrollTo:'sec-ded'}],
+ ['Company-Admin','Provision und Koordinationspauschale','company','settings',{set:'billing',scrollTo:'sec-prov'}],
+ ['Company-Admin','Sammel-Gutschrift je Person','company','team',{drawer:{k:'person',v:'Marco Pohl'}}],
+ ['Company-Admin','Überweisungsdatei (SEPA)','company','billing',{bill:'pay'}],
+ ['Company-Admin','Lohnliste für Angestellte','company','billing',{bill:'payroll'}],
+ ['Trainer:in','Gutschrift mit Abzug und Provision','trainer','t-bill',{expand:'doc'}],
+ ['Trainer:in','Vertragsangebot nach Übernahme aus gsystem','trainer','t-profile',{}]
+];
+function newPop(){
+  if(!S.newpop)return'';
+  return `<div class="scrim" style="background:transparent" data-a="newpop"></div><div class="pop" style="right:12px;top:6px;width:340px"><div class="ps">Neu: Abrechnungs-Bausteine</div>${JUMPS.map((j,i)=>`<button class="pi" data-a="jump" data-v="${i}"><span style="flex:1"><div class="nm">${j[1]}</div><div class="mt">${j[0]}</div></span>${ic('right','s')}</button>`).join('')}</div>`;
+}
+
 /* ---------- Render ---------- */
 function content(){
   const pg={overview:pOverview,courses:pCourses,plans:pPlans,team:pTeam,billing:pBilling,settings:pSettings,companies:pCompanies,admins:pAdmins,support:pSupport,help:pHelp,'t-courses':tCourses,'t-bill':tBilling,'t-profile':tProfile,profile:pProfile};
@@ -1033,7 +1178,7 @@ function render(){
       :`<div class="app bars-layout">${bars()}${main}${drawer()}${pop()}${S.toast?`<div class="toast">${ic('check','s')}${esc(S.toast)}</div>`:''}</div>`;
   }
   const sc=document.querySelector('.main')?.scrollTop||0;
-  document.getElementById('root').innerHTML=proto()+`<div class="stage">${stage}${S.concept?concept():''}</div>`;
+  document.getElementById('root').innerHTML=proto()+`<div class="stage">${stage}${S.concept?concept():''}${newPop()}</div>`;
   const m=document.querySelector('.main');if(m&&!S._reset)m.scrollTop=sc;S._reset=false;
   const cs=document.getElementById('cosearch');if(cs)cs.focus();
 }
@@ -1081,11 +1226,18 @@ document.addEventListener('click',e=>{
    expand:()=>set({expand:S.expand===v?null:v}),docst:()=>{S.done.doc=v;S.expand=null;toast(v==='approved'?'Gutschrift freigegeben.':'Korrekturwunsch gesendet.')},
    offer:()=>{S.done.offer=true;toast('Antwort an Yogaloft gesendet.')},
    log:()=>set({drawer:{k:'log'}}),logmode:()=>set({logMode:v}),logsave:()=>{S.drawer=null;S.sheet=false;toast('Kurs eingetragen.')},
-   mpage:()=>set({mpage:v}),mday:()=>set({mday:+v}),sheet:()=>set({sheet:true}),sheetclose:()=>set({sheet:false})
+   mpage:()=>set({mpage:v}),mday:()=>set({mday:+v}),sheet:()=>set({sheet:true}),sheetclose:()=>set({sheet:false}),
+   rnd:()=>{S.rnd=!S.rnd;render()},dedon:()=>{if(!S.ded.conf){toast('Bitte zuerst bestätigen, dass der Abzug in den Freelancer-Verträgen vereinbart ist.');return}S.ded.on=!S.ded.on;render()},dedconf:()=>{S.ded.conf=!S.ded.conf;if(!S.ded.conf)S.ded.on=false;render()},
+   provon:()=>{S.prov.on=!S.prov.on;render()},koordon:()=>set({koordOn:!S.koordOn}),koorddoc:()=>set({koordDoc:v}),koorddel:()=>{S.koord.splice(+v,1);render()},koordadd:()=>{const c=co();S.koord.push({st:Math.min(2,c.st.length-1),p:data(c).trainers[0].name,amt:100});render()},
+   pf:()=>set({pf:v}),sepa:()=>{S.sepaDone=true;toast(v==='xml'?'sammelueberweisung-2026-10.xml erstellt':'ueberweisungen-2026-10.csv erstellt')},paid:()=>{S.paid=true;toast('Als bezahlt markiert.')},payfiles:()=>set({payFiles:v}),setgo:()=>go({page:'settings',set:v}),
+   ctxpg:()=>{const [id,pg]=v.split('|');S.recent=[id,...S.recent.filter(x=>x!==id)].slice(0,6);go({ctx:id,page:pg,studio:'all'})},
+   gform:()=>{const [n,g]=v.split('|');S.gform[n]=g;render()},offer2:()=>{S.done.offer2=true;toast('Antwort an Zirkeltraining Nord gesendet.')},newpop:()=>set({newpop:!S.newpop}),
+   jump:()=>{const j=JUMPS[+v];const p=PERSONA[j[2]];const ex={...j[4]};const dr=ex.drawer,sc=ex.scrollTo;delete ex.drawer;delete ex.scrollTo;go({role:j[2],ctx:j[2]==='platform'?'platform':p.cos[0],page:j[3],studio:'all',device:'desktop',team:'all',newpop:false,...ex});if(dr)set({drawer:dr});if(sc)setTimeout(()=>{const el=document.getElementById(sc);if(el)el.scrollIntoView({block:'start'})},40)}
   };
   if(A[a]){e.preventDefault();A[a]()}
 });
-document.addEventListener('change',e=>{if(e.target.dataset.a==='studio')go({studio:e.target.value});if(e.target.dataset.a==='perunit'){S[e.target.dataset.k]={u:e.target.value,o:0};render()}});
+document.addEventListener('change',e=>{
+  const ds=e.target.dataset.s;if(ds){const val=e.target.value;if(ds==='glabel')S.glabel[e.target.dataset.k]=val;else if(ds==='cmap')S.cmap[e.target.dataset.k]=val;else if(ds.includes('.')){const [o,k]=ds.split('.');S[o][k]=k==='label'?val:Math.max(0,num(val));if(o==='ded'&&k==='amt')S.ded.amt=Math.min(FEE,S.ded.amt)}else S[ds]=val;render();return}if(e.target.dataset.a==='studio')go({studio:e.target.value});if(e.target.dataset.a==='perunit'){S[e.target.dataset.k]={u:e.target.value,o:0};render()}});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='cosearch'){const q=t.value.trim().toLowerCase();const L=document.getElementById('colist');L.querySelector('.fixed').style.display=q?'none':'';L.querySelector('.all').style.display=q?'':'none';let n=0;L.querySelectorAll('.all .pi').forEach(b=>{const m=b.dataset.n.includes(q);b.style.display=m?'':'none';if(m)n++});L.querySelector('.nohit').style.display=n?'none':''}
@@ -1093,7 +1245,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&S.role!=='trainer'&&P0().cos.length>1){e.preventDefault();set({pop:'co'})}
-  if(e.key==='Escape')set({pop:null,drawer:null,sheet:false,concept:false});
+  if(e.key==='Escape')set({pop:null,drawer:null,sheet:false,concept:false,newpop:false});
   if(S.pop==='co'&&/^[1-9]$/.test(e.key)&&document.activeElement?.id!=='cosearch'){const id=quick()[+e.key-1];if(id){S.recent=[id,...S.recent.filter(x=>x!==id)].slice(0,6);go({ctx:id,page:S.ctx==='platform'||S.page==='companies'?'overview':S.page,studio:'all'})}}
 });
 if(S.role==='platform'){S.ctx='platform';S.page='companies'}else if(S.role==='trainer'){S.page='t-courses'}else S.ctx=P0().cos[0];

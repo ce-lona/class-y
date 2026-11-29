@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  confirmCreditNoteConsent,
   acceptContract,
   declineContract,
   endContract,
@@ -28,6 +29,14 @@ export function useRespondToContract() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-contracts"] });
     },
+  });
+}
+
+export function useConfirmCreditNoteConsent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: confirmCreditNoteConsent,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-contracts"] }),
   });
 }
 

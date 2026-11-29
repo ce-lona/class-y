@@ -10,6 +10,7 @@ import {
   BillingSettingsPanel,
   CompanyAddressCard,
 } from "@/components/billing-settings-panel";
+import { BillingRulesCards, PayerAccountCard } from "@/components/billing-rules-cards";
 import { StudioAdminPermissionsCard } from "@/components/studio-admin-permissions-card";
 import { StudiosSection } from "@/components/settings/studios-section";
 import { CompanyPrivacyPanel } from "@/components/privacy/company-privacy-panel";
@@ -133,7 +134,10 @@ function SettingsContent() {
 
         <div className="flex min-w-0 flex-col gap-6">
           {active === "company" && (
-            <CompanyAddressCard company={company} canEdit={billingSettings?.can_edit ?? true} />
+            <>
+              <CompanyAddressCard company={company} canEdit={billingSettings?.can_edit ?? true} />
+              {company.role === "company_admin" && <PayerAccountCard companyId={company.id} />}
+            </>
           )}
           {active === "studios" && (
             <>
@@ -166,7 +170,12 @@ function SettingsContent() {
               <StudioAdminPermissionsCard companyId={company.id} canEdit={!isCoordinator} />
             </section>
           )}
-          {active === "billing" && <BillingSettingsPanel company={company} />}
+          {active === "billing" && (
+            <>
+              <BillingSettingsPanel company={company} />
+              {company.role === "company_admin" && <BillingRulesCards companyId={company.id} />}
+            </>
+          )}
           {active === "log" && <AuditLogSection companyId={company.id} companyName={company.name} />}
           {active === "privacy" && (
             <CompanyPrivacyPanel companyId={company.id} companyName={company.name} />

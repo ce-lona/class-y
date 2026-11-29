@@ -5,6 +5,7 @@ import {
   commentBillingDocument,
   confirmContract,
   getBillingComments,
+  getBillingDocument,
   getBillingDocuments,
   getBillingPreview,
   getBillingSettings,
@@ -155,5 +156,15 @@ export function useConfirmContract(companyId: string) {
       queryClient.invalidateQueries({ queryKey: ["company-contracts", companyId] });
       queryClient.invalidateQueries({ queryKey: ["billing-preview", companyId] });
     },
+  });
+}
+
+/** Vollständiger Beleg (inkl. Kurszeilen aus dem Snapshot), z. B. für die Kursliste. */
+export function useBillingDocument(documentId: string | null) {
+  return useQuery({
+    queryKey: ["billing-document", documentId],
+    queryFn: () => getBillingDocument(documentId!),
+    enabled: !!documentId,
+    staleTime: Infinity,
   });
 }

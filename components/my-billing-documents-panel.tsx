@@ -7,6 +7,9 @@ import { Drawer } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { BillingStatusBadge, kindLabel } from "@/components/billing-status-badge";
 import { downloadBillingDocumentPdf } from "@/components/billing-documents-panel";
+import { CreditNoteBreakdown, documentBreakdownLines } from "@/components/credit-note-breakdown";
+import { CreditNoteCourseList } from "@/components/credit-note-course-list";
+import { Badge } from "@/components/ui/badge";
 import {
   useApproveBillingDocument,
   useCommentBillingDocument,
@@ -20,7 +23,17 @@ import { t } from "@/i18n/de";
 const C = t.creditNotes;
 
 function documentTitle(d: MyBillingDocument): string {
-  return `${kindLabel(d.kind)} ${d.number ?? fill(C.version, { version: d.version })}`;
+  const title = `${kindLabel(d.kind)} ${d.number ?? fill(C.version, { version: d.version })}`;
+  return d.purpose === "coordination" ? `${title} · ${t.billingBlocks.coordination.purpose}` : title;
+}
+
+function PaidBadge({ paidAt }: { paidAt: string | null }) {
+  if (!paidAt) return null;
+  return (
+    <Badge className="bg-success-bg font-medium text-success" title={fill(t.billingBlocks.trainer.paidOn, { date: formatDateDE(paidAt.slice(0, 10)) })}>
+      {t.billingBlocks.trainer.paid}
+    </Badge>
+  );
 }
 
 function CommentDrawer({
@@ -161,6 +174,17 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
               </p>
             </div>
           </div>
+          <CreditNoteBreakdown
+            className="mt-4"
+            testId="credit-note-breakdown"
+            lines={documentBreakdownLines(d)}
+            kleinunternehmer={Number(d.vat) === 0}
+          />
+          {d.course_count > 0 && (
+            <div className="mt-2">
+              <CreditNoteCourseList documentId={d.id} />
+            </div>
+          )}
           {d.review_due && (
             <p className="mt-3 text-sm text-muted-foreground">
               {fill(C.reviewHint, { date: formatDateDE(d.review_due) })}
@@ -206,6 +230,7 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
                   <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                     <span>{documentTitle(d)}</span>
                     <BillingStatusBadge status={d.status} reviewDue={d.review_due} />
+                    <PaidBadge paidAt={d.paid_at} />
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {[d.company_name, d.studio_name, formatMonthDE(d.month.slice(0, 7))]
@@ -217,6 +242,20 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
                   {d.last_comment && (
                     <p className="text-xs text-muted-foreground">{fill(C.lastComment, { text: d.last_comment })}</p>
                   )}
+                  {d.kind !== "statement" && Object.keys(d.extras ?? {}).length > 0 && (
+                    <CreditNoteBreakdown
+                      className="mt-2 max-w-md"
+                      lines={documentBreakdownLines({
+                        ...d,
+                        net: d.kind === "cancellation" ? -Number(d.net) : Number(d.net),
+                      }).map(([label, amount]) => [
+                        label,
+                        d.kind === "cancellation" ? -amount : amount,
+                      ])}
+                      kleinunternehmer={Number(d.vat) === 0}
+                    />
+                  )}
+                  {d.extras?.summary && <CreditNoteCourseList documentId={d.id} />}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {((d.kind === "statement" && d.status === "issued") ||

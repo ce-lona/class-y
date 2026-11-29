@@ -1,0 +1,225 @@
+import { test, expect, type Page } from "@playwright/test";
+import {
+  acceptContractOffer,
+  endTrainerContract,
+  ensureAdminHasCompany,
+  getInviteLink,
+  loginAsPlatformAdmin,
+  uniqueEmail,
+  uniqueName,
+} from "./helpers";
+
+// Abrechnungs-Bausteine gegen den lokalen Stack (supabase start, functions serve, Mailpit):
+// Konto für Überweisungen → Abzugszeile mit Pflicht-Bestätigung → Gutschrift als Summenzeile im
+// Team-Panel → Gutschrift erstellen → Trainer:in sieht Summenzeile, Abzug, Kursliste und gibt frei →
+// Überweisung: SEPA-XML, als bezahlt markieren → Trainer:in sieht „Bezahlt“ → Lohnliste.
+
+function isoDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const now = new Date();
+const previousMonthStart = isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+const courseDay = isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 12));
+
+async function logAdHocCourse(page: Page, studioName: string, courseTypeName: string, date: string) {
+  await page.goto("/courses/log");
+  await page.getByRole("tab", { name: "Ad-hoc" }).click();
+  await page.locator("#adhoc-studio").click();
+  await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
+  await page.locator("#adhoc-date").fill(date);
+  await page.locator("#adhoc-start").fill("18:00");
+  await page.locator("#adhoc-end").fill("19:00");
+  await page.locator("#adhoc-course-type").click();
+  await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+  await page.getByRole("button", { name: "Kurs speichern" }).click();
+  await page.waitForURL("/courses");
+}
+
+async function setDeduction(page: Page, on: boolean) {
+  await page.goto("/settings?section=billing");
+  const card = page.locator("#sec-deduction");
+  await expect(card).toBeVisible();
+  const toggle = card.getByRole("switch", { name: "Abzugszeile einschalten" });
+  const confirm = card.getByLabel(/Der Abzug ist in unseren Freelancer-Verträgen vereinbart/);
+  if (on) {
+    if (await confirm.isChecked()) await confirm.uncheck();
+    // Ohne Bestätigung lässt sich die Abzugszeile nicht einschalten.
+    await toggle.click();
+    await expect(card.getByText(/Bitte zuerst bestätigen/)).toBeVisible();
+    await card.getByLabel("Bezeichnung auf der Gutschrift").fill("Verwaltungspauschale");
+    await card.getByLabel("Betrag je Gutschrift").fill("2,50");
+    await card.getByLabel("Mindestsumme der Gutschrift").fill("50,00");
+    await confirm.check();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+  } else if ((await toggle.getAttribute("aria-checked")) === "true") {
+    await toggle.click();
+  }
+  await card.getByRole("button", { name: "Speichern" }).click();
+  await expect(card.getByText("Gespeichert.")).toBeVisible();
+  if (on) await expect(card.getByText(/Bestätigt von .* am /)).toBeVisible();
+}
+
+test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status, Lohnliste", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const trainerEmail = uniqueEmail("e2e-bausteine");
+  const trainerName = uniqueName("E2E Bausteine");
+  const studioName = uniqueName("E2E BB-Studio");
+  const courseTypeName = uniqueName("BB-Kurs");
+
+  // 1. Admin: Rechnungsanschrift, Konto für Überweisungen, Studio, Kurstyp
+  await loginAsPlatformAdmin(page);
+  await ensureAdminHasCompany(page);
+
+  await page.goto("/settings?section=company");
+  const address = page.locator("#company-address");
+  for (const [label, value] of [
+    ["Straße", "Musterstraße"],
+    ["Hausnummer", "12"],
+    ["PLZ", "48143"],
+    ["Ort", "Münster"],
+  ] as const) {
+    await address.getByLabel(label, { exact: true }).fill(value);
+  }
+  await address.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Rechnungsanschrift gespeichert.")).toBeVisible();
+
+  const payer = page.locator("#payer-account");
+  await payer.getByLabel("Kontoinhaber").fill("E2E Fitness GmbH");
+  await payer.getByLabel("IBAN").fill("DE00 1203 0000 0000 2020 51");
+  await payer.getByRole("button", { name: "Speichern" }).click();
+  await expect(payer.getByText("Die IBAN ist ungültig.")).toBeVisible();
+  await payer.getByLabel("IBAN").fill("DE02 1203 0000 0000 2020 51");
+  await payer.getByLabel("BIC").fill("BYLADEM1001");
+  await payer.getByRole("button", { name: "Speichern" }).click();
+  await expect(payer.getByText("Gespeichert.")).toBeVisible();
+
+  await page.goto("/studios");
+  await page.getByRole("button", { name: "Neues Studio" }).click();
+  await page.getByLabel("Name").fill(studioName);
+  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await expect(page.getByRole("link", { name: studioName })).toBeVisible();
+
+  await page.goto("/settings?tab=config");
+  await page.getByRole("button", { name: "Neuer Kurstyp" }).click();
+  await page.getByLabel("Kursname").fill(courseTypeName);
+  await page.getByLabel("Standarddauer (Min.)").fill("60");
+  await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
+  await expect(page.getByText(courseTypeName)).toBeVisible();
+
+  // 2. Abzugszeile: nur mit Bestätigung „im Freelancer-Vertrag vereinbart“
+  await setDeduction(page, true);
+
+  // 3. Vertrag (freiberuflich, 60 € pro Kurs) ab Anfang Vormonat
+  await page.goto("/trainers");
+  await page.getByRole("button", { name: "Vertrag anbieten" }).click();
+  await page.getByLabel("E-Mail-Adresse der Person").fill(trainerEmail);
+  await page.getByLabel("Betrag (€)").fill("60,00");
+  await page.getByLabel("Gültig ab").fill(previousMonthStart);
+  await page.getByRole("button", { name: "Angebot senden" }).click();
+  // Erster Aufruf der Edge Function kann lokal etwas dauern (Kaltstart).
+  await expect(page.getByText("Einladung und Angebot gesendet.")).toBeVisible({ timeout: 20_000 });
+
+  const trainerContext = await browser.newContext({
+    baseURL: testInfo.project.use.baseURL,
+    storageState: testInfo.project.use.storageState,
+    recordVideo: { dir: testInfo.outputPath("trainer-video") },
+  });
+  const trainer = await trainerContext.newPage();
+  try {
+    await trainer.goto(await getInviteLink(trainerEmail));
+    await trainer.getByLabel("Neues Passwort").fill(`E2e-${Date.now()}`);
+    await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
+    await trainer.waitForURL("/");
+    await trainer.goto("/profile?tab=contracts");
+    const offer = trainer.getByRole("listitem").filter({ hasText: "60,00" });
+    await acceptContractOffer(trainer, offer, { name: trainerName });
+    await expect(offer).toContainText("Aktiv");
+
+    await page.goto("/trainers");
+    const row = page.getByRole("row").filter({ hasText: trainerEmail });
+    await row.getByRole("button", { name: "Bestätigen" }).click();
+    await expect(row.getByRole("button", { name: "Bestätigen" })).toHaveCount(0);
+
+    await logAdHocCourse(trainer, studioName, courseTypeName, courseDay);
+
+    // 4. Team › Person › Abrechnung: Gutschrift als eine Summenzeile
+    await page.goto("/team");
+    await page.getByRole("row").filter({ hasText: trainerEmail }).click();
+    const options = page.getByTestId("contract-billing-options");
+    await options.getByLabel("Personalnummer").fill("F-17");
+    await options.getByRole("radio", { name: "Eine Summenzeile" }).click();
+    await options.getByLabel("Bezeichnung der Zeile").fill("Kurskoordination");
+    await options.getByRole("button", { name: "Speichern" }).click();
+    await expect(options.getByText("Gespeichert.")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // 5. Gutschrift: 60,00 − 2,50 = 57,50 netto + 19 % = 68,43
+    await page.goto("/billing");
+    const previewRow = page.getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    await expect(previewRow).toContainText("Neu");
+    await expect(previewRow).toContainText("68,43");
+    await page.getByTestId("issue-billing-documents").click();
+    await expect(page.getByText(/^Erstellt:/)).toBeVisible();
+
+    // 6. Trainer:in sieht Summenzeile, Abzug und die Kursliste, gibt frei
+    await trainer.goto("/courses/billing");
+    const openNote = trainer.getByTestId("open-credit-note");
+    const breakdown = openNote.getByTestId("credit-note-breakdown");
+    await expect(breakdown).toContainText("Kurskoordination");
+    await expect(breakdown).toContainText("Verwaltungspauschale");
+    await expect(breakdown).toContainText("68,43");
+    await openNote.getByRole("button", { name: "Kurse anzeigen" }).click();
+    await expect(openNote.getByTestId("course-list")).toContainText(courseTypeName);
+    const [csv] = await Promise.all([
+      trainer.waitForEvent("download"),
+      openNote.getByRole("button", { name: "Kurse als CSV" }).click(),
+    ]);
+    expect(csv.suggestedFilename()).toMatch(/^kurse-.*\.csv$/);
+    await openNote.getByRole("button", { name: "Freigeben" }).click();
+    await expect(trainer.getByTestId("open-credit-note")).toHaveCount(0);
+
+    // 7. Überweisung: freigegebene Gutschrift ist enthalten, SEPA-XML, als bezahlt markieren
+    await page.goto("/billing?tab=payment");
+    const payRow = page.getByTestId("payment-row").filter({ hasText: trainerName });
+    await expect(payRow).toContainText("Enthalten");
+    await expect(payRow).toContainText("68,43");
+    const [xml] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-sepa").click()]);
+    expect(xml.suggestedFilename()).toMatch(/^sammelueberweisung-\d{4}-\d{2}\.xml$/);
+    const content = await (await xml.createReadStream()).toArray();
+    const text = Buffer.concat(content).toString("utf8");
+    expect(text).toContain("pain.001.001.09");
+    expect(text).toContain("<InstdAmt Ccy=\"EUR\">68.43</InstdAmt>");
+    await page.getByTestId("mark-paid").click();
+    await expect(page.getByText(/Posten als bezahlt markiert/)).toBeVisible();
+    await expect(payRow).toContainText("Bezahlt");
+
+    // 8. Trainer:in sieht „Bezahlt“
+    await trainer.reload();
+    await expect(trainer.getByTestId("my-billing-document").filter({ hasText: "68,43" })).toContainText("Bezahlt");
+
+    // 9. Lohnliste ist erreichbar (nur Minijob/Festanstellung)
+    await page.goto("/billing?tab=payroll");
+    await expect(page.getByRole("button", { name: "Lohnliste als CSV" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Für das Lohnbüro" })).toBeVisible();
+    await expect(page.getByTestId("payroll-row").filter({ hasText: trainerName })).toHaveCount(0);
+
+    // Aufräumen: Abzug aus, damit andere Specs ihre Beträge behalten.
+    await setDeduction(page, false);
+    await endTrainerContract(page, trainerEmail);
+  } finally {
+    if (testInfo.status !== testInfo.expectedStatus || testInfo.errors.length > 0) {
+      await trainer.screenshot({ path: testInfo.outputPath("trainer-failure.png") }).catch(() => {});
+    }
+    await trainerContext.close();
+    const video = trainer.video();
+    if (video) {
+      await testInfo.attach("trainer-video", { path: await video.path(), contentType: "video/webm" });
+    }
+  }
+});

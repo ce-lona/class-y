@@ -18,6 +18,8 @@ export interface MyContract {
   confirmed_at: string | null;
   /** Fehlende Abrechnungsangaben (nur bei aktiven Verträgen), z.B. "iban_missing". */
   master_data_gaps: string[];
+  /** Herkunft der Zustimmung zum Gutschriftverfahren: selbst erteilt oder aus dem Altverfahren. */
+  credit_note_consent_source: "user" | "legacy_import" | null;
 }
 
 export interface OfferContractInput {
@@ -37,6 +39,15 @@ export async function getMyContracts(): Promise<MyContract[]> {
   const { data, error } = await supabase.rpc("get_my_contracts");
   if (error) throw error;
   return (data ?? []) as MyContract[];
+}
+
+/** Trainer:in bestätigt eine aus dem Altverfahren übernommene Zustimmung zum Gutschriftverfahren. */
+export async function confirmCreditNoteConsent(contractId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("confirm_credit_note_consent", {
+    target_contract_id: contractId,
+  });
+  if (error) throw error;
 }
 
 /** Trainer:in nimmt ein Angebot an; erst danach ist der Contract wirksam. */

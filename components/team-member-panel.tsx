@@ -9,6 +9,7 @@ import {
   formatContractTerms,
   formatContractValidity,
 } from "@/components/contract-status-badge";
+import { ContractBillingOptionsSection } from "@/components/contract-billing-options";
 import { useReviewContract } from "@/hooks/useContracts";
 import { useExportUserData } from "@/hooks/useGdpr";
 import { gdprErrorMessage } from "@/components/privacy/company-privacy-panel";
@@ -175,6 +176,12 @@ export function TeamMemberPanel({
             ) : (
               <p className="text-sm text-muted-foreground">{t.team.panelNoContract}</p>
             )}
+          </Section>
+        )}
+
+        {member.role === "trainer" && contract && canManage && contract.status !== "declined" && (
+          <Section title={t.billingBlocks.contract.title}>
+            <ContractBillingOptionsSection companyId={companyId} contract={contract} trainerId={member.user_id} />
           </Section>
         )}
 

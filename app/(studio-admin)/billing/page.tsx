@@ -4,22 +4,33 @@ import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BillingExportPanel } from "@/components/billing-export-panel";
 import { BillingDocumentsPanel } from "@/components/billing-documents-panel";
-import { BillingTabs } from "@/components/billing-tabs";
+import { BillingPaymentPanel } from "@/components/billing-payment-panel";
+import { BillingPayrollPanel } from "@/components/billing-payroll-panel";
+import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { t } from "@/i18n/de";
+
+const TABS: BillingTab[] = ["documents", "payment", "payroll", "export"];
 
 function BillingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const tab = searchParams.get("tab") === "export" ? "export" : "documents";
   const { data: company } = useMyCompany();
   if (!company) return null;
+
+  const isAdmin = company.role === "company_admin";
+  const requested = searchParams.get("tab") as BillingTab | null;
+  const tab: BillingTab =
+    requested && TABS.includes(requested) && (isAdmin || (requested !== "payment" && requested !== "payroll"))
+      ? requested
+      : "documents";
 
   const tabs = (
     <BillingTabs
       value={tab}
+      showAdminTabs={isAdmin}
       onChange={(next) =>
-        router.replace(next === "export" ? "/billing?tab=export" : "/billing", { scroll: false })
+        router.replace(next === "documents" ? "/billing" : `/billing?tab=${next}`, { scroll: false })
       }
     />
   );
@@ -35,16 +46,29 @@ function BillingContent() {
     );
   }
 
+  const subtitle =
+    tab === "payment"
+      ? t.billingBlocks.payment.subtitle
+      : tab === "payroll"
+        ? t.billingBlocks.payroll.subtitle
+        : t.creditNotes.subtitleAdmin;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.billing.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.creditNotes.subtitleAdmin}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
         </div>
         {tabs}
       </div>
-      <BillingDocumentsPanel company={company} />
+      {tab === "payment" ? (
+        <BillingPaymentPanel company={company} />
+      ) : tab === "payroll" ? (
+        <BillingPayrollPanel company={company} />
+      ) : (
+        <BillingDocumentsPanel company={company} />
+      )}
     </div>
   );
 }

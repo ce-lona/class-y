@@ -11,6 +11,7 @@ import { t } from "@/i18n/de";
  */
 
 const P = t.creditNotes.pdf;
+const B = t.billingBlocks.breakdown;
 const M_LEFT = 50;
 const M_RIGHT = 545;
 const BOTTOM = A4_HEIGHT - 70;
@@ -192,6 +193,7 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
       );
     }
     paragraph(P.intro);
+    if (s.extras?.summary) paragraph(t.billingBlocks.pdf.summaryIntro, 8.5);
   }
 
   // ── Tabelle ──
@@ -262,7 +264,16 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
     ensureSpace(60);
     tableHead();
 
-    for (const line of lines) {
+    const extras = s.extras ?? {};
+    const extraRow = (label: string, amount: number) => {
+      ensureSpace(14, tableHead);
+      pdf.text(col.date, y, label, { size: 8, maxWidth: col.fee - col.date - 70 });
+      pdf.text(col.fee, y, formatEuro(sign * amount), { size: 8, align: "right" });
+      y += 13;
+    };
+
+    // „Eine Summenzeile“: Kurse stehen nicht einzeln auf dem Beleg (Kursliste in der App/CSV).
+    for (const line of extras.summary ? [] : lines) {
       ensureSpace(14, tableHead);
       pdf.text(col.date, y, dayLabel(line.date), { size: 8 });
       pdf.text(col.time, y, `${formatTimeShort(line.start)}–${formatTimeShort(line.end)}`, { size: 8 });
@@ -274,11 +285,34 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
       y += 13;
     }
     y += 3;
-    if (s.fixed_amount != null) {
-      ensureSpace(14, tableHead);
-      pdf.text(col.date, y, P.fixedRow, { size: 8 });
-      pdf.text(col.fee, y, formatEuro(sign * Number(s.fixed_amount)), { size: 8, align: "right" });
-      y += 16;
+    if (extras.summary) {
+      extraRow(
+        fill(B.summary, { label: extras.summary.label, month: formatMonthDE(s.period_from.slice(0, 7)) }),
+        Number(extras.summary.amount),
+      );
+    } else {
+      if (s.fixed_amount != null) {
+        ensureSpace(14, tableHead);
+        pdf.text(col.date, y, P.fixedRow, { size: 8 });
+        pdf.text(col.fee, y, formatEuro(sign * Number(s.fixed_amount)), { size: 8, align: "right" });
+        y += 16;
+      }
+      if (extras.provision) {
+        extraRow(
+          fill(extras.provision.count === 1 ? B.provisionOne : B.provision, {
+            count: extras.provision.count,
+            hours: extras.provision.hours,
+            rate: formatEuro(Number(extras.provision.rate)),
+          }),
+          Number(extras.provision.amount),
+        );
+      }
+      for (const c of extras.coordination ?? []) {
+        extraRow(fill(B.coordination, { studio: c.studio }), Number(c.amount));
+      }
+    }
+    if (extras.deduction) {
+      extraRow(extras.deduction.label, -Number(extras.deduction.amount));
     }
 
     // Summen
