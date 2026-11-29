@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCourseReviews, reviewCourseSessions, type ReviewStatus } from "@/lib/courseReviews";
+import {
+  addSessionToCoursePlan,
+  getCourseReviews,
+  reviewCourseSessions,
+  type ReviewStatus,
+} from "@/lib/courseReviews";
 
 export function useCourseReviews(companyId: string | undefined, status: ReviewStatus | null) {
   return useQuery({
@@ -15,6 +20,20 @@ export function useReviewCourseSessions() {
     mutationFn: reviewCourseSessions,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["monitoring"] });
+      queryClient.invalidateQueries({ queryKey: ["billing-preview"] });
+      queryClient.invalidateQueries({ queryKey: ["billing-export"] });
+    },
+  });
+}
+
+export function useAddSessionToCoursePlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addSessionToCoursePlan,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["course-plans"] });
       queryClient.invalidateQueries({ queryKey: ["monitoring"] });
       queryClient.invalidateQueries({ queryKey: ["billing-preview"] });
       queryClient.invalidateQueries({ queryKey: ["billing-export"] });

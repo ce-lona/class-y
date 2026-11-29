@@ -324,6 +324,7 @@ function CoursesView() {
           studioId={queryStudioId}
           reviewEnabled={courseSettings?.review_deviations ?? false}
           canConfigure={company?.role === "company_admin"}
+          timeTolerance={courseSettings?.review_time_tolerance_min ?? 10}
         />
       ) : tab === "courses" ? (
         <div className="overflow-hidden rounded-xl border border-border bg-card">

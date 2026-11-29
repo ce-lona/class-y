@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, ClipboardCheck, Users, X } from "lucide-react";
+import { CalendarPlus, Check, ClipboardCheck, Users, X } from "lucide-react";
+import { AddToPlanDrawer } from "@/components/add-to-plan-drawer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,18 +67,22 @@ export function CourseReviewList({
   studioId,
   reviewEnabled,
   canConfigure,
+  timeTolerance = 10,
 }: {
   companyId: string;
   /** Globaler Studio-Filter (null = alle Studios). */
   studioId: string | null;
   reviewEnabled: boolean;
   canConfigure: boolean;
+  /** Zeit-Toleranz der Prüfliste in Minuten (company_course_settings). */
+  timeTolerance?: number;
 }) {
   const [status, setStatus] = useState<ReviewStatus>("pending");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [addingToPlan, setAddingToPlan] = useState<CourseReview | null>(null);
   const { data, isLoading, isError } = useCourseReviews(companyId, status);
   const { data: pendingAll } = useCourseReviews(companyId, "pending");
   const review = useReviewCourseSessions();
@@ -255,7 +260,23 @@ export function CourseReviewList({
                     )}
                   </div>
                   {status === "pending" && rejecting !== r.session_id && (
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {r.review_reasons.includes("adhoc") && r.course_type_id && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={review.isPending}
+                          onClick={() => {
+                            setMessage(null);
+                            setAddingToPlan(r);
+                          }}
+                          className="gap-1.5"
+                        >
+                          <CalendarPlus className="size-3.5" />
+                          <span>{R.addToPlan}</span>
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         size="sm"
@@ -288,6 +309,22 @@ export function CourseReviewList({
           </ul>
         )}
       </div>
+
+      {addingToPlan && (
+        <AddToPlanDrawer
+          key={addingToPlan.session_id}
+          companyId={companyId}
+          review={addingToPlan}
+          pendingRows={pendingAll ?? []}
+          timeTolerance={timeTolerance}
+          onClose={() => setAddingToPlan(null)}
+          onDone={(text) => {
+            setAddingToPlan(null);
+            setSelected(new Set());
+            setMessage(text);
+          }}
+        />
+      )}
 
       {status === "pending" && selectedIds.length > 0 && (
         <div className="sticky bottom-3 flex flex-wrap items-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-background shadow-lg">

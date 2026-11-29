@@ -2049,6 +2049,30 @@ export const t = {
     approvedBy: "Bestätigt von {name}",
     rejectedBy: "Abgelehnt von {name}",
     error: "Speichern fehlgeschlagen.",
+    addToPlan: "In Kursplan",
+    addToPlanTitle: "In den Kursplan übernehmen",
+    addToPlanDescription:
+      "Der Kurs wird ein regelmäßiger Kurs im Kursplan von {studio}. Werte aus dem eingetragenen Kurs, bei Bedarf anpassen.",
+    addToPlanValidFrom:
+      "Der Kursplan wird ab heute um den Kurs ergänzt (Archivieren + Neuanlage). Gibt es im Plan schon einen passenden Kurs, wird dieser verwendet.",
+    addToPlanMatches:
+      "Weitere {count} Kurse ohne Plan mit gleichem Wochentag, Kurstyp und gleicher Uhrzeit (± {tolerance} Min.) werden automatisch zugeordnet.",
+    addToPlanNoMatches: "Weitere Kurse ohne Plan mit demselben Muster werden automatisch zugeordnet.",
+    addToPlanConfirm: "Übernehmen",
+    addToPlanTrainerHint: "Trainer:in im Plan. Kurse anderer Trainer:innen bleiben als Vertretung zu prüfen.",
+    addToPlanDone: "In den Kursplan übernommen. {count} Kurse zugeordnet.",
+    addToPlanDoneExisting: "Passender Kurs im Kursplan gefunden. {count} Kurse zugeordnet.",
+    addToPlanErrors: {
+      trainer_without_active_contract: "Die Trainer:in hat keinen aktiven Vertrag für dieses Studio.",
+      course_type_studio_mismatch: "Der Kurstyp ist in diesem Studio nicht verfügbar.",
+      course_type_not_approved: "Der Kurstyp ist noch nicht bestätigt.",
+      session_not_adhoc: "Der Kurs ist bereits einem Kurs im Plan zugeordnet.",
+      invalid_time_range: "Das Ende muss nach dem Beginn liegen.",
+      slot_incomplete: "Bitte Kurstyp und Trainer:in wählen.",
+      not_authorized: "Keine Berechtigung, den Kursplan dieses Studios zu ändern.",
+      team_teach_disabled:
+        "Der Kursplan enthält Team Teach, das in den Einstellungen ausgeschaltet ist. Bitte den Kursplan im Editor anpassen.",
+    },
   },
   courseSettings: {
     entryTitle: "Kurs eintragen",

@@ -11,6 +11,7 @@ export interface CourseReview {
   start_time: string;
   end_time: string;
   course_type_name: string | null;
+  course_type_id: string | null;
   trainer_id: string;
   trainer_name: string;
   status: "completed" | "cancelled";
@@ -64,4 +65,40 @@ export async function reviewCourseSessions(params: {
   });
   if (error) throw error;
   return (data as number) ?? 0;
+}
+
+export interface AddToPlanResult {
+  plan_id: string;
+  slot_id: string;
+  /** false = ein passender Slot im aktiven Plan wurde verwendet. */
+  plan_created: boolean;
+  /** Gültig ab des neuen Plans (nur wenn plan_created). */
+  valid_from: string | null;
+  /** Zugeordnete Kurse inkl. des geprüften. */
+  assigned_count: number;
+}
+
+/**
+ * Übernimmt einen Ad-hoc-Kurs als regelmäßigen Slot in den Kursplan seines Studios und ordnet
+ * alle offenen Ad-hoc-Kurse mit demselben Muster (Wochentag, Kurstyp, Zeit) diesem Slot zu.
+ */
+export async function addSessionToCoursePlan(params: {
+  sessionId: string;
+  weekday: number;
+  startTime: string;
+  endTime: string;
+  courseTypeId: string;
+  trainerId: string;
+}): Promise<AddToPlanResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("add_session_to_course_plan", {
+    p_session_id: params.sessionId,
+    p_weekday: params.weekday,
+    p_start_time: params.startTime,
+    p_end_time: params.endTime,
+    p_course_type_id: params.courseTypeId,
+    p_trainer_id: params.trainerId,
+  });
+  if (error) throw error;
+  return data as AddToPlanResult;
 }
