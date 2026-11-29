@@ -73,7 +73,8 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.getByRole("button", { name: "Hinzufügen" }).click();
 
-  await page.getByRole("button", { name: "Kursplan veröffentlichen" }).click();
+  await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
+  await page.getByTestId("plan-preview").getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
   await expect(page.getByText(courseTypeName).first()).toBeVisible();
   await expect(page.getByText("18:00–19:00").first()).toBeVisible();
@@ -90,7 +91,12 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.getByRole("button", { name: "Hinzufügen" }).click();
 
-  await page.getByRole("button", { name: "Neue Version veröffentlichen" }).click();
+  // Neuer Slot ist im Raster markiert; die Vorschau listet ihn als Änderung (+)
+  await expect(page.locator('[data-marker="new"]')).toHaveCount(1);
+  await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
+  const preview = page.getByTestId("plan-preview");
+  await expect(preview.getByText("+", { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
   await expect(page.getByText("2 Kurse / Woche").first()).toBeVisible();
   await expect(page.getByText("07:30–08:30").first()).toBeVisible();
