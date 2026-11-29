@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Calendar, Check, Info, Pencil, Plus, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, Calendar, Check, Eye, Info, Pencil, Plus, X } from "lucide-react";
+import { Drawer } from "@/components/ui/drawer";
+import { useStudios } from "@/hooks/useStudios";
+import { useCompanyContracts } from "@/hooks/useContracts";
+import { diffPlan, overlaps, type PlanDiff } from "@/lib/planDiff";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,10 +19,14 @@ import {
 } from "@/components/ui/select";
 import { WeeklyTimetable, type TimetableSlot } from "@/components/weekly-timetable";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
-import { useCompanyActiveTrainers, usePublishCoursePlan } from "@/hooks/useCoursePlans";
+import {
+  useCompanyActiveSlots,
+  useCompanyActiveTrainers,
+  usePublishCoursePlan,
+} from "@/hooks/useCoursePlans";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import type { CoursePlan, PlanSlotDetailed } from "@/lib/coursePlans";
-import { addMinutesToTime, formatTimeShort, todayISO } from "@/lib/format";
+import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, todayISO } from "@/lib/format";
 import { t } from "@/i18n/de";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -50,6 +58,22 @@ export function CoursePlanEditor({
     existingPlan && existingPlan.valid_from > todayISO() ? existingPlan.valid_from : todayISO();
 
   const [validFrom, setValidFrom] = useState(defaultValidFrom);
+  const originalSlots = useMemo<TimetableSlot[]>(
+    () =>
+      existingSlots.map((s) => ({
+        id: s.id,
+        weekday: s.weekday,
+        start_time: formatTimeShort(s.start_time),
+        end_time: formatTimeShort(s.end_time),
+        course_type_id: s.course_type_id,
+        course_type_name: s.course_type_name,
+        trainer_id: s.trainer_id,
+        trainer_name: s.trainer_name,
+        trainer_email: s.trainer_email,
+      })),
+    [existingSlots]
+  );
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [draftSlots, setDraftSlots] = useState<TimetableSlot[]>(() =>
     existingSlots.map((s) => ({
       id: s.id,
@@ -84,6 +108,41 @@ export function CoursePlanEditor({
   const selectedTrainer =
     trainers?.find((tr) => tr.trainer_id === trainerId) ?? trainers?.[0] ?? null;
   const effectiveTrainerId = trainerId || selectedTrainer?.trainer_id || "";
+
+  // Konfliktprüfung: Trainer:in gleichzeitig in einem anderen Studio, doppelt im selben Studio
+  // oder ohne Studio-Freigabe (Vertrag auf andere Studios beschränkt).
+  const { data: allStudios } = useStudios(companyId);
+  const { data: companySlots } = useCompanyActiveSlots(companyId, allStudios ?? []);
+  const { data: contracts } = useCompanyContracts(companyId);
+  const diff = useMemo(() => diffPlan(originalSlots, draftSlots), [originalSlots, draftSlots]);
+  const warnings = useMemo(() => {
+    const result: Record<string, string> = {};
+    const nameOf = (s: TimetableSlot) => s.trainer_name || s.trainer_email;
+    for (const slot of draftSlots) {
+      const elsewhere = (companySlots ?? []).find(
+        (o) =>
+          o.studio_id !== studioId &&
+          o.trainer_id === slot.trainer_id &&
+          overlaps(slot, { ...o, start_time: formatTimeShort(o.start_time), end_time: formatTimeShort(o.end_time) })
+      );
+      const twice = draftSlots.find((o) => o.id !== slot.id && o.trainer_id === slot.trainer_id && overlaps(slot, o));
+      const contract = (contracts ?? []).find(
+        (c) => c.status === "active" && c.trainer_email.toLowerCase() === slot.trainer_email.toLowerCase()
+      );
+      const restricted = !!contract?.studio_ids?.length && !contract.studio_ids.includes(studioId);
+      if (restricted) {
+        result[slot.id] = fillTemplate(t.plans.conflictNotCleared, { name: nameOf(slot) });
+      } else if (elsewhere) {
+        result[slot.id] = fillTemplate(t.plans.conflictOtherStudio, {
+          name: nameOf(slot),
+          studio: elsewhere.studio_name,
+        });
+      } else if (twice) {
+        result[slot.id] = fillTemplate(t.plans.conflictSameStudio, { name: nameOf(slot) });
+      }
+    }
+    return result;
+  }, [draftSlots, companySlots, contracts, studioId]);
 
   function handleCourseTypeChange(nextId: string | null) {
     if (!nextId) return;
@@ -196,6 +255,7 @@ export function CoursePlanEditor({
           trainer_id: s.trainer_id,
         })),
       });
+      setPreviewOpen(false);
       onPublished();
     } catch (error) {
       console.error(error);
@@ -230,12 +290,17 @@ export function CoursePlanEditor({
 
           <Button
             type="button"
-            onClick={handlePublish}
+            onClick={() => {
+              setPublishError(null);
+              if (!validFrom) setPublishError(t.plans.validFromRequired);
+              else if (draftSlots.length === 0) setPublishError(t.plans.slotsRequired);
+              else setPreviewOpen(true);
+            }}
             disabled={publishPlan.isPending || draftSlots.length === 0}
             className="gap-1.5"
           >
-            <Check className="size-4" />
-            <span>{existingPlan ? t.plans.publishPlan : t.plans.publishFirstPlan}</span>
+            <Eye className="size-4" />
+            <span>{t.plans.previewAndPublish}</span>
           </Button>
           <Button type="button" variant="outline" onClick={onCancel} className="gap-1.5">
             <X className="size-4" />
@@ -419,7 +484,144 @@ export function CoursePlanEditor({
           onRemoveSlot={handleRemoveSlot}
           onEditSlot={handleEditSlot}
           editingSlotId={editingSlotId}
+          markers={existingPlan ? diff.markers : undefined}
+          warnings={warnings}
         />
+        {existingPlan && diff.removed.length > 0 && (
+          <div className="mt-3 rounded-xl border border-dashed border-border bg-card p-3" data-testid="plan-removed">
+            <p className="mb-2 text-xs font-bold text-muted-foreground">{t.plans.removedTitle}</p>
+            <ul className="flex flex-wrap gap-2">
+              {diff.removed.map((slot) => (
+                <li key={slot.id} className="rounded-lg bg-muted px-2.5 py-1 text-[13px] text-muted-foreground line-through">
+                  {t.plans.weekdaysShort[slot.weekday as keyof typeof t.plans.weekdaysShort]}{" "}
+                  {slot.start_time} {slot.course_type_name} · {slot.trainer_name || slot.trainer_email}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      <Drawer
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        title={t.plans.previewTitle}
+        description={fillTemplate(t.plans.previewValidFrom, { date: validFrom ? formatDateDE(validFrom) : "–" })}
+      >
+        <PlanPreview
+          diff={diff}
+          hasExisting={!!existingPlan}
+          warnings={Object.values(warnings)}
+          publishing={publishPlan.isPending}
+          error={publishError}
+          onPublish={handlePublish}
+          onCancel={() => setPreviewOpen(false)}
+        />
+      </Drawer>
+    </div>
+  );
+}
+
+const weekdayLong = (day: number) => t.plans.weekdays[day as keyof typeof t.plans.weekdays];
+const slotText = (slot: TimetableSlot) =>
+  `${weekdayLong(slot.weekday)} ${slot.start_time}`;
+
+/** Vorschau vor dem Veröffentlichen: Konflikte, Änderungen (+ − ~), betroffene Trainer:innen. */
+function PlanPreview({
+  diff,
+  hasExisting,
+  warnings,
+  publishing,
+  error,
+  onPublish,
+  onCancel,
+}: {
+  diff: PlanDiff;
+  hasExisting: boolean;
+  warnings: string[];
+  publishing: boolean;
+  error: string | null;
+  onPublish: () => void;
+  onCancel: () => void;
+}) {
+  const affected = new Map<string, string>();
+  for (const s of [...diff.added, ...diff.removed, ...diff.changed.flatMap((c) => [c.before, c.after])]) {
+    affected.set(s.trainer_id, s.trainer_name || s.trainer_email);
+  }
+  const noChanges = hasExisting && diff.added.length + diff.removed.length + diff.changed.length === 0;
+  const row = (sign: string, cls: string, text: React.ReactNode, key: string) => (
+    <li key={key} className="grid grid-cols-[22px_minmax(0,1fr)] gap-2 border-b border-border/60 py-2 text-sm last:border-b-0">
+      <span className={`text-center font-heading text-[15px] font-extrabold ${cls}`}>{sign}</span>
+      <span>{text}</span>
+    </li>
+  );
+  return (
+    <div className="space-y-5" data-testid="plan-preview">
+      {warnings.length > 0 && (
+        <section>
+          <h3 className="mb-2 font-heading text-sm font-bold text-destructive">
+            {warnings.length === 1
+              ? t.plans.previewConflictsOne
+              : fillTemplate(t.plans.previewConflicts, { count: warnings.length })}
+          </h3>
+          <ul>
+            {warnings.map((w, i) => (
+              <li key={i} className="flex items-start gap-2 py-1 text-sm">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+                <span>{w}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h3 className="mb-2 font-heading text-sm font-bold">{t.plans.previewChanges}</h3>
+        {noChanges ? (
+          <p className="text-sm text-muted-foreground">{t.plans.previewNoChanges}</p>
+        ) : (
+          <ul>
+            {diff.added.map((s) =>
+              row("+", "text-success", <><b>{slotText(s)}</b> {s.course_type_name} {t.plans.previewWith} {s.trainer_name || s.trainer_email}</>, `a-${s.id}`)
+            )}
+            {diff.removed.map((s) =>
+              row("−", "text-destructive", <><b>{slotText(s)}</b> {s.course_type_name} {t.plans.previewWith} {s.trainer_name || s.trainer_email}</>, `r-${s.id}`)
+            )}
+            {diff.changed.map(({ before, after }) =>
+              row(
+                "~",
+                "text-link-600 dark:text-link-400",
+                <>
+                  <b>{slotText(before)}</b> {before.course_type_name}, {before.trainer_name || before.trainer_email} →{" "}
+                  <b>{slotText(after)}</b> {after.course_type_name}, {after.trainer_name || after.trainer_email}
+                </>,
+                `c-${after.id}`
+              )
+            )}
+          </ul>
+        )}
+      </section>
+      {affected.size > 0 && (
+        <section>
+          <h3 className="mb-1 font-heading text-sm font-bold">{t.plans.previewNotified}</h3>
+          <p className="mb-2 text-[13px] text-muted-foreground">{t.plans.previewNotifiedHint}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {[...affected.values()].map((name) => (
+              <span key={name} className="rounded-full border border-border px-2.5 py-0.5 text-[13px] font-semibold">
+                {name}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <div className="flex gap-2 border-t border-border pt-4">
+        <Button type="button" onClick={onPublish} disabled={publishing || noChanges} className="flex-1 gap-1.5">
+          <Check className="size-4" />
+          {t.plans.previewPublish}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t.common.cancel}
+        </Button>
       </div>
     </div>
   );
