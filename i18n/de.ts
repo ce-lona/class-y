@@ -281,8 +281,8 @@ export const de = {
   overview: {
     reviews: "{count} Kurse sind noch zu prüfen",
     reviewsOne: "1 Kurs ist noch zu prüfen",
-    contractsToReview: "{count} Verträge sind noch zu prüfen",
-    contractsToReviewOne: "1 Vertrag ist noch zu prüfen",
+    contractsToReview: "{count} Personen sind noch zu prüfen",
+    contractsToReviewOne: "1 Person ist noch zu prüfen",
     contractsToReviewHint: "Stammdaten vollständig, deine Bestätigung fehlt: {names}",
     todayCount: "{count} Kurse",
     todayEmpty: "Heute keine Kurse.",
@@ -1416,7 +1416,7 @@ export const de = {
     badgeSkipped: "Übersprungen",
     badgeError: "Fehler",
     skipReasons: {
-      contract_not_confirmed: "Vertrag noch nicht bestätigt",
+      contract_not_confirmed: "Stammdaten noch nicht bestätigt",
       no_active_contract: "Kein gültiger Vertrag in diesem Monat",
       course_without_contract: "Kurs ohne gültigen Vertrag",
       name_missing: "Name fehlt",

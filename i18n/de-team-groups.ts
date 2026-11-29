@@ -1,5 +1,5 @@
 // Personal (Company-Admins) als eine gruppierte Liste ohne Tabs: „Zu prüfen“, „Warten auf andere“,
-// „Alle weiteren“, Archiv eingeklappt. Dazu die Vertragspunkte in der Übersicht. Eigene Datei, damit
+// „Alle weiteren“, Archiv eingeklappt. Dazu die Personen-Punkte in der Übersicht. Eigene Datei, damit
 // parallele Arbeiten an i18n/de.ts nicht kollidieren; eingebunden als t.teamGroups.
 
 export const teamGroupsDe = {
@@ -41,7 +41,7 @@ export const teamGroupsDe = {
     unresolvedWaiting: "Beschäftigungsart offen",
     offerOpen: "Angebot nicht angenommen",
     gaps: "Stammdaten fehlen",
-    confirm: "Noch nicht bestätigt",
+    confirm: "Stammdaten noch nicht bestätigt",
     reconfirm: "Stammdaten geändert",
     supplier: "Lieferantennr. fehlt",
     ended: "Beendet",
@@ -49,10 +49,10 @@ export const teamGroupsDe = {
     ready: "Abrechnungsbereit",
   },
   overview: {
-    todo: "{count} Verträge sind noch zu prüfen",
-    todoOne: "1 Vertrag ist noch zu prüfen",
-    wait: "{count} Verträge warten auf Trainer:innen",
-    waitOne: "1 Vertrag wartet auf die Trainer:in",
+    todo: "{count} Personen sind noch zu prüfen",
+    todoOne: "1 Person ist noch zu prüfen",
+    wait: "Bei {count} Personen fehlt noch etwas",
+    waitOne: "Bei 1 Person fehlt noch etwas",
     waitHint: "Ohne Annahme und vollständige Stammdaten gibt es keine Gutschrift.",
   },
 };

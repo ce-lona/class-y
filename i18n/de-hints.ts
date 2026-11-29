@@ -41,12 +41,12 @@ export const hintsDe = {
     // Prüfliste Gutschriften: eine Zeile je Grund, {count} = Anzahl Personen.
     admin: {
       contract_not_confirmed: {
-        one: "1 Vertrag noch nicht bestätigt",
-        other: "{count} Verträge noch nicht bestätigt",
+        one: "Bei 1 Person sind die Stammdaten noch nicht bestätigt",
+        other: "Bei {count} Personen sind die Stammdaten noch nicht bestätigt",
       },
       employment_type_unresolved: {
-        one: "Bei 1 Vertrag ist die Beschäftigungsart ungeklärt",
-        other: "Bei {count} Verträgen ist die Beschäftigungsart ungeklärt",
+        one: "Bei 1 Person ist die Beschäftigungsart ungeklärt",
+        other: "Bei {count} Personen ist die Beschäftigungsart ungeklärt",
       },
       no_active_contract: {
         one: "1 Person hat in diesem Monat keinen gültigen Vertrag",

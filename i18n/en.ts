@@ -283,8 +283,8 @@ export const en: Messages = {
   overview: {
     reviews: "{count} classes still need to be reviewed",
     reviewsOne: "1 class still needs to be reviewed",
-    contractsToReview: "{count} contracts still need to be reviewed",
-    contractsToReviewOne: "1 contract still needs to be reviewed",
+    contractsToReview: "{count} people still need to be reviewed",
+    contractsToReviewOne: "1 person still needs to be reviewed",
     contractsToReviewHint: "Master data complete, your confirmation is missing: {names}",
     todayCount: "{count} classes",
     todayEmpty: "No classes today.",
@@ -1416,7 +1416,7 @@ export const en: Messages = {
     badgeSkipped: "Skipped",
     badgeError: "Error",
     skipReasons: {
-      contract_not_confirmed: "Contract not confirmed yet",
+      contract_not_confirmed: "Master data not confirmed yet",
       no_active_contract: "No valid contract this month",
       course_without_contract: "Class without a valid contract",
       name_missing: "Name missing",

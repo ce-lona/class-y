@@ -40,12 +40,12 @@ export const hintsEn: Messages["hints"] = {
   billingSkip: {
     admin: {
       contract_not_confirmed: {
-        one: "1 contract not confirmed yet",
-        other: "{count} contracts not confirmed yet",
+        one: "1 person's master data not confirmed yet",
+        other: "{count} people's master data not confirmed yet",
       },
       employment_type_unresolved: {
-        one: "1 contract has an unresolved employment type",
-        other: "{count} contracts have an unresolved employment type",
+        one: "1 person has an unresolved employment type",
+        other: "{count} people have an unresolved employment type",
       },
       no_active_contract: {
         one: "1 person has no valid contract this month",

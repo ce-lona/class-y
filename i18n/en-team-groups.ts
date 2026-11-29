@@ -40,7 +40,7 @@ export const teamGroupsEn: Messages["teamGroups"] = {
     unresolvedWaiting: "Employment type open",
     offerOpen: "Offer not accepted",
     gaps: "Master data missing",
-    confirm: "Not confirmed yet",
+    confirm: "Master data not confirmed yet",
     reconfirm: "Master data changed",
     supplier: "Supplier no. missing",
     ended: "Ended",
@@ -48,10 +48,10 @@ export const teamGroupsEn: Messages["teamGroups"] = {
     ready: "Ready for billing",
   },
   overview: {
-    todo: "{count} contracts still to review",
-    todoOne: "1 contract still to review",
-    wait: "{count} contracts waiting on trainers",
-    waitOne: "1 contract waiting on the trainer",
+    todo: "{count} people still to review",
+    todoOne: "1 person still to review",
+    wait: "{count} people still missing something",
+    waitOne: "1 person still missing something",
     waitHint: "No credit note without acceptance and complete master data.",
   },
 };
