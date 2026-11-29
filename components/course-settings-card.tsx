@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Users } from "lucide-react";
+import { Check } from "lucide-react";
 import { useCourseSettings, useSaveCourseSettings } from "@/hooks/useCourseSettings";
 import type { CourseSettings, ParticipantsMode } from "@/lib/courseSettings";
 import { cn } from "@/lib/utils";
@@ -55,7 +55,7 @@ function Segmented<V extends string>({
   );
 }
 
-/** Einstellungen → Kurse: flache einzeilige Leiste für Teilnehmerzahl & Bezahltes Team Teach. */
+/** Einstellungen → Kurse: „Kurserfassung“ mit je einer Card für Teilnehmerzahl und Bezahltes Team Teach. */
 export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; canEdit: boolean }) {
   const { data: saved, isLoading } = useCourseSettings(companyId);
   const save = useSaveCourseSettings(companyId);
@@ -97,51 +97,53 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
     { value: "on", label: T.teamTeachOn },
   ] as const;
 
+  const saveState =
+    error ? (
+      <span className="text-xs text-destructive">{error}</span>
+    ) : justSaved ? (
+      <span
+        title={T.saved}
+        aria-label={T.saved}
+        className="inline-flex items-center rounded-full bg-success-bg px-1.5 py-0.5 text-success"
+      >
+        <Check className="size-3" />
+      </span>
+    ) : null;
+
   return (
-    <section
-      data-testid="course-settings"
-      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-2.5"
-    >
-      <div className="flex items-center gap-2.5">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
-          <Users className="size-3.5" />
-        </span>
-        <h2 className="font-heading text-sm font-extrabold tracking-tight">{T.entryTitle}</h2>
-        {justSaved && !error && (
-          <span
-            title={T.saved}
-            aria-label={T.saved}
-            className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-bold text-success"
-          >
-            <Check className="size-3" />
-          </span>
-        )}
-        {error && <span className="text-xs text-destructive">{error}</span>}
+    <section data-testid="course-settings" aria-labelledby="course-settings-title">
+      <div className="mb-1.5 flex items-center gap-2 px-0.5">
+        <h2 id="course-settings-title" className="text-xs font-semibold text-muted-foreground">
+          {T.sectionTitle}
+        </h2>
+        {saveState}
       </div>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">{T.participantsLabel}</span>
-          <Segmented
-            name={T.participantsLabel}
-            value={current.participants_mode}
-            options={participantOptions}
-            disabled={!canEdit || save.isPending}
-            onChange={(next) => void applyChange({ participants_mode: next })}
-          />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{T.participantsLabel}</span>
+            <Segmented
+              name={T.participantsLabel}
+              value={current.participants_mode}
+              options={participantOptions}
+              disabled={!canEdit || save.isPending}
+              onChange={(next) => void applyChange({ participants_mode: next })}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{T.participantsDescription}</p>
         </div>
-
-        <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:inline-block" />
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">{T.teamTeachLabel}</span>
-          <Segmented
-            name={T.teamTeachLabel}
-            value={current.team_teach ? "on" : "off"}
-            options={teamTeachOptions}
-            disabled={!canEdit || save.isPending}
-            onChange={(next) => void applyChange({ team_teach: next === "on" })}
-          />
+        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{T.teamTeachLabel}</span>
+            <Segmented
+              name={T.teamTeachLabel}
+              value={current.team_teach ? "on" : "off"}
+              options={teamTeachOptions}
+              disabled={!canEdit || save.isPending}
+              onChange={(next) => void applyChange({ team_teach: next === "on" })}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{T.teamTeachDescription}</p>
         </div>
       </div>
     </section>

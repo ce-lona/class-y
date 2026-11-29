@@ -195,13 +195,13 @@ function SettingsContent() {
               </div>
             )}
             <CourseSettingsCard companyId={company.id} canEdit={!isCoordinator} />
-            <section id="course-types" className="scroll-mt-6 rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div id="course-types" className="scroll-mt-6">
               <CourseTypesConfig
                 companyId={company.id}
                 studios={studios ?? []}
                 mode={courseTypesMode}
               />
-            </section>
+            </div>
           </>
         )}
 

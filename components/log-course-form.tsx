@@ -1,5 +1,6 @@
 "use client";
 
+import { DurationChoice, keptDuration } from "@/components/duration-choice";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -171,7 +172,7 @@ export function LogCourseForm({
     setStartTime(nextStart);
     if (effectiveCourseType && nextStart) {
       setEndTime(
-        addMinutesToTime(nextStart, effectiveCourseType.default_duration_min),
+        addMinutesToTime(nextStart, keptDuration(effectiveCourseType, startTime, endTime)),
       );
     }
   }
@@ -624,12 +625,18 @@ export function LogCourseForm({
                   <SelectContent>
                     {(courseTypes ?? []).map((ct) => (
                       <SelectItem key={ct.id} value={ct.id}>
-                        {ct.name} ({ct.default_duration_min}{" "}
+                        {ct.name} ({ct.durations.join(" · ")}{" "}
                         {t.courseTypes.minutesUnit})
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                <DurationChoice
+                  courseType={effectiveCourseType}
+                  startTime={startTime}
+                  endTime={endTime}
+                  onPick={setEndTime}
+                />
               </div>
 
               <label

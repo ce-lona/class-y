@@ -24,7 +24,7 @@ export function useCourseTypes(companyId: string, options?: { approvedOnly?: boo
 export function useCreateCourseType(companyId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { name: string; default_duration_min: number; studio_ids?: string[] }) =>
+    mutationFn: (input: { name: string; default_duration_min: number; durations: number[]; studio_ids?: string[] }) =>
       createCourseType({ company_id: companyId, ...input }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-types", companyId] });
@@ -39,13 +39,15 @@ export function useUpdateCourseType(companyId: string) {
       id,
       name,
       default_duration_min,
+      durations,
       studio_ids,
     }: {
       id: string;
       name: string;
       default_duration_min: number;
+      durations: number[];
       studio_ids?: string[];
-    }) => updateCourseType(id, { name, default_duration_min, studio_ids }),
+    }) => updateCourseType(id, { name, default_duration_min, durations, studio_ids }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-types", companyId] });
       queryClient.invalidateQueries({ queryKey: ["course-plans"] });
@@ -70,6 +72,7 @@ export function useSaveCourseTypeAsStudioAdmin(companyId: string) {
       id?: string | null;
       name: string;
       default_duration_min: number;
+      durations: number[];
       studio_ids: string[];
     }) => saveCourseTypeAsStudioAdmin({ company_id: companyId, ...input }),
     onSuccess: () => {

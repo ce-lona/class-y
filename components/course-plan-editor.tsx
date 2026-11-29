@@ -1,5 +1,6 @@
 "use client";
 
+import { DurationChoice, keptDuration } from "@/components/duration-choice";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
@@ -467,7 +468,7 @@ function SlotForm({
   function handleStartTimeChange(nextStart: string) {
     setStartTime(nextStart);
     if (selectedCourseType && nextStart) {
-      setEndTime(addMinutesToTime(nextStart, selectedCourseType.default_duration_min));
+      setEndTime(addMinutesToTime(nextStart, keptDuration(selectedCourseType, startTime, endTime)));
     }
   }
 
@@ -573,11 +574,17 @@ function SlotForm({
               {isSpecial && <SelectItem value={OPEN}>{t.plans.specialCourseTypeOpen}</SelectItem>}
               {(courseTypes ?? []).map((ct) => (
                 <SelectItem key={ct.id} value={ct.id}>
-                  {ct.name} ({ct.default_duration_min} {t.courseTypes.minutesUnit})
+                  {ct.name} ({ct.durations.join(" · ")} {t.courseTypes.minutesUnit})
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          <DurationChoice
+            courseType={selectedCourseType}
+            startTime={startTime}
+            endTime={endTime}
+            onPick={setEndTime}
+          />
         </div>
 
         <div className={cn("space-y-1.5", !inline && "col-span-2 sm:col-span-3")}>

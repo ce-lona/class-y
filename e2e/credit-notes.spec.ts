@@ -97,7 +97,8 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
   await page.goto("/settings?tab=config");
   await page.getByRole("button", { name: "Neuer Kurstyp" }).click();
   await page.getByLabel("Kursname").fill(courseTypeName);
-  await page.getByLabel("Standarddauer (Min.)").fill("60");
+  await page.getByLabel("Eigene Dauer (Min.)").fill("60");
+  await page.getByLabel("Eigene Dauer (Min.)").press("Enter");
   await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
   await expect(page.getByText(courseTypeName)).toBeVisible();
 

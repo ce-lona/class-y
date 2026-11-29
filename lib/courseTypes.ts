@@ -5,6 +5,8 @@ export interface CourseType {
   company_id: string;
   name: string;
   default_duration_min: number;
+  /** Alle Zeitformate in Minuten, aufsteigend; enthält immer default_duration_min. */
+  durations: number[];
   /** Leeres Array = company-weit in allen Studios verfügbar. */
   studio_ids: string[];
   /** Vorschläge von Studio-Admins sind erst nach Bestätigung durch den Company-Admin nutzbar. */
@@ -15,7 +17,12 @@ export interface CourseType {
 
 export type CourseTypePendingChange =
   | { delete: true }
-  | { name: string; default_duration_min: number; studio_ids: string[] };
+  | { name: string; default_duration_min: number; durations?: number[]; studio_ids: string[] };
+
+/** Zeitformate eines Kurstyps, aufsteigend und immer mit dem Standard (auch vor der Migration). */
+export function courseTypeDurations(ct: { default_duration_min: number; durations?: number[] | null }): number[] {
+  return [...new Set([...(ct.durations ?? []), ct.default_duration_min])].sort((a, b) => a - b);
+}
 
 export function isCourseTypeApproved(courseType: Pick<CourseType, "approval_status">): boolean {
   return (courseType.approval_status ?? "approved") === "approved";
@@ -34,6 +41,7 @@ interface RawCourseTypeRow {
   company_id: string;
   name: string;
   default_duration_min: number;
+  durations?: number[] | null;
   approval_status?: "approved" | "pending_approval";
   pending_change?: CourseTypePendingChange | null;
   course_type_studios?: { studio_id: string }[] | null;
@@ -45,6 +53,7 @@ function mapCourseType(row: RawCourseTypeRow): CourseType {
     company_id: row.company_id,
     name: row.name,
     default_duration_min: row.default_duration_min,
+    durations: courseTypeDurations(row),
     studio_ids: (row.course_type_studios ?? []).map((entry) => entry.studio_id),
     approval_status: row.approval_status ?? "approved",
     pending_change: row.pending_change ?? null,
@@ -56,7 +65,7 @@ export async function getCourseTypes(companyId: string): Promise<CourseType[]> {
   const { data, error } = await supabase
     .from("course_types")
     .select(
-      "id, company_id, name, default_duration_min, approval_status, pending_change, course_type_studios(studio_id)"
+      "id, company_id, name, default_duration_min, durations, approval_status, pending_change, course_type_studios(studio_id)"
     )
     .eq("company_id", companyId)
     .order("name");
@@ -68,6 +77,7 @@ export async function createCourseType(input: {
   company_id: string;
   name: string;
   default_duration_min: number;
+  durations: number[];
   studio_ids?: string[];
 }): Promise<CourseType> {
   const supabase = createClient();
@@ -77,8 +87,9 @@ export async function createCourseType(input: {
       company_id: input.company_id,
       name: input.name.trim(),
       default_duration_min: input.default_duration_min,
+      durations: input.durations,
     })
-    .select("id, company_id, name, default_duration_min")
+    .select("id, company_id, name, default_duration_min, durations")
     .single();
   if (error) throw error;
 
@@ -99,7 +110,7 @@ export async function createCourseType(input: {
 
 export async function updateCourseType(
   id: string,
-  input: { name: string; default_duration_min: number; studio_ids?: string[] }
+  input: { name: string; default_duration_min: number; durations: number[]; studio_ids?: string[] }
 ): Promise<CourseType> {
   const supabase = createClient();
   const { data, error } = await supabase
@@ -107,9 +118,10 @@ export async function updateCourseType(
     .update({
       name: input.name.trim(),
       default_duration_min: input.default_duration_min,
+      durations: input.durations,
     })
     .eq("id", id)
-    .select("id, company_id, name, default_duration_min")
+    .select("id, company_id, name, default_duration_min, durations")
     .single();
   if (error) throw error;
 
@@ -142,6 +154,7 @@ export async function saveCourseTypeAsStudioAdmin(input: {
   id?: string | null;
   name: string;
   default_duration_min: number;
+  durations: number[];
   studio_ids: string[];
 }): Promise<{ id: string; pending: boolean }> {
   const supabase = createClient();
@@ -151,6 +164,7 @@ export async function saveCourseTypeAsStudioAdmin(input: {
     p_name: input.name.trim(),
     p_default_duration_min: input.default_duration_min,
     p_studio_ids: input.studio_ids,
+    p_durations: input.durations,
   });
   if (error) throw error;
   const row = (data as { id: string; pending: boolean }[] | null)?.[0];

@@ -30,7 +30,7 @@ function todayISO(): string {
 /** Einstellungen › Kurse: Teilnehmerzahl und Bezahltes Team Teach per Slider setzen (speichert direkt). */
 async function configureCourseSettings(
   page: Page,
-  settings: { participants: "Nicht erfassen" | "Optional" | "Pflichtfeld"; teamTeach: boolean },
+  settings: { participants: "Aus" | "Optional" | "Pflicht"; teamTeach: boolean },
 ) {
   await page.goto("/settings?section=courses");
   const card = page.getByTestId("course-settings");
@@ -42,7 +42,7 @@ async function configureCourseSettings(
     await partRadio.click();
     await expect(card.getByLabel("Einstellungen gespeichert.")).toBeVisible();
   }
-  const ttLabel = settings.teamTeach ? "Aktiviert" : "Deaktiviert";
+  const ttLabel = settings.teamTeach ? "An" : "Aus";
   const ttRadio = card
     .getByRole("radiogroup", { name: "Bezahltes Team Teach" })
     .getByRole("radio", { name: ttLabel });
@@ -62,7 +62,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   const specialTitle = uniqueName("E2E Special");
 
   // 1. Company-Einstellungen: Teilnehmerzahl Pflicht, Team Teach an (Prüfliste ist immer aktiv)
-  await configureCourseSettings(page, { participants: "Pflichtfeld", teamTeach: true });
+  await configureCourseSettings(page, { participants: "Pflicht", teamTeach: true });
 
   // 2. Zwei Trainer:innen mit aktivem Vertrag
   const marcoName = uniqueName("E2E Marco");
@@ -79,7 +79,8 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await page.goto("/settings?section=courseTypes");
   await page.getByRole("button", { name: "Neuer Kurstyp" }).click();
   await page.getByLabel("Kursname").fill(courseTypeName);
-  await page.getByLabel("Standarddauer (Min.)").fill("60");
+  await page.getByLabel("Eigene Dauer (Min.)").fill("60");
+  await page.getByLabel("Eigene Dauer (Min.)").press("Enter");
   await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
   await expect(page.getByText(courseTypeName)).toBeVisible();
 
@@ -193,5 +194,5 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   await marco.context.close();
   await endTrainerContract(page, lena.email);
   await endTrainerContract(page, marco.email);
-  await configureCourseSettings(page, { participants: "Nicht erfassen", teamTeach: false });
+  await configureCourseSettings(page, { participants: "Aus", teamTeach: false });
 });

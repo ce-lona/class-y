@@ -118,16 +118,20 @@ export function parseRateAmount(value: string): number {
   return Number(value.trim().replace(",", "."));
 }
 
-export const courseTypeSchema = z.object({
-  name: z.string().trim().min(1, t.courseTypes.nameRequired),
-  default_duration_min: z
-    .string()
-    .min(1, t.courseTypes.durationRequired)
-    .refine((v) => {
-      const n = Number(v);
-      return Number.isInteger(n) && n >= 5 && n <= 480;
-    }, t.courseTypes.durationInvalid),
-});
+const courseTypeDuration = z
+  .number()
+  .refine((n) => Number.isInteger(n) && n >= 5 && n <= 480, t.courseTypes.durationInvalid);
+
+export const courseTypeSchema = z
+  .object({
+    name: z.string().trim().min(1, t.courseTypes.nameRequired),
+    durations: z.array(courseTypeDuration).min(1, t.courseTypes.durationsRequired),
+    default_duration_min: courseTypeDuration,
+  })
+  .refine((v) => v.durations.includes(v.default_duration_min), {
+    message: t.courseTypes.durationsRequired,
+    path: ["durations"],
+  });
 export type CourseTypeFormInput = z.infer<typeof courseTypeSchema>;
 
 export const offerContractSchema = z

@@ -53,7 +53,8 @@ test("Prüfliste: Ad-hoc-Kurs in den Kursplan übernehmen, gleiche Kurse werden 
   await page.goto("/settings?section=courseTypes");
   await page.getByRole("button", { name: "Neuer Kurstyp" }).click();
   await page.getByLabel("Kursname").fill(courseTypeName);
-  await page.getByLabel("Standarddauer (Min.)").fill("60");
+  await page.getByLabel("Eigene Dauer (Min.)").fill("60");
+  await page.getByLabel("Eigene Dauer (Min.)").press("Enter");
   await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
   await expect(page.getByText(courseTypeName)).toBeVisible();
 
