@@ -1,4 +1,4 @@
-import { A4_HEIGHT, PdfDocument } from "@/lib/pdf";
+import { A4_HEIGHT, fitImage, PdfDocument, type PdfJpeg } from "@/lib/pdf";
 import { formatEuro, formatMonthDE } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE, formatTimeShort, getIsoWeekday } from "@/lib/format";
 import { formatIban, type BillingAddress, type BillingDocument, type BillingLine } from "@/lib/creditNotes";
@@ -8,6 +8,7 @@ import { t } from "@/i18n/de";
  * PDFs für Gutschrift, Stornogutschrift und Tätigkeitsnachweis – ausschließlich aus dem
  * gespeicherten Snapshot des Belegs, damit ein ausgestellter Beleg immer gleich aussieht.
  * Bewusst förmlich: keine Anrede, keine Prüffrist, keine Hervorhebungen.
+ * Einzige Ausnahme vom Snapshot: das Firmenlogo (oben rechts) ist immer das aktuelle.
  */
 
 const P = t.creditNotes.pdf;
@@ -87,7 +88,12 @@ export function creditNotePdfFileName(doc: BillingDocument, trainerName?: string
   return `${kind}_${id}${name ? `_${name}` : ""}.pdf`;
 }
 
-export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
+/** Logo-Box oben rechts (pt). */
+const LOGO_TOP = 30;
+const LOGO_MAX_W = 150;
+const LOGO_MAX_H = 45;
+
+export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null): Uint8Array {
   const pdf = new PdfDocument();
   const s = doc.snapshot;
   const isStatement = doc.kind === "statement";
@@ -110,6 +116,11 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
       pdf.text(M_LEFT, ay, line, { size: 10, maxWidth: 260 });
     }
     let ry = 60;
+    if (logo) {
+      const { width, height } = fitImage(logo, LOGO_MAX_W, LOGO_MAX_H);
+      pdf.image(logo, M_RIGHT - width, LOGO_TOP, width, height);
+      ry = Math.max(ry, LOGO_TOP + height + 16);
+    }
     pdf.text(M_RIGHT, ry, issuerName, { size: 9, bold: true, align: "right", maxWidth: 220 });
     for (const line of addressLines(issuer)) {
       ry += 12;

@@ -1,7 +1,8 @@
 /**
  * Minimaler PDF-Writer ohne Abhängigkeiten für tabellarische Exporte.
  * Unterstützt Text (Helvetica / Helvetica-Bold, WinAnsi inkl. Umlaute und €),
- * Linien und gefüllte Rechtecke auf A4-Seiten. Koordinaten in pt, Ursprung oben links.
+ * Linien, gefüllte Rechtecke und JPEG-Bilder (z.B. Logos) auf A4-Seiten.
+ * Koordinaten in pt, Ursprung oben links.
  */
 
 export const A4_WIDTH = 595.28;
@@ -117,8 +118,64 @@ function colorOp(color: number | [number, number, number], stroke: boolean): str
   return `${color.map(num).join(" ")} ${stroke ? "RG" : "rg"}`;
 }
 
+/** Ein JPEG, wie es unverändert (DCTDecode) ins PDF eingebettet wird. */
+export interface PdfJpeg {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+  /** 1 = Graustufen, 3 = RGB/YCbCr. CMYK wird nicht unterstützt. */
+  components: 1 | 3;
+}
+
+/**
+ * Liest Breite, Höhe und Farbkanäle aus einem JPEG (SOF-Marker). Liefert null für alles, was
+ * kein unterstütztes JPEG ist – Aufrufer lassen das Bild dann einfach weg.
+ */
+export function parseJpeg(bytes: Uint8Array): PdfJpeg | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < bytes.length) {
+    if (bytes[i] !== 0xff) return null;
+    const marker = bytes[i + 1];
+    if (marker === 0xff) {
+      i += 1;
+      continue;
+    }
+    const len = (bytes[i + 2] << 8) | bytes[i + 3];
+    // SOF0–SOF15 außer DHT (C4), JPG (C8), DAC (CC)
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      const height = (bytes[i + 5] << 8) | bytes[i + 6];
+      const width = (bytes[i + 7] << 8) | bytes[i + 8];
+      const components = bytes[i + 9];
+      if (!width || !height || (components !== 1 && components !== 3)) return null;
+      return { bytes, width, height, components };
+    }
+    if (marker === 0xda || len < 2) return null;
+    i += 2 + len;
+  }
+  return null;
+}
+
+/** Passt ein Bild in eine Box (pt) ein, ohne es zu verzerren. */
+export function fitImage(img: PdfJpeg, maxWidth: number, maxHeight: number): { width: number; height: number } {
+  const scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+  return { width: img.width * scale, height: img.height * scale };
+}
+
+/** Bytes → String mit einem Zeichen je Byte (toBytes schreibt sie wieder 1:1 zurück). */
+function bytesToBinaryString(bytes: Uint8Array): string {
+  let out = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    out += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return out;
+}
+
 export class PdfDocument {
   private pages: string[][] = [];
+  private images: PdfJpeg[] = [];
+  private pageImages: Set<number>[] = [];
   private pageIndex = 0;
 
   constructor() {
@@ -131,6 +188,7 @@ export class PdfDocument {
 
   addPage(): void {
     this.pages.push([]);
+    this.pageImages.push(new Set());
     this.pageIndex = this.pages.length - 1;
   }
 
@@ -188,13 +246,28 @@ export class PdfDocument {
     );
   }
 
-  /** Erzeugt die PDF-Datei als Bytes (reines ASCII, daher Offsets = Zeichenanzahl). */
+  /**
+   * Zeichnet ein JPEG in das Rechteck (x, y = linke obere Ecke, Breite w, Höhe h).
+   * Dasselbe Bild-Objekt wird nur einmal eingebettet, auch wenn es auf mehreren Seiten steht.
+   */
+  image(img: PdfJpeg, x: number, y: number, w: number, h: number): void {
+    let index = this.images.indexOf(img);
+    if (index < 0) {
+      this.images.push(img);
+      index = this.images.length - 1;
+    }
+    this.pageImages[this.pageIndex].add(index);
+    this.current.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(A4_HEIGHT - y - h)} cm /Im${index + 1} Do Q`);
+  }
+
+  /** Erzeugt die PDF-Datei als Bytes (ein Zeichen je Byte, daher Offsets = Zeichenanzahl). */
   toBytes(): Uint8Array {
     const objects: string[] = [];
     const pageCount = this.pages.length;
     // 1 Catalog, 2 Pages, 3 F1, 4 F2, danach je Seite: Page + Content
     const pageObjNum = (i: number) => 5 + i * 2;
     const contentObjNum = (i: number) => 6 + i * 2;
+    const imageObjNum = (k: number) => 5 + pageCount * 2 + k;
 
     objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
     objects[2] = `<< /Type /Pages /Kids [${Array.from({ length: pageCount }, (_, i) => `${pageObjNum(i)} 0 R`).join(" ")}] /Count ${pageCount} >>`;
@@ -203,10 +276,22 @@ export class PdfDocument {
 
     this.pages.forEach((ops, i) => {
       const stream = ops.join("\n");
+      const used = [...this.pageImages[i]];
+      const xobjects = used.length
+        ? ` /XObject << ${used.map((k) => `/Im${k + 1} ${imageObjNum(k)} 0 R`).join(" ")} >>`
+        : "";
       objects[pageObjNum(i)] =
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(A4_WIDTH)} ${num(A4_HEIGHT)}] ` +
-        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjNum(i)} 0 R >>`;
+        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xobjects} >> /Contents ${contentObjNum(i)} 0 R >>`;
       objects[contentObjNum(i)] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
+    });
+
+    this.images.forEach((img, k) => {
+      const colorSpace = img.components === 1 ? "/DeviceGray" : "/DeviceRGB";
+      objects[imageObjNum(k)] =
+        `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} ` +
+        `/ColorSpace ${colorSpace} /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\n` +
+        `stream\n${bytesToBinaryString(img.bytes)}\nendstream`;
     });
 
     let out = "%PDF-1.4\n";

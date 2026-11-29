@@ -8,14 +8,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useCancelPlatformInvoice, useSetPlatformInvoicePaid } from "@/hooks/usePlatformInvoices";
 import { downloadFile, formatEuro, formatMonthDE } from "@/lib/billingExport";
 import { fillTemplate, formatDateDE, todayISO } from "@/lib/format";
+import { getPlatformLogo } from "@/lib/companyLogo";
 import { buildPlatformInvoicePdf } from "@/lib/platformInvoicePdf";
 import { pdfFileName, platformInvoiceErrorCode, type PlatformInvoice } from "@/lib/platformInvoices";
 import { t } from "@/i18n/de";
 
 const L = t.platformInvoices;
 
-export function downloadPlatformInvoicePdf(invoice: PlatformInvoice) {
-  downloadFile(buildPlatformInvoicePdf(invoice), pdfFileName(invoice), "application/pdf");
+export async function downloadPlatformInvoicePdf(invoice: PlatformInvoice) {
+  const logo = await getPlatformLogo();
+  downloadFile(buildPlatformInvoicePdf(invoice, logo), pdfFileName(invoice), "application/pdf");
 }
 
 function StatusBadge({ invoice }: { invoice: PlatformInvoice }) {

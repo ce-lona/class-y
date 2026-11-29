@@ -37,6 +37,7 @@ import {
   createTestAdminSchema,
   type CreateTestAdminInput,
 } from "@/lib/validators";
+import { CompanyLogoCard } from "@/components/company-logo-card";
 import { CompanyMasterDataCard } from "@/components/company-master-data-card";
 import { CompanyPlatformPricingCard } from "@/components/platform-invoices/pricing-card";
 import { CompanyOffboardingCard } from "@/components/privacy/company-offboarding-card";
@@ -381,6 +382,7 @@ export default function CompanyDetailPage({
       </div>
 
       {company && <CompanyMasterDataCard companyId={company.id} canEdit variant="platform" />}
+      {company && <CompanyLogoCard companyId={company.id} canEdit variant="platform" />}
       {company && <CompanyPlatformPricingCard companyId={company.id} />}
       {company && <CompanyOffboardingCard company={company} />}
       {company && <CompanyPrivacyPanel companyId={company.id} companyName={company.name} />}

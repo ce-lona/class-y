@@ -49,6 +49,7 @@ import {
   type IssueResult,
 } from "@/lib/creditNotes";
 import { buildCreditNotePdf, creditNotePdfFileName } from "@/lib/creditNotePdf";
+import { getBillingDocumentLogo } from "@/lib/companyLogo";
 import {
   downloadFile,
   formatEuro,
@@ -72,8 +73,8 @@ async function downloadBillingDocumentCsv(documentId: string) {
 }
 
 export async function downloadBillingDocumentPdf(documentId: string, trainerName?: string | null) {
-  const doc = await getBillingDocument(documentId);
-  downloadFile(buildCreditNotePdf(doc), creditNotePdfFileName(doc, trainerName), "application/pdf");
+  const [doc, logo] = await Promise.all([getBillingDocument(documentId), getBillingDocumentLogo(documentId)]);
+  downloadFile(buildCreditNotePdf(doc, logo), creditNotePdfFileName(doc, trainerName), "application/pdf");
 }
 
 function changeLabel(row: BillingPreviewRow): string {

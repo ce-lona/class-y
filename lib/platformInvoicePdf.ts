@@ -1,4 +1,4 @@
-import { A4_HEIGHT, PdfDocument } from "@/lib/pdf";
+import { A4_HEIGHT, fitImage, PdfDocument, type PdfJpeg } from "@/lib/pdf";
 import { formatEuro } from "@/lib/billingExport";
 import { formatIban } from "@/lib/creditNotes";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
@@ -53,7 +53,12 @@ function wrap(pdf: PdfDocument, text: string, maxWidth: number, size: number): s
   return lines;
 }
 
-export function buildPlatformInvoicePdf(invoice: PlatformInvoice): Uint8Array {
+/** class-y-Logo oben rechts (pt). */
+const LOGO_TOP = 30;
+const LOGO_MAX_W = 110;
+const LOGO_MAX_H = 38;
+
+export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg | null): Uint8Array {
   const pdf = new PdfDocument();
   const s = invoice.snapshot;
   const issuer = s.issuer;
@@ -72,6 +77,11 @@ export function buildPlatformInvoicePdf(invoice: PlatformInvoice): Uint8Array {
   }
 
   let ry = 60;
+  if (logo) {
+    const { width, height } = fitImage(logo, LOGO_MAX_W, LOGO_MAX_H);
+    pdf.image(logo, M_RIGHT - width, LOGO_TOP, width, height);
+    ry = Math.max(ry, LOGO_TOP + height + 16);
+  }
   pdf.text(M_RIGHT, ry, issuerName, { size: 9, bold: true, align: "right", maxWidth: 240 });
   const contact = [...addressLines(issuer), issuer.email, issuer.phone, issuer.website].filter(
     (v): v is string => !!v,

@@ -169,3 +169,24 @@ export const platformInvoicesDe = {
     contact: "Kontakt",
   },
 } as const;
+
+export const companyLogoDe = {
+  title: "Firmenlogo",
+  hint: "Erscheint oben rechts auf euren Gutschriften und Tätigkeitsnachweisen.",
+  hintPlatform: "Erscheint oben rechts auf den Gutschriften und Tätigkeitsnachweisen dieser Firma.",
+  empty: "Noch kein Logo hinterlegt.",
+  upload: "Logo hochladen",
+  replace: "Logo ersetzen",
+  remove: "Logo entfernen",
+  uploading: "Wird hochgeladen …",
+  rules: "PNG, JPG oder WebP, höchstens 5 MB. Am besten ein Querformat mit hellem oder transparentem Hintergrund.",
+  previewAlt: "Aktuelles Firmenlogo",
+  saved: "Logo gespeichert.",
+  removed: "Logo entfernt.",
+  errors: {
+    type: "Bitte eine PNG-, JPG- oder WebP-Datei wählen.",
+    size: "Die Datei ist zu groß (höchstens 5 MB).",
+    decode: "Das Bild konnte nicht gelesen werden.",
+    generic: "Das hat nicht geklappt. Bitte erneut versuchen.",
+  },
+} as const;

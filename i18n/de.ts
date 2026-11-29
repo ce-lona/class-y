@@ -1,4 +1,4 @@
-import { companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
+import { companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 
 export const t = {
   common: {
@@ -2255,5 +2255,6 @@ export const t = {
     platformAdminYou: "Du",
   },
   companyMasterData: companyMasterDataDe,
+  companyLogo: companyLogoDe,
   platformInvoices: platformInvoicesDe,
 } as const;

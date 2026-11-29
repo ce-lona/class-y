@@ -23,6 +23,8 @@ export interface Company {
   bic?: string | null;
   bank_name?: string | null;
   studio_code?: string | null;
+  /** Firmenlogo im Bucket „company-logos“ (Migration 20261130121000), siehe lib/companyLogo.ts */
+  logo_path?: string | null;
   /** Offboarding: geplante endgültige Löschung (30 Tage Karenz), siehe lib/gdpr.ts */
   deletion_requested_at?: string | null;
   deletion_scheduled_for?: string | null;
