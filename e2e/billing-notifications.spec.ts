@@ -1,32 +1,39 @@
 import { test, expect } from "@playwright/test";
 import { ensureAdminHasCompany, loginAsPlatformAdmin } from "./helpers";
 
-// E-Mail-Benachrichtigungen zu Gutschriften: company-weit (Einstellungen → Abrechnung) und
-// persönlich (Profil → Benachrichtigungen) abschaltbar. Der Versand selbst ist per pgTAP getestet.
+// E-Mail-Benachrichtigungen zu Gutschriften: Korrekturwünsche company-weit (Einstellungen →
+// Abrechnung, mit Auswahl der Empfänger:innen), Mails zu neuen Belegen und Erinnerungen persönlich
+// (Profil → Benachrichtigungen). Der Versand selbst ist per pgTAP getestet.
 
-test("Abrechnungs-Mails company-weit in den Einstellungen abschalten und wieder einschalten", async ({ page }) => {
+test("Korrekturwunsch-Mails in den Einstellungen: Schalter und Empfänger:innen", async ({ page }) => {
   await loginAsPlatformAdmin(page);
   await ensureAdminHasCompany(page);
 
-  await page.goto("/settings?tab=billing");
-  const section = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Gutschriften & Nachweise" }) });
-  await expect(section.getByRole("heading", { name: "Benachrichtigungen" })).toBeVisible();
+  await page.goto("/settings?section=billing");
+  const mails = page.getByTestId("billing-mails");
+  await expect(mails.getByRole("heading", { name: "E-Mails" })).toBeVisible();
+  // Mails zu neuen Belegen und Erinnerungen gibt es hier nicht mehr (nur im Profil).
+  await expect(page.getByText("Erinnerung am letzten Prüftag")).toHaveCount(0);
 
-  const reminder = section.getByLabel("Erinnerung am letzten Prüftag");
-  await expect(reminder).toBeChecked();
-  await reminder.uncheck();
-  await section.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Einstellungen gespeichert.")).toBeVisible();
+  const toggle = mails.getByRole("switch", { name: "Korrekturwünsche und Kommentare" });
+  const coordinators = mails.getByRole("button", { name: "Koordinator:innen des Studios" });
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(coordinators).toHaveAttribute("aria-pressed", "true");
 
+  await coordinators.click();
+  await expect(coordinators).toHaveAttribute("aria-pressed", "false");
   await page.reload();
-  await expect(section.getByLabel("Erinnerung am letzten Prüftag")).not.toBeChecked();
-  await expect(section.getByLabel("Neue Gutschrift oder neuer Nachweis")).toBeChecked();
+  await expect(page.getByTestId("billing-mails").getByRole("button", { name: "Koordinator:innen des Studios" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
 
-  await section.getByLabel("Erinnerung am letzten Prüftag").check();
-  await section.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Einstellungen gespeichert.")).toBeVisible();
+  // Zurück auf den Standard.
+  await page.getByTestId("billing-mails").getByRole("button", { name: "Koordinator:innen des Studios" }).click();
+  await expect(page.getByTestId("billing-mails").getByRole("button", { name: "Koordinator:innen des Studios" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("Abrechnungs-Mails persönlich im Profil abbestellen", async ({ page }) => {
