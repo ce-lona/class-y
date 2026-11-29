@@ -53,6 +53,9 @@ ausschließlich von Company-Admins gepflegt, Trainer sehen sie nur lesend.
 - Nach mutierenden Aktionen: `queryClient.invalidateQueries`/`refetchQueries` mit passendem
   Query-Key.
 - Neue UI-Komponenten in `components/ui/` bekommen eine `.stories.tsx` daneben.
+- Gesperrte Buttons erklären sich: Wer `disabled` aus fachlichen Gründen setzt (fehlende Daten,
+  falscher Status, keine Rechte), gibt `disabledReason` mit einem Text aus `i18n/de.ts` mit. Der
+  erscheint beim Überfahren als Tooltip. Nur reine Lade-/Speicherzustände brauchen keinen Grund.
 - RLS ist scharf geschaltet — neue Tabellen/Spalten brauchen eine Migration, die RLS-Policies
   mitliefert.
 - Neue Funktionen in `public` sind nur für `postgres` ausführbar. Benötigte Rechte (`grant execute ... to authenticated`)

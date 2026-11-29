@@ -118,6 +118,10 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
   );
   const excluded = run.items.filter((i) => i.state === "excluded");
   const payerReady = !!rules?.payer_iban && !!rules?.payer_name;
+  const noTransfersReason = run.transfers.length === 0 ? P.disabledNoTransfers : null;
+  const xmlBlockedReason = !payerReady
+    ? P.disabledPayer
+    : (noTransfersReason ?? (!executionDate ? P.disabledExecution : null));
   const fileMonth = month.slice(0, 7);
 
   function onXml() {
@@ -333,7 +337,8 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
             <div className="mt-4 flex flex-col gap-2">
               <Button
                 className="justify-center gap-1.5"
-                disabled={!payerReady || run.transfers.length === 0 || !executionDate}
+                disabled={!!xmlBlockedReason}
+                disabledReason={xmlBlockedReason}
                 onClick={onXml}
                 data-testid="download-sepa"
               >
@@ -343,7 +348,8 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
               <Button
                 variant="outline"
                 className="justify-center gap-1.5"
-                disabled={run.transfers.length === 0}
+                disabled={!!noTransfersReason}
+                disabledReason={noTransfersReason}
                 onClick={onCsv}
                 data-testid="download-payment-csv"
               >
@@ -364,6 +370,7 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
                 size="sm"
                 className="gap-1.5"
                 disabled={markPaid.isPending || markedCount != null || run.transfers.length === 0}
+                disabledReason={markedCount != null ? P.disabledMarked : noTransfersReason}
                 onClick={onMarkPaid}
                 data-testid="mark-paid"
               >
