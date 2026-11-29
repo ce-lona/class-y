@@ -12,7 +12,7 @@ import {
 } from "./helpers";
 
 // Vertragsfluss gegen den lokalen Stack: braucht `supabase start`, `supabase functions serve`
-// (invite-trainer) und Mailpit. Admin (/trainers) und Trainer:in (/profile?tab=contracts)
+// (invite-trainer) und Mailpit. Admin (/trainers) und Trainer:in (/profile, Spalte Verträge)
 // laufen in getrennten Browser-Kontexten.
 
 function adminRow(page: Page, trainerEmail: string, amount: string): Locator {
@@ -63,7 +63,6 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
     await trainer.waitForURL("/");
 
     await trainer.goto("/profile");
-    await trainer.getByRole("tab", { name: /^Verträge/ }).click();
     const offer = trainerRow(trainer, "42,50");
     await expect(offer).toContainText("Wartet auf Annahme");
     await acceptContractOffer(trainer, offer);

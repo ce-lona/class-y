@@ -1,3 +1,4 @@
+import { profileCardsEn } from "./en-profile-cards";
 // English UI texts. Same structure as i18n/de.ts; TypeScript (type Messages) reports missing
 // or extra keys. New texts go into de.ts and here.
 import { billingSettingsEn } from "./en-billing-settings";
@@ -2094,7 +2095,7 @@ export const en: Messages = {
           title: "Accept a contract",
           summary: "Confirm the offer in your profile",
           steps: [
-            "Open “Profile & contracts” (or click your avatar) and choose the “Contracts” tab.",
+            "Open “Profile & contracts” (or click your avatar). Open offers are at the top of the “Contracts” column.",
             "Click “Accept” on the offer. Only then do your classes appear and the company can see your profile.",
           ],
         },
@@ -2640,4 +2641,5 @@ export const en: Messages = {
   platformInvoices: platformInvoicesEn,
   hints: hintsEn,
   billingSettings: billingSettingsEn,
+  profileCards: profileCardsEn,
 };

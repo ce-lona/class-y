@@ -3,265 +3,36 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  FileText,
-  MapPin,
-  Pencil,
-  Phone,
-  Receipt,
-  User,
-  X,
-} from "lucide-react";
-import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, Check, ChevronRight, FileText, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { AddressFields } from "@/components/address-fields";
-import { FormField, FormFooter, FormSection, FormToggleCard } from "@/components/forms/form-section";
 import {
   ContractStatusBadge,
   formatContractTerms,
   formatContractValidity,
 } from "@/components/contract-status-badge";
 import { useAuthStore } from "@/store/authStore";
-import { useMyProfile, useUpdateMyProfile } from "@/hooks/useProfile";
 import { useConfirmCreditNoteConsent, useMyContracts, useRespondToContract } from "@/hooks/useContracts";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
 import { EmploymentTypeRequestSection } from "@/components/employment-type-request";
 import { useMyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
-import { BillingDetailsSection } from "@/components/billing-details-section";
-import { MailPreferencesSection } from "@/components/mail-preferences-section";
-import { PushPreferenceSection } from "@/components/push-preference-section";
+import { ProfileMasterDataCard } from "@/components/profile/profile-master-data-card";
+import { ProfileNotificationsCard } from "@/components/profile/profile-notifications-card";
+import { Row, SectionHeading, countContractsNeedingAction } from "@/components/profile/profile-parts";
 import type { MyContract } from "@/lib/contracts";
 import { gapChecks } from "@/lib/contractWorkflow";
 import { employmentTypeLabel, type EmploymentTypeChangeRequest } from "@/lib/employmentType";
 import { fillTemplate, formatDateDE } from "@/lib/format";
-import type { ProfileCountry } from "@/lib/profiles";
-import { formatAddress } from "@/lib/address";
-import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { profileSchema, type ProfileFormInput } from "@/lib/validators";
 import { intlLocale, t } from "@/i18n";
 
-function normalizeCountry(country: string | null | undefined): ProfileCountry {
-  return country === "AT" || country === "CH" ? country : "DE";
-}
+const M = t.myContracts;
 
-function MyProfileSection({ userEmail }: { userEmail: string | undefined }) {
-  const { data: profile, isLoading, isError } = useMyProfile();
-  const updateProfile = useUpdateMyProfile();
-  const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  const {
-    register,
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<ProfileFormInput>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      full_name: "",
-      phone: "",
-      street: "",
-      house_number: "",
-      postal_code: "",
-      city: "",
-      country: "DE",
-      kleinunternehmer: true,
-    },
-  });
-
-  const kleinunternehmer = useWatch({ control, name: "kleinunternehmer" });
-
-  useEffect(() => {
-    if (!profile) return;
-    reset({
-      full_name: profile.full_name ?? "",
-      phone: profile.phone ?? "",
-      street: profile.street ?? "",
-      house_number: profile.house_number ?? "",
-      postal_code: profile.postal_code ?? "",
-      city: profile.city ?? "",
-      country: normalizeCountry(profile.country),
-      kleinunternehmer: profile.kleinunternehmer,
-    });
-  }, [profile, reset]);
-
-  async function onSubmit(values: ProfileFormInput) {
-    setSaved(false);
-    try {
-      await updateProfile.mutateAsync({
-        full_name: values.full_name,
-        phone: values.phone ?? null,
-        street: values.street ?? null,
-        house_number: values.house_number ?? null,
-        postal_code: values.postal_code ?? null,
-        city: values.city ?? null,
-        country: values.country,
-        kleinunternehmer: values.kleinunternehmer,
-      });
-      setEditing(false);
-      setSaved(true);
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  const formattedAddress = profile ? formatAddress(profile) : null;
-
-  return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4 sm:flex-nowrap sm:px-6">
-        <div className="flex min-w-0 flex-1 items-start gap-3.5">
-          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
-            <User className="size-4" />
-          </div>
-          <div>
-            <h2 className="font-heading text-lg font-bold">{t.profile.title}</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">{t.profile.hint}</p>
-          </div>
-        </div>
-
-        {!isLoading && !isError && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => {
-              setSaved(false);
-              setEditing((open) => !open);
-            }}
-          >
-            {editing ? <X className="size-3.5" /> : <Pencil className="size-3.5" />}
-            <span>{editing ? t.common.cancel : t.studioAdmin.edit}</span>
-          </Button>
-        )}
-      </div>
-
-      <div className={editing && profile ? undefined : "p-5 sm:p-6"}>
-        {saved && !editing && (
-          <div className="mb-5 flex items-center gap-2 rounded-lg bg-success-bg px-3.5 py-2.5 text-sm font-medium text-success">
-            <CheckCircle2 className="size-4 shrink-0" />
-            <span>{t.profile.saved}</span>
-          </div>
-        )}
-
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">{t.common.loading}</p>
-        ) : isError ? (
-          <p className="text-sm text-destructive">{t.common.error}</p>
-        ) : editing ? (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="divide-y divide-border">
-            <FormSection icon={User} title={t.profile.contactGroup}>
-              <FormField id="profile-full-name" label={t.profile.fullName} span={7} error={errors.full_name?.message}>
-                <Input id="profile-full-name" autoComplete="name" {...register("full_name")} />
-              </FormField>
-              <FormField id="profile-phone" label={t.profile.phone} span={5}>
-                <Input id="profile-phone" type="tel" autoComplete="tel" {...register("phone")} />
-              </FormField>
-            </FormSection>
-
-            <FormSection icon={MapPin} title={t.profile.addressGroup}>
-              <AddressFields register={register} control={control} variant="grid" />
-            </FormSection>
-
-            <FormSection icon={Receipt} title={t.profile.taxGroup}>
-              <FormToggleCard
-                id="profile-kleinunternehmer"
-                label={t.profile.kleinunternehmer}
-                description={t.profile.kleinunternehmerHint}
-                checked={!!kleinunternehmer}
-                {...register("kleinunternehmer")}
-              />
-            </FormSection>
-
-            <FormFooter
-              message={
-                updateProfile.isError ? <span className="text-destructive">{t.profile.saveError}</span> : undefined
-              }
-            >
-              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
-                {t.common.cancel}
-              </Button>
-              <Button type="submit" disabled={isSubmitting || updateProfile.isPending} className="gap-1.5">
-                <Check className="size-4" />
-                <span>{t.common.save}</span>
-              </Button>
-            </FormFooter>
-          </form>
-        ) : (
-          <div className="space-y-5">
-            <div className="flex items-center gap-3.5">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                {getInitials(profile?.full_name, userEmail)}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate font-heading text-base font-bold">
-                  {profile?.full_name || t.profile.emptyName}
-                </p>
-                {userEmail && (
-                  <p className="truncate text-sm text-muted-foreground">{userEmail}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="grid gap-3 border-t border-border pt-5 sm:grid-cols-3">
-              <div className="flex items-start gap-2.5 rounded-lg bg-background/60 p-3">
-                <Phone className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                    {t.profile.phone}
-                  </div>
-                  <div className="mt-0.5 truncate text-sm font-medium">
-                    {profile?.phone || "—"}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5 rounded-lg bg-background/60 p-3">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                    {t.profile.addressGroup}
-                  </div>
-                  <div className="mt-0.5 text-sm font-medium">{formattedAddress ?? "—"}</div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5 rounded-lg bg-background/60 p-3">
-                <Receipt className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                    {t.profile.taxGroup}
-                  </div>
-                  <div className="mt-1">
-                    {profile?.kleinunternehmer ? (
-                      <Badge className="bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200">
-                        {t.profile.kleinunternehmerShort}
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline">{t.profile.regularTax}</Badge>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function MyContractsSection() {
-  const { data: contracts, isLoading, isError } = useMyContracts();
+/** Profil › Verträge: eine Card je Vertrag bzw. Firma, offene Angebote oben, frühere eingeklappt. */
+function MyContractsColumn({ contracts, isLoading, isError }: {
+  contracts: MyContract[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+}) {
   const respond = useRespondToContract();
   const [accepting, setAccepting] = useState<MyContract | null>(null);
   const { data: employmentRequests } = useMyEmploymentTypeRequests();
@@ -269,99 +40,81 @@ function MyContractsSection() {
   const offers = (contracts ?? []).filter((c) => c.status === "pending");
   const active = (contracts ?? []).filter((c) => c.status === "active");
   const earlier = (contracts ?? []).filter((c) => c.status === "ended" || c.status === "declined");
+  const open = countContractsNeedingAction(contracts);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex items-start gap-3.5 border-b border-border px-5 py-4 sm:px-6">
-        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
-          <FileText className="size-4" />
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-heading text-lg font-bold">{t.contracts.myTitle}</h2>
-            {contracts && contracts.length > 0 && (
-              <Badge variant="secondary" className="font-semibold">
-                {contracts.length}
-              </Badge>
-            )}
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t.contracts.myHint}</p>
-        </div>
-      </div>
+    <section id="contracts" className="min-w-0 scroll-mt-6">
+      <SectionHeading icon={FileText} title={t.profileCards.contractsTitle}>
+        {open > 0 && (
+          <span
+            className="rounded-full bg-warning-bg px-1.5 text-[11px] leading-[17px] font-bold text-warning"
+            title={fillTemplate(t.profileCards.openCount, { count: open })}
+          >
+            {open}
+          </span>
+        )}
+      </SectionHeading>
 
-      <div className="space-y-4 p-5 sm:p-6">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">{t.common.loading}</p>
-        ) : isError ? (
-          <p className="text-sm text-destructive">{t.common.error}</p>
-        ) : contracts && contracts.length > 0 ? (
-          <>
-            {(offers.length > 0 || active.length > 0) && (
-              <ul className="space-y-3.5">
-                {offers.map((c) => (
-                  <MyContractCard
-                    key={c.id}
-                    contract={c}
-                    requests={employmentRequests ?? []}
-                    busy={respond.isPending}
-                    onAccept={() => setAccepting(c)}
-                    onDecline={() => respond.mutate({ id: c.id, accept: false })}
-                    onComplete={() => setAccepting(c)}
-                  />
-                ))}
-                {active.map((c) => (
-                  <MyContractCard
-                    key={c.id}
-                    contract={c}
-                    requests={employmentRequests ?? []}
-                    busy={respond.isPending}
-                    onAccept={() => setAccepting(c)}
-                    onDecline={() => respond.mutate({ id: c.id, accept: false })}
-                    onComplete={() => setAccepting(c)}
-                  />
+      {isLoading ? (
+        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">{t.common.loading}</p>
+      ) : isError ? (
+        <p className="rounded-xl border border-border bg-card p-4 text-sm text-destructive">{t.common.error}</p>
+      ) : contracts && contracts.length > 0 ? (
+        <div className="space-y-2.5">
+          {(offers.length > 0 || active.length > 0) && (
+            <ul className="space-y-2.5">
+              {[...offers, ...active].map((c) => (
+                <MyContractCard
+                  key={c.id}
+                  contract={c}
+                  requests={employmentRequests ?? []}
+                  busy={respond.isPending}
+                  onAccept={() => setAccepting(c)}
+                  onDecline={() => respond.mutate({ id: c.id, accept: false })}
+                  onComplete={() => setAccepting(c)}
+                />
+              ))}
+            </ul>
+          )}
+          {earlier.length > 0 && (
+            <details
+              className="group rounded-xl border border-border bg-card"
+              data-testid="my-contracts-earlier"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-muted-foreground hover:bg-muted/60 [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
+                <span>{fillTemplate(M.earlier, { count: earlier.length })}</span>
+              </summary>
+              <ul className="divide-y divide-border border-t border-border">
+                {earlier.map((c) => (
+                  <li key={c.id} className="space-y-1 px-4 py-2.5 text-[13px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-semibold">{c.company_name}</span>
+                      <ContractStatusBadge status={c.status} />
+                    </div>
+                    <p className="text-muted-foreground">
+                      {formatContractTerms(c)} · {formatContractValidity(c)}
+                    </p>
+                  </li>
                 ))}
               </ul>
-            )}
-            {earlier.length > 0 && (
-              <details className="group rounded-xl border border-border" data-testid="my-contracts-earlier">
-                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-                  <ChevronRight className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
-                  <span>{fillTemplate(M.earlier, { count: earlier.length })}</span>
-                </summary>
-                <ul className="divide-y divide-border border-t border-border">
-                  {earlier.map((c) => (
-                    <li
-                      key={c.id}
-                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
-                    >
-                      <span className="min-w-0 text-muted-foreground">
-                        <span className="font-semibold text-foreground">{c.company_name}</span> ·{" "}
-                        {formatContractTerms(c)} · {formatContractValidity(c)}
-                      </span>
-                      <ContractStatusBadge status={c.status} />
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </>
-        ) : (
-          <div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
-            <FileText className="size-4 shrink-0 opacity-50" />
-            <p>{t.contracts.myEmpty}</p>
-          </div>
-        )}
+            </details>
+          )}
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
+          <FileText className="size-4 shrink-0 opacity-50" />
+          <p>{t.contracts.myEmpty}</p>
+        </div>
+      )}
 
-        {respond.isError && <p className="text-sm text-destructive">{t.contracts.respondError}</p>}
-      </div>
+      {respond.isError && <p className="mt-2 text-sm text-destructive">{t.contracts.respondError}</p>}
       <ContractAcceptanceDrawer contract={accepting} onClose={() => setAccepting(null)} />
     </section>
   );
 }
 
-const M = t.myContracts;
-
-/** Offenes Angebot (hervorgehoben, mit Annehmen/Ablehnen) oder aktiver Vertrag mit Checkliste. */
+/** Offenes Angebot (dezent hervorgehoben, mit Annehmen/Ablehnen) oder aktiver Vertrag mit Checkliste. */
 function MyContractCard({
   contract: c,
   requests,
@@ -393,7 +146,6 @@ function MyContractCard({
         {
           ok: c.employment_type != null,
           label: c.employment_type != null ? M.checkEmployment : M.checkEmploymentMissing,
-          detail: c.employment_type != null ? employmentTypeLabel(c.employment_type) : undefined,
         },
         {
           ok: gaps.length === 0,
@@ -415,146 +167,149 @@ function MyContractCard({
   return (
     <li
       className={cn(
-        "space-y-3.5 rounded-[14px] border bg-card p-4 sm:p-5",
-        isOffer ? "border-primary ring-1 ring-primary" : "border-border"
+        "rounded-xl border pb-3",
+        isOffer
+          ? "border-warning/35 bg-[color-mix(in_srgb,var(--warning-bg)_60%,var(--card))]"
+          : "border-border bg-card"
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="font-heading text-[17px] font-bold">
-          {isOffer ? fillTemplate(M.offerTitle, { company: c.company_name }) : c.company_name}
-        </h3>
+      <div className="flex min-h-9 items-center gap-2 px-4 pt-2.5 pb-1">
+        <h3 className="min-w-0 truncate text-sm font-bold">{c.company_name}</h3>
         <ContractStatusBadge status={c.status} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 rounded-[10px] bg-muted/50 px-3.5 py-3 sm:grid-cols-3">
-        <div>
-          <span className="block text-[12.5px] text-muted-foreground">{M.termEmployment}</span>
-          <b className="font-heading">{employmentTypeLabel(c.employment_type)}</b>
-        </div>
-        <div>
-          <span className="block text-[12.5px] text-muted-foreground">{M.termRate}</span>
-          <b className="font-heading">
-            {amount} {model}
-          </b>
-        </div>
-        <div>
-          <span className="block text-[12.5px] text-muted-foreground">
-            {isOffer || startsLater ? M.termFrom : M.termSince}
+      <Row label={M.termEmployment} compact>
+        <span className="text-sm font-semibold">{employmentTypeLabel(c.employment_type)}</span>
+      </Row>
+      <Row label={M.termRate} compact>
+        <span className="text-sm font-semibold">
+          {amount} {model}
+        </span>
+      </Row>
+      <Row label={isOffer || startsLater ? M.termFrom : M.termSince} compact>
+        <span className="text-sm font-semibold">{formatDateDE(c.valid_from)}</span>
+        {c.valid_to && (
+          <span className="text-xs text-muted-foreground">
+            {fillTemplate(M.termUntil, { date: formatDateDE(c.valid_to) })}
           </span>
-          <b className="font-heading">{formatDateDE(c.valid_from)}</b>
-          {c.valid_to && (
-            <span className="block text-[12.5px] text-muted-foreground">
-              {fillTemplate(M.termUntil, { date: formatDateDE(c.valid_to) })}
-            </span>
-          )}
-        </div>
-      </div>
+        )}
+      </Row>
 
-      {isOffer && <p className="text-sm text-muted-foreground">{M.offerNote}</p>}
+      <div className="space-y-2 px-4 pt-1.5">
+        {isOffer && <p className="text-xs text-foreground/75">{M.offerNote}</p>}
 
-      {isOffer && gaps.length > 0 && (
-        <div className="flex items-start gap-2.5 rounded-[10px] bg-warning-bg px-3 py-2.5 text-sm">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-          <p data-testid="my-contract-gaps">
-            <b className="text-warning">{M.missingTitle}</b> {gaps.join(", ")}. {M.missingOfferHint}{" "}
-            <Link
-              href="/profile"
-              className="font-semibold text-link-600 underline-offset-2 hover:underline dark:text-link-400"
-            >
-              {M.toMasterData}
-            </Link>
-          </p>
-        </div>
-      )}
-
-      {checks.length > 0 && (
-        <ul className="divide-y divide-border rounded-[10px] border border-border">
-          {checks.map((check) => (
-            <li key={check.label} className="flex flex-wrap items-center gap-2.5 px-3 py-2 text-sm">
-              <span
-                className={cn(
-                  "flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white",
-                  check.ok ? "bg-success" : "bg-destructive"
-                )}
-                aria-hidden="true"
+        {isOffer && gaps.length > 0 && (
+          <div className="flex items-start gap-2 rounded-lg bg-card/70 px-2.5 py-2 text-[13px]">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
+            <p data-testid="my-contract-gaps">
+              <b className="text-warning">{M.missingTitle}</b> {gaps.join(", ")}. {M.missingOfferHint}{" "}
+              <Link
+                href="/profile"
+                className="font-semibold text-link-600 underline-offset-2 hover:underline dark:text-link-400"
               >
-                {check.ok ? <Check className="size-3" strokeWidth={3} /> : "!"}
-              </span>
-              <span>{check.label}</span>
-              {check.detail && (
-                <span className="ml-auto text-right text-[13px] text-muted-foreground" data-testid={check.testId}>
-                  {check.detail}
+                {M.toMasterData}
+              </Link>
+            </p>
+          </div>
+        )}
+
+        {checks.length > 0 && (
+          <ul className="space-y-1">
+            {checks.map((check) => (
+              <li key={check.label} className="flex items-start gap-2 text-[13px]">
+                {check.ok ? (
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-success" strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  <span
+                    className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-white"
+                    aria-hidden="true"
+                  >
+                    !
+                  </span>
+                )}
+                <span className="min-w-0">
+                  {check.label}
+                  {check.detail && (
+                    <span className="text-muted-foreground" data-testid={check.testId}>
+                      {" "}
+                      · {check.detail}
+                    </span>
+                  )}
                 </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {!isOffer && gaps.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-warning-bg px-3 py-2.5 text-sm">
-          <span className="min-w-0 flex-1">{M.missingActiveHint}</span>
-          <Button size="sm" className="gap-1.5" onClick={onComplete}>
-            <Pencil className="size-3.5" />
-            <span>{t.creditNotes.completeAction}</span>
-          </Button>
-        </div>
-      )}
+        {!isOffer && gaps.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-2.5 py-2 text-[13px]">
+            <span className="min-w-0 flex-1">{M.missingActiveHint}</span>
+            <Button size="sm" className="gap-1.5" onClick={onComplete}>
+              <Pencil className="size-3.5" />
+              <span>{t.creditNotes.completeAction}</span>
+            </Button>
+          </div>
+        )}
 
-      <EmploymentTypeRequestSection contract={c} requests={requests} />
+        <EmploymentTypeRequestSection contract={c} requests={requests} />
 
-      {c.credit_note_consent_source === "legacy_import" && (
-        <div
-          className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm"
-          data-testid="legacy-consent"
-        >
-          <span>{t.billingBlocks.consent.legacyNotice}</span>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={confirmConsent.isPending}
-            onClick={() => confirmConsent.mutate(c.id)}
+        {c.credit_note_consent_source === "legacy_import" && (
+          <div
+            className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-2.5 py-2 text-[13px]"
+            data-testid="legacy-consent"
           >
-            {t.billingBlocks.consent.confirm}
-          </Button>
-          {confirmConsent.isError && (
-            <span className="text-destructive">{t.billingBlocks.errors.generic}</span>
-          )}
-        </div>
-      )}
+            <span>{t.billingBlocks.consent.legacyNotice}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={confirmConsent.isPending}
+              onClick={() => confirmConsent.mutate(c.id)}
+            >
+              {t.billingBlocks.consent.confirm}
+            </Button>
+            {confirmConsent.isError && (
+              <span className="text-destructive">{t.billingBlocks.errors.generic}</span>
+            )}
+          </div>
+        )}
 
-      {isOffer && (
-        <div className="flex flex-wrap gap-2">
-          <Button className="gap-1.5" disabled={busy} onClick={onAccept}>
-            <Check className="size-4" />
-            <span>{t.contracts.accept}</span>
-          </Button>
-          <Button variant="outline" className="gap-1.5" disabled={busy} onClick={onDecline}>
-            <X className="size-4" />
-            <span>{t.contracts.decline}</span>
-          </Button>
-        </div>
-      )}
+        {isOffer && (
+          <div className="flex justify-end gap-2 pt-0.5">
+            <Button size="sm" variant="outline" className="gap-1.5" disabled={busy} onClick={onDecline}>
+              <X className="size-3.5" />
+              <span>{t.contracts.decline}</span>
+            </Button>
+            <Button size="sm" className="gap-1.5" disabled={busy} onClick={onAccept}>
+              <Check className="size-3.5" />
+              <span>{t.contracts.accept}</span>
+            </Button>
+          </div>
+        )}
+      </div>
     </li>
   );
 }
-
-type ProfileTab = "profile" | "contracts";
 
 function ProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session, isLoading: sessionLoading } = useAuthStore();
-  const { data: myContracts } = useMyContracts();
-
-  const tabParam = searchParams.get("tab");
-  const activeTab: ProfileTab = tabParam === "contracts" ? "contracts" : "profile";
+  const { data: myContracts, isLoading: contractsLoading, isError: contractsError } = useMyContracts();
+  const hasContracts = (myContracts?.length ?? 0) > 0;
+  // Alte Links auf den früheren Tab „Verträge“ springen zur Verträge-Spalte.
+  const wantsContracts = searchParams.get("tab") === "contracts";
 
   useEffect(() => {
     if (!sessionLoading && !session) {
       router.replace("/login");
     }
   }, [sessionLoading, session, router]);
+
+  useEffect(() => {
+    if (wantsContracts && !contractsLoading) {
+      document.getElementById("contracts")?.scrollIntoView({ block: "start" });
+    }
+  }, [wantsContracts, contractsLoading]);
 
   if (sessionLoading || !session) {
     return (
@@ -564,88 +319,18 @@ function ProfileContent() {
     );
   }
 
-  const pendingMyContracts =
-    myContracts?.filter(
-      (c) => c.status === "pending" || (c.status === "active" && (c.master_data_gaps?.length ?? 0) > 0),
-    ).length ?? 0;
-  const hasContracts = (myContracts?.length ?? 0) > 0;
-
-  function setTab(next: ProfileTab) {
-    router.replace(next === "contracts" ? "/profile?tab=contracts" : "/profile", {
-      scroll: false,
-    });
-  }
-
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-8 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-extrabold tracking-tight">
-            {t.profilePage.title}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.profilePage.subtitle}</p>
-        </div>
-
-        <div
-          role="tablist"
-          className="inline-flex rounded-xl border border-border bg-card p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "profile"}
-            onClick={() => setTab("profile")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
-              activeTab === "profile"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <User className="size-4" />
-            <span>{t.profilePage.tabProfile}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "contracts"}
-            onClick={() => setTab("contracts")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
-              activeTab === "contracts"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <FileText className="size-4" />
-            <span>{t.profilePage.tabMyContracts}</span>
-            {pendingMyContracts > 0 && (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[11px] leading-none font-bold",
-                  activeTab === "contracts"
-                    ? "bg-primary-foreground/20 text-primary-foreground"
-                    : "bg-warning-bg text-warning"
-                )}
-              >
-                {pendingMyContracts}
-              </span>
-            )}
-          </button>
-        </div>
+    <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5 px-4 py-6 sm:px-8 sm:py-8">
+      <div>
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.profilePage.title}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t.profileCards.subtitle}</p>
       </div>
 
-      {activeTab === "profile" ? (
-        <>
-          <MyProfileSection userEmail={session.user.email} />
-          {hasContracts && <BillingDetailsSection />}
-          <MailPreferencesSection />
-          {hasContracts && <PushPreferenceSection />}
-        </>
-      ) : (
-        <MyContractsSection />
-      )}
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <ProfileMasterDataCard userEmail={session.user.email} showBilling={hasContracts} />
+        <MyContractsColumn contracts={myContracts} isLoading={contractsLoading} isError={contractsError} />
+        <ProfileNotificationsCard userEmail={session.user.email} showPush={hasContracts} />
+      </div>
     </div>
   );
 }

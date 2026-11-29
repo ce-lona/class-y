@@ -1,0 +1,45 @@
+// English texts for the profile page (trainers). Counterpart of de-profile-cards.ts.
+import type { Messages } from "./types";
+
+export const profileCardsEn: Messages["profileCards"] = {
+  subtitle: "Your personal details, contracts and notifications.",
+
+  masterTitle: "Personal details",
+  edit: "Edit personal details",
+  billingGroup: "Billing",
+  billingHint: "only visible to you",
+  rowName: "Name",
+  rowPhone: "Phone",
+  rowEmail: "Email",
+  emailHint: "Change it via your login.",
+  rowStreet: "Street, no.",
+  rowCity: "Postcode, city",
+  rowCountry: "Country",
+  rowTax: "§ 19 UStG",
+  kleinunternehmer: "Small business",
+  regularTax: "Regular VAT",
+  rowIban: "IBAN",
+  rowTaxNumber: "Tax number",
+  rowVatId: "VAT ID",
+  vatIdPlaceholder: "optional",
+  clearBilling: "Clear billing details",
+  clearBillingAsk: "Clear IBAN, tax number and VAT ID? They are only deleted when you save.",
+  yes: "Yes",
+  billingSaveError: "Your billing details could not be saved.",
+
+  contractsTitle: "Contracts",
+  openCount: "{count} open",
+
+  notifyTitle: "Notifications",
+  mailsTo: "Emails go to {email}",
+  mailDocumentReady: "New credit note or new record",
+  mailDocumentReadyHint: "As soon as a document is issued for you.",
+  mailReviewReminder: "Reminder on the last review day",
+  mailReviewReminderHint: "If a credit note is still open today.",
+  mailCorrection: "Correction requests and comments",
+  mailCorrectionHint: "When trainers write about a document.",
+  push: "Push after class",
+  pushHint: "15 min after class ends, on this device.",
+  pushUnavailable: "Not available on this device.",
+  saved: "Saved.",
+};

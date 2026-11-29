@@ -1,3 +1,4 @@
+import { profileCardsDe } from "./de-profile-cards";
 import { billingSettingsDe } from "./de-billing-settings";
 import { companyBentoDe, companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
@@ -2097,7 +2098,7 @@ export const de = {
           title: "Vertrag annehmen",
           summary: "Angebot im Profil bestätigen",
           steps: [
-            "Öffne „Profil & Verträge“ (oder klicke auf deinen Avatar) und wähle den Reiter „Verträge“.",
+            "Öffne „Profil & Verträge“ (oder klicke auf deinen Avatar). Offene Angebote stehen in der Spalte „Verträge“ ganz oben.",
             "Klicke beim Angebot auf „Annehmen“. Erst danach erscheinen deine Kurse und die Firma sieht dein Profil.",
           ],
         },
@@ -2645,4 +2646,5 @@ export const de = {
   platformInvoices: platformInvoicesDe,
   hints: hintsDe,
   billingSettings: billingSettingsDe,
+  profileCards: profileCardsDe,
 } as const;

@@ -150,7 +150,6 @@ export async function createActiveTrainer(
   await trainer.waitForURL("/");
 
   await trainer.goto("/profile");
-  await trainer.getByRole("tab", { name: /^Verträge/ }).click();
   const offer = trainer.getByRole("listitem").filter({ hasText: amount });
   await acceptContractOffer(trainer, offer, { name: options.name });
   await expect(offer).toContainText("Aktiv");

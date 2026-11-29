@@ -29,7 +29,8 @@ import {
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
-import { useCompanyContracts } from "@/hooks/useContracts";
+import { useCompanyContracts, useMyContracts } from "@/hooks/useContracts";
+import { countContractsNeedingAction } from "@/components/profile/profile-parts";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { ALL_STUDIOS } from "@/store/studioFilterStore";
 import { useLogCourseStore } from "@/store/logCourseStore";
@@ -172,6 +173,15 @@ export const trainerNavItems: NavItem[] = [
   { href: "/profile", label: t.shell.trainerProfile, icon: User },
 ];
 
+/** Trainer-Navigation mit Zähler am Profil, solange ein Angebot oder fehlende Stammdaten offen sind. */
+export function useTrainerNavItems(): NavItem[] {
+  const { data: myContracts } = useMyContracts();
+  const open = countContractsNeedingAction(myContracts);
+  return trainerNavItems.map((item) =>
+    item.href === "/profile" && open > 0 ? { ...item, count: open, countTone: "warning" as const } : item,
+  );
+}
+
 const platformItems: NavItem[] = [
   { href: "/companies", label: t.shell.platformOverview, icon: Layers },
   { href: "/platform-admins", label: t.shell.platformAdmins, icon: Shield },
@@ -201,6 +211,7 @@ export function Sidebar({
     myCompanies,
   } = useWorkspace();
   const adminItems = useAdminNavItems();
+  const trainerItems = useTrainerNavItems();
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
 
   const tier3Platform = hasPlatformRole && companyTier(myCompanies.length) === 3;
@@ -267,14 +278,14 @@ export function Sidebar({
               {!collapsed && <span>{t.shell.trainerLogCourse}</span>}
               {collapsed && <span className="sr-only">{t.shell.trainerLogCourse}</span>}
             </button>
-            {trainerNavItems.map((item) => (
+            {trainerItems.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
             ))}
           </>
         )}
 
         {hasNoRole && (
-          <NavLink item={trainerNavItems[2]} pathname={pathname} collapsed={collapsed} />
+          <NavLink item={trainerItems[2]} pathname={pathname} collapsed={collapsed} />
         )}
 
         {hasPlatformRole && (

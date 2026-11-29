@@ -72,8 +72,7 @@ test("Handbuch-Bildschirmfotos erzeugen", async ({ page, browser }, testInfo) =>
     ] as const) {
       await shoot(trainer, name, path);
     }
-    await trainer.goto("/profile");
-    await trainer.getByRole("tab", { name: /^Verträge/ }).click();
+    await trainer.goto("/profile?tab=contracts");
     await shoot(trainer, "profile-contracts");
   } finally {
     await context.close();

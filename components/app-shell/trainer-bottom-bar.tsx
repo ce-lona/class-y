@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, CalendarRange, Plus, Receipt, User } from "lucide-react";
 import { isActive, type NavItem } from "@/components/app-shell/sidebar";
+import { countContractsNeedingAction } from "@/components/profile/profile-parts";
+import { useMyContracts } from "@/hooks/useContracts";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
@@ -21,6 +23,8 @@ const right: NavItem[] = [
 export function TrainerBottomBar() {
   const pathname = usePathname() ?? "";
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
+  const { data: myContracts } = useMyContracts();
+  const openContracts = countContractsNeedingAction(myContracts);
 
   const link = (item: NavItem) => {
     const active = isActive(pathname, item);
@@ -35,7 +39,14 @@ export function TrainerBottomBar() {
           active ? "text-primary" : "text-muted-foreground",
         )}
       >
-        <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
+        <span className="relative">
+          <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
+          {item.href === "/profile" && openContracts > 0 && (
+            <span className="absolute -top-1 -right-2 rounded-full bg-warning-bg px-1 text-[10px] leading-[14px] font-bold text-warning">
+              {openContracts}
+            </span>
+          )}
+        </span>
         <span>{item.label}</span>
       </Link>
     );

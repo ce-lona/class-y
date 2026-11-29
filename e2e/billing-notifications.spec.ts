@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ensureAdminHasCompany, loginAsPlatformAdmin } from "./helpers";
 
 // E-Mail-Benachrichtigungen zu Gutschriften: company-weit (Einstellungen → Abrechnung) und
-// persönlich (Profil → Stammdaten) abschaltbar. Der Versand selbst ist per pgTAP getestet.
+// persönlich (Profil → Benachrichtigungen) abschaltbar. Der Versand selbst ist per pgTAP getestet.
 
 test("Abrechnungs-Mails company-weit in den Einstellungen abschalten und wieder einschalten", async ({ page }) => {
   await loginAsPlatformAdmin(page);
@@ -12,7 +12,7 @@ test("Abrechnungs-Mails company-weit in den Einstellungen abschalten und wieder 
   const section = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Gutschriften & Nachweise" }) });
-  await expect(section.getByRole("heading", { name: "E-Mail-Benachrichtigungen" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Benachrichtigungen" })).toBeVisible();
 
   const reminder = section.getByLabel("Erinnerung am letzten Prüftag");
   await expect(reminder).toBeChecked();
@@ -31,10 +31,12 @@ test("Abrechnungs-Mails company-weit in den Einstellungen abschalten und wieder 
 
 test("Abrechnungs-Mails persönlich im Profil abbestellen", async ({ page }) => {
   await loginAsPlatformAdmin(page);
+  // „Korrekturwünsche und Kommentare“ steht nur bei Personen mit Admin-Rolle.
+  await ensureAdminHasCompany(page);
 
   await page.goto("/profile");
   const section = page.locator("#mail-preferences");
-  await expect(section.getByRole("heading", { name: "E-Mail-Benachrichtigungen" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Benachrichtigungen" })).toBeVisible();
   const correction = () => page.locator("#mail-preferences").getByLabel("Korrekturwünsche und Kommentare");
 
   // Abbestellen (Ausgangszustand ggf. aus einem abgebrochenen Lauf zurücksetzen)
