@@ -7,9 +7,14 @@
 -- Aufruf (aus dem Repo):
 --   supabase db query --linked -f scripts/oneoff/benesystem_team_teach_sonntag.sql
 --
+-- Erst NACH dem gsystem-Import ausführen (der legt den Kursplan an).
+--
+-- Company und Studio sind fest über ihre IDs eingetragen (Prod: „bene System GmbH“,
+-- Studio f25a1289-…).
+--
 -- Idempotent: Ist Kay schon eingetragen, ändert das Skript nichts am Slot und rechnet nur die
--- Einträge neu. Es bricht mit Fehler ab (und ändert dann nichts), wenn Company, Slot oder Kay
--- nicht genau einmal gefunden werden, wenn im Slot schon jemand anderes als zweite Person steht
+-- Einträge neu. Es bricht mit Fehler ab (und ändert dann nichts), wenn Company/Studio, Slot oder
+-- Kay nicht genau einmal gefunden werden, wenn im Slot schon jemand anderes als zweite Person steht
 -- oder wenn Team Teach für die Company ausgeschaltet ist.
 --
 -- Bewusste Ausnahme von „Kursplan-Änderungen nur über Archivieren + Neuanlage“: Der Slot wurde
@@ -25,6 +30,8 @@ begin;
 
 do $$
 declare
+  c_company_id constant uuid := '5f5873e4-9e1f-4c15-9cf5-a67c28405872';
+  c_studio_id constant uuid := 'f25a1289-5b0e-4551-b97b-c7c8749b9138';
   v_company_id uuid;
   v_slot_id uuid;
   v_brit uuid;
@@ -32,30 +39,34 @@ declare
   v_current uuid;
   v_n integer;
 begin
-  -- Company
-  select count(*), min(id::text)::uuid into v_n, v_company_id
-  from companies where name ilike '%benesystem%';
+  -- Company und Studio (über die IDs)
+  select count(*), min(c.id::text)::uuid into v_n, v_company_id
+  from companies c
+  join studios s on s.company_id = c.id and s.id = c_studio_id
+  where c.id = c_company_id;
   if v_n <> 1 then
-    raise exception 'Company „benesystem“: % Treffer statt 1', v_n;
+    raise exception 'Company % mit Studio % nicht gefunden (% Treffer statt 1)', c_company_id, c_studio_id, v_n;
   end if;
 
   if not (course_settings_for(v_company_id)).team_teach then
-    raise exception 'Team Teach ist für benesystem ausgeschaltet (company_course_settings.team_teach)';
+    raise exception 'Team Teach ist für die Company ausgeschaltet (company_course_settings.team_teach)';
   end if;
 
-  -- Slot: aktiver Plan eines Studios der Company, Sonntag 17:00, BODY PUMP, Trainerin A
+  -- Slot: aktiver Plan des Studios, Sonntag 17:00, BODY PUMP, Trainerin A
   select count(*), min(sl.id::text)::uuid, min(sl.trainer_id::text)::uuid, min(sl.team_teach_trainer_id::text)::uuid
   into v_n, v_slot_id, v_brit, v_current
   from course_plan_slots sl
   join course_plans cp on cp.id = sl.course_plan_id and cp.status = 'active'
-  join studios s on s.id = cp.studio_id and s.company_id = v_company_id
   join course_types ct on ct.id = sl.course_type_id
   join profiles p on p.id = sl.trainer_id
-  where sl.weekday = 7
+  where cp.studio_id = c_studio_id
+    and sl.weekday = 7
     and sl.start_time = '17:00'
     and upper(trim(ct.name)) = 'BODY PUMP'
     and lower(trim(p.full_name)) = 'trainerin a';
-  if v_n <> 1 then
+  if v_n = 0 then
+    raise exception 'Slot nicht gefunden – Import schon gelaufen? (So 17:00 BODY PUMP, Trainerin A, aktiver Plan des Studios)';
+  elsif v_n > 1 then
     raise exception 'Slot So 17:00 BODY PUMP (Trainerin A) im aktiven Plan: % Treffer statt 1', v_n;
   end if;
 
@@ -67,7 +78,7 @@ begin
     and c.status = 'active'
   where lower(trim(p.full_name)) = 'trainer b';
   if v_n <> 1 then
-    raise exception 'Trainer B mit aktivem Vertrag bei benesystem: % Treffer statt 1', v_n;
+    raise exception 'Trainer B mit aktivem Vertrag bei der Company: % Treffer statt 1', v_n;
   end if;
 
   if v_current is not null and v_current <> v_kay then
@@ -128,8 +139,7 @@ select
   (select count(*) from course_sessions cs where cs.course_plan_slot_id = sl.id and cs.is_substitution) as vertretungen
 from course_plan_slots sl
 join course_plans cp on cp.id = sl.course_plan_id and cp.status = 'active'
-join studios s on s.id = cp.studio_id
-join companies c on c.id = s.company_id and c.name ilike '%benesystem%'
+join studios s on s.id = cp.studio_id and s.id = 'f25a1289-5b0e-4551-b97b-c7c8749b9138'
 join course_types ct on ct.id = sl.course_type_id
 left join profiles p1 on p1.id = sl.trainer_id
 left join profiles p2 on p2.id = sl.team_teach_trainer_id
