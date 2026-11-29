@@ -1,6 +1,7 @@
 import { profileCardsDe } from "./de-profile-cards";
 import { teamGroupsDe } from "./de-team-groups";
 import { billingSettingsDe } from "./de-billing-settings";
+import { billingPageDe } from "./de-billing-page";
 import { companyBentoDe, companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
 import { hintsDe } from "./de-hints";
@@ -1470,6 +1471,7 @@ export const de = {
       statement: "Tätigkeitsnachweis",
     },
     version: "Version {version}",
+    draftNumber: "Entwurf",
     status: {
       open: "Offen bis {date}",
       openShort: "Offen",
@@ -1499,6 +1501,9 @@ export const de = {
     myEmpty: "Noch keine Gutschriften oder Nachweise.",
     reviewTitle: "Bitte prüfen bis {date}",
     reviewHint: "Ohne Rückmeldung bis {date} gilt die Gutschrift als freigegeben.",
+    reviewHintStatement: "Ohne Rückmeldung bis {date} gilt der Nachweis als freigegeben.",
+    correctionHintStatement:
+      "Beschreibe kurz, was nicht stimmt. Dein Studio prüft die Kurse und stellt danach eine neue Version des Nachweises aus.",
     replaces: "ersetzt {number}",
     approve: "Freigeben",
     requestCorrection: "Korrektur anfordern",
@@ -2647,6 +2652,7 @@ export const de = {
   platformInvoices: platformInvoicesDe,
   hints: hintsDe,
   billingSettings: billingSettingsDe,
+  billingPage: billingPageDe,
   profileCards: profileCardsDe,
   teamGroups: teamGroupsDe,
 } as const;

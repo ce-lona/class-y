@@ -39,7 +39,7 @@ export const companyMasterDataDe = {
 } as const;
 
 export const platformInvoicesDe = {
-  navCompany: "class-y-Rechnungen",
+  navCompany: "Nutzungsgebühren",
   navPlatform: "Rechnungen",
 
   // Company-Ansicht
@@ -156,9 +156,9 @@ export const platformInvoicesDe = {
     corrected: "Rechnung storniert. Die Firma steht für {month} wieder unter „Ausstehend“.",
     cancelled: "Rechnung storniert.",
     markUnpaid: "Wieder offen",
-    requestBadge: "Nachreichung angefragt",
-    requestDone: "Nachreichung erledigt",
-    requestDecline: "Nachreichung ablehnen",
+    requestBadge: "Korrektur angefragt",
+    requestDone: "Korrektur erledigt",
+    requestDecline: "Korrektur ablehnen",
   },
   problems: {
     issuer_incomplete: "Deine Absenderdaten sind unvollständig (Name, Anschrift, Steuernummer).",
@@ -195,28 +195,28 @@ export const platformInvoicesDe = {
   diffPrevious: "Zuletzt storniert: {number} über {total}. Neu wären es {newTotal} ({diff}).",
   diffCounts: "Aktive Personen: {from} → {to}",
   countsShort: "{freelancers} freiberufl. / {employees} angest.",
-  overviewRequestBadge: "Nachreichung angefragt",
+  overviewRequestBadge: "Korrektur angefragt",
 
-  // Nachreichung (Plattform)
-  requestsTitle: "Nachreichung angefragt",
+  // Korrektur (Plattform)
+  requestsTitle: "Korrektur angefragt",
   requestFrom: "Anfrage vom {date}",
   requestDone: "Erledigt",
   requestDecline: "Ablehnen",
   requestDeclinePrompt: "Kurze Antwort an die Firma (optional):",
   requestHint: "Stornierst du die Rechnung, gilt die Anfrage automatisch als erledigt.",
 
-  // Nachreichung (Company)
-  requestCorrection: "Nachreichung anfragen",
-  requestTitle: "Nachreichung anfragen",
+  // Korrektur (Company)
+  requestCorrection: "Korrektur anfragen",
+  requestTitle: "Korrektur anfragen",
   requestDescription:
     "Der Monat ist abgerechnet. Beschreibe kurz, was noch fehlt oder falsch ist. Wir stornieren die Rechnung dann, du korrigierst, und danach kommt eine neue Rechnung.",
   requestLabel: "Was soll korrigiert werden?",
   requestPlaceholder: "z. B. Zwei Kurse von Anna im November fehlen noch.",
   requestSend: "Anfrage senden",
   requestSent: "Anfrage gesendet. Du siehst hier, sobald sie bearbeitet ist.",
-  requestStatusOpen: "Nachreichung angefragt am {date}",
-  requestStatusDone: "Nachreichung erledigt",
-  requestStatusDeclined: "Nachreichung abgelehnt",
+  requestStatusOpen: "Korrektur angefragt am {date}",
+  requestStatusDone: "Korrektur erledigt",
+  requestStatusDeclined: "Korrektur abgelehnt",
   requestResponse: "Antwort: {text}",
 
   // Monatssperre (Company)
@@ -224,10 +224,10 @@ export const platformInvoicesDe = {
   lockBody:
     "Für {month} hat class-y die Rechnung {number} ausgestellt. Kurse, Belege und Verträge, die die Zahl aktiver Personen in diesem Monat verändern würden, sind gesperrt. Alles andere, z. B. Gutschriften für Trainer:innen mit Kursen, geht weiter.",
   lockBodyGeneral:
-    "Für ausgestellte Monate sind Änderungen gesperrt, die die Zahl aktiver Personen verändern würden. Fehlt noch etwas, frag über „Nachreichung anfragen“ eine Korrektur an.",
-  lockLink: "Nachreichung anfragen",
+    "Für ausgestellte Monate sind Änderungen gesperrt, die die Zahl aktiver Personen verändern würden. Fehlt noch etwas, frag über „Korrektur anfragen“ nach.",
+  lockLink: "Korrektur anfragen",
   lockError:
-    "Dieser Monat ist schon abgerechnet. Die Änderung würde die class-y-Rechnung verändern. Bitte unter Abrechnung › „class-y-Rechnungen“ → „Nachreichung anfragen“ klären.",
+    "Dieser Monat ist schon abgerechnet. Die Änderung würde die class-y-Rechnung verändern. Bitte unter Abrechnung › „Nutzungsgebühren“ → „Korrektur anfragen“ klären.",
   lockErrorTrainer:
     "Dieser Monat ist schon abgerechnet und kann nicht mehr geändert werden. Bitte wende dich an die Studioleitung.",
 
@@ -259,7 +259,7 @@ export const platformInvoicesDe = {
   issuerPaymentDays: "Zahlungsziel (Tage)",
   issuerCreditorId: "Gläubiger-ID (SEPA)",
   issuerCreditorIdHint:
-    "Von der Bundesbank. Sobald sie hier steht, können Firmen-Admins unter Abrechnung › „class-y-Rechnungen“ die Lastschrift aktivieren.",
+    "Von der Bundesbank. Sobald sie hier steht, können Firmen-Admins unter Abrechnung › „Nutzungsgebühren“ die Lastschrift aktivieren.",
   issuerCreditorIdInvalid: "Das sieht nicht nach einer Gläubiger-ID aus (z. B. DE98ZZZ09999999999).",
   issuerSaved: "Absenderdaten gespeichert.",
 

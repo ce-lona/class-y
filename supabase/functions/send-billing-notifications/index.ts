@@ -118,7 +118,9 @@ function buildMail(n: PendingNotification): Mail {
       subject: `Neuer Tätigkeitsnachweis für ${month}`,
       paragraphs: [
         `${company} hat deinen Tätigkeitsnachweis für ${month}${version} bereitgestellt.`,
-        "Fällt dir ein Fehler auf, kannst du ihn direkt beim Nachweis kommentieren.",
+        n.review_due
+          ? `Bitte prüfe ihn bis ${formatDate(n.review_due)}. Ohne Rückmeldung gilt er danach als freigegeben.`
+          : "Fällt dir ein Fehler auf, kannst du ihn direkt beim Nachweis kommentieren.",
       ],
       link: trainerLink,
     };
@@ -154,9 +156,9 @@ function buildMail(n: PendingNotification): Mail {
   const quote = String(n.comment_body ?? "").trim().slice(0, 2000);
   if (n.document_kind === "statement") {
     return {
-      subject: `Kommentar von ${author} zum Tätigkeitsnachweis ${month}`,
+      subject: `Korrekturwunsch von ${author} zum Tätigkeitsnachweis ${month}`,
       paragraphs: [
-        `${author} hat den Tätigkeitsnachweis für ${month}${trainer && trainer !== author ? ` von ${trainer}` : ""} kommentiert:`,
+        `${author} hat zum Tätigkeitsnachweis für ${month}${trainer && trainer !== author ? ` von ${trainer}` : ""} eine Korrektur angefordert:`,
       ],
       quote,
       link: adminLink,

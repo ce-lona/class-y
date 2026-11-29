@@ -192,10 +192,10 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     // 5. Gutschrift: 60,00 − 2,50 = 57,50 netto + 19 % = 68,43
     await page.goto("/billing");
     await showPreviousBillingMonth(page);
-    const previewRow = page.getByTestId("billing-preview-row").filter({ hasText: trainerName });
-    await expect(previewRow).toContainText("Neu");
-    await expect(previewRow).toContainText("68,43");
+    const freshRow = page.getByTestId("billing-fresh").getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    await expect(freshRow).toContainText("68,43");
     await page.getByTestId("issue-billing-documents").click();
+    await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
 
     // 6. Trainer:in sieht Summenzeile, Abzug und die Kursliste, gibt frei
@@ -215,10 +215,11 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     await openNote.getByRole("button", { name: "Freigeben" }).click();
     await expect(trainer.getByTestId("open-credit-note")).toHaveCount(0);
 
-    // 7. Überweisung: freigegebene Gutschrift ist enthalten, SEPA-XML, als bezahlt markieren
-    await page.goto("/billing?tab=payment");
-    const payRow = page.getByTestId("payment-row").filter({ hasText: trainerName });
-    await expect(payRow).toContainText("Enthalten");
+    // 7. Überweisung (rechte Spalte unter Freelancer): freigegebene Gutschrift ist enthalten,
+    //    SEPA-XML, als bezahlt markieren
+    await page.reload();
+    await showPreviousBillingMonth(page);
+    const payRow = page.getByTestId("billing-transfer").getByTestId("payment-row").filter({ hasText: trainerName });
     await expect(payRow).toContainText("68,43");
     const [xml] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-sepa").click()]);
     expect(xml.suggestedFilename()).toMatch(/^sammelueberweisung-\d{4}-\d{2}\.xml$/);
@@ -234,10 +235,10 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     await trainer.reload();
     await expect(trainer.getByTestId("my-billing-document").filter({ hasText: "68,43" })).toContainText("Bezahlt");
 
-    // 9. Lohnliste ist erreichbar (nur Minijob/Festanstellung)
-    await page.goto("/billing?tab=payroll");
-    await expect(page.getByRole("button", { name: "Lohnliste als CSV" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Für das Lohnbüro" })).toBeVisible();
+    // 9. Lohnliste unter Angestellte (nur Minijob/Festanstellung)
+    await page.goto("/billing?tab=employees");
+    await expect(page.getByTestId("billing-payroll")).toBeVisible();
+    await expect(page.getByTestId("download-payroll")).toBeVisible();
     await expect(page.getByTestId("payroll-row").filter({ hasText: trainerName })).toHaveCount(0);
 
     // Aufräumen: Abzug aus, damit andere Specs ihre Beträge behalten.

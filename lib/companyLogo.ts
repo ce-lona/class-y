@@ -117,6 +117,16 @@ export async function getBillingDocumentLogo(documentId: string): Promise<PdfJpe
   }
 }
 
+/** Logo der Company über ihren Pfad (PDF-Entwurf vor dem Erstellen); null ohne Logo. */
+export async function getCompanyLogo(path: string | null | undefined): Promise<PdfJpeg | null> {
+  if (!path) return null;
+  try {
+    return await blobToPdfJpeg(await downloadCompanyLogo(path));
+  } catch {
+    return null;
+  }
+}
+
 /** class-y-Logo für Plattform-Rechnungen; null, falls es nicht geladen werden kann. */
 export async function getPlatformLogo(): Promise<PdfJpeg | null> {
   try {

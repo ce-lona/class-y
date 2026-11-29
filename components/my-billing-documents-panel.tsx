@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { BillingStatusBadge, kindLabel } from "@/components/billing-status-badge";
-import { buildBillingDocumentPdfFile, downloadBillingDocumentPdf } from "@/components/billing-documents-panel";
+import { buildBillingDocumentPdfFile, downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
 import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { CreditNoteBreakdown, documentBreakdownLines } from "@/components/credit-note-breakdown";
 import { CreditNoteCourseList } from "@/components/credit-note-course-list";
@@ -46,7 +46,8 @@ function CommentDrawer({
 }) {
   const comment = useCommentBillingDocument();
   const [body, setBody] = useState("");
-  const isCredit = document?.kind === "credit_note";
+  // Korrektur anfordern bei Gutschriften und Nachweisen mit Prüffrist; alte Nachweise (ausgestellt) nur kommentieren.
+  const isCredit = !(document?.kind === "statement" && document.status === "issued");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +68,9 @@ function CommentDrawer({
       open={!!document}
       onClose={onClose}
       title={isCredit ? C.correctionTitle : C.commentTitle}
-      description={isCredit ? C.correctionHint : C.commentHint}
+      description={
+        !isCredit ? C.commentHint : document?.kind === "statement" ? C.correctionHintStatement : C.correctionHint
+      }
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {document && (
@@ -117,8 +120,9 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
   if (isError) return <p className="text-sm text-destructive">{t.common.error}</p>;
 
   const all = (data ?? []).filter((d) => !companyId || d.company_id === companyId);
-  const open = all.filter((d) => d.kind === "credit_note" && d.status === "open");
-  const rest = all.filter((d) => !(d.kind === "credit_note" && d.status === "open"));
+  const isOpen = (d: MyBillingDocument) => (d.kind === "credit_note" || d.kind === "statement") && d.status === "open";
+  const open = all.filter(isOpen);
+  const rest = all.filter((d) => !isOpen(d));
 
   // Gleiche Reihenfolge wie auf der Seite: erst offene Gutschriften, dann alle übrigen.
   const previewItems: PdfPreviewItem[] = [...open, ...rest].map((d) => ({
@@ -191,12 +195,14 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
               </p>
             </div>
           </div>
-          <CreditNoteBreakdown
-            className="mt-4"
-            testId="credit-note-breakdown"
-            lines={documentBreakdownLines(d)}
-            kleinunternehmer={Number(d.vat) === 0}
-          />
+          {d.kind === "credit_note" && (
+            <CreditNoteBreakdown
+              className="mt-4"
+              testId="credit-note-breakdown"
+              lines={documentBreakdownLines(d)}
+              kleinunternehmer={Number(d.vat) === 0}
+            />
+          )}
           {d.course_count > 0 && (
             <div className="mt-2">
               <CreditNoteCourseList documentId={d.id} />
@@ -204,7 +210,9 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
           )}
           {d.review_due && (
             <p className="mt-3 text-sm text-muted-foreground">
-              {fill(C.reviewHint, { date: formatDateDE(d.review_due) })}
+              {fill(d.kind === "statement" ? C.reviewHintStatement : C.reviewHint, {
+                date: formatDateDE(d.review_due),
+              })}
             </p>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
@@ -280,11 +288,11 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {((d.kind === "statement" && d.status === "issued") ||
-                    (d.kind === "credit_note" &&
+                    ((d.kind === "credit_note" || d.kind === "statement") &&
                       (d.status === "approved" || d.status === "auto_approved"))) && (
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setCommenting(d)}>
                       <MessageSquare className="size-3.5" />
-                      <span>{d.kind === "statement" ? C.addComment : C.requestCorrection}</span>
+                      <span>{d.status === "issued" ? C.addComment : C.requestCorrection}</span>
                     </Button>
                   )}
                   <Button size="sm" variant="outline" className="gap-1.5" onClick={() => onPreview(d)} data-testid="pdf-preview">

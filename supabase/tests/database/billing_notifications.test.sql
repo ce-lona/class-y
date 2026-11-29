@@ -162,7 +162,7 @@ update company_billing_settings set notify_correction_request = false
 where company_id = '00000000-0000-0000-0000-00000000c090';
 select pg_temp.login('00000000-0000-0000-0000-0000000007b3');
 select comment_billing_document(
-  (select id from get_my_billing_documents() where status = 'issued' limit 1), 'Kurs ging länger.');
+  (select id from get_my_billing_documents() where kind = 'statement' and status = 'open' limit 1), 'Kurs ging länger.');
 reset role;
 select is(
   (select count(*) from billing_notifications n join billing_comments c on c.id = n.comment_id

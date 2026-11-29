@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { E2E_IBAN, ensureAdminHasCompany, loginAsPlatformAdmin } from "./helpers";
 
 // SEPA-Lastschrift für die class-y-Rechnungen: Plattform-Admin hinterlegt die Gläubiger-ID,
-// Firmen-Admin erteilt unter „class-y-Rechnungen“ das Mandat (gesperrter Button erklärt sich),
+// Firmen-Admin erteilt unter Abrechnung › „Nutzungsgebühren“ das Mandat (gesperrter Button erklärt sich),
 // die Plattform sieht das Mandat in der Liste, danach widerruft der Firmen-Admin es wieder.
 
 test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", async ({ page }) => {

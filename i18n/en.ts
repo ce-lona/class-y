@@ -3,6 +3,7 @@ import { teamGroupsEn } from "./en-team-groups";
 // English UI texts. Same structure as i18n/de.ts; TypeScript (type Messages) reports missing
 // or extra keys. New texts go into de.ts and here.
 import { billingSettingsEn } from "./en-billing-settings";
+import { billingPageEn } from "./en-billing-page";
 import { companyBentoEn, companyLogoEn, companyMasterDataEn, platformInvoicesEn } from "./en-invoices";
 import { formsEn } from "./en-forms";
 import { hintsEn } from "./en-hints";
@@ -1470,6 +1471,7 @@ export const en: Messages = {
       statement: "Activity record",
     },
     version: "Version {version}",
+    draftNumber: "Draft",
     status: {
       open: "Open until {date}",
       openShort: "Open",
@@ -1498,6 +1500,9 @@ export const en: Messages = {
     myEmpty: "No credit notes or records yet.",
     reviewTitle: "Please review by {date}",
     reviewHint: "Without a response by {date}, the credit note is considered approved.",
+    reviewHintStatement: "Without a response by {date}, the activity record is considered approved.",
+    correctionHintStatement:
+      "Briefly describe what is wrong. Your studio checks the classes and then issues a new version of the activity record.",
     replaces: "replaces {number}",
     approve: "Approve",
     requestCorrection: "Request correction",
@@ -2642,6 +2647,7 @@ export const en: Messages = {
   platformInvoices: platformInvoicesEn,
   hints: hintsEn,
   billingSettings: billingSettingsEn,
+  billingPage: billingPageEn,
   profileCards: profileCardsEn,
   teamGroups: teamGroupsEn,
 };

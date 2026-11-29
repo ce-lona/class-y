@@ -2,89 +2,128 @@
 
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BillingExportPanel } from "@/components/billing-export-panel";
-import { BillingDocumentsPanel } from "@/components/billing-documents-panel";
-import { BillingPaymentPanel } from "@/components/billing-payment-panel";
-import { BillingPayrollPanel } from "@/components/billing-payroll-panel";
+import { BillingDocumentsBoard } from "@/components/billing/billing-documents-board";
+import { BillingPayrollCard, BillingPayrollGroups } from "@/components/billing/billing-payroll";
+import { BillingTransferCard } from "@/components/billing/billing-transfer-card";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
+import { MonthPicker } from "@/components/month-picker";
 import { CompanyInvoicesPanel } from "@/components/platform-invoices/company-invoices-panel";
+import { useBillingMonth } from "@/hooks/useBillingMonth";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
-import { canReadCompanyBilling } from "@/lib/billingAccess";
+import { useBillingPreview, useBillingSettings } from "@/hooks/useCreditNotes";
+import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
+import { canReadCompanyBilling, isBillingReadOnly } from "@/lib/billingAccess";
+import type { ManagedCompany } from "@/lib/companyAdmins";
 import { t } from "@/i18n";
 
-const TABS: BillingTab[] = ["documents", "payment", "payroll", "export", "invoices"];
-const ADMIN_TABS: BillingTab[] = ["payment", "payroll", "invoices"];
+const TABS: BillingTab[] = ["freelancer", "employees", "invoices"];
+/** Alte Links (vor der Umstellung) landen im passenden neuen Tab. */
+const LEGACY: Record<string, BillingTab> = {
+  documents: "freelancer",
+  payment: "freelancer",
+  export: "freelancer",
+  payroll: "employees",
+};
 
-function BillingContent() {
+function BillingContent({ company }: { company: ManagedCompany }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { data: company } = useMyCompany();
-  if (!company) return null;
-
-  // Überweisung, Lohnliste und class-y-Rechnungen: Company-Admins und Buchhaltung (can_read_company_billing).
+  // Überweisung, Lohnliste und Nutzungsgebühren: Company-Admins und Buchhaltung.
   const canReadAll = canReadCompanyBilling(company.role);
-  const requested = searchParams.get("tab") as BillingTab | null;
+  const readOnly = isBillingReadOnly(company.role);
+  const isAdmin = company.role === "company_admin";
+  const raw = searchParams.get("tab");
+  const requested = raw ? ((LEGACY[raw] ?? raw) as BillingTab) : null;
   const tab: BillingTab =
-    requested && TABS.includes(requested) && (canReadAll || !ADMIN_TABS.includes(requested))
-      ? requested
-      : "documents";
+    requested && TABS.includes(requested) && (canReadAll || requested !== "invoices") ? requested : "freelancer";
+  const { month, ready, pickerProps } = useBillingMonth(company);
 
-  const tabs = (
-    <BillingTabs
-      value={tab}
-      showAdminTabs={canReadAll}
-      onChange={(next) =>
-        router.replace(next === "documents" ? "/billing" : `/billing?tab=${next}`, { scroll: false })
-      }
-    />
-  );
-
-  if (tab === "export") {
-    return (
-      <BillingExportPanel
-        scope="company"
-        companyId={company.id}
-        companyName={company.name}
-        extraControls={tabs}
-      />
-    );
-  }
+  // Zähler an den Tabs: was beim Erstellen neu oder korrigiert würde.
+  const { data: settings } = useBillingSettings(readOnly ? undefined : company.id);
+  const { data: permissions } = useStudioAdminPermissions(isAdmin || readOnly ? undefined : company.id);
+  const canIssue = !readOnly && (isAdmin || permissions?.billing === "allowed");
+  const preview = useBillingPreview({
+    companyId: company.id,
+    month,
+    enabled: !!settings && canIssue && ready,
+  });
+  const pending = (kind: string) =>
+    (preview.data ?? []).filter((r) => r.kind === kind && r.skip_reasons.length === 0 && r.change !== "unchanged")
+      .length;
+  // Ohne Leserecht auf die Einstellungen (Buchhaltung) zeigt der Tab Angestellte die Nachweise immer.
+  const statements = settings ? settings.employee_statements : true;
 
   const subtitle =
-    tab === "payment"
-      ? t.billingBlocks.payment.subtitle
-      : tab === "payroll"
-        ? t.billingBlocks.payroll.subtitle
-        : tab === "invoices"
-          ? t.platformInvoices.companySubtitle
-          : t.creditNotes.subtitleAdmin;
+    tab === "invoices"
+      ? t.billingPage.subtitle.usage
+      : tab === "employees"
+        ? statements
+          ? t.billingPage.subtitle.employees
+          : t.billingPage.subtitle.employeesPayrollOnly
+        : t.billingPage.subtitle.freelancer;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.billing.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
         </div>
-        {tabs}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {tab !== "invoices" && ready && <MonthPicker {...pickerProps} />}
+          <BillingTabs
+            value={tab}
+            showInvoices={canReadAll}
+            counts={{
+              freelancer: pending("credit_note"),
+              employees: statements ? pending("statement") : 0,
+            }}
+            onChange={(next) =>
+              router.replace(next === "freelancer" ? "/billing" : `/billing?tab=${next}`, { scroll: false })
+            }
+          />
+        </div>
       </div>
-      {tab === "payment" ? (
-        <BillingPaymentPanel company={company} />
-      ) : tab === "payroll" ? (
-        <BillingPayrollPanel company={company} />
-      ) : tab === "invoices" ? (
+      {tab === "invoices" ? (
         <CompanyInvoicesPanel company={company} />
+      ) : !ready ? null : tab === "freelancer" ? (
+        <BillingDocumentsBoard
+          company={company}
+          month={month}
+          kind="credit_note"
+          aside={canReadAll ? <BillingTransferCard company={company} month={month} /> : null}
+        />
+      ) : statements ? (
+        <BillingDocumentsBoard
+          company={company}
+          month={month}
+          kind="statement"
+          aside={canReadAll ? <BillingPayrollCard company={company} month={month} statements /> : null}
+        />
+      ) : canReadAll ? (
+        <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.35fr)]">
+          <BillingPayrollGroups company={company} month={month} />
+          <div className="lg:col-span-2 xl:col-span-1">
+            <BillingPayrollCard company={company} month={month} showList={false} />
+          </div>
+        </div>
       ) : (
-        <BillingDocumentsPanel company={company} />
+        <p className="text-sm text-muted-foreground">{t.billingPage.payroll.empty}</p>
       )}
     </div>
   );
 }
 
+function BillingPageInner() {
+  const { data: company } = useMyCompany();
+  if (!company) return null;
+  return <BillingContent company={company} />;
+}
+
 export default function BillingPage() {
   return (
     <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>}>
-      <BillingContent />
+      <BillingPageInner />
     </Suspense>
   );
 }

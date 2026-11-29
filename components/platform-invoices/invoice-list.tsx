@@ -47,7 +47,7 @@ function StatusBadge({ invoice }: { invoice: PlatformInvoice }) {
 }
 
 /** Company-Admin: Korrektur einer ausgestellten Rechnung anfragen (Text an die Plattform). */
-function CorrectionRequestDrawer({
+export function CorrectionRequestDrawer({
   invoice,
   onClose,
   onSent,
@@ -108,7 +108,7 @@ function CorrectionRequestDrawer({
   );
 }
 
-function RequestStatus({ request }: { request: PlatformInvoiceCorrectionRequest }) {
+export function RequestStatus({ request }: { request: PlatformInvoiceCorrectionRequest }) {
   const text =
     request.status === "open"
       ? fillTemplate(L.requestStatusOpen, { date: formatDateDE(request.created_at.slice(0, 10)) })
@@ -125,7 +125,7 @@ function RequestStatus({ request }: { request: PlatformInvoiceCorrectionRequest 
 
 /**
  * Liste der class-y-Rechnungen. Company-Ansicht lesend mit PDF; mit `canRequest` können
- * Company-Admins zu gültigen Rechnungen eine Nachreichung anfragen. Mit `manage` zusätzlich
+ * Company-Admins zu gültigen Rechnungen eine Korrektur anfragen. Mit `manage` zusätzlich
  * Zahlungseingang und Storno für Plattform-Admins.
  */
 export function PlatformInvoiceList({

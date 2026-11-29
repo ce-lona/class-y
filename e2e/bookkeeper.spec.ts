@@ -13,7 +13,7 @@ import {
 // Rolle „Buchhaltung“ gegen den lokalen Stack (supabase start inkl. Edge Functions, Mailpit):
 // Admin legt die Buchhaltung OHNE Mail an und bekommt einen Einladungslink → Buchhaltung setzt ihr
 // Passwort, sieht nur „Abrechnung“, Admin-Routen leiten auf /billing um, Belege nur lesend,
-// Monats-Export lässt sich herunterladen, Überweisung/Lohnliste ohne Schreibaktionen.
+// Überweisung/Lohnliste ohne Schreibaktionen, kein Monats-Export mehr.
 
 const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
 
@@ -151,25 +151,20 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
     await expect(bookkeeper.getByTestId("issue-billing-documents")).toHaveCount(0);
     await expect(bookkeeper.getByRole("heading", { name: "Korrekturwünsche" })).toHaveCount(0);
 
-    // Monats-Export der ganzen Company herunterladen (laufender Monat)
-    await bookkeeper.getByRole("tab", { name: /Export/ }).click();
-    const monthLabel = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(new Date());
-    await bookkeeper.getByLabel("Monat").click();
-    const listbox = bookkeeper.getByRole("listbox");
-    await expect(listbox).toBeVisible();
-    await listbox.getByRole("option", { name: new RegExp(monthLabel) }).click();
-    const csvButton = bookkeeper.getByRole("button", { name: "CSV (Einzelkurse)" });
-    await expect(csvButton).toBeEnabled();
-    const [download] = await Promise.all([bookkeeper.waitForEvent("download"), csvButton.click()]);
-    expect(download.suggestedFilename()).toMatch(/\.csv$/);
+    // Kein Monats-Export mehr; Tabs Freelancer | Angestellte | Nutzungsgebühren
+    await expect(bookkeeper.getByRole("tab", { name: /Export/ })).toHaveCount(0);
 
-    // Überweisung (SEPA) und Lohnliste: Downloads sichtbar, „als bezahlt markieren“ nicht
-    await bookkeeper.getByRole("tab", { name: "Überweisung" }).click();
-    await expect(bookkeeper.getByTestId("download-sepa")).toBeVisible();
-    await expect(bookkeeper.getByTestId("download-payment-csv")).toBeVisible();
+    // Überweisung (rechte Spalte unter Freelancer): sichtbar, „als bezahlt markieren“ nicht
+    await expect(bookkeeper.getByTestId("billing-transfer")).toBeVisible();
     await expect(bookkeeper.getByTestId("mark-paid")).toHaveCount(0);
-    await bookkeeper.getByRole("tab", { name: "Lohnliste" }).click();
+
+    // Lohnliste unter Angestellte: Download sichtbar
+    await bookkeeper.getByRole("tab", { name: /Angestellte/ }).click();
     await expect(bookkeeper.getByTestId("download-payroll")).toBeVisible();
+
+    // Nutzungsgebühren lesbar
+    await bookkeeper.getByRole("tab", { name: "Nutzungsgebühren" }).click();
+    await expect(bookkeeper.getByTestId("usage-invoices")).toBeVisible();
   } finally {
     await context.close();
   }

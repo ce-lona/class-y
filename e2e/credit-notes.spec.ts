@@ -149,14 +149,14 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     // 6. Admin erstellt die Gutschriften für den Vormonat
     await page.goto("/billing");
     await showPreviousBillingMonth(page);
-    const previewRow = page.getByTestId("billing-preview-row").filter({ hasText: trainerName });
-    await expect(previewRow).toContainText("Neu");
-    await expect(previewRow).toContainText("44,03"); // 37,00 + 19 % USt
+    const freshRow = page.getByTestId("billing-fresh").getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    await expect(freshRow).toContainText("44,03"); // 37,00 + 19 % USt
     await page.getByTestId("issue-billing-documents").click();
+    await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
     const docRow = page.getByTestId("billing-document-row").filter({ hasText: trainerName });
-    await expect(docRow).toContainText("Gutschrift");
-    await expect(docRow).toContainText("Offen bis");
+    await expect(docRow).toContainText("Offen");
+    await expect(docRow).toContainText("Prüffrist bis");
 
     // 7. Trainer:in fordert eine Korrektur an
     await trainer.goto("/courses/billing");
@@ -178,16 +178,21 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
       .filter({ hasText: trainerName })
       .filter({ hasText: "Der Kurs am 17. fehlt." });
     await expect(comment).toBeVisible();
-    await expect(previewRow).toContainText("Storno + neu");
-    await expect(previewRow).toContainText("88,06");
+    const changedRow = page
+      .getByTestId("billing-changed")
+      .getByTestId("billing-preview-row")
+      .filter({ hasText: trainerName });
+    await expect(changedRow).toContainText("Storno");
+    await expect(changedRow).toContainText("88,06");
     await page.getByTestId("issue-billing-documents").click();
+    await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
     await expect(
-      page.getByTestId("billing-document-row").filter({ hasText: trainerName }).filter({ hasText: "Stornogutschrift" }),
+      page.getByTestId("billing-document-row").filter({ hasText: trainerName }).filter({ hasText: "Storno" }).first(),
     ).toContainText("-44,03");
 
     await comment.getByRole("button", { name: "Als erledigt markieren" }).click();
-    await expect(comment).toContainText("Erledigt");
+    await expect(comment).toHaveCount(0);
 
     // 9. Trainer:in gibt die neue Gutschrift frei
     await trainer.goto("/courses/billing");
@@ -209,7 +214,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
       .filter({ hasText: "Freigegeben" });
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      approvedRow.getByRole("button", { name: "PDF" }).click(),
+      approvedRow.getByRole("button", { name: "PDF herunterladen" }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/^Gutschrift_.*\.pdf$/);
 

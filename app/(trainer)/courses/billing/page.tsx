@@ -2,24 +2,56 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Receipt } from "lucide-react";
+import { FileSpreadsheet, Receipt } from "lucide-react";
 import { BillingExportPanel } from "@/components/billing-export-panel";
-import { BillingTabs } from "@/components/billing-tabs";
 import { MyBillingDocumentsPanel } from "@/components/my-billing-documents-panel";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMyBillingCompanies } from "@/hooks/useBillingExport";
+import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+
+type TrainerTab = "documents" | "export";
+
+/** Umschalter für Trainer:innen: Gutschriften & Nachweise | Monats-Export. */
+function TrainerBillingTabs({ value, onChange }: { value: TrainerTab; onChange: (tab: TrainerTab) => void }) {
+  const tabs = [
+    {
+      key: "documents" as const,
+      label: t.creditNotes.tabDocuments,
+      Icon: Receipt,
+    },
+    {
+      key: "export" as const,
+      label: t.creditNotes.tabExport,
+      Icon: FileSpreadsheet,
+    },
+  ];
+  return (
+    <div role="tablist" className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1">
+      {tabs.map(({ key, label, Icon }) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={value === key}
+          onClick={() => onChange(key)}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
+            value === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Icon className="size-4" />
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function TrainerBillingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const tab = searchParams.get("tab") === "export" ? "export" : "documents";
+  const tab: TrainerTab = searchParams.get("tab") === "export" ? "export" : "documents";
   const { data: companies, isLoading } = useMyBillingCompanies();
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -31,7 +63,7 @@ function TrainerBillingContent() {
   const company = list.find((c) => c.company_id === selected) ?? list[0];
 
   const tabs = (
-    <BillingTabs
+    <TrainerBillingTabs
       value={tab}
       onChange={(next) =>
         router.replace(next === "export" ? "/courses/billing?tab=export" : "/courses/billing", {
@@ -74,9 +106,7 @@ function TrainerBillingContent() {
     list.length > 1 ? (
       <Select value={company.company_id} onValueChange={(v) => v && setSelected(v)}>
         <SelectTrigger aria-label={t.billing.companyLabel} className="min-w-44">
-          <SelectValue>
-            {(value: string) => list.find((c) => c.company_id === value)?.company_name ?? ""}
-          </SelectValue>
+          <SelectValue>{(value: string) => list.find((c) => c.company_id === value)?.company_name ?? ""}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {list.map((c) => (

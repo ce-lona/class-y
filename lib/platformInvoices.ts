@@ -169,7 +169,7 @@ export interface PlatformInvoiceOverviewRow {
 
 export type CorrectionRequestStatus = "open" | "done" | "declined";
 
-/** Nachreichung: Company-Admin bittet um Korrektur einer ausgestellten Rechnung. */
+/** Korrektur anfragen: Company-Admin bittet um Korrektur einer ausgestellten Rechnung. */
 export interface PlatformInvoiceCorrectionRequest {
   id: string;
   invoice_id: string;
@@ -253,6 +253,31 @@ export async function getCompanyPlatformInvoices(companyId: string): Promise<Pla
   return ((data ?? []) as PlatformInvoice[]).map(normalizeInvoice);
 }
 
+/** Voraussichtliche Rechnung für den laufenden Monat (Stand heute), für die Company selbst. */
+export interface PlatformInvoiceEstimate {
+  period_month: string;
+  pricing_configured: boolean;
+  lines: PlatformInvoiceLine[];
+  total: number;
+}
+
+export async function getCompanyPlatformInvoiceEstimate(companyId: string): Promise<PlatformInvoiceEstimate> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_company_platform_invoice_estimate", { p_company_id: companyId });
+  if (error) throw error;
+  const e = data as PlatformInvoiceEstimate;
+  return {
+    ...e,
+    total: Number(e.total ?? 0),
+    lines: (e.lines ?? []).map((l) => ({
+      ...l,
+      quantity: Number(l.quantity),
+      unit_price: Number(l.unit_price),
+      amount: Number(l.amount),
+    })),
+  };
+}
+
 // ─── Plattform-Admin ─────────────────────────────────────────────
 
 export async function getAllPlatformInvoices(): Promise<PlatformInvoice[]> {
@@ -320,7 +345,7 @@ export async function reissuePlatformInvoice(invoiceId: string): Promise<string>
   return data as string;
 }
 
-// ─── Nachreichung ────────────────────────────────────────────────
+// ─── Korrektur anfragen ────────────────────────────────────────────────
 
 /** Anfragen lesen (RLS: Plattform-Admin alle, Company-Admin/Buchhaltung die eigenen). */
 export async function getCorrectionRequests(companyId?: string): Promise<PlatformInvoiceCorrectionRequest[]> {

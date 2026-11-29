@@ -408,6 +408,8 @@ export async function getBillingPreview(params: {
 export async function issueBillingDocuments(params: {
   companyId: string;
   month: string;
+  /** Nur Gutschriften (Tab Freelancer) bzw. nur Nachweise (Tab Angestellte); ohne = beides. */
+  kind?: "credit_note" | "statement";
 }): Promise<IssueResult> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("issue_billing_documents", {
@@ -415,9 +417,44 @@ export async function issueBillingDocuments(params: {
     p_month: monthParam(params.month),
     // Belege gelten immer für die ganze Company.
     p_studio_id: null,
+    p_kind: params.kind ?? null,
   });
   if (error) throw error;
   return data as IssueResult;
+}
+
+/** PDF-Entwurf einer Vorschau-Zeile: dieselben Daten, die beim Erstellen in den Beleg kämen. */
+export async function getBillingDraft(params: {
+  companyId: string;
+  month: string;
+  trainerId: string;
+  kind: "credit_note" | "statement";
+  purpose: BillingPurpose;
+}): Promise<BillingDocument> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_billing_draft", {
+    target_company_id: params.companyId,
+    p_month: monthParam(params.month),
+    p_trainer_id: params.trainerId,
+    p_kind: params.kind,
+    p_purpose: params.purpose,
+  });
+  if (error) throw error;
+  const row = (data as Omit<BillingDocument, "id" | "number" | "version" | "issue_date" | "status" | "review_due">[] | null)?.[0];
+  if (!row) throw new Error("not_found");
+  return {
+    ...row,
+    id: "draft",
+    number: t.creditNotes.draftNumber,
+    version: 1,
+    issue_date: new Date().toISOString().slice(0, 10),
+    status: "open",
+    review_due: null,
+    net: toNumber(row.net),
+    vat_rate: toNumber(row.vat_rate),
+    vat: toNumber(row.vat),
+    gross: toNumber(row.gross),
+  };
 }
 
 export async function getBillingDocuments(companyId: string, month: string): Promise<BillingDocumentListItem[]> {
