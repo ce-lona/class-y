@@ -90,7 +90,8 @@ test("Trainer-Kurserfassung: geplanten Kurs als gegeben markieren, Ad-hoc-Vertre
   await page.locator("#slot-trainer").click();
   await page.getByRole("option", { name: adminEmail }).click();
   await page.getByRole("button", { name: "Hinzufügen" }).click();
-  await page.getByRole("button", { name: "Kursplan veröffentlichen" }).click();
+  await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
+  await page.getByTestId("plan-preview").getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
 
   // 3. Trainer-Ansicht (/courses) & eigener Stundenplan (/courses/schedule)

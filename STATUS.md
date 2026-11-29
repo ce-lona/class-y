@@ -93,3 +93,18 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   bleibt Fallback), Meine Kurse mit Liste/Woche und Company-Chips, „Person hinzufügen“ in einem Schritt.
 - Offen: Plattform-Übersicht-Spalten (offene Freigaben, überfällig, letzte Aktivität) kommen mit RPC in Phase 2;
   Verlauf (Phase 3).
+
+## Redesign Phase 2 (Branch `redesign/phase-2`, direkt auf main nach Freigabe jd 2026-11-29)
+
+- [x] Migration `20261128170000_platform_company_overview.sql`: RPC `get_platform_company_overview()`
+  (offene Freigaben, überfällige Kurse 14 Tage, letzte Aktivität, Studios, Trainer:innen je Company), nur
+  Plattform-Admins, pgTAP `platform_company_overview.test.sql`. Spalten + Filter in der Plattform-Übersicht.
+- [x] Mehrfachauswahl: Team (Angebote bestätigen, CSV-Export), Kurse (CSV-Export), Übersicht „Alle bestätigen“
+  (Vertragsangebote + Kurstyp-Vorschläge), Trainer:in „Alle als gegeben“.
+- [x] Kursplan bearbeiten: Markierungen neu/geändert/entfernt (`lib/planDiff.ts`), Konfliktprüfung (gleichzeitig in
+  anderem Studio, doppelt, fehlende Studio-Freigabe), Vorschau-Drawer mit betroffenen Trainer:innen.
+- [x] Einrichtungs-Checkliste auf der Übersicht (`components/setup-checklist.tsx`), ausblendbar.
+- [ ] Jennifer: `supabase db push --linked` (Migrationen `20261128160000_company_team.sql`,
+  `20261128170000_platform_company_overview.sql`).
+- Offen (braucht Backend, Phase 3): Erinnerungs-Mails aus der Mehrfachauswahl, Vertretung ausschreiben,
+  Studio-Freigabe als Sammelaktion.
