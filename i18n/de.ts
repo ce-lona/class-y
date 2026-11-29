@@ -67,6 +67,16 @@ export const t = {
     contextIn: "Du bist in",
     toPlatform: "Zur Plattform",
   },
+  push: {
+    title: "Benachrichtigungen",
+    hint: "Hinweise direkt aufs Telefon, auch wenn class-y geschlossen ist.",
+    label: "Push nach Kursende",
+    deviceHint: "15 Minuten nach Kursende: „Kurs gegeben?“ mit Antwort direkt in der Nachricht. Gilt für dieses Gerät.",
+    unsupported: "Auf diesem Gerät oder in dieser Umgebung nicht verfügbar. Auf dem iPhone: class-y zuerst zum Home-Bildschirm hinzufügen.",
+    denied: "Benachrichtigungen sind im Browser blockiert. Bitte in den Browser-Einstellungen erlauben.",
+    error: "Das hat nicht geklappt. Bitte versuche es erneut.",
+    confirmError: "Der Kurs konnte nicht erfasst werden. Bitte trage ihn unter „Meine Kurse“ ein.",
+  },
   viewAs: {
     start: "Als Company-Admin ansehen",
     hint: "Zeigt die Company wie ein Company-Admin sie sieht, nur lesend. Start und Ende stehen im Verlauf.",
