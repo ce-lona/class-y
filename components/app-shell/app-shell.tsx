@@ -14,6 +14,8 @@ import { useAuthStore } from "@/store/authStore";
 import { useSidebarStore } from "@/store/sidebarStore";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useViewSession } from "@/hooks/useViewAs";
+import { ViewAsBar } from "@/components/app-shell/view-as-bar";
 import { t } from "@/i18n/de";
 
 const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
@@ -52,6 +54,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const manualCollapsed = useSidebarStore((s) => s.collapsed);
   const toggle = useSidebarStore((s) => s.toggle);
   const narrow = useMediaQuery("(max-width: 899px)");
+  const { hasPlatformRole } = useWorkspace();
+  const { data: viewSession } = useViewSession(hasPlatformRole);
 
   if (!session || authPrefixes.some((p) => pathname.startsWith(p))) {
     return <>{children}</>;
@@ -86,7 +90,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </header>
         )}
         <ContextBar />
-        <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+        <ViewAsBar />
+        <main className="flex min-w-0 flex-1 flex-col" data-readonly={viewSession ? "" : undefined}>
+          {children}
+        </main>
       </div>
       {showTrainerArea && <TrainerBottomBar />}
       {showTrainerArea && <LogCourseSheet />}
