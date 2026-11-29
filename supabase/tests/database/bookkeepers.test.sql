@@ -2,7 +2,7 @@
 -- Verwaltung durch Admins, Lesen von Belegen/Export der eigenen Company (nicht fremder),
 -- keinerlei Schreibrechte auf Verträge, Einstellungen, Rechte oder Belege.
 begin;
-select plan(34);
+select plan(45);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -48,6 +48,9 @@ values
 insert into billing_comments (id, document_id, author_id, kind, body)
 values ('00000000-0000-0000-0000-00000000bf11', '00000000-0000-0000-0000-00000000bf01',
         '00000000-0000-0000-0000-000000000ba3', 'correction_request', 'Bitte prüfen');
+
+insert into company_billing_rules (company_id, payer_name, payer_iban)
+values ('00000000-0000-0000-0000-00000000bc01', 'BK Company GmbH', 'DE02120300000000202051');
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -214,11 +217,68 @@ select throws_ok(
   'Buchhaltung sieht die Team-Übersicht nicht'
 );
 
+-- ─── Überweisung (SEPA) und Lohnliste: lesen ja, schreiben nein ──
+select lives_ok(
+  $$ select * from get_payment_documents('00000000-0000-0000-0000-00000000bc01', (current_date - interval '1 month')::date) $$,
+  'Buchhaltung liest die Überweisungsposten (SEPA-Datei) der eigenen Company'
+);
+select is(
+  (select count(*)::int from get_payment_documents('00000000-0000-0000-0000-00000000bc01', (current_date - interval '1 month')::date)),
+  1,
+  'Überweisungsposten enthalten die Gutschrift der eigenen Company'
+);
+select throws_ok(
+  $$ select * from get_payment_documents('00000000-0000-0000-0000-00000000bc02', (current_date - interval '1 month')::date) $$,
+  'P0001', 'not_authorized',
+  'Buchhaltung liest keine Überweisungsposten einer fremden Company'
+);
+select lives_ok(
+  $$ select * from get_payroll('00000000-0000-0000-0000-00000000bc01', (current_date - interval '1 month')::date) $$,
+  'Buchhaltung liest die Lohnliste der eigenen Company'
+);
+select throws_ok(
+  $$ select * from get_payroll('00000000-0000-0000-0000-00000000bc02', (current_date - interval '1 month')::date) $$,
+  'P0001', 'not_authorized',
+  'Buchhaltung liest keine Lohnliste einer fremden Company'
+);
+select is(
+  (select payer_name from get_billing_payment_settings('00000000-0000-0000-0000-00000000bc01')),
+  'BK Company GmbH',
+  'Buchhaltung liest das Auftraggeberkonto für die SEPA-Datei'
+);
+select throws_ok(
+  $$ select * from get_billing_payment_settings('00000000-0000-0000-0000-00000000bc02') $$,
+  'P0001', 'not_authorized',
+  'Buchhaltung liest kein Auftraggeberkonto einer fremden Company'
+);
+select is(
+  (select count(*)::int from company_billing_rules),
+  0,
+  'Buchhaltung liest die Abrechnungsregeln (Provision, Abzug) nicht direkt'
+);
+select throws_ok(
+  $$ select mark_billing_documents_paid('00000000-0000-0000-0000-00000000bc01',
+       array['00000000-0000-0000-0000-00000000bf01'::uuid]) $$,
+  'P0001', 'not_authorized',
+  'Buchhaltung markiert nichts als bezahlt'
+);
+update company_billing_rules set payer_name = 'Gehackt' where company_id = '00000000-0000-0000-0000-00000000bc01';
+select throws_ok(
+  $$ select set_contract_billing_options('00000000-0000-0000-0000-00000000be01', 'P-1', true, null, null) $$,
+  'P0001', null,
+  'Buchhaltung ändert keine Vertrags-Abrechnungsoptionen'
+);
+
 reset role;
 select is(
   (select rate_amount from contracts where id = '00000000-0000-0000-0000-00000000be01'),
   40.00::numeric,
   'Vergütung im Vertrag bleibt unverändert (RLS blockiert das Update der Buchhaltung)'
+);
+select is(
+  (select payer_name from company_billing_rules where company_id = '00000000-0000-0000-0000-00000000bc01'),
+  'BK Company GmbH',
+  'Auftraggeberkonto bleibt unverändert (RLS blockiert das Update der Buchhaltung)'
 );
 
 -- ─── Entfernen ───────────────────────────────────────────────────

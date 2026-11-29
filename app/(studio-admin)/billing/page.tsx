@@ -8,6 +8,7 @@ import { BillingPaymentPanel } from "@/components/billing-payment-panel";
 import { BillingPayrollPanel } from "@/components/billing-payroll-panel";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
+import { canReadCompanyBilling } from "@/lib/billingAccess";
 import { t } from "@/i18n/de";
 
 const TABS: BillingTab[] = ["documents", "payment", "payroll", "export"];
@@ -18,17 +19,18 @@ function BillingContent() {
   const { data: company } = useMyCompany();
   if (!company) return null;
 
-  const isAdmin = company.role === "company_admin";
+  // Überweisung und Lohnliste: Company-Admins und Buchhaltung (can_read_company_billing).
+  const canReadAll = canReadCompanyBilling(company.role);
   const requested = searchParams.get("tab") as BillingTab | null;
   const tab: BillingTab =
-    requested && TABS.includes(requested) && (isAdmin || (requested !== "payment" && requested !== "payroll"))
+    requested && TABS.includes(requested) && (canReadAll || (requested !== "payment" && requested !== "payroll"))
       ? requested
       : "documents";
 
   const tabs = (
     <BillingTabs
       value={tab}
-      showAdminTabs={isAdmin}
+      showAdminTabs={canReadAll}
       onChange={(next) =>
         router.replace(next === "documents" ? "/billing" : `/billing?tab=${next}`, { scroll: false })
       }

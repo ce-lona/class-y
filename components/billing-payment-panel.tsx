@@ -23,7 +23,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useBillingRules, useMarkDocumentsPaid, usePaymentDocuments } from "@/hooks/useBillingRules";
+import { useMarkDocumentsPaid, usePaymentDocuments } from "@/hooks/useBillingRules";
+import { usePaymentSettings } from "@/hooks/usePaymentSettings";
+import { isBillingReadOnly } from "@/lib/billingAccess";
 import { useBillingPreview } from "@/hooks/useCreditNotes";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { formatIban } from "@/lib/creditNotes";
@@ -73,7 +75,7 @@ function reasonText(item: PaymentItem): string {
   }
 }
 
-/** Abrechnung › Überweisung (nur Company-Admins). */
+/** Abrechnung › Überweisung (Company-Admins; Buchhaltung nur Download, ohne „bezahlt“). */
 export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
   const months = useMemo(() => getRecentMonths(13), []);
   const [month, setMonth] = useState<string>(() => getDefaultBillingMonth());
@@ -81,8 +83,14 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
   const [exported, setExported] = useState(false);
   const [markedCount, setMarkedCount] = useState<number | null>(null);
   const documents = usePaymentDocuments(company.id, month);
-  const preview = useBillingPreview({ companyId: company.id, month, enabled: !isMonthOpen(month) });
-  const { data: rules } = useBillingRules(company.id);
+  const readOnly = isBillingReadOnly(company.role);
+  // Vorschau (übersprungene Personen) nur für Admins; die Buchhaltung darf sie nicht lesen.
+  const preview = useBillingPreview({
+    companyId: company.id,
+    month,
+    enabled: !readOnly && !isMonthOpen(month),
+  });
+  const { data: rules } = usePaymentSettings(company.id);
   const markPaid = useMarkDocumentsPaid(company.id);
 
   const today = todayISO();
@@ -305,9 +313,11 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
               <p className="flex flex-wrap items-center gap-1.5 text-sm text-warning">
                 <AlertTriangle className="size-4 shrink-0" />
                 <span>{P.payerMissing}</span>
-                <Link href="/settings?section=company#payer-account" className="font-semibold underline">
-                  {P.payerLink}
-                </Link>
+                {!readOnly && (
+                  <Link href="/settings?section=company#payer-account" className="font-semibold underline">
+                    {P.payerLink}
+                  </Link>
+                )}
               </p>
             )}
             <div className="mt-3 space-y-1">
@@ -347,7 +357,7 @@ export function BillingPaymentPanel({ company }: { company: ManagedCompany }) {
             </p>
           </section>
 
-          {exported && (
+          {exported && !readOnly && (
             <section className="rounded-xl border border-border bg-card p-5 text-sm">
               <h2 className="mb-2 font-heading text-base font-bold">{P.exportedTitle}</h2>
               <p className="mb-3">{P.exportedText}</p>

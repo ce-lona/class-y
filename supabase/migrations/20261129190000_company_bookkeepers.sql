@@ -201,7 +201,8 @@ begin
 end;
 $$;
 
--- Aus 20261126120000_credit_notes.sql; Buchhaltung darf lesen, sieht Beträge ('read').
+-- Aus 20261129160000_billing_blocks.sql (purpose, paid_at); Buchhaltung darf lesen und sieht
+-- Beträge ('read').
 create or replace function get_billing_documents(target_company_id uuid, p_month date)
 returns table (
   id uuid,
@@ -210,6 +211,7 @@ returns table (
   trainer_id uuid,
   trainer_name text,
   kind text,
+  purpose text,
   number text,
   version integer,
   issue_date date,
@@ -220,7 +222,8 @@ returns table (
   gross numeric,
   course_count integer,
   open_comments integer,
-  can_view_amounts boolean
+  can_view_amounts boolean,
+  paid_at timestamptz
 )
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -231,14 +234,15 @@ begin
 
   return query
     select d.id, d.studio_id, s.name, d.trainer_id, d.snapshot -> 'recipient' ->> 'name',
-           d.kind, d.number, d.version, d.issue_date, d.status, d.review_due,
+           d.kind, d.purpose, d.number, d.version, d.issue_date, d.status, d.review_due,
            case when a.lvl in ('full', 'read') then d.net end,
            case when a.lvl in ('full', 'read') then d.vat end,
            case when a.lvl in ('full', 'read') then d.gross end,
            jsonb_array_length(d.snapshot -> 'lines'),
            (select count(*)::integer from billing_comments c
             where c.document_id = d.id and c.resolved_at is null),
-           a.lvl in ('full', 'read')
+           a.lvl in ('full', 'read'),
+           d.paid_at
     from billing_documents d
     left join studios s on s.id = d.studio_id
     cross join lateral (select billing_document_access(d.id) as lvl) a
@@ -381,6 +385,31 @@ begin
   return query
     select *
     from billing_export_rows(target_company_id, v_from, v_to, v_studio_ids, v_trainer_id);
+end;
+$$;
+
+-- Aus 20261129160000_billing_blocks.sql: zentrale Leseprüfung für Überweisungsposten
+-- (get_payment_documents → SEPA-Datei/CSV) und Lohnliste (get_payroll). Jetzt inkl. Buchhaltung.
+-- „Als bezahlt markieren“ (mark_billing_documents_paid) prüft weiter nur Company-/Plattform-Admins.
+create or replace function billing_can_read_payments(p_company_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select can_read_company_billing(p_company_id);
+$$;
+
+revoke all on function billing_can_read_payments(uuid) from public, anon, authenticated;
+
+-- Für Überweisungsdatei und Lohnliste: Auftraggeberkonto und Rundungsregel. company_billing_rules
+-- selbst bleibt nur für Admins lesbar (enthält Vergütungsregeln wie Provision und Abzug).
+create or replace function get_billing_payment_settings(target_company_id uuid)
+returns table (payer_name text, payer_iban text, payer_bic text, round_45 boolean)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_rules company_billing_rules := billing_rules_for(target_company_id);
+begin
+  if not billing_can_read_payments(target_company_id) then
+    raise exception 'not_authorized';
+  end if;
+  return query select v_rules.payer_name, v_rules.payer_iban, v_rules.payer_bic, v_rules.round_45;
 end;
 $$;
 
@@ -618,7 +647,8 @@ revoke all on function
   can_read_company_billing(uuid),
   add_company_bookkeeper(uuid, text),
   remove_company_bookkeeper(uuid, uuid),
-  get_company_bookkeepers(uuid)
+  get_company_bookkeepers(uuid),
+  get_billing_payment_settings(uuid)
 from public, anon;
 
 grant execute on function
@@ -626,7 +656,8 @@ grant execute on function
   can_read_company_billing(uuid),
   add_company_bookkeeper(uuid, text),
   remove_company_bookkeeper(uuid, uuid),
-  get_company_bookkeepers(uuid)
+  get_company_bookkeepers(uuid),
+  get_billing_payment_settings(uuid)
 to authenticated;
 
 notify pgrst, 'reload schema';

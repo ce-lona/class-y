@@ -165,7 +165,7 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   (übernommene Zustimmung zum Gutschriftverfahren), pgTAP `billing_blocks` und `legacy_consent` grün.
 - [ ] Fast-Forward auf main, danach Jennifer: `supabase db push --linked`.
 - Nacharbeit beim Merge mit `feature/bookkeeper-role`: `billing_can_read_payments()` auf
-  `can_read_company_billing()` umstellen.
+  `can_read_company_billing()` umstellen (erledigt in `feature/bookkeeper-role`).
 
 ## Rolle „Buchhaltung“ (Branch `feature/bookkeeper-role`, Worktree `../class-y-bookkeeping`)
 
@@ -178,5 +178,12 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - [x] UI: Sidebar nur „Abrechnung“ (Flag `bookkeeper` pro Nav-Eintrag, Pfade in
   `lib/billingAccess.ts` → `BOOKKEEPER_PATHS`), Abrechnung nur lesend, Team › Buchhaltung.
 - [x] E2E `e2e/bookkeeper.spec.ts` (lokal grün).
-- Offen beim Zusammenführen: Überweisung/Lohnliste (`feature/billing-blocks`) und
-  Plattform-Rechnungen (`feature/company-invoices`) für die Buchhaltung freischalten.
+- [x] Aufgebaut auf `feature/billing-blocks`: `billing_can_read_payments()` nutzt
+  `can_read_company_billing()`, neue RPC `get_billing_payment_settings` (Auftraggeberkonto,
+  Rundung) statt direktem Lesen von `company_billing_rules`; Überweisung/Lohnliste für die
+  Buchhaltung nur mit Downloads (ohne „als bezahlt markieren“).
+- [ ] Reihenfolge auf main: erst `feature/billing-blocks`, dann `feature/bookkeeper-role` (beides
+  Fast-Forward), danach Jennifer: `supabase db push --linked`, `supabase functions deploy invite-bookkeeper`.
+- Offen beim Zusammenführen: Plattform-Rechnungen (`feature/company-invoices`) für die
+  Buchhaltung freischalten (`can_read_platform_invoices`, `/invoices` mit `bookkeeper: true`,
+  `BOOKKEEPER_PATHS`).

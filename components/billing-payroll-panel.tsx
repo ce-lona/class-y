@@ -21,7 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useBillingRules, usePayroll } from "@/hooks/useBillingRules";
+import { usePayroll } from "@/hooks/useBillingRules";
+import { usePaymentSettings } from "@/hooks/usePaymentSettings";
+import { isBillingReadOnly } from "@/lib/billingAccess";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { formatEuro, formatMonthDE, getDefaultBillingMonth, getRecentMonths } from "@/lib/billingExport";
 import { downloadCsv } from "@/lib/csv";
@@ -52,7 +54,7 @@ export function BillingPayrollPanel({ company }: { company: ManagedCompany }) {
   const [month, setMonth] = useState<string>(() => getDefaultBillingMonth());
   const [files, setFiles] = useState<"one" | "per_type">("one");
   const payroll = usePayroll(company.id, month);
-  const { data: rules } = useBillingRules(company.id);
+  const { data: rules } = usePaymentSettings(company.id);
   const rows = useMemo(() => payroll.data ?? [], [payroll.data]);
 
   function onDownload() {
@@ -213,9 +215,11 @@ export function BillingPayrollPanel({ company }: { company: ManagedCompany }) {
           <p>{L.info}</p>
           <p>
             {rules?.round_45 ? L.roundingOn : L.roundingOff}{" "}
-            <Link href="/settings?section=billing" className="font-semibold text-primary hover:underline">
-              {L.change}
-            </Link>
+            {!isBillingReadOnly(company.role) && (
+              <Link href="/settings?section=billing" className="font-semibold text-primary hover:underline">
+                {L.change}
+              </Link>
+            )}
           </p>
           <p className="text-muted-foreground">{L.infoFixed}</p>
         </section>
