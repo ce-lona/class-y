@@ -343,6 +343,19 @@ export function BillingExportPanel({
                       </TableRow>
                     );
                   }
+                  if (trainer.provision > 0) {
+                    lines.push(
+                      <TableRow key={`${trainer.trainer_id}:provision`}>
+                        {scope === "company" && <TableCell />}
+                        <TableCell className="text-muted-foreground" colSpan={6}>
+                          {t.billing.provisionRow}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {formatEuro(trainer.provision)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  }
                   return lines;
                 })}
               </TableBody>

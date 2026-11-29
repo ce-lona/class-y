@@ -1092,6 +1092,7 @@ export const t = {
     empty: "Keine Kurse in diesem Monat.",
     emptyFilter: "Keine Kurse für den gewählten Filter.",
     fixedRateRow: "Festgehalt (monatlich)",
+    provisionRow: "Provision Teilnehmer:innen",
     totalRow: "Gesamt",
     subtotalRow: "Summe",
     categories: {
@@ -1131,6 +1132,8 @@ export const t = {
       category: "Kategorie",
       substitutedTrainer: "Vertretung für",
       adHoc: "Ad-hoc",
+      participants: "Teilnehmer:innen",
+      provision: "Provision",
       note: "Hinweis",
       notes: "Notiz",
       employment: "Beschäftigung",

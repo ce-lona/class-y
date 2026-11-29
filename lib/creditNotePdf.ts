@@ -239,6 +239,23 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
       pdf.text(col.pay, y, formatEuro(Number(s.fixed_amount)), { size: 8, align: "right" });
       y += 13;
     }
+    // Provision nach Teilnehmerzahl (auch für Minijob/Festanstellung).
+    if (s.extras?.provision) {
+      const prov = s.extras.provision;
+      ensureSpace(14, tableHead);
+      pdf.text(
+        col.date,
+        y,
+        fill(prov.count === 1 ? B.provisionOne : B.provision, {
+          count: prov.count,
+          hours: prov.hours,
+          rate: formatEuro(Number(prov.rate)),
+        }),
+        { size: 8, maxWidth: col.pay - col.date - 70 },
+      );
+      pdf.text(col.pay, y, formatEuro(Number(prov.amount)), { size: 8, align: "right" });
+      y += 13;
+    }
     ensureSpace(18);
     pdf.line(M_LEFT, y - 8, M_RIGHT, y - 8, 0.4, RULE);
     pdf.text(col.date, y + 2, fill(s.course_count === 1 ? P.totalOne : P.total, { count: s.course_count }), { size: 8, bold: true });

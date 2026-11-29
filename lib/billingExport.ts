@@ -36,6 +36,10 @@ export interface BillingRow {
   rate_model: string | null;
   rate_amount: number | null;
   fee: number | null;
+  /** Erfasste Teilnehmerzahl (nur erfasste Kurse). */
+  participant_count: number | null;
+  /** Provision nach Teilnehmerzahl (Vertrag „je Kurs + Provision“), sonst 0. */
+  provision: number;
 }
 
 export interface BillingCompany {
@@ -54,6 +58,8 @@ export interface BillingCounts {
   minutes: number;
   /** Summe der Honorare je Kurs (ohne Festgehalt). */
   fee: number;
+  /** Summe der Provision nach Teilnehmerzahl. */
+  provision: number;
   /** Gegebene Kurse ohne gültigen Vertrag am Kurstag. */
   missingRate: number;
 }
@@ -74,7 +80,7 @@ export interface BillingTrainerGroup extends BillingCounts {
   rate_amount: number | null;
   /** Festgehalt (monatlich), einmal pro Trainer:in statt pro Kurs. */
   fixedAmount: number | null;
-  /** Honorar je Kurs + ggf. Festgehalt. */
+  /** Honorar je Kurs + ggf. Festgehalt + Provision. */
   total: number;
   studios: BillingStudioGroup[];
 }
@@ -105,6 +111,8 @@ export async function getBillingExport(params: {
     rate_amount: row.rate_amount != null ? Number(row.rate_amount) : null,
     fee: row.fee != null ? Number(row.fee) : null,
     duration_min: Number(row.duration_min) || 0,
+    participant_count: row.participant_count != null ? Number(row.participant_count) : null,
+    provision: Number(row.provision ?? 0),
   }));
 }
 
@@ -209,6 +217,7 @@ function emptyCounts(): BillingCounts {
     rejected: 0,
     minutes: 0,
     fee: 0,
+    provision: 0,
     missingRate: 0,
   };
 }
@@ -218,6 +227,7 @@ function addRow(target: BillingCounts, row: BillingRow): void {
   if (row.category === "given" || row.category === "substitution") {
     target.minutes += row.duration_min;
     if (row.fee != null) target.fee += row.fee;
+    target.provision += row.provision ?? 0;
     if (!row.rate_model) target.missingRate += 1;
   }
 }
@@ -231,6 +241,7 @@ function addCounts(target: BillingCounts, source: BillingCounts): void {
   target.rejected += source.rejected;
   target.minutes += source.minutes;
   target.fee += source.fee;
+  target.provision += source.provision;
   target.missingRate += source.missingRate;
 }
 
@@ -288,7 +299,8 @@ export function summarizeBilling(rows: BillingRow[]): BillingSummary {
       addCounts(trainer, studio);
     }
     trainer.fee = round2(trainer.fee);
-    trainer.total = round2(trainer.fee + (trainer.fixedAmount ?? 0));
+    trainer.provision = round2(trainer.provision);
+    trainer.total = round2(trainer.fee + (trainer.fixedAmount ?? 0) + trainer.provision);
     addCounts(summary, trainer);
     summary.total += trainer.total;
     summary.trainers.push(trainer);
@@ -296,6 +308,7 @@ export function summarizeBilling(rows: BillingRow[]): BillingSummary {
 
   summary.trainers.sort((a, b) => byName(a.trainer_name, b.trainer_name));
   summary.fee = round2(summary.fee);
+  summary.provision = round2(summary.provision);
   summary.total = round2(summary.total);
   return summary;
 }
@@ -323,7 +336,8 @@ export function buildDetailCsv(summary: BillingSummary): string {
   const lines: (string | number | null)[][] = [
     [
       c.date, c.weekday, c.start, c.end, c.duration, c.studio, c.course, c.trainer, c.email,
-      c.category, c.substitutedTrainer, c.adHoc, c.employment, c.rateModel, c.rate, c.fee, c.notes,
+      c.category, c.substitutedTrainer, c.adHoc, c.employment, c.rateModel, c.rate, c.fee,
+      c.participants, c.provision, c.notes,
     ],
   ];
   for (const trainer of summary.trainers) {
@@ -346,6 +360,8 @@ export function buildDetailCsv(summary: BillingSummary): string {
           rateModelLabel(row.rate_model),
           row.rate_amount != null ? formatDecimalDE(row.rate_amount) : null,
           row.fee != null ? formatDecimalDE(row.fee) : null,
+          row.participant_count,
+          row.provision ? formatDecimalDE(row.provision) : null,
           row.notes,
         ]);
       }
@@ -377,6 +393,12 @@ export function buildSummaryCsv(summary: BillingSummary): string {
       lines.push([
         trainer.trainer_name, trainer.trainer_email, t.billing.fixedRateRow,
         null, null, null, null, null, formatDecimalDE(trainer.fixedAmount),
+      ]);
+    }
+    if (trainer.provision > 0) {
+      lines.push([
+        trainer.trainer_name, trainer.trainer_email, t.billing.provisionRow,
+        null, null, null, null, null, formatDecimalDE(trainer.provision),
       ]);
     }
   }
@@ -487,7 +509,10 @@ export function buildBillingPdf(
     if (trainer.fixedAmount != null) {
       overviewLine("", t.billing.fixedRateRow, null, trainer.fixedAmount);
     }
-    if (trainer.studios.length > 1 || trainer.fixedAmount != null) {
+    if (trainer.provision > 0) {
+      overviewLine("", t.billing.provisionRow, null, trainer.provision);
+    }
+    if (trainer.studios.length > 1 || trainer.fixedAmount != null || trainer.provision > 0) {
       overviewLine("", t.billing.subtotalRow, trainer, trainer.total, true);
     }
     pdf.line(M_LEFT, y - 9, M_RIGHT, y - 9, 0.4, 0.85);
