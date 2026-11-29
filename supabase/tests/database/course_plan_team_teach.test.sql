@@ -152,6 +152,8 @@ select is(
   'Team Teach laut Plan (Kay bestätigt Brits Anfrage) ist keine Abweichung'
 );
 
+-- Brits Eintrag liest nur die Datenbank selbst (Kay sieht per RLS nur eigene Einträge).
+reset role;
 select is(
   (select array_to_string(review_reasons, ',') || '|' || coalesce(review_status, '-')
    from course_sessions where id = (select id from tmp_t where k = 's_brit')),
@@ -167,6 +169,7 @@ reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000008b2');
 insert into tmp_t select 's_kay2', pg_temp.log('00000000-0000-0000-0000-0000000008b2', 42);
 
+reset role;
 select is(
   (select count(*) from course_sessions
    where id in ((select id from tmp_t where k = 's_brit2'), (select id from tmp_t where k = 's_kay2'))
