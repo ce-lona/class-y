@@ -2,6 +2,8 @@
 -- (Migration 20261129211000). Läuft in einer Transaktion und wird zurückgerollt.
 -- Abrechnungsmonat ist der vorletzte Monat, damit der Test vom aktuellen Tag unabhängig ist.
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(30);
 
 insert into auth.users (id, email, aud, role)

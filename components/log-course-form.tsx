@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  CalendarClock,
   Check,
   ChevronLeft,
   Clock,
@@ -36,7 +37,7 @@ import {
   parseParticipants,
   participantsError,
 } from "@/components/session-extra-fields";
-import { courseSessionErrorCode } from "@/lib/courseSessions";
+import { courseSessionErrorCode, hasCourseStarted } from "@/lib/courseSessions";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import {
@@ -136,6 +137,10 @@ export function LogCourseForm({
   const partnerId =
     partnerChoice && partnerChoice.key === partnerKey ? partnerChoice.value : planPartnerId;
   const setPartnerId = (value: string) => setPartnerChoice({ key: partnerKey, value });
+  // „Gegeben“ erst ab Kursbeginn: vorher wird der Kurs als geplant eingetragen (DB prüft das auch).
+  const courseStart = mode === "planned" ? (activeSlot ? formatTimeShort(activeSlot.start_time) : "") : startTime;
+  const notStarted = Boolean(date && courseStart) && !hasCourseStarted(date, courseStart);
+  const effectiveStatus = status === "completed" && notStarted ? "planned" : status;
   // Kursspecial ohne festes Format: Kurstyp wird hier gewählt.
   const needsCourseType = mode === "adhoc" || (activeSlot !== null && !activeSlot.course_type_id);
 
@@ -174,7 +179,7 @@ export function LogCourseForm({
     e.preventDefault();
     setErrorMsg(null);
 
-    if (status === "completed") {
+    if (effectiveStatus === "completed") {
       const tnError = participantsError(participantsMode, participants);
       if (tnError) {
         setErrorMsg(tnError);
@@ -206,7 +211,7 @@ export function LogCourseForm({
           start_time: formatTimeShort(activeSlot.start_time),
           end_time: formatTimeShort(activeSlot.end_time),
           is_substitution: sub,
-          status,
+          status: effectiveStatus,
           notes,
           participant_count: participantCount,
         });
@@ -227,13 +232,13 @@ export function LogCourseForm({
           start_time: startTime,
           end_time: endTime,
           is_substitution: isSubstitution,
-          status,
+          status: effectiveStatus,
           notes,
           participant_count: participantCount,
         });
       }
 
-      if (teamTeachEnabled && partnerId && status === "completed") {
+      if (teamTeachEnabled && partnerId && effectiveStatus === "completed") {
         try {
           await inviteTeamTeach.mutateAsync({ sessionId, partnerId });
         } catch (inviteError) {
@@ -254,7 +259,9 @@ export function LogCourseForm({
             ? t.trainer.participantsRequired
             : code === "course_type_required"
               ? t.trainer.courseTypeRequired
-              : t.trainer.saveError,
+              : code === "course_not_started"
+                ? t.trainer.courseNotStarted
+                : t.trainer.saveError,
       );
     }
   }
@@ -633,13 +640,15 @@ export function LogCourseForm({
                   onClick={() => setStatus("completed")}
                   className={cn(
                     "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold transition-colors",
-                    status === "completed"
-                      ? "border-success bg-success-bg text-success"
-                      : "border-border bg-background/50 text-muted-foreground hover:text-foreground",
+                    effectiveStatus === "planned"
+                      ? "border-primary bg-primary-50 text-primary dark:bg-primary-900/40"
+                      : status === "completed"
+                        ? "border-success bg-success-bg text-success"
+                        : "border-border bg-background/50 text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <Check className="size-4" />
-                  <span>{t.trainer.statusCompleted}</span>
+                  {notStarted ? <CalendarClock className="size-4" /> : <Check className="size-4" />}
+                  <span>{notStarted ? t.trainer.statusPlanned : t.trainer.statusCompleted}</span>
                 </button>
                 <button
                   type="button"
@@ -657,7 +666,13 @@ export function LogCourseForm({
               </div>
             </div>
 
-            {status === "completed" && (
+            {effectiveStatus === "planned" && (
+              <p className="text-xs text-muted-foreground" data-testid="planned-not-started-hint">
+                {t.trainer.plannedNotStartedHint}
+              </p>
+            )}
+
+            {effectiveStatus === "completed" && (
               <ParticipantsField
                 id="log-participants"
                 mode={participantsMode}
@@ -666,7 +681,7 @@ export function LogCourseForm({
               />
             )}
 
-            {status === "completed" && teamTeachEnabled && contextStudio && (
+            {effectiveStatus === "completed" && teamTeachEnabled && contextStudio && (
               <TeamTeachField
                 id="log-team-teach"
                 companyId={contextStudio.company_id}

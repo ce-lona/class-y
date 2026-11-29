@@ -764,7 +764,7 @@ export const t = {
     navMyCourses: "Meine Kurse",
     viewLabel: "Ansicht",
     viewList: "Liste",
-    viewWeek: "Woche",
+    viewWeek: "Kalender",
     periodHint: "Blättere beliebig weit zurück oder wähle Monat, Quartal oder Jahr.",
     navSchedule: "Stundenplan",
     navLogCourse: "Eintragen",
@@ -855,6 +855,9 @@ export const t = {
     savedSuccess: "Kurs gespeichert.",
     saveError: "Kurs konnte nicht gespeichert werden.",
     duplicateError: "Dieser Kurs-Slot wurde für dieses Datum bereits erfasst.",
+    courseNotStarted: "Der Kurs hat noch nicht begonnen. Du kannst ihn erst ab Kursbeginn als gegeben bestätigen.",
+    plannedNotStartedHint:
+      "Der Kurs hat noch nicht begonnen und wird als geplant eingetragen. Ab Kursbeginn bestätigst du ihn unter „Meine Kurse“.",
     deleteError: "Eintrag konnte nicht entfernt werden.",
     selectSlotHint: "Wähle einen geplanten Kurs für diesen Tag (auch fremde Slots für spontane Vertretungen):",
     noSlotsForDay: "Für diesen Wochentag gibt es aktuell keine geplanten Studio-Slots.",

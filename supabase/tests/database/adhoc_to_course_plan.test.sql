@@ -1,6 +1,8 @@
 -- pgTAP-Test: Ad-hoc-Kurs von der Prüfliste in den Kursplan übernehmen
 -- (Migration 20261130090000). Läuft in einer Transaktion und wird zurückgerollt.
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(17);
 
 insert into auth.users (id, email, aud, role)

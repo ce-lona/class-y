@@ -2,7 +2,9 @@
 -- (Migrationen 20261129150000 bis 20261129153000). Läuft in einer Transaktion und wird
 -- zurückgerollt.
 begin;
-select plan(31);
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
+select plan(34);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -364,6 +366,31 @@ select is(
    from get_my_course_sessions(current_date, current_date)),
   'Marco T.|accepted',
   'Sabine sieht, dass Marco angenommen hat'
+);
+
+-- ─── „Gegeben“ erst ab Kursbeginn ───────────────────────────────
+set local class_y.allow_future_completed = 'off';
+
+select throws_ok(
+  $$ insert into course_sessions (studio_id, course_plan_slot_id, date, start_time, end_time, trainer_id, status)
+     values ('00000000-0000-0000-0000-00000000b7b7', (select id from tmp_f where k = 'slot'), current_date + 28,
+             '18:00', '19:00', '00000000-0000-0000-0000-0000000007b1', 'completed') $$,
+  'P0001', 'course_not_started',
+  'Kurs in der Zukunft kann nicht als gegeben eingetragen werden'
+);
+
+select lives_ok(
+  $$ insert into course_sessions (studio_id, course_plan_slot_id, date, start_time, end_time, trainer_id, status)
+     values ('00000000-0000-0000-0000-00000000b7b7', (select id from tmp_f where k = 'slot'), current_date + 28,
+             '18:00', '19:00', '00000000-0000-0000-0000-0000000007b1', 'planned') $$,
+  'Kurs in der Zukunft kann als geplant eingetragen werden'
+);
+
+select throws_ok(
+  $$ update course_sessions set status = 'completed'
+     where trainer_id = '00000000-0000-0000-0000-0000000007b1' and date = current_date + 28 $$,
+  'P0001', 'course_not_started',
+  'Geplanter Kurs wird erst ab Beginn bestätigt'
 );
 
 select * from finish();

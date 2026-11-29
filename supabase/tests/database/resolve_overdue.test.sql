@@ -1,6 +1,8 @@
 -- pgTAP-Test: Admins erledigen überfällige Plan-Termine für Trainer:innen
 -- (Migration 20261129231500_admin_resolve_overdue). Läuft in einer Transaktion und wird zurückgerollt.
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(17);
 
 insert into auth.users (id, email, aud, role)

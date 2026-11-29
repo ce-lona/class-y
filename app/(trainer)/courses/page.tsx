@@ -44,6 +44,7 @@ import {
   useRespondTeamTeach,
   useTrainerStudios,
   useTrainerStudioSlots,
+  useUpdateCourseSessionStatus,
 } from "@/hooks/useCourseSessions";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
@@ -65,6 +66,7 @@ import {
 } from "@/hooks/useSubstitutions";
 import {
   courseSessionErrorCode,
+  hasCourseStarted,
   type MyCourseSession,
   type TrainerStudio,
   type TrainerStudioSlot,
@@ -333,6 +335,7 @@ function PlannedCourseCard({
   onRequestSubstitute: (item: WeekSlotOccurrence) => void;
 }) {
   const logSession = useLogCourseSession();
+  const updateStatus = useUpdateCourseSessionStatus();
   const inviteTeamTeach = useInviteTeamTeach();
   const cancelSub = useCancelSubstitutionRequest();
   const [cancelling, setCancelling] = useState(false);
@@ -361,7 +364,10 @@ function PlannedCourseCard({
     : `${t.plans.weekdaysShort[item.slot.weekday as keyof typeof t.plans.weekdaysShort]}, ${formatShortDayMonth(item.isoDate)}`;
 
   const isIncomingAccepted = Boolean(item.incomingAcceptedSubstitution);
-  const isFuture = item.isoDate > toLocalISO(new Date());
+  // „Gegeben“ erst ab Kursbeginn; ein geplanter Eintrag wird dann hier bestätigt.
+  const hasStarted = hasCourseStarted(item.isoDate, formatTimeShort(item.slot.start_time));
+  const plannedSession = item.session?.status === "planned" ? item.session : null;
+  const saving = logSession.isPending || updateStatus.isPending;
   const outgoing = item.outgoingSubstitution;
   const isRelievedBySubstitute = outgoing?.status === "accepted";
   const isPendingSubstitute = outgoing?.status === "pending";
@@ -382,7 +388,18 @@ function PlannedCourseCard({
       }
     }
     try {
-      const sessionId = await logSession.mutateAsync({
+      let sessionId: string;
+      if (plannedSession) {
+        sessionId = plannedSession.id;
+        await updateStatus.mutateAsync({
+          sessionId,
+          status,
+          notes: status === "cancelled" ? cancelNote : undefined,
+          participant_count:
+            status === "completed" && participantsMode !== "off" ? parseParticipants(participants) : null,
+          course_type_id: needsCourseType ? effectiveCourseTypeId || null : undefined,
+        });
+      } else sessionId = await logSession.mutateAsync({
         studio_id: item.slot.studio_id,
         course_plan_slot_id: item.slot.slot_id,
         course_type_id: item.slot.course_type_id ?? (effectiveCourseTypeId || null),
@@ -413,7 +430,9 @@ function PlannedCourseCard({
           ? t.trainer.participantsRequired
           : code === "course_type_required"
             ? t.trainer.courseTypeRequired
-            : t.trainer.saveError;
+            : code === "course_not_started"
+              ? t.trainer.courseNotStarted
+              : t.trainer.saveError;
       if (confirming) setConfirmError(message);
       else onLogged(message);
     }
@@ -462,8 +481,18 @@ function PlannedCourseCard({
                 highlighted ? "text-primary-foreground" : "text-foreground"
               )}
             >
-              {slotName(item.slot)}
+              {slotName(item.slot) || t.trainer.adHocBadge}
             </h2>
+            {item.session && !item.session.course_plan_slot_id && (
+              <Badge variant="outline">{t.trainer.adHocBadge}</Badge>
+            )}
+            {item.session?.is_substitution && !isIncomingAccepted && (
+              <Badge className="bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200">
+                {item.session.scheduled_trainer_name
+                  ? `${t.trainer.substitutionFor} ${item.session.scheduled_trainer_name}`
+                  : t.trainer.substitutionBadge}
+              </Badge>
+            )}
             {isIncomingAccepted && item.incomingAcceptedSubstitution && (
               <Badge
                 className={cn(
@@ -577,7 +606,7 @@ function PlannedCourseCard({
         </p>
       )}
 
-      {!item.session && !isRelievedBySubstitute && !isPendingSubstitute && (
+      {(!item.session || plannedSession) && !isRelievedBySubstitute && !isPendingSubstitute && (
         <div className="mt-4 space-y-2.5">
           {confirming ? (
             <div
@@ -626,7 +655,7 @@ function PlannedCourseCard({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={logSession.isPending}
+                  disabled={saving}
                   onClick={() => submitStatus("completed")}
                   className="gap-1.5"
                 >
@@ -658,7 +687,7 @@ function PlannedCourseCard({
                   type="button"
                   variant="destructive"
                   size="sm"
-                  disabled={logSession.isPending}
+                  disabled={saving}
                   onClick={() => submitStatus("cancelled")}
                   className="gap-1.5"
                 >
@@ -680,12 +709,12 @@ function PlannedCourseCard({
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              {!isFuture && (
+              {hasStarted && (
                 <Button
                   type="button"
                   size="lg"
                   variant={highlighted ? "secondary" : "default"}
-                  disabled={logSession.isPending}
+                  disabled={saving}
                   onClick={() => (needsDetails ? setConfirming(true) : submitStatus("completed"))}
                   className={cn(
                     "h-11 flex-1 gap-2",
@@ -696,12 +725,12 @@ function PlannedCourseCard({
                   <span>{t.trainer.markCompleted}</span>
                 </Button>
               )}
-              {!isIncomingAccepted && (
+              {!isIncomingAccepted && !item.session && (
                 <Button
                   type="button"
                   variant="outline"
                   size="lg"
-                  disabled={logSession.isPending}
+                  disabled={saving}
                   onClick={() => onRequestSubstitute(item)}
                   className={cn(
                     "h-11 gap-1.5",
@@ -722,7 +751,7 @@ function PlannedCourseCard({
                 type="button"
                 variant="outline"
                 size="lg"
-                disabled={logSession.isPending}
+                disabled={saving}
                 onClick={() => setCancelling(true)}
                 className={cn(
                   "h-11 gap-1.5",
@@ -921,11 +950,57 @@ export default function TrainerCoursesPage() {
     });
   }
 
+  // Erfasste Kurse ohne eigenen Plan-Termin (Ad-hoc, spontane Vertretung, Slot eines
+  // archivierten Plans) gehören genauso in den Zeitraum, sonst „verschwinden“ sie nach dem Eintragen.
+  const coveredSessionIds = new Set(
+    weekOccurrences.map((item) => item.session?.id).filter((id): id is string => Boolean(id))
+  );
+  for (const s of mySessions ?? []) {
+    if (coveredSessionIds.has(s.id)) continue;
+    if (s.date < weekStart || s.date > weekEnd) continue;
+    if (companyFilter !== "all" && s.company_id !== companyFilter) continue;
+    if (studioFilter !== "all" && s.studio_id !== studioFilter) continue;
+    const day = weekDays.find((d) => d.isoDate === s.date);
+    if (!day) continue;
+    weekOccurrences.push({
+      key: `session-${s.id}`,
+      slot: {
+        slot_id: s.course_plan_slot_id ?? "",
+        studio_id: s.studio_id,
+        studio_name: s.studio_name,
+        company_id: s.company_id,
+        company_name: s.company_name,
+        course_plan_id: "",
+        plan_valid_from: s.date,
+        weekday: day.weekday,
+        start_time: s.start_time,
+        end_time: s.end_time,
+        course_type_id: s.course_type_id,
+        course_type_name: s.course_type_name,
+        scheduled_trainer_id: s.trainer_id,
+        scheduled_trainer_name: s.scheduled_trainer_name,
+        is_special: false,
+        title: null,
+        team_teach_trainer_id: null,
+        team_teach_trainer_name: null,
+      },
+      isoDate: s.date,
+      isToday: day.isToday,
+      session: s,
+      outgoingSubstitution: null,
+      incomingAcceptedSubstitution: null,
+    });
+  }
+
   const todayIso = toLocalISO(new Date());
 
   function isOpenItem(item: WeekSlotOccurrence): boolean {
     const outStatus = item.outgoingSubstitution?.status;
-    return !item.session && outStatus !== "accepted" && outStatus !== "pending";
+    return (
+      (!item.session || item.session.status === "planned") &&
+      outStatus !== "accepted" &&
+      outStatus !== "pending"
+    );
   }
 
   const chronological = (a: WeekSlotOccurrence, b: WeekSlotOccurrence) => {
@@ -939,7 +1014,7 @@ export default function TrainerCoursesPage() {
     .filter((item) => isOpenItem(item) && item.isoDate <= todayIso)
     .sort(chronological);
   const upcoming = weekOccurrences
-    .filter((item) => item.isoDate > todayIso && !item.session)
+    .filter((item) => item.isoDate > todayIso && (!item.session || item.session.status === "planned"))
     .sort(chronological);
   const done = weekOccurrences
     .filter(

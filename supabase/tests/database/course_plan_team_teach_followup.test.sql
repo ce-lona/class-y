@@ -2,6 +2,8 @@
 -- Vertretungen je Person, Monitoring mit beiden Namen, Überfällig selbst erledigen mit „beide“.
 -- Läuft in einer Transaktion und wird zurückgerollt.
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(16);
 
 insert into auth.users (id, email, aud, role)

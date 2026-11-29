@@ -2,6 +2,8 @@
 -- Rechte der Studio-Admins (darf / darf nicht / mit Bestätigung), Vertragsbestätigung,
 -- Studio-Freigabe für Trainer:innen, Kurstypen mit Bestätigung, Abrechnung, Plattform-Admins.
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(41);
 
 insert into auth.users (id, email, aud, role)

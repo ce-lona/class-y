@@ -88,9 +88,18 @@ export interface LogCourseSessionInput {
   start_time: string;
   end_time: string;
   is_substitution: boolean;
+  /** „planned“ nur für Kurse, die noch nicht begonnen haben (DB-Trigger erzwingt das). */
+  status: SessionStatus;
+  notes?: string | null;
+  participant_count?: number | null;
+}
+
+export interface UpdateCourseSessionStatusInput {
+  sessionId: string;
   status: "completed" | "cancelled";
   notes?: string | null;
   participant_count?: number | null;
+  course_type_id?: string | null;
 }
 
 export async function getTrainerStudios(): Promise<TrainerStudio[]> {
@@ -147,6 +156,24 @@ export async function logCourseSession(input: LogCourseSessionInput): Promise<st
   }).select("id").single();
   if (error) throw error;
   return (data as { id: string }).id;
+}
+
+/** Geplanten Eintrag nachträglich als gegeben bestätigen oder als ausgefallen markieren. */
+export async function updateCourseSessionStatus(input: UpdateCourseSessionStatusInput): Promise<void> {
+  const supabase = createClient();
+  const patch: Record<string, unknown> = {
+    status: input.status,
+    participant_count: input.status === "completed" ? (input.participant_count ?? null) : null,
+  };
+  if (input.notes !== undefined) patch.notes = input.notes?.trim() || null;
+  if (input.course_type_id) patch.course_type_id = input.course_type_id;
+  const { error } = await supabase.from("course_sessions").update(patch).eq("id", input.sessionId);
+  if (error) throw error;
+}
+
+/** Hat der Kurs (Datum + Beginn, Ortszeit) schon begonnen? Erst dann ist „gegeben“ möglich. */
+export function hasCourseStarted(isoDate: string, startTime: string, now: Date = new Date()): boolean {
+  return new Date(`${isoDate}T${startTime.slice(0, 5)}:00`) <= now;
 }
 
 /** Fehlercodes aus Triggern/RPCs (raise exception) bzw. Postgres. */

@@ -1,5 +1,7 @@
 -- pgTAP-Test für Push nach Kursende (Migration 20261129130000_course_end_push).
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(10);
 
 insert into auth.users (id, email, aud, role)

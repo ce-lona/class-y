@@ -1,6 +1,8 @@
 -- pgTAP-Test für Trainer-Kurserfassung (Migration 20261125003000),
 -- ausführbar mit `supabase test db`. Läuft in einer Transaktion und wird zurückgerollt.
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(11);
 
 insert into auth.users (id, email, aud, role)

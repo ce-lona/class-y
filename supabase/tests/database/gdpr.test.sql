@@ -2,6 +2,8 @@
 -- Datenauskunft (Person/Company) und Company-Offboarding mit 30 Tagen Karenz.
 -- Ausführbar mit `supabase test db`; läuft in einer Transaktion und wird zurückgerollt.
 begin;
+-- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
+set local class_y.allow_future_completed = 'on';
 select plan(41);
 
 -- ─────────────────────────────────────────────────────────────────

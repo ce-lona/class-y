@@ -10,6 +10,7 @@ import {
   inviteTeamTeach,
   logCourseSession,
   respondTeamTeach,
+  updateCourseSessionStatus,
 } from "@/lib/courseSessions";
 
 export function useTrainerStudios() {
@@ -37,6 +38,16 @@ export function useLogCourseSession() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logCourseSession,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
+    },
+  });
+}
+
+export function useUpdateCourseSessionStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateCourseSessionStatus,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
     },
