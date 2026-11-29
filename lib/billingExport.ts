@@ -140,6 +140,15 @@ export function getDefaultBillingMonth(now = new Date()): string {
   return toLocalISO(new Date(now.getFullYear(), now.getMonth() - 1, 1));
 }
 
+/** Monat nach dem zuletzt abgerechneten, höchstens der laufende; ohne Abrechnung der laufende Monat. */
+export function nextUnbilledMonth(lastBilled: string | null, now = new Date()): string {
+  const current = toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1));
+  if (!lastBilled) return current;
+  const [y, m] = lastBilled.split("-").map(Number);
+  const next = toLocalISO(new Date(y, m, 1));
+  return next < current ? next : current;
+}
+
 export function isMonthOpen(month: string, now = new Date()): boolean {
   const [y, m] = month.split("-").map(Number);
   const lastDay = new Date(y, m, 0);

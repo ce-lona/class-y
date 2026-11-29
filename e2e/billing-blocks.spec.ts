@@ -11,6 +11,16 @@ import {
   openEmailLink,
 } from "./helpers";
 
+/** Wählt in Abrechnung › Gutschriften den Vormonat (Standard ist der nächste nicht abgerechnete Monat). */
+async function showPreviousBillingMonth(page: Page) {
+  const d = new Date();
+  const label = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(
+    new Date(d.getFullYear(), d.getMonth() - 1, 1),
+  );
+  await page.getByLabel("Monat").click();
+  await page.getByRole("listbox").getByRole("option", { name: label }).click();
+}
+
 // Abrechnungs-Bausteine gegen den lokalen Stack (supabase start, functions serve, Mailpit):
 // Konto für Überweisungen → Abzugszeile mit Pflicht-Bestätigung → Gutschrift als Summenzeile im
 // Team-Panel → Gutschrift erstellen → Trainer:in sieht Summenzeile, Abzug, Kursliste und gibt frei →
@@ -163,6 +173,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
 
     // 5. Gutschrift: 60,00 − 2,50 = 57,50 netto + 19 % = 68,43
     await page.goto("/billing");
+    await showPreviousBillingMonth(page);
     const previewRow = page.getByTestId("billing-preview-row").filter({ hasText: trainerName });
     await expect(previewRow).toContainText("Neu");
     await expect(previewRow).toContainText("68,43");

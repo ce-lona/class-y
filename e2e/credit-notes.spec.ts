@@ -11,6 +11,16 @@ import {
   openEmailLink,
 } from "./helpers";
 
+/** Wählt in Abrechnung › Gutschriften den Vormonat (Standard ist der nächste nicht abgerechnete Monat). */
+async function showPreviousBillingMonth(page: Page) {
+  const d = new Date();
+  const label = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(
+    new Date(d.getFullYear(), d.getMonth() - 1, 1),
+  );
+  await page.getByLabel("Monat").click();
+  await page.getByRole("listbox").getByRole("option", { name: label }).click();
+}
+
 // Gutschriften-Flow gegen den lokalen Stack (supabase start, functions serve, Mailpit):
 // Rechnungsanschrift → Vertrag mit Stammdaten annehmen → Studio bestätigt → Kurs im Vormonat →
 // Gutschrift erstellen → Trainer:in fordert Korrektur an → Kurs ergänzt → Storno + neue
@@ -131,6 +141,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
 
     // 6. Admin erstellt die Gutschriften für den Vormonat
     await page.goto("/billing");
+    await showPreviousBillingMonth(page);
     const previewRow = page.getByTestId("billing-preview-row").filter({ hasText: trainerName });
     await expect(previewRow).toContainText("Neu");
     await expect(previewRow).toContainText("44,03"); // 37,00 + 19 % USt
@@ -154,6 +165,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     await logAdHocCourse(trainer, studioName, courseTypeName, courseDay2, "GS E2E 2");
 
     await page.reload();
+    await showPreviousBillingMonth(page);
     const comment = page
       .getByTestId("billing-comment")
       .filter({ hasText: trainerName })
@@ -183,6 +195,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
 
     // 10. Admin lädt das PDF der neuen Gutschrift
     await page.reload();
+    await showPreviousBillingMonth(page);
     const approvedRow = page
       .getByTestId("billing-document-row")
       .filter({ hasText: trainerName })

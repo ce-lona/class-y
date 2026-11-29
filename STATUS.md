@@ -263,3 +263,15 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - Bewusst ohne Tooltip (Grund steht sichtbar daneben): Rollen-Auswahl ohne Studios,
   Push-Schalter (zusätzlich title), Felder in Nur-Lese-Einstellungen.
 - [ ] Push + CI prüfen.
+
+## Abrechnung › Gutschriften: laufenden Monat vorab prüfen (2026-11-29)
+
+- Ziel (Jennifer): Company-Admins sollen Prüfliste und Vorschau schon im laufenden Monat sehen
+  und Lücken (unbestätigte Verträge, fehlende Daten) vor Monatsende schließen.
+- [x] Laufender Monat zeigt Prüfliste + Vorschau als Zwischenstand; „Gutschriften erstellen“
+  bleibt bis Monatsende gesperrt (Grund beim Hover). Sperre in der DB bleibt unverändert.
+- [x] Monatsauswahl: Standard ist der nächste noch nicht abgerechnete Monat (Monat nach dem
+  neuesten mit Belegen), ohne bisherige Abrechnung der laufende Monat (`useLastBilledMonth`,
+  `nextUnbilledMonth`). Keine Migration nötig.
+- [x] e2e credit-notes/billing-blocks wählen den Vormonat jetzt explizit.
+- [ ] Push + CI prüfen.

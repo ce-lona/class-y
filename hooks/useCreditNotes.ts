@@ -19,6 +19,7 @@ import {
   type MyBillingDetails,
 } from "@/lib/creditNotes";
 import { useAuthStore } from "@/store/authStore";
+import { getRecentMonths } from "@/lib/billingExport";
 
 export function useBillingSettings(companyId: string | undefined) {
   return useQuery({
@@ -57,6 +58,27 @@ export function useBillingDocuments(companyId: string | undefined, month: string
     queryKey: ["billing-documents", companyId, month],
     queryFn: () => getBillingDocuments(companyId!, month),
     enabled: !!companyId,
+  });
+}
+
+/**
+ * Neuester schon abgerechneter Monat (mit Belegen) vor dem laufenden, null wenn keiner.
+ * Sucht rückwärts über 12 Monate und hört beim ersten Treffer auf. Bleibt bis zum Verlassen
+ * der Seite stehen, damit die Monatsauswahl nach „Gutschriften erstellen“ nicht springt.
+ */
+export function useLastBilledMonth(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ["billing-last-billed-month", companyId],
+    queryFn: async () => {
+      for (const m of getRecentMonths(13).slice(1)) {
+        const docs = await getBillingDocuments(companyId!, m);
+        if (docs.length > 0) return m;
+      }
+      return null;
+    },
+    enabled: !!companyId,
+    staleTime: Infinity,
+    gcTime: 0,
   });
 }
 

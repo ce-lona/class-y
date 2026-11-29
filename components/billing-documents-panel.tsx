@@ -43,6 +43,7 @@ import {
   useBillingPreview,
   useBillingSettings,
   useIssueBillingDocuments,
+  useLastBilledMonth,
   useResolveBillingComment,
 } from "@/hooks/useCreditNotes";
 import type { ManagedCompany } from "@/lib/companyAdmins";
@@ -60,9 +61,9 @@ import {
   downloadFile,
   formatEuro,
   formatMonth,
-  getDefaultBillingMonth,
   getRecentMonths,
   isMonthOpen,
+  nextUnbilledMonth,
 } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -108,7 +109,10 @@ function changeLabel(row: BillingPreviewRow): string {
  */
 export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) {
   const months = useMemo(() => getRecentMonths(13), []);
-  const [month, setMonth] = useState<string>(() => getDefaultBillingMonth());
+  // Standard: nächster noch nicht abgerechneter Monat, ohne Abrechnung bisher der laufende Monat.
+  const [pickedMonth, setMonth] = useState<string | null>(null);
+  const lastBilled = useLastBilledMonth(company.id);
+  const month = pickedMonth ?? nextUnbilledMonth(lastBilled.data ?? null);
   const readOnly = isBillingReadOnly(company.role);
   const { data: settings } = useBillingSettings(readOnly ? undefined : company.id);
   const isAdmin = company.role === "company_admin";
@@ -122,7 +126,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
   const preview = useBillingPreview({
     companyId: company.id,
     month,
-    enabled: !!settings && canIssue && !monthOpen,
+    enabled: !!settings && canIssue,
   });
   const documents = useBillingDocuments(company.id, month);
   // Von class-y abgerechneter Monat: Hinweis (Sperre selbst sitzt in der Datenbank).
@@ -270,18 +274,15 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
           <Info className="mt-0.5 size-4 shrink-0 text-primary" />
           <p>{C.coordinatorNoButton}</p>
         </div>
-      ) : monthOpen ? (
-        <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-          <p>{C.monthOpen}</p>
-        </div>
-      ) : (
+      ) : pickedMonth == null && lastBilled.isLoading ? null : (
         <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
               <h2 className="font-heading text-lg font-bold">{formatMonth(month)}</h2>
-              <p className="text-sm text-muted-foreground">
-                {lastIssue
+              <p className="text-sm text-muted-foreground" data-testid={monthOpen ? "billing-month-open" : undefined}>
+                {monthOpen
+                  ? C.monthOpen
+                  : lastIssue
                   ? [
                       fill(C.statusCreatedAt, { date: formatDateDE(lastIssue) }),
                       actionable.length === 1
@@ -294,7 +295,7 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                       .join(" · ")
                   : C.statusNone}
               </p>
-              {!preview.isLoading && rows.length > 0 && (
+              {!monthOpen && !preview.isLoading && rows.length > 0 && (
                 <p className="text-sm">
                   {nextParts.length > 0 && actionable.length > 0
                     ? fill(C.nextClick, { parts: nextParts.join(", ") })
@@ -304,11 +305,13 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
             </div>
             <Button
               className="gap-1.5"
-              disabled={issue.isPending || !settings?.billing_address_complete || actionable.length === 0}
+              disabled={monthOpen || issue.isPending || !settings?.billing_address_complete || actionable.length === 0}
               disabledReason={
                 issue.isPending
                   ? null
-                  : !settings?.billing_address_complete
+                  : monthOpen
+                    ? C.monthOpen
+                    : !settings?.billing_address_complete
                     ? t.hints.issueNoAddress
                     : rows.length === 0
                       ? t.hints.issueNothing
