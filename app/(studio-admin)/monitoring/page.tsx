@@ -1,8 +1,9 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CheckCheck, ClipboardCheck, Download, LayoutGrid, List, MapPin, Sparkles, Users } from "lucide-react";
+import { TrainerFilterCombobox, type TrainerOption } from "@/components/trainer-filter-combobox";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +11,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -26,7 +26,6 @@ import { PeriodControl } from "@/components/period-control";
 import { DEFAULT_PERIOD, getRange, type Period } from "@/lib/period";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
 import {
-  summarizeByTrainer,
   type MonitoringRow,
   type MonitoringStatus,
 } from "@/lib/monitoring";
@@ -41,7 +40,7 @@ import { cn } from "@/lib/utils";
 import { SearchInput, matchesSearch } from "@/components/list-toolbar";
 import { t } from "@/i18n/de";
 
-type MonitoringTab = "courses" | "trainers" | "review";
+type MonitoringTab = "courses" | "review";
 
 
 const statusStyles: Record<MonitoringStatus, { badge: string; dot: string }> = {
@@ -71,18 +70,6 @@ function MonitoringStatusBadge({ status }: { status: MonitoringStatus }) {
       <span>{t.monitoring.status[status]}</span>
     </Badge>
   );
-}
-
-function formatCurrencyDE(amount: number): string {
-  return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(amount);
-}
-
-function formatHoursDE(minutes: number): string {
-  const hours = minutes / 60;
-  return `${new Intl.NumberFormat("de-DE", {
-    minimumFractionDigits: hours % 1 === 0 ? 0 : 1,
-    maximumFractionDigits: 2,
-  }).format(hours)} ${t.monitoring.hoursUnit}`;
 }
 
 function formatCourseDateCell(row: MonitoringRow): string {
@@ -123,7 +110,7 @@ export default function MonitoringPage() {
   );
 }
 
-/** „Kurse“ (bisher Monitoring): Status-Chips mit Zahlen, Zeitraum-Steuerung, Kurse | Pro Trainer:in. */
+/** „Kurse“ (bisher Monitoring): Status-Chips mit Zahlen, Zeitraum-Steuerung, Trainer-Filter (in der URL), Kurse | Zu prüfen. */
 function CoursesView() {
   const searchParams = useSearchParams();
   const { companyId, queryStudioId, scopeLabel } = useStudioFilter();
@@ -134,9 +121,26 @@ function CoursesView() {
     isStatusFilter(statusParam) ? statusParam : "all"
   );
   const viewParam = searchParams.get("view");
-  const [tab, setTab] = useState<MonitoringTab>(
-    viewParam === "trainers" ? "trainers" : viewParam === "review" ? "review" : "courses"
-  );
+  const [tab, setTab] = useState<MonitoringTab>(viewParam === "review" ? "review" : "courses");
+  const [trainerFilter, setTrainerFilter] = useState<string | null>(searchParams.get("trainer"));
+  const router = useRouter();
+  const pathname = usePathname();
+
+  /** Filter in der URL halten, damit sich die gefilterte Liste teilen und neu laden lässt. */
+  function syncUrl(next: { status?: StatusFilter; trainer?: string | null; view?: MonitoringTab }) {
+    const params = new URLSearchParams(searchParams.toString());
+    const status = next.status ?? kpiFilter;
+    const trainer = next.trainer !== undefined ? next.trainer : trainerFilter;
+    const view = next.view ?? tab;
+    if (status === "all") params.delete("status");
+    else params.set("status", status);
+    if (trainer) params.set("trainer", trainer);
+    else params.delete("trainer");
+    if (view === "review") params.set("view", "review");
+    else params.delete("view");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
   const { data: company } = useMyCompany();
   const { data: courseSettings } = useCourseSettings(companyId || undefined);
   const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
@@ -156,7 +160,34 @@ function CoursesView() {
     studioId: queryStudioId,
   });
 
-  const allRows = useMemo(() => rows ?? [], [rows]);
+  const periodRows = useMemo(() => rows ?? [], [rows]);
+
+  // Trainer:innen im Zeitraum (gibt oder sollte geben), mit Zahl überfälliger Kurse
+  const trainerOptions = useMemo<TrainerOption[]>(() => {
+    const map = new Map<string, TrainerOption & { overdue: number }>();
+    for (const r of periodRows) {
+      if (!r.trainer_id) continue;
+      const entry =
+        map.get(r.trainer_id) ??
+        { id: r.trainer_id, name: r.trainer_name || r.trainer_email || "", email: r.trainer_email, overdue: 0 };
+      if (r.status === "overdue") entry.overdue += 1;
+      map.set(r.trainer_id, entry);
+    }
+    if (trainerFilter && !map.has(trainerFilter)) {
+      map.set(trainerFilter, { id: trainerFilter, name: t.courses.trainerFilterUnknown, email: null, overdue: 0 });
+    }
+    return Array.from(map.values())
+      .sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }))
+      .map(({ overdue, ...o }) => ({
+        ...o,
+        hint: overdue > 0 ? fillTemplate(t.courses.trainerFilterOverdue, { count: overdue }) : null,
+      }));
+  }, [periodRows, trainerFilter]);
+
+  const allRows = useMemo(
+    () => (trainerFilter ? periodRows.filter((r) => r.trainer_id === trainerFilter) : periodRows),
+    [periodRows, trainerFilter]
+  );
 
   const counts = useMemo(() => {
     const c: Record<StatusFilter, number> = {
@@ -198,35 +229,6 @@ function CoursesView() {
     });
   }, [allRows, kpiFilter, search]);
 
-  const trainerSummaries = useMemo(
-    () =>
-      summarizeByTrainer(allRows).filter((tr) =>
-        matchesSearch(search, tr.trainer_name, tr.trainer_email)
-      ),
-    [allRows, search]
-  );
-
-  const trainerTotals = useMemo(() => {
-    let completed = 0;
-    let overdue = 0;
-    let substitutions = 0;
-    let minutes = 0;
-    let estimatedTotal = 0;
-    let hasAnyEstimate = false;
-
-    for (const tr of trainerSummaries) {
-      completed += tr.completedCount;
-      overdue += tr.overdueCount;
-      substitutions += tr.substitutionCount;
-      minutes += tr.completedMinutes;
-      if (tr.estimatedAmount != null) {
-        estimatedTotal += tr.estimatedAmount;
-        hasAnyEstimate = true;
-      }
-    }
-    return { completed, overdue, substitutions, minutes, estimatedTotal, hasAnyEstimate };
-  }, [trainerSummaries]);
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
@@ -251,6 +253,7 @@ function CoursesView() {
                 onClick={() => {
                   setTab("courses");
                   setKpiFilter(id);
+                  syncUrl({ status: id, view: "courses" });
                 }}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
@@ -277,6 +280,15 @@ function CoursesView() {
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <TrainerFilterCombobox
+            options={trainerOptions}
+            value={trainerFilter}
+            onChange={(id) => {
+              setTrainerFilter(id);
+              setSelected([]);
+              syncUrl({ trainer: id });
+            }}
+          />
           <SearchInput
             value={search}
             onChange={setSearch}
@@ -286,7 +298,6 @@ function CoursesView() {
             {(
               [
                 { key: "courses", label: t.courses.viewCourses, Icon: List, count: 0 },
-                { key: "trainers", label: t.courses.viewTrainers, Icon: Users, count: 0 },
                 ...(showReviewTab
                   ? [{ key: "review", label: t.courses.viewReview, Icon: ClipboardCheck, count: pendingReviewCount }]
                   : []),
@@ -297,7 +308,10 @@ function CoursesView() {
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
-                onClick={() => setTab(key as MonitoringTab)}
+                onClick={() => {
+                  setTab(key as MonitoringTab);
+                  syncUrl({ view: key as MonitoringTab });
+                }}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
                   tab === key
@@ -327,7 +341,7 @@ function CoursesView() {
           canConfigure={company?.role === "company_admin"}
           timeTolerance={courseSettings?.review_time_tolerance_min ?? 10}
         />
-      ) : tab === "courses" ? (
+      ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           {isLoading ? (
             <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
@@ -483,7 +497,7 @@ function CoursesView() {
             </div>
           )}
         </div>
-      ) : null}
+      )}
       <ResolveOverdueDrawer companyId={companyId} row={resolveRow} onClose={() => setResolveRow(null)} />
       {tab === "courses" && (
         <BulkBar count={selected.length} onClear={() => setSelected([])}>
@@ -508,121 +522,6 @@ function CoursesView() {
             {t.bulk.export}
           </BulkButton>
         </BulkBar>
-      )}
-      {tab === "courses" ? null : (
-        <div className="space-y-3">{/* Pro Trainer:in */}
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            {isLoading ? (
-              <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
-            ) : isError ? (
-              <p className="p-6 text-sm text-destructive">{t.common.error}</p>
-            ) : trainerSummaries.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t.monitoring.colTrainer}</TableHead>
-                    <TableHead className="text-right">{t.monitoring.colCompleted}</TableHead>
-                    <TableHead className="text-right">{t.monitoring.colOverdue}</TableHead>
-                    <TableHead className="text-right">{t.monitoring.colSubstitutions}</TableHead>
-                    <TableHead className="text-right">{t.monitoring.colHours}</TableHead>
-                    <TableHead className="text-right">{t.monitoring.colEstimate}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {trainerSummaries.map((tr) => {
-                    const employmentLabel = tr.employment_type
-                      ? t.contracts.employmentTypes[
-                          tr.employment_type as keyof typeof t.contracts.employmentTypes
-                        ] ?? tr.employment_type
-                      : null;
-
-                    return (
-                      <TableRow key={tr.trainer_id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-900/60 dark:text-primary-200">
-                              {getInitials(tr.trainer_name, tr.trainer_email)}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="font-semibold text-foreground">
-                                {tr.trainer_name || tr.trainer_email}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {employmentLabel ?? tr.trainer_email}
-                              </p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-semibold text-success tabular-nums">
-                          {tr.completedCount}
-                        </TableCell>
-                        <TableCell
-                          className={cn(
-                            "text-right font-semibold tabular-nums",
-                            tr.overdueCount > 0 ? "text-warning" : "text-muted-foreground"
-                          )}
-                        >
-                          {tr.overdueCount}
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground tabular-nums">
-                          {tr.substitutionCount}
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground tabular-nums">
-                          {formatHoursDE(tr.completedMinutes)}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">
-                          {tr.estimatedAmount != null ? (
-                            tr.isFixedRate ? (
-                              <span>
-                                {t.contracts.rateModels.fixed} ·{" "}
-                                {formatCurrencyDE(tr.estimatedAmount)}
-                              </span>
-                            ) : (
-                              formatCurrencyDE(tr.estimatedAmount)
-                            )
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell className="font-bold">{t.monitoring.totalRow}</TableCell>
-                    <TableCell className="text-right font-bold text-success tabular-nums">
-                      {trainerTotals.completed}
-                    </TableCell>
-                    <TableCell className="text-right font-bold tabular-nums">
-                      {trainerTotals.overdue}
-                    </TableCell>
-                    <TableCell className="text-right font-bold tabular-nums">
-                      {trainerTotals.substitutions}
-                    </TableCell>
-                    <TableCell className="text-right font-bold tabular-nums">
-                      {formatHoursDE(trainerTotals.minutes)}
-                    </TableCell>
-                    <TableCell className="text-right font-bold tabular-nums">
-                      {trainerTotals.hasAnyEstimate
-                        ? formatCurrencyDE(trainerTotals.estimatedTotal)
-                        : "—"}
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            ) : (
-              <div className="flex flex-col items-center gap-2 p-10 text-center">
-                <Users className="size-8 text-muted-foreground/40" />
-                <p className="text-sm text-muted-foreground">{t.monitoring.emptyTrainers}</p>
-              </div>
-            )}
-          </div>
-
-          {trainerSummaries.length > 0 && (
-            <p className="text-xs text-muted-foreground">{t.monitoring.estimateHint}</p>
-          )}
-        </div>
       )}
     </div>
   );
