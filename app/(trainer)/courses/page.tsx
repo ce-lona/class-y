@@ -725,7 +725,7 @@ function PlannedCourseCard({
                   disabled={saving}
                   onClick={() => (needsDetails ? setConfirming(true) : submitStatus("completed"))}
                   className={cn(
-                    "h-11 flex-1 gap-2",
+                    "h-11 flex-1 gap-2 sm:flex-none sm:px-6",
                     highlighted &&
                       "bg-white text-primary-800 hover:bg-white/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
                   )}
