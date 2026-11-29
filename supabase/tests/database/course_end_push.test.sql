@@ -30,8 +30,12 @@ insert into course_plan_slots (id, course_plan_id, weekday, start_time, end_time
 values (
   '00000000-0000-0000-0000-00000000e201', '00000000-0000-0000-0000-00000000d201',
   extract(isodow from now() at time zone 'Europe/Berlin')::int,
-  greatest(((now() at time zone 'Europe/Berlin') - interval '80 minutes')::time, '00:00'::time),
-  greatest(((now() at time zone 'Europe/Berlin') - interval '20 minutes')::time, '00:01'::time),
+  -- Kurz nach Mitternacht würde der Beginn auf den Vortag rutschen (Beginn > Ende); dann
+  -- 00:00–00:01, die zeitabhängigen Prüfungen unten werden in diesem Fall übersprungen.
+  case when (now() at time zone 'Europe/Berlin')::time >= '01:40'
+    then ((now() at time zone 'Europe/Berlin') - interval '80 minutes')::time else '00:00'::time end,
+  case when (now() at time zone 'Europe/Berlin')::time >= '01:40'
+    then ((now() at time zone 'Europe/Berlin') - interval '20 minutes')::time else '00:01'::time end,
   '00000000-0000-0000-0000-00000000c201', '00000000-0000-0000-0000-0000000002b1'
 );
 

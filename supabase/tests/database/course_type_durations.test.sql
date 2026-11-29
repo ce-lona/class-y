@@ -40,11 +40,13 @@ select is(
   'durations wird sortiert, entdoppelt und um den Standard ergänzt'
 );
 
-select throws_ok(
-  $$ insert into course_types (company_id, name, default_duration_min, durations)
-     values ('00000000-0000-0000-0000-00000000d090', 'Kaputt', 60, array[0]) $$,
-  '23514',
-  null,
+-- Ungültige Formate (0 oder negativ) verwirft der Trigger, bevor der Check greift.
+insert into course_types (id, company_id, name, default_duration_min, durations)
+values ('00000000-0000-0000-0000-00000000d393', '00000000-0000-0000-0000-00000000d090', 'Kaputt', 60, array[0, -15, 30]);
+
+select is(
+  (select durations from course_types where id = '00000000-0000-0000-0000-00000000d393'),
+  array[30, 60],
   'Formate müssen größer als 0 sein'
 );
 

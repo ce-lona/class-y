@@ -240,6 +240,9 @@ select is(
 );
 
 -- ─── Abrechnung ─────────────────────────────────────────────────
+-- Ungeprüfte Kurse werden bis zur Freigabe zurückgehalten (20261130202000_no_time_tolerance):
+-- Agnes' Vertretung erst freigeben.
+select review_course_sessions(array[(select id from tmp_t where k = 's_agnes')], 'approved', null);
 reset role;
 
 select is(
