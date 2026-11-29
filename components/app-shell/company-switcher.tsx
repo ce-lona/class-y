@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronsUpDown, Layers, Search, Star } from "lucide-react";
@@ -240,7 +241,7 @@ export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
         )}
       </button>
 
-      {open && anchor && (
+      {open && anchor && createPortal(
         <>
           <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
@@ -306,7 +307,8 @@ export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
                   : t.switcher.footTier3}
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   );

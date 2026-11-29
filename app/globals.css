@@ -138,6 +138,16 @@
   --course-7: #8A5A3C;
   --course-8: #6D4AC7;
 
+  /* Company-Kacheln (Company-Wechsler): warme Pastelltöne, je Ton Fläche + lesbare Schrift */
+  --company-1-bg: #E3ECDF; --company-1-fg: #4A6B45;
+  --company-2-bg: #F8E1D3; --company-2-fg: #9A5130;
+  --company-3-bg: #F4E8C9; --company-3-fg: #7E5F14;
+  --company-4-bg: #F5DCDF; --company-4-fg: #9B4655;
+  --company-5-bg: #DAEBE8; --company-5-fg: #2F6A64;
+  --company-6-bg: #E7E1F1; --company-6-fg: #64528F;
+  --company-7-bg: #DDE7F0; --company-7-fg: #3F6286;
+  --company-8-bg: #E9E5DC; --company-8-fg: #6B6350;
+
   /* Redesign Phase 1: neutraler Hintergrund, weiße Karten, helle Sidebar */
   --background: #F5F4F1;
   --foreground: var(--neutral-900);
@@ -208,6 +218,14 @@
   --course-6: #A3B0BD;
   --course-7: #C79A7A;
   --course-8: #A993EE;
+  --company-1-bg: #3B4637; --company-1-fg: #C3D9BC;
+  --company-2-bg: #4C3A2F; --company-2-fg: #F2C2A5;
+  --company-3-bg: #4A4130; --company-3-fg: #EBD08F;
+  --company-4-bg: #4C3539; --company-4-fg: #EFB3BD;
+  --company-5-bg: #2F4542; --company-5-fg: #A9D6CF;
+  --company-6-bg: #3E3A4C; --company-6-fg: #CBBDEB;
+  --company-7-bg: #33404C; --company-7-fg: #B1CBE6;
+  --company-8-bg: #423F38; --company-8-fg: #D6CFBE;
   --border: #4A4741;
   --input: #86827A;
   --ring: #79B0AD;

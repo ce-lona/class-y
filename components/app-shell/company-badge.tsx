@@ -1,13 +1,15 @@
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-// Feste, gedämpfte Farben je Company (aus dem Prototyp), gewählt über einen Hash der ID.
-const COLORS = ["#1F5F5C", "#5450C4", "#9A6203", "#B23A63", "#1D8A5F", "#56677A", "#7D4A96", "#B2531C"];
+// Warme Pastelltöne je Company (Tokens `--company-1…8-bg/-fg` in app/globals.css, hell + dunkel),
+// gewählt über einen Hash der ID.
+const COLOR_COUNT = 8;
 
-export function companyColor(id: string): string {
+export function companyColor(id: string): { background: string; color: string } {
   let hash = 7;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 2147483647;
-  return COLORS[hash % COLORS.length];
+  const n = (hash % COLOR_COUNT) + 1;
+  return { background: `var(--company-${n}-bg)`, color: `var(--company-${n}-fg)` };
 }
 
 /** Quadrat mit Initialen der Company (Company-Wechsler, Plattform-Übersicht). */
@@ -23,9 +25,9 @@ export function CompanyBadge({
   return (
     <span
       aria-hidden="true"
-      style={{ background: companyColor(id) }}
+      style={companyColor(id)}
       className={cn(
-        "grid size-[30px] shrink-0 place-items-center rounded-lg font-heading text-xs font-extrabold text-white",
+        "grid size-[30px] shrink-0 place-items-center rounded-lg font-heading text-xs font-bold",
         className,
       )}
     >
