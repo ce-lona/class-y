@@ -217,3 +217,17 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   - add_session_to_course_plan kopiert die zweite Trainer:in beim Neuveröffentlichen mit.
 - [x] DSGVO `20261130112000_gdpr_team_teach_slots.sql`: Datenauskunft, Personenliste, Löschsperre,
   Company-Export/-Löschung berücksichtigen auch die zweite Trainer:in (Rolle `team_teach` im Export).
+
+## class-y-Rechnung: Monatssperre, Nachreichung, Storno + Neuausstellung
+
+- [x] Migration `20261130160000_platform_invoice_month_lock.sql`, pgTAP `platform_invoice_month_lock.test.sql`.
+  - Sperre nach Ausstellen: deferred Constraint-Trigger auf `course_sessions`, `billing_documents`,
+    `contracts`. Abgelehnt (`month_invoiced`) wird nur, was die aktiven Personen je Art im
+    abgerechneten Monat ändert; Gutschriften/Korrekturen für schon aktive Personen gehen weiter.
+  - Nachreichung: `platform_invoice_correction_requests` (Company-Admin fragt an, Plattform sieht
+    es in der Monatsübersicht, Storno erledigt die Anfrage automatisch).
+  - `reissue_platform_invoice` (Storno + neu in einer Transaktion), Vorschau mit bestehender bzw.
+    zuletzt stornierter Rechnung für die Differenz. Ausstellen erst nach Monatsende
+    (`month_not_finished`).
+  - UI: Ausgestellt-Zustand statt „schon eine Rechnung“-Fehler, Hinweis „Monat abgerechnet“ in
+    Abrechnung › Gutschriften und unter class-y-Rechnungen, Logo auf der class-y-Rechnung kleiner.

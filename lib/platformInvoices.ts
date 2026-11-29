@@ -95,7 +95,19 @@ export type PlatformInvoiceProblem =
   | "pricing_missing"
   | "before_billing_start"
   | "month_in_future"
+  | "month_not_finished"
   | "already_issued";
+
+/** Kurzform einer Rechnung in der Vorschau (bestehende bzw. zuletzt stornierte). */
+export interface PlatformInvoiceRef {
+  id: string;
+  number: string;
+  issue_date: string;
+  status: PlatformInvoiceStatus;
+  total: number;
+  counts: PlatformInvoiceCounts;
+  lines: PlatformInvoiceLine[];
+}
 
 export interface PlatformInvoicePreview {
   company_id: string;
@@ -113,6 +125,10 @@ export interface PlatformInvoicePreview {
   problems: PlatformInvoiceProblem[];
   existing_invoice_id: string | null;
   existing_invoice_number: string | null;
+  /** Gültige Rechnung für den Monat (dann ist der Monat gesperrt). */
+  existing_invoice: PlatformInvoiceRef | null;
+  /** Zuletzt stornierte Rechnung für den Monat, zum Vergleich vor der Neuausstellung. */
+  previous_invoice: PlatformInvoiceRef | null;
 }
 
 export interface PlatformInvoiceOverviewRow {
@@ -128,6 +144,21 @@ export interface PlatformInvoiceOverviewRow {
   invoice_number: string | null;
   invoice_status: PlatformInvoiceStatus | null;
   invoice_total: number | null;
+  open_requests: number;
+}
+
+export type CorrectionRequestStatus = "open" | "done" | "declined";
+
+/** Nachreichung: Company-Admin bittet um Korrektur einer ausgestellten Rechnung. */
+export interface PlatformInvoiceCorrectionRequest {
+  id: string;
+  invoice_id: string;
+  company_id: string | null;
+  message: string;
+  status: CorrectionRequestStatus;
+  response: string | null;
+  created_at: string;
+  resolved_at: string | null;
 }
 
 export interface PlatformInvoiceIssuer {
@@ -222,6 +253,7 @@ export async function getPlatformInvoiceOverview(month: string): Promise<Platfor
     ...r,
     preview_total: num(r.preview_total),
     invoice_total: r.invoice_total == null ? null : num(r.invoice_total),
+    open_requests: num(r.open_requests),
   }));
 }
 
@@ -232,7 +264,14 @@ export async function getPlatformInvoicePreview(companyId: string, month: string
     p_month: month,
   });
   if (error) throw error;
-  return data as PlatformInvoicePreview;
+  const preview = data as PlatformInvoicePreview;
+  const ref = (r: PlatformInvoiceRef | null | undefined) => (r ? { ...r, total: num(r.total) } : null);
+  return {
+    ...preview,
+    total: num(preview.total),
+    existing_invoice: ref(preview.existing_invoice),
+    previous_invoice: ref(preview.previous_invoice),
+  };
 }
 
 export async function issuePlatformInvoice(companyId: string, month: string): Promise<string> {
@@ -250,6 +289,53 @@ export async function cancelPlatformInvoice(invoiceId: string): Promise<string> 
   const { data, error } = await supabase.rpc("cancel_platform_invoice", { p_invoice_id: invoiceId });
   if (error) throw error;
   return data as string;
+}
+
+/** Storno und sofortige Neuausstellung mit aktuellen Daten und Preisen. Gibt die neue Rechnung zurück. */
+export async function reissuePlatformInvoice(invoiceId: string): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("reissue_platform_invoice", { p_invoice_id: invoiceId });
+  if (error) throw error;
+  return data as string;
+}
+
+// ─── Nachreichung ────────────────────────────────────────────────
+
+/** Anfragen lesen (RLS: Plattform-Admin alle, Company-Admin/Buchhaltung die eigenen). */
+export async function getCorrectionRequests(companyId?: string): Promise<PlatformInvoiceCorrectionRequest[]> {
+  const supabase = createClient();
+  let query = supabase
+    .from("platform_invoice_correction_requests")
+    .select("id, invoice_id, company_id, message, status, response, created_at, resolved_at")
+    .order("created_at", { ascending: false });
+  if (companyId) query = query.eq("company_id", companyId);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as PlatformInvoiceCorrectionRequest[];
+}
+
+export async function requestPlatformInvoiceCorrection(invoiceId: string, message: string): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("request_platform_invoice_correction", {
+    p_invoice_id: invoiceId,
+    p_message: message,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function resolvePlatformInvoiceCorrection(
+  requestId: string,
+  status: Exclude<CorrectionRequestStatus, "open">,
+  response: string | null,
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("resolve_platform_invoice_correction", {
+    p_request_id: requestId,
+    p_status: status,
+    p_response: response,
+  });
+  if (error) throw error;
 }
 
 export async function setPlatformInvoicePaid(invoiceId: string, paidOn: string | null): Promise<void> {
@@ -318,6 +404,21 @@ export function monthInputValue(isoMonth: string | null | undefined): string {
 
 export function monthFromInput(value: string): string | null {
   return /^\d{4}-\d{2}$/.test(value) ? `${value}-01` : null;
+}
+
+/** Gültige (nicht stornierte) Rechnung für einen Monat ("2026-11" oder "2026-11-01"). */
+export function activeInvoiceForMonth(invoices: PlatformInvoice[] | undefined, month: string): PlatformInvoice | null {
+  const key = month.slice(0, 7);
+  return (
+    invoices?.find((i) => i.kind === "invoice" && i.status !== "cancelled" && i.period_month.slice(0, 7) === key) ??
+    null
+  );
+}
+
+/** Wurde eine Änderung abgelehnt, weil der Monat schon von class-y abgerechnet ist? */
+export function isMonthInvoicedError(error: unknown): boolean {
+  const message = typeof error === "object" && error !== null ? (error as { message?: unknown }).message : error;
+  return typeof message === "string" && message.includes("month_invoiced");
 }
 
 export function pdfFileName(invoice: Pick<PlatformInvoice, "number" | "kind">): string {

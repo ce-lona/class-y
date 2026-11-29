@@ -89,13 +89,70 @@ export const platformInvoicesDe = {
     pricing_missing: "Für diese Firma sind noch keine Preise hinterlegt.",
     before_billing_start: "Der Monat liegt vor dem Abrechnungsbeginn der Firma.",
     month_in_future: "Der Monat liegt in der Zukunft.",
+    month_not_finished: "Der Monat läuft noch. Abrechnen geht ab dem 1. des Folgemonats.",
     already_issued: "Für diesen Monat gibt es schon eine Rechnung.",
   },
   errors: {
     generic: "Das hat nicht geklappt. Bitte versuche es erneut.",
     not_authorized: "Dafür fehlt dir die Berechtigung.",
     invoice_not_cancellable: "Diese Rechnung kann nicht storniert werden.",
+    invoice_not_found: "Die Rechnung gibt es nicht mehr.",
+    message_required: "Bitte beschreibe kurz, was korrigiert werden soll.",
+    request_already_open: "Zu dieser Rechnung gibt es schon eine offene Anfrage.",
+    request_not_found: "Die Anfrage ist schon erledigt.",
   },
+
+  // Ausgestellt-Zustand in der Monatsübersicht (Plattform)
+  issuedState: "Ausgestellt",
+  issuedMeta: "{number} vom {date} · {total}",
+  issuedLocked: "Der Monat ist für die Firma gesperrt. Änderungen, die die Zahl aktiver Personen verändern, gehen erst nach einem Storno.",
+  viewPdf: "PDF ansehen",
+  reissue: "Stornieren und neu ausstellen",
+  reissueConfirm:
+    "Rechnung {number} stornieren und sofort mit den aktuellen Daten und Preisen neu ausstellen ({total})? Es entstehen eine Stornorechnung und eine neue Rechnung, jeweils mit eigener Nummer.",
+  reissued: "Storniert und neu ausgestellt. Die neue Rechnung ist für die Firma sichtbar.",
+  cancelled: "Storniert. Der Monat ist wieder offen: Die Firma kann korrigieren, danach stellst du neu aus.",
+  diffTitle: "Mit aktuellen Daten und Preisen",
+  diffSame: "Mit den aktuellen Daten und Preisen käme derselbe Betrag heraus.",
+  diffChanged: "Mit den aktuellen Daten und Preisen wären es {total} ({diff}).",
+  diffPrevious: "Zuletzt storniert: {number} über {total}. Neu wären es {newTotal} ({diff}).",
+  diffCounts: "Aktive Personen: {from} → {to}",
+  countsShort: "{freelancers} freiberufl. / {employees} angest.",
+  overviewRequestBadge: "Nachreichung angefragt",
+
+  // Nachreichung (Plattform)
+  requestsTitle: "Nachreichung angefragt",
+  requestFrom: "Anfrage vom {date}",
+  requestDone: "Erledigt",
+  requestDecline: "Ablehnen",
+  requestDeclinePrompt: "Kurze Antwort an die Firma (optional):",
+  requestHint: "Stornierst du die Rechnung, gilt die Anfrage automatisch als erledigt.",
+
+  // Nachreichung (Company)
+  requestCorrection: "Nachreichung anfragen",
+  requestTitle: "Nachreichung anfragen",
+  requestDescription:
+    "Der Monat ist abgerechnet. Beschreibe kurz, was noch fehlt oder falsch ist. Wir stornieren die Rechnung dann, du korrigierst, und danach kommt eine neue Rechnung.",
+  requestLabel: "Was soll korrigiert werden?",
+  requestPlaceholder: "z. B. Zwei Kurse von Anna im November fehlen noch.",
+  requestSend: "Anfrage senden",
+  requestSent: "Anfrage gesendet. Du siehst hier, sobald sie bearbeitet ist.",
+  requestStatusOpen: "Nachreichung angefragt am {date}",
+  requestStatusDone: "Nachreichung erledigt",
+  requestStatusDeclined: "Nachreichung abgelehnt",
+  requestResponse: "Antwort: {text}",
+
+  // Monatssperre (Company)
+  lockTitle: "Monat abgerechnet – Änderungen nur nach Rückfrage",
+  lockBody:
+    "Für {month} hat class-y die Rechnung {number} ausgestellt. Kurse, Belege und Verträge, die die Zahl aktiver Personen in diesem Monat verändern würden, sind gesperrt. Alles andere, z. B. Gutschriften für Trainer:innen mit Kursen, geht weiter.",
+  lockBodyGeneral:
+    "Für ausgestellte Monate sind Änderungen gesperrt, die die Zahl aktiver Personen verändern würden. Fehlt noch etwas, frag über „Nachreichung anfragen“ eine Korrektur an.",
+  lockLink: "Nachreichung anfragen",
+  lockError:
+    "Dieser Monat ist schon abgerechnet. Die Änderung würde die class-y-Rechnung verändern. Bitte über „class-y-Rechnungen“ → „Nachreichung anfragen“ klären.",
+  lockErrorTrainer:
+    "Dieser Monat ist schon abgerechnet und kann nicht mehr geändert werden. Bitte wende dich an die Studioleitung.",
 
   // Positionen
   lines: {

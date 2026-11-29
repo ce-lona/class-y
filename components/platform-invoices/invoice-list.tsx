@@ -1,17 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Download, Eye } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Download, Eye, MessageSquarePlus } from "lucide-react";
+import { Drawer } from "@/components/ui/drawer";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { usePdfPreview, type PdfFile, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCancelPlatformInvoice, useSetPlatformInvoicePaid } from "@/hooks/usePlatformInvoices";
+import {
+  useCancelPlatformInvoice,
+  useRequestPlatformInvoiceCorrection,
+  useSetPlatformInvoicePaid,
+} from "@/hooks/usePlatformInvoices";
 import { downloadFile, formatEuro, formatMonthDE } from "@/lib/billingExport";
 import { fillTemplate, formatDateDE, todayISO } from "@/lib/format";
 import { getPlatformLogo } from "@/lib/companyLogo";
 import { buildPlatformInvoicePdf } from "@/lib/platformInvoicePdf";
-import { pdfFileName, platformInvoiceErrorCode, type PlatformInvoice } from "@/lib/platformInvoices";
+import {
+  pdfFileName,
+  platformInvoiceErrorCode,
+  type PlatformInvoice,
+  type PlatformInvoiceCorrectionRequest,
+} from "@/lib/platformInvoices";
 import { t } from "@/i18n/de";
 
 const L = t.platformInvoices;
@@ -33,19 +44,103 @@ function StatusBadge({ invoice }: { invoice: PlatformInvoice }) {
   return <Badge variant="outline">{L.statusIssued}</Badge>;
 }
 
+/** Company-Admin: Korrektur einer ausgestellten Rechnung anfragen (Text an die Plattform). */
+function CorrectionRequestDrawer({
+  invoice,
+  onClose,
+  onSent,
+}: {
+  invoice: PlatformInvoice | null;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const request = useRequestPlatformInvoiceCorrection();
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!invoice) return;
+    setError(null);
+    try {
+      await request.mutateAsync({ invoiceId: invoice.id, message });
+      setMessage("");
+      onSent();
+    } catch (err) {
+      const code = platformInvoiceErrorCode(err) as keyof typeof L.errors;
+      setError(L.errors[code] ?? L.errors.generic);
+    }
+  }
+
+  return (
+    <Drawer open={!!invoice} onClose={onClose} title={L.requestTitle} description={L.requestDescription}>
+      <form onSubmit={onSubmit} className="space-y-4">
+        {invoice && (
+          <p className="text-sm text-muted-foreground">
+            {invoice.number} · {formatMonthDE(invoice.period_month.slice(0, 7))} · {formatEuro(invoice.total)}
+          </p>
+        )}
+        <div className="grid gap-2">
+          <Label htmlFor="invoice-correction-message">{L.requestLabel}</Label>
+          <textarea
+            id="invoice-correction-message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder={L.requestPlaceholder}
+            rows={5}
+            maxLength={2000}
+            className="min-h-28 w-full resize-y rounded-lg border border-input bg-card px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+          />
+        </div>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t.common.cancel}
+          </Button>
+          <Button type="submit" disabled={!message.trim() || request.isPending}>
+            {L.requestSend}
+          </Button>
+        </div>
+      </form>
+    </Drawer>
+  );
+}
+
+function RequestStatus({ request }: { request: PlatformInvoiceCorrectionRequest }) {
+  const text =
+    request.status === "open"
+      ? fillTemplate(L.requestStatusOpen, { date: formatDateDE(request.created_at.slice(0, 10)) })
+      : request.status === "done"
+        ? L.requestStatusDone
+        : L.requestStatusDeclined;
+  return (
+    <span className="text-xs text-muted-foreground" title={request.message}>
+      {text}
+      {request.response && <span className="block">{fillTemplate(L.requestResponse, { text: request.response })}</span>}
+    </span>
+  );
+}
+
 /**
- * Liste der class-y-Rechnungen. Company-Ansicht nur lesend mit PDF; mit `manage` zusätzlich
+ * Liste der class-y-Rechnungen. Company-Ansicht lesend mit PDF; mit `canRequest` können
+ * Company-Admins zu gültigen Rechnungen eine Nachreichung anfragen. Mit `manage` zusätzlich
  * Zahlungseingang und Storno für Plattform-Admins.
  */
 export function PlatformInvoiceList({
   invoices,
   manage = false,
   showCompany = false,
+  canRequest = false,
+  requests = [],
 }: {
   invoices: PlatformInvoice[];
   manage?: boolean;
   showCompany?: boolean;
+  canRequest?: boolean;
+  requests?: PlatformInvoiceCorrectionRequest[];
 }) {
+  const [requestFor, setRequestFor] = useState<PlatformInvoice | null>(null);
+  const [sent, setSent] = useState(false);
   const cancel = useCancelPlatformInvoice();
   const setPaid = useSetPlatformInvoicePaid();
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +161,9 @@ export function PlatformInvoiceList({
     [invoices, showCompany],
   );
 
+  // Anfragen kommen neueste zuerst.
+  const latestRequest = (invoiceId: string) => requests.find((r) => r.invoice_id === invoiceId);
+
   async function run(action: () => Promise<unknown>) {
     setError(null);
     try {
@@ -83,6 +181,7 @@ export function PlatformInvoiceList({
   return (
     <div className="space-y-3">
       {error && <p className="text-sm text-destructive">{error}</p>}
+      {sent && <p className="text-sm text-success">{L.requestSent}</p>}
       <Table>
         <TableHeader>
           <TableRow>
@@ -115,6 +214,7 @@ export function PlatformInvoiceList({
                       {fillTemplate(L.paidOn, { date: formatDateDE(invoice.paid_on) })}
                     </span>
                   )}
+                  {latestRequest(invoice.id) && <RequestStatus request={latestRequest(invoice.id)!} />}
                 </div>
               </TableCell>
               <TableCell className="text-right">
@@ -150,6 +250,23 @@ export function PlatformInvoiceList({
                       </Button>
                     </>
                   )}
+                  {canRequest &&
+                    invoice.kind === "invoice" &&
+                    invoice.status !== "cancelled" &&
+                    latestRequest(invoice.id)?.status !== "open" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setSent(false);
+                          setRequestFor(invoice);
+                        }}
+                        data-testid="invoice-request-correction"
+                      >
+                        <MessageSquarePlus className="size-4" />
+                        <span>{L.requestCorrection}</span>
+                      </Button>
+                    )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -175,6 +292,16 @@ export function PlatformInvoiceList({
         </TableBody>
       </Table>
       {pdfPreview.viewer}
+      {canRequest && (
+        <CorrectionRequestDrawer
+          invoice={requestFor}
+          onClose={() => setRequestFor(null)}
+          onSent={() => {
+            setRequestFor(null);
+            setSent(true);
+          }}
+        />
+      )}
     </div>
   );
 }

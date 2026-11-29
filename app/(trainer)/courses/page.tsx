@@ -432,7 +432,9 @@ function PlannedCourseCard({
             ? t.trainer.courseTypeRequired
             : code === "course_not_started"
               ? t.trainer.courseNotStarted
-              : t.trainer.saveError;
+              : code === "month_invoiced"
+                ? t.platformInvoices.lockErrorTrainer
+                : t.trainer.saveError;
       if (confirming) setConfirmError(message);
       else onLogged(message);
     }

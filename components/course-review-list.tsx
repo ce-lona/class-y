@@ -12,6 +12,7 @@ import type { CourseReview, ReviewReason, ReviewStatus } from "@/lib/courseRevie
 import { fillTemplate, formatShortDayMonth, formatTimeShort, getIsoWeekday } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
+import { isMonthInvoicedError } from "@/lib/platformInvoices";
 
 const R = t.reviews;
 
@@ -106,7 +107,7 @@ export function CourseReviewList({
       );
     } catch (error) {
       console.error(error);
-      setMessage(R.error);
+      setMessage(isMonthInvoicedError(error) ? t.platformInvoices.lockError : R.error);
     }
   }
 

@@ -3,7 +3,8 @@
 import { PlatformInvoiceList } from "@/components/platform-invoices/invoice-list";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { canReadCompanyBilling } from "@/lib/billingAccess";
-import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
+import { useCompanyPlatformInvoices, useCorrectionRequests } from "@/hooks/usePlatformInvoices";
+import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
 import { t } from "@/i18n/de";
 
 const L = t.platformInvoices;
@@ -13,6 +14,9 @@ export default function CompanyInvoicesPage() {
   const { data: company } = useMyCompany();
   const canRead = !!company && canReadCompanyBilling(company.role);
   const { data: invoices, isLoading, isError } = useCompanyPlatformInvoices(canRead ? company?.id : undefined);
+  const { data: requests } = useCorrectionRequests(company?.id, canRead);
+  const isAdmin = company?.role === "company_admin";
+  const hasActive = (invoices ?? []).some((i) => i.kind === "invoice" && i.status !== "cancelled");
 
   return (
     <div className="flex flex-col gap-5">
@@ -28,7 +32,10 @@ export default function CompanyInvoicesPage() {
         ) : isError ? (
           <p className="text-sm text-destructive">{L.errors.generic}</p>
         ) : (
-          <PlatformInvoiceList invoices={invoices ?? []} />
+          <div className="space-y-4">
+            {hasActive && <InvoicedMonthNotice general />}
+            <PlatformInvoiceList invoices={invoices ?? []} canRequest={isAdmin} requests={requests ?? []} />
+          </div>
         )}
       </section>
     </div>

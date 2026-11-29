@@ -1,5 +1,8 @@
 "use client";
 
+import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
+import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
+import { activeInvoiceForMonth } from "@/lib/platformInvoices";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -43,7 +46,7 @@ import {
   useResolveBillingComment,
 } from "@/hooks/useCreditNotes";
 import type { ManagedCompany } from "@/lib/companyAdmins";
-import { isBillingReadOnly } from "@/lib/billingAccess";
+import { canReadCompanyBilling, isBillingReadOnly } from "@/lib/billingAccess";
 import {
   creditNoteErrorCode,
   getBillingDocument,
@@ -118,6 +121,10 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
     enabled: !!settings && canIssue && !monthOpen,
   });
   const documents = useBillingDocuments(company.id, month);
+  // Von class-y abgerechneter Monat: Hinweis (Sperre selbst sitzt in der Datenbank).
+  const canReadInvoices = canReadCompanyBilling(company.role);
+  const { data: platformInvoices } = useCompanyPlatformInvoices(canReadInvoices ? company.id : undefined);
+  const invoicedBy = activeInvoiceForMonth(platformInvoices, month);
   const comments = useBillingComments(company.id, month, !readOnly);
   const issue = useIssueBillingDocuments(company.id);
   const resolve = useResolveBillingComment(company.id);
@@ -242,6 +249,8 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
           </Select>
         </div>
       </div>
+
+      <InvoicedMonthNotice invoice={invoicedBy} showLink={isAdmin} />
 
       {/* Erstellen */}
       {readOnly ? (

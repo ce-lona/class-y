@@ -1640,6 +1640,7 @@ export const t = {
       document_not_correctable: "Für diesen Beleg ist keine Korrektur mehr möglich.",
       comment_required: "Bitte einen Kommentar eingeben.",
       contract_not_found_or_not_acceptable: "Das Angebot ist abgelaufen oder bereits beantwortet.",
+      month_invoiced: platformInvoicesDe.lockError,
       generic: "Aktion fehlgeschlagen. Bitte versuche es erneut.",
     },
   },

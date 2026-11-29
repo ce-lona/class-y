@@ -509,6 +509,7 @@ export function creditNoteErrorCode(error: unknown): string {
     "document_not_correctable",
     "comment_required",
     "contract_not_found_or_not_acceptable",
+    "month_invoiced",
   ];
   return known.find((code) => message.includes(code)) ?? "generic";
 }

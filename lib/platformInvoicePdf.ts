@@ -55,8 +55,8 @@ function wrap(pdf: PdfDocument, text: string, maxWidth: number, size: number): s
 
 /** class-y-Logo oben rechts (pt). */
 const LOGO_TOP = 30;
-const LOGO_MAX_W = 110;
-const LOGO_MAX_H = 38;
+const LOGO_MAX_W = 72;
+const LOGO_MAX_H = 25;
 
 export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg | null): Uint8Array {
   const pdf = new PdfDocument();

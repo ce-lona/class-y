@@ -2,16 +2,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelPlatformInvoice,
   getAllPlatformInvoices,
+  getCorrectionRequests,
   getCompanyPlatformInvoices,
   getCompanyPlatformPricing,
   getPlatformInvoiceIssuer,
   getPlatformInvoiceOverview,
   getPlatformInvoicePreview,
   issuePlatformInvoice,
+  reissuePlatformInvoice,
+  requestPlatformInvoiceCorrection,
+  resolvePlatformInvoiceCorrection,
   saveCompanyPlatformPricing,
   savePlatformInvoiceIssuer,
   setPlatformInvoicePaid,
   type CompanyPlatformPricing,
+  type CorrectionRequestStatus,
   type PlatformInvoiceIssuer,
 } from "@/lib/platformInvoices";
 
@@ -62,6 +67,45 @@ export function useIssuePlatformInvoice() {
 export function useCancelPlatformInvoice() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: cancelPlatformInvoice, onSuccess: invalidate });
+}
+
+export function useReissuePlatformInvoice() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: reissuePlatformInvoice, onSuccess: invalidate });
+}
+
+/** Nachreichungs-Anfragen; ohne companyId alle (nur Plattform-Admin). */
+export function useCorrectionRequests(companyId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [KEY, "corrections", companyId ?? "all"],
+    queryFn: () => getCorrectionRequests(companyId),
+    enabled,
+  });
+}
+
+export function useRequestPlatformInvoiceCorrection() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ invoiceId, message }: { invoiceId: string; message: string }) =>
+      requestPlatformInvoiceCorrection(invoiceId, message),
+    onSuccess: invalidate,
+  });
+}
+
+export function useResolvePlatformInvoiceCorrection() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({
+      id,
+      status,
+      response,
+    }: {
+      id: string;
+      status: Exclude<CorrectionRequestStatus, "open">;
+      response: string | null;
+    }) => resolvePlatformInvoiceCorrection(id, status, response),
+    onSuccess: invalidate,
+  });
 }
 
 export function useSetPlatformInvoicePaid() {

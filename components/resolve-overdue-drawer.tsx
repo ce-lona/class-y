@@ -145,7 +145,11 @@ function ResolveOverdueForm({
     } catch (err) {
       const code = courseSessionErrorCode(err);
       setErrorMsg(
-        code in R.errors ? R.errors[code as keyof typeof R.errors] : R.errors.generic
+        code === "month_invoiced"
+          ? t.platformInvoices.lockError
+          : code in R.errors
+            ? R.errors[code as keyof typeof R.errors]
+            : R.errors.generic
       );
     }
   }
