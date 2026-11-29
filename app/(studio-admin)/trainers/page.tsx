@@ -53,7 +53,7 @@ import {
   useUpdateCoordinatorStudios,
 } from "@/hooks/useCoordinators";
 import { useStudios } from "@/hooks/useStudios";
-import type { CompanyCoordinator } from "@/lib/coordinators";
+import { coordinationOffered, type CompanyCoordinator } from "@/lib/coordinators";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -82,6 +82,10 @@ export default function TrainersPage() {
     companyId,
     isFullAdmin
   );
+  // Nur eine Firma mit mehreren Studios hat Kurskoordination. Gibt es schon Kurskoordinator:innen,
+  // bleibt der Tab sichtbar, damit sie verwaltet oder entfernt werden können.
+  const canInviteCoordinators = coordinationOffered(studios?.length ?? 0);
+  const showCoordinatorsTab = canInviteCoordinators || (coordinators?.length ?? 0) > 0;
 
   const offer = useOfferContract(companyId);
   const setStudios = useSetContractStudios(companyId);
@@ -101,9 +105,11 @@ export default function TrainersPage() {
   // /team zeigt zuerst alle Personen, /trainers (Studio-Admins, alte Links) die Verträge.
   const pathname = usePathname();
   const [sectionChoice, setSection] = useState<TeamSection | null>(null);
-  const section: TeamSection = !isFullAdmin
+  const chosenSection: TeamSection = !isFullAdmin
     ? "contracts"
     : (sectionChoice ?? (pathname?.startsWith("/team") ? "all" : "contracts"));
+  const section: TeamSection =
+    chosenSection === "coordinators" && studios && !showCoordinatorsTab ? "all" : chosenSection;
   // „Person hinzufügen“ in einem Schritt: Rollenwahl oben im jeweiligen Formular-Drawer.
   const [unifiedAdd, setUnifiedAdd] = useState(false);
   const [addRole, setAddRole] = useState<AddKind>("trainer");
@@ -438,7 +444,9 @@ export default function TrainersPage() {
             disabled: false,
           },
         ] as const
-      ).map(({ kind, role, label, hint, disabled }) => (
+      )
+        .filter(({ kind }) => kind !== "coordinator" || canInviteCoordinators)
+        .map(({ kind, role, label, hint, disabled }) => (
         <div
           key={kind}
           className={cn(
@@ -494,7 +502,7 @@ export default function TrainersPage() {
             )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isFullAdmin ? t.team.subtitle : t.trainers.subtitle}
+            {isFullAdmin ? (showCoordinatorsTab ? t.team.subtitle : t.team.subtitleNoCoordination) : t.trainers.subtitle}
           </p>
         </div>
 
@@ -526,16 +534,12 @@ export default function TrainersPage() {
               <span>{t.contracts.offerTitle}</span>
             </Button>
           )
-        ) : (
-          <Button
-            onClick={openCoordinatorDrawer}
-            disabled={!studios || studios.length === 0}
-            className="gap-1.5"
-          >
+        ) : canInviteCoordinators ? (
+          <Button onClick={openCoordinatorDrawer} className="gap-1.5">
             <UserPlus className="size-4" />
             <span>{t.coordinators.inviteTitle}</span>
           </Button>
-        )}
+        ) : null}
       </div>
 
       {isFullAdmin && (
@@ -582,6 +586,7 @@ export default function TrainersPage() {
             <Users className="size-4" />
             <span>{t.coordinators.tabContracts}</span>
           </button>
+          {showCoordinatorsTab && (
           <button
             type="button"
             role="tab"
@@ -609,6 +614,7 @@ export default function TrainersPage() {
               </span>
             )}
           </button>
+          )}
         </div>
       )}
 

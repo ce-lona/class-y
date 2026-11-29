@@ -964,6 +964,7 @@ export const de = {
     nav: "Team",
     title: "Team",
     subtitle: "Alle Personen deiner Firma: Admins, Kurskoordination, Buchhaltung und Trainer:innen.",
+    subtitleNoCoordination: "Alle Personen deiner Firma: Admins, Buchhaltung und Trainer:innen.",
     tabAll: "Alle",
     tabAdmins: "Admins",
     tabBookkeepers: "Buchhaltung",

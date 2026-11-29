@@ -231,3 +231,13 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
     (`month_not_finished`).
   - UI: Ausgestellt-Zustand statt „schon eine Rechnung“-Fehler, Hinweis „Monat abgerechnet“ in
     Abrechnung › Gutschriften und unter class-y-Rechnungen, Logo auf der class-y-Rechnung kleiner.
+
+## Kurskoordination nur bei mehr als einem Studio (2026-11-29)
+
+- Ziel (Jennifer): Firmen mit nur einem Studio haben keine Kurskoordination (Studio-Admin-Rolle).
+- [x] `coordinationOffered(studioCount)` in `lib/coordinators.ts` (true ab 2 Studios).
+- [x] Team-Seite: Tab „Kurskoordination“, Button „Kurskoordinator:in einladen“, Rolle in
+  „Person hinzufügen“ und Untertitel nur ab 2 Studios. Gibt es schon Kurskoordinator:innen,
+  bleibt der Tab sichtbar (zum Verwalten/Entfernen), Einladen bleibt aus. Daten unverändert.
+- [x] Team › Alle: Filter-Chip „Kurskoordination“ ebenso; Rolle ändern/hinzufügen bietet sie nicht an.
+- [x] Einstellungen: Bereich „Rechte“ (Rechte der Kurskoordination) für Firmen-Admins nur ab 2 Studios.

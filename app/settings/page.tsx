@@ -24,6 +24,7 @@ import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
 import { useBillingSettings } from "@/hooks/useCreditNotes";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { coordinationOffered } from "@/lib/coordinators";
 import { t } from "@/i18n";
 
 type Section = "company" | "studios" | "courseTypes" | "courses" | "permissions" | "billing" | "privacy" | "log";
@@ -58,7 +59,10 @@ function SettingsContent() {
         { key: "studios", label: t.settingsNav.studios, Icon: Layers },
         { key: "courseTypes", label: t.settingsNav.courseTypes, Icon: Tag },
         { key: "courses", label: t.settingsNav.courses, Icon: ClipboardList },
-        { key: "permissions", label: t.settingsNav.permissions, Icon: Lock },
+        // Rechte der Kurskoordination nur, wenn es Kurskoordination gibt (mehr als ein Studio).
+        ...(studios === undefined || coordinationOffered(studios.length)
+          ? [{ key: "permissions" as const, label: t.settingsNav.permissions, Icon: Lock }]
+          : []),
         { key: "billing", label: t.settingsNav.billing, Icon: Receipt },
         { key: "privacy", label: t.settingsNav.privacy, Icon: Shield },
         { key: "log", label: t.settingsNav.log, Icon: History },

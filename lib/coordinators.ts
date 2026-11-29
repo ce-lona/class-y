@@ -56,3 +56,12 @@ export async function updateCoordinatorStudios(input: {
   });
   if (error) throw error;
 }
+
+/**
+ * Kurskoordination (Studio-Admins) gibt es nur in Firmen mit mehr als einem Studio.
+ * Bei einem Studio wird sie nirgends angeboten; bestehende Zuweisungen bleiben erhalten
+ * und sichtbar, damit man sie bei Bedarf entfernen kann.
+ */
+export function coordinationOffered(studioCount: number): boolean {
+  return studioCount > 1;
+}

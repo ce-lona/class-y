@@ -8,6 +8,7 @@ import { useChangeTeamMemberRole } from "@/hooks/useTeam";
 import { ASSIGNABLE_ROLES, type AssignableRole, type TeamMember, type TeamRole } from "@/lib/team";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
+import { coordinationOffered } from "@/lib/coordinators";
 import { t } from "@/i18n";
 
 const roleLabel: Record<TeamRole, string> = {
@@ -62,7 +63,13 @@ export function TeamRoleSection({
   const lastAdmin = member.role === "company_admin" && adminCount <= 1;
   // Selbst nur herabstufen (Company-Admin → andere Rolle), nie eine Rolle dazunehmen.
   const selfBlocked = isSelf && member.role !== "company_admin";
-  const options = ASSIGNABLE_ROLES.filter((role) => role !== member.role && !heldRoles.includes(role));
+  // Kurskoordination nur in Firmen mit mehreren Studios anbieten.
+  const options = ASSIGNABLE_ROLES.filter(
+    (role) =>
+      role !== member.role &&
+      !heldRoles.includes(role) &&
+      (role !== "coordinator" || coordinationOffered(studios.length))
+  );
   const changeable = canManage && !lastAdmin && !selfBlocked && options.length > 0;
   const needsStudioChoice = target === "coordinator" && studios.length > 1;
 

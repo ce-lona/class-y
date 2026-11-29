@@ -14,6 +14,7 @@ import { sortTeam, type TeamMember, type TeamRole } from "@/lib/team";
 import type { CompanyContract } from "@/lib/contracts";
 import { fillTemplate, formatDateDE, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { coordinationOffered } from "@/lib/coordinators";
 import { t } from "@/i18n";
 
 type RoleFilter = "all" | TeamRole | "pending";
@@ -120,7 +121,10 @@ export function TeamOverview({
   const filters: { id: RoleFilter; label: string }[] = [
     { id: "all", label: t.team.filterAll },
     { id: "company_admin", label: t.team.filterAdmins },
-    { id: "coordinator", label: t.team.filterStudioAdmins },
+    // Kurskoordination nur bei mehreren Studios (oder wenn es schon welche gibt).
+    ...(coordinationOffered(studios.length) || members.some((m) => m.role === "coordinator")
+      ? [{ id: "coordinator" as const, label: t.team.filterStudioAdmins }]
+      : []),
     { id: "bookkeeper", label: t.team.filterBookkeepers },
     { id: "trainer", label: t.team.filterTrainers },
     { id: "pending", label: t.team.filterPending },
