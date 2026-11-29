@@ -455,52 +455,58 @@ function TeamPage() {
     </fieldset>
   ) : null;
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-heading text-2xl font-extrabold tracking-tight">
-              {isFullAdmin ? t.team.title : t.trainers.title}
-            </h1>
-            {contracts && section === "contracts" && (
-              <Badge variant="secondary" className="font-semibold">
-                {activeOpenCount}
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {isFullAdmin ? (showCoordinatorsTab ? t.team.subtitle : t.team.subtitleNoCoordination) : t.trainers.subtitle}
-          </p>
-        </div>
-
-        {section === "all" ? (
-          <Button
-            onClick={() => {
-              startAdd("trainer");
-              setUnifiedAdd(true);
-            }}
-            className="gap-1.5"
-          >
-            <UserPlus className="size-4" />
-            <span>{t.team.addPerson}</span>
-          </Button>
-        ) : (
-          canOffer && (
-            <Button onClick={openContractDrawer} className="gap-1.5">
-              <Plus className="size-4" />
-              <span>{t.contracts.offerTitle}</span>
-            </Button>
-          )
+  const headerBlock = (
+    <>
+  <div className="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div className="flex items-center gap-2.5">
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight">
+          {isFullAdmin ? t.team.title : t.trainers.title}
+        </h1>
+        {contracts && section === "contracts" && (
+          <Badge variant="secondary" className="font-semibold">
+            {activeOpenCount}
+          </Badge>
         )}
       </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {isFullAdmin ? (showCoordinatorsTab ? t.team.subtitle : t.team.subtitleNoCoordination) : t.trainers.subtitle}
+      </p>
+    </div>
 
-      {success && (
-        <div className="flex items-center gap-2 rounded-xl border border-success/20 bg-success-bg px-4 py-3 text-sm font-medium text-success">
-          <CheckCircle2 className="size-4 shrink-0" />
-          <span>{success}</span>
-        </div>
-      )}
+    {section === "all" ? (
+      <Button
+        onClick={() => {
+          startAdd("trainer");
+          setUnifiedAdd(true);
+        }}
+        className="gap-1.5"
+      >
+        <UserPlus className="size-4" />
+        <span>{t.team.addPerson}</span>
+      </Button>
+    ) : (
+      canOffer && (
+        <Button onClick={openContractDrawer} className="gap-1.5">
+          <Plus className="size-4" />
+          <span>{t.contracts.offerTitle}</span>
+        </Button>
+      )
+    )}
+  </div>
+
+  {success && (
+    <div className="flex items-center gap-2 rounded-xl border border-success/20 bg-success-bg px-4 py-3 text-sm font-medium text-success">
+      <CheckCircle2 className="size-4 shrink-0" />
+      <span>{success}</span>
+    </div>
+  )}
+    </>
+  );
+
+  return (
+    <div className="space-y-6">
+      {section !== "all" && headerBlock}
 
       {/* Drawer: Vertrag anbieten */}
       <Drawer
@@ -1013,6 +1019,7 @@ function TeamPage() {
 
       {section === "all" ? (
         <TeamGroups
+          header={headerBlock}
           companyId={companyId}
           companyName={company?.name ?? ""}
           initialGroup={initialGroup}

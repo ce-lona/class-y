@@ -2456,12 +2456,12 @@ export const de = {
   },
   contractBoard: {
     tiles: {
-      todo: { title: "Zu prüfen", hint: "freigeben, klären, bestätigen" },
+      todo: { title: "Zu prüfen", hint: "freigeben, prüfen, bestätigen" },
       wait: { title: "Warten auf andere", hint: "Annahme oder Stammdaten" },
       ready: { title: "Abrechnungsbereit", hint: "aktive Verträge ohne offene Punkte" },
     },
     groups: {
-      todo: { title: "Zu prüfen", hint: "Freigeben, klären oder bestätigen" },
+      todo: { title: "Zu prüfen", hint: "Freigeben, prüfen oder bestätigen" },
       wait: { title: "Warten auf andere", hint: "Angebot annehmen oder Stammdaten ergänzen" },
       ready: { title: "Abrechnungsbereit", hint: "Nichts zu tun" },
       archive: { title: "Archiv", hint: "Beendet oder abgelehnt" },
@@ -2500,7 +2500,7 @@ export const de = {
     actions: {
       approve: "Freigeben",
       request: "Antrag prüfen",
-      employment: "Klären",
+      employment: "Prüfen",
       confirm: "Bestätigen",
       reconfirm: "Erneut bestätigen",
       supplier: "Nummer eintragen",
@@ -2531,7 +2531,7 @@ export const de = {
         approvalNoName: "Die Kurskoordination möchte dieses Angebot senden.",
         approvalWaiting: "Das Angebot wartet auf die Freigabe durch einen Firmen-Admin.",
         request: "Die Person hat eine andere Beschäftigungsart beantragt. Bitte unten bei den Konditionen prüfen.",
-        unresolved: "Die Beschäftigungsart ist ungeklärt. Ohne sie kann nicht abgerechnet werden. Bitte unten festlegen.",
+        unresolved: "Beschäftigungsart festlegen, vorher keine Abrechnung.",
         unresolvedWaiting: "Die Beschäftigungsart ist ungeklärt. Sie legt ein Firmen-Admin fest.",
         offerOpen: "Angebot am {date} gesendet. Wartet auf Annahme.",
         offerOpenNoDate: "Angebot gesendet. Wartet auf Annahme.",

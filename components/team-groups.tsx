@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ChevronRight, Clock, Download, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContractStatusBadge } from "@/components/contract-status-badge";
@@ -9,6 +9,7 @@ import { contractDateLabel, waitingLabel } from "@/components/contract-board";
 import { ContractDetailDrawer, type DrawerFocus } from "@/components/contract-detail-drawer";
 import { matchesSearch, NoSearchResults, SearchInput } from "@/components/list-toolbar";
 import { TeamMemberPanel } from "@/components/team-member-panel";
+import { StickyPageHeader } from "@/components/sticky-page-header";
 import { useCompanyTeam } from "@/hooks/useTeam";
 import { useCompanyContractMeta, useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
 import { useConfirmContract } from "@/hooks/useCreditNotes";
@@ -89,6 +90,7 @@ function latestContracts(contracts: CompanyContract[]): Map<string, CompanyContr
  * als zweite Zeile; Klick öffnet das Personen-Panel, der Button rechts den nächsten Schritt.
  */
 export function TeamGroups({
+  header,
   companyId,
   companyName,
   initialGroup,
@@ -98,6 +100,8 @@ export function TeamGroups({
   onManageBookkeepers,
   onMessage,
 }: {
+  /** Seitenkopf (Titel, Button, Meldungen); steht mit Filter und Suche fest oben. */
+  header: ReactNode;
   companyId: string;
   companyName: string;
   /** Deep-Link aus der Übersicht (?group=todo|wait): Abschnitt nach oben scrollen. */
@@ -177,17 +181,27 @@ export function TeamGroups({
 
   const sectionRefs = useRef<Partial<Record<TeamGroup, HTMLElement | null>>>({});
   const scrolled = useRef(false);
+  const stickyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!initialGroup || scrolled.current || isLoading) return;
     const el = sectionRefs.current[initialGroup];
     if (el) {
-      el.scrollIntoView({ block: "start" });
+      // Unter den festen Seitenkopf scrollen, damit Titel und Filter sichtbar bleiben.
+      const offset = (stickyRef.current?.offsetHeight ?? 0) + 12;
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset });
       scrolled.current = true;
     }
   }, [initialGroup, isLoading, people]);
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
-  if (isError) return <p className="text-sm text-destructive">{t.team.loadError}</p>;
+  if (isLoading || isError)
+    return (
+      <div className="space-y-4">
+        {header}
+        <p className={cn("text-sm", isError ? "text-destructive" : "text-muted-foreground")}>
+          {isError ? t.team.loadError : t.common.loading}
+        </p>
+      </div>
+    );
 
   const studioIdsOf = (p: Person): string[] | null => {
     if (p.roles.includes("company_admin")) return null;
@@ -242,9 +256,12 @@ export function TeamGroups({
 
   if (people.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2.5 rounded-xl border border-border bg-card p-10 text-center">
-        <Users className="size-8 text-muted-foreground/40" />
-        <p className="text-sm text-muted-foreground">{t.team.empty}</p>
+      <div className="space-y-4">
+        {header}
+        <div className="flex flex-col items-center gap-2.5 rounded-xl border border-border bg-card p-10 text-center">
+          <Users className="size-8 text-muted-foreground/40" />
+          <p className="text-sm text-muted-foreground">{t.team.empty}</p>
+        </div>
       </div>
     );
   }
@@ -256,7 +273,7 @@ export function TeamGroups({
         ref={(el) => {
           sectionRefs.current[g] = el;
         }}
-        className="scroll-mt-4 space-y-1.5"
+        className="space-y-1.5"
         data-testid={`team-group-${g}`}
       >
         <div className="flex items-center gap-1.5 px-0.5 text-xs font-bold text-muted-foreground">
@@ -462,11 +479,8 @@ export function TeamGroups({
 
   return (
     <div className="space-y-4">
-      {roleMessage && (
-        <div className="rounded-xl border border-success/20 bg-success-bg px-4 py-3 text-sm font-medium text-success">
-          {roleMessage}
-        </div>
-      )}
+      <StickyPageHeader ref={stickyRef}>
+      {header}
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={G.roleFilterLabel} className="flex flex-wrap gap-1.5">
           {(["all", ...ROLES] as const).map((r) => {
@@ -499,6 +513,12 @@ export function TeamGroups({
           {G.export}
         </Button>
       </div>
+      </StickyPageHeader>
+      {roleMessage && (
+        <div className="rounded-xl border border-success/20 bg-success-bg px-4 py-3 text-sm font-medium text-success">
+          {roleMessage}
+        </div>
+      )}
 
       {visible.length === 0 ? (
         <div className="rounded-xl border border-border bg-card">

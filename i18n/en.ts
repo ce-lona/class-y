@@ -2451,12 +2451,12 @@ export const en: Messages = {
   },
   contractBoard: {
     tiles: {
-      todo: { title: "To review", hint: "approve, resolve, confirm" },
+      todo: { title: "To review", hint: "approve, review, confirm" },
       wait: { title: "Waiting for others", hint: "acceptance or personal details" },
       ready: { title: "Ready for billing", hint: "active contracts without open items" },
     },
     groups: {
-      todo: { title: "To review", hint: "Approve, resolve or confirm" },
+      todo: { title: "To review", hint: "Approve, review or confirm" },
       wait: { title: "Waiting for others", hint: "Accept offer or complete personal details" },
       ready: { title: "Ready for billing", hint: "Nothing to do" },
       archive: { title: "Archive", hint: "Ended or declined" },
@@ -2495,7 +2495,7 @@ export const en: Messages = {
     actions: {
       approve: "Approve",
       request: "Review request",
-      employment: "Resolve",
+      employment: "Review",
       confirm: "Confirm",
       reconfirm: "Confirm again",
       supplier: "Enter number",
@@ -2526,7 +2526,7 @@ export const en: Messages = {
         approvalNoName: "Class coordination would like to send this offer.",
         approvalWaiting: "The offer is awaiting approval by a company admin.",
         request: "The person has requested a different employment type. Please review it below under the terms.",
-        unresolved: "The employment type is unresolved. Billing isn't possible without it. Please set it below.",
+        unresolved: "Set the employment type; no billing until then.",
         unresolvedWaiting: "The employment type is unresolved. A company admin sets it.",
         offerOpen: "Offer sent on {date}. Awaiting acceptance.",
         offerOpenNoDate: "Offer sent. Awaiting acceptance.",

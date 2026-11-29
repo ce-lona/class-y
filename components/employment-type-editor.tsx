@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Info, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -95,19 +94,20 @@ export function EmploymentTypeEditor({
   }
 
   const changed = (contract.employment_type ?? UNRESOLVED) !== value;
+  const canChange = canEdit && editable;
 
   return (
     <div className="space-y-3" data-testid="employment-type-editor">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">{E.current}:</span>
-        {contract.employment_type ? (
-          <span className="font-semibold">{employmentTypeLabel(contract.employment_type)}</span>
-        ) : (
-          <EmploymentTypeUnresolvedBadge />
-        )}
-      </div>
-      {!contract.employment_type && (
-        <p className="rounded-lg bg-warning-bg px-3 py-2 text-[13px] text-warning">{E.unresolvedHint}</p>
+      {/* Wer ändern darf, sieht den Stand im Auswahlfeld; sonst nur Wert bzw. Badge, ohne Warnkasten
+          (den Hinweis gibt „Nächster Schritt“ schon). */}
+      {!canChange && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {contract.employment_type ? (
+            <span className="font-semibold">{employmentTypeLabel(contract.employment_type)}</span>
+          ) : (
+            <EmploymentTypeUnresolvedBadge />
+          )}
+        </div>
       )}
 
       {request && request.status === "pending" && (
@@ -138,12 +138,15 @@ export function EmploymentTypeEditor({
         </div>
       )}
 
-      {canEdit && editable ? (
-        <div className="space-y-1.5">
-          <Label htmlFor={`employment-type-${contract.id}`}>{E.changeTitle}</Label>
-          <div className="flex flex-wrap gap-2">
+      {canChange ? (
+        <div>
+          <div className="flex items-center gap-2">
             <Select value={value} onValueChange={(v) => setValue(String(v ?? UNRESOLVED))}>
-              <SelectTrigger id={`employment-type-${contract.id}`} className="w-full sm:w-64">
+              <SelectTrigger
+                id={`employment-type-${contract.id}`}
+                aria-label={E.changeTitle}
+                className="h-9 min-w-0 flex-1 sm:max-w-56"
+              >
                 <SelectValue>
                   {(v: string) => (v === UNRESOLVED ? E.unresolved : employmentTypeLabel(v))}
                 </SelectValue>
@@ -157,11 +160,13 @@ export function EmploymentTypeEditor({
                 <SelectItem value={UNRESOLVED}>{E.unresolved}</SelectItem>
               </SelectContent>
             </Select>
-            <Button size="sm" className="h-9" disabled={busy || !changed} disabledReason={!busy && !changed ? t.hints.noChanges : null} onClick={save} data-testid="employment-type-save">
+            <Button size="sm" className="h-9 shrink-0" disabled={busy || !changed} disabledReason={!busy && !changed ? t.hints.noChanges : null} onClick={save} data-testid="employment-type-save">
               {E.save}
             </Button>
+            <span title={E.changeHint} aria-label={E.changeHint} className="shrink-0 cursor-help text-muted-foreground">
+              <Info className="size-4" />
+            </span>
           </div>
-          <p className="text-xs text-muted-foreground">{E.changeHint}</p>
         </div>
       ) : (
         !canEdit && <p className="text-xs text-muted-foreground">{E.noPermission}</p>

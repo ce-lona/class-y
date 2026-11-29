@@ -14,7 +14,7 @@ export const teamGroupsDe = {
   },
   export: "Exportieren",
   groups: {
-    todo: { title: "Zu prüfen", hint: "freigeben, klären, bestätigen" },
+    todo: { title: "Zu prüfen", hint: "freigeben, prüfen, bestätigen" },
     wait: { title: "Warten auf andere", hint: "Annahme oder Stammdaten" },
     team: { title: "Alle weiteren", hint: "" },
   },

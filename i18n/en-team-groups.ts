@@ -13,7 +13,7 @@ export const teamGroupsEn: Messages["teamGroups"] = {
   },
   export: "Export",
   groups: {
-    todo: { title: "To review", hint: "approve, clarify, confirm" },
+    todo: { title: "To review", hint: "approve, review, confirm" },
     wait: { title: "Waiting on others", hint: "acceptance or master data" },
     team: { title: "Everyone else", hint: "" },
   },

@@ -347,7 +347,8 @@ function DrawerBody({
         {c.status === "active" && <p className="mt-2 text-[12.5px] text-muted-foreground">{D.termsLocked}</p>}
       </section>
 
-      {!archived && checks.length > 0 && (
+      {/* Nur „Beschäftigungsart ungeklärt“ steht schon im nächsten Schritt; dann keine Liste. */}
+      {!archived && checks.some((check) => check.key !== "employment") && (
         <section>
           <h3 className="mb-2 font-heading text-[13px] font-bold text-muted-foreground">{D.checklist}</h3>
           <ul className="divide-y divide-border rounded-[10px] border border-border" data-testid="contract-checklist">
