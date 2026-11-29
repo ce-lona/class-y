@@ -49,6 +49,8 @@ export default function TrainerSchedulePage() {
       trainer_id: sl.scheduled_trainer_id,
       trainer_name: sl.scheduled_trainer_name,
       trainer_email: "",
+      is_special: sl.is_special,
+      title: sl.title,
       company_name: sl.company_name,
       studio_name: sl.studio_name,
     }));

@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 
+import type { ParticipantsMode } from "@/lib/courseSettings";
+
 export type SessionStatus = "planned" | "completed" | "cancelled";
 
 export interface TrainerStudio {
@@ -7,6 +9,8 @@ export interface TrainerStudio {
   studio_name: string;
   company_id: string;
   company_name: string;
+  participants_mode: ParticipantsMode;
+  team_teach: boolean;
 }
 
 export interface TrainerStudioSlot {
@@ -20,10 +24,14 @@ export interface TrainerStudioSlot {
   weekday: number;
   start_time: string;
   end_time: string;
-  course_type_id: string;
-  course_type_name: string;
-  scheduled_trainer_id: string;
-  scheduled_trainer_name: string;
+  /** Bei Kursspecials ggf. offen: wird beim Eintragen gewählt. */
+  course_type_id: string | null;
+  course_type_name: string | null;
+  /** Bei Kursspecials ggf. offen: wer den Kurs gibt, trägt ihn ein. */
+  scheduled_trainer_id: string | null;
+  scheduled_trainer_name: string | null;
+  is_special: boolean;
+  title: string | null;
 }
 
 export interface MyCourseSession {
@@ -45,6 +53,26 @@ export interface MyCourseSession {
   notes: string | null;
   logged_at: string;
   locked_at: string | null;
+  participant_count: number | null;
+  /** Team Teach: Einladung, die ich zu diesem Kurs verschickt habe. */
+  team_teach_invite_id: string | null;
+  team_teach_partner_name: string | null;
+  team_teach_status: "pending" | "accepted" | "declined" | null;
+  /** Team Teach: Ich habe mitgegeben, eingeladen hat diese Person. */
+  team_teach_lead_name: string | null;
+}
+
+export interface TeamTeachInvite {
+  invite_id: string;
+  session_id: string;
+  studio_name: string;
+  company_name: string;
+  course_type_name: string | null;
+  date: string;
+  start_time: string;
+  end_time: string;
+  lead_name: string;
+  created_at: string;
 }
 
 export interface LogCourseSessionInput {
@@ -57,6 +85,7 @@ export interface LogCourseSessionInput {
   is_substitution: boolean;
   status: "completed" | "cancelled";
   notes?: string | null;
+  participant_count?: number | null;
 }
 
 export async function getTrainerStudios(): Promise<TrainerStudio[]> {
@@ -86,7 +115,8 @@ export async function getMyCourseSessions(range?: {
   return (data ?? []) as MyCourseSession[];
 }
 
-export async function logCourseSession(input: LogCourseSessionInput): Promise<void> {
+/** Trägt einen Kurs ein und gibt die ID des neuen Eintrags zurück. */
+export async function logCourseSession(input: LogCourseSessionInput): Promise<string> {
   const supabase = createClient();
   const {
     data: { user },
@@ -96,7 +126,7 @@ export async function logCourseSession(input: LogCourseSessionInput): Promise<vo
     throw userError ?? new Error("not_authenticated");
   }
 
-  const { error } = await supabase.from("course_sessions").insert({
+  const { data, error } = await supabase.from("course_sessions").insert({
     studio_id: input.studio_id,
     course_plan_slot_id: input.course_plan_slot_id,
     course_type_id: input.course_type_id,
@@ -107,7 +137,68 @@ export async function logCourseSession(input: LogCourseSessionInput): Promise<vo
     is_substitution: input.is_substitution,
     status: input.status,
     notes: input.notes?.trim() || null,
+    participant_count: input.status === "completed" ? (input.participant_count ?? null) : null,
     logged_by: user.id,
+  }).select("id").single();
+  if (error) throw error;
+  return (data as { id: string }).id;
+}
+
+/** Fehlercodes aus Triggern/RPCs (raise exception) bzw. Postgres. */
+export function courseSessionErrorCode(error: unknown): string {
+  if (typeof error !== "object" || error === null) return "";
+  const e = error as { code?: unknown; message?: unknown };
+  if (e.code === "23505") return "duplicate";
+  return typeof e.message === "string" ? e.message : "";
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Team Teach
+// ─────────────────────────────────────────────────────────────────
+
+export interface StudioColleague {
+  trainer_id: string;
+  display_name: string;
+}
+
+/** Kolleg:innen mit aktivem Vertrag, die für das Studio freigegeben sind. */
+export async function getStudioColleagues(companyId: string, studioId: string): Promise<StudioColleague[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_company_colleagues", {
+    target_company_id: companyId,
+    p_studio_id: studioId,
+  });
+  if (error) throw error;
+  return (data ?? []) as StudioColleague[];
+}
+
+export async function getMyTeamTeachInvites(): Promise<TeamTeachInvite[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_my_team_teach_invites");
+  if (error) throw error;
+  return (data ?? []) as TeamTeachInvite[];
+}
+
+export async function inviteTeamTeach(sessionId: string, partnerId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("invite_team_teach", {
+    p_session_id: sessionId,
+    p_partner_id: partnerId,
+  });
+  if (error) throw error;
+}
+
+export async function cancelTeamTeach(inviteId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("cancel_team_teach", { p_invite_id: inviteId });
+  if (error) throw error;
+}
+
+export async function respondTeamTeach(inviteId: string, accept: boolean): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("respond_team_teach", {
+    p_invite_id: inviteId,
+    p_accept: accept,
   });
   if (error) throw error;
 }

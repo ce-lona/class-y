@@ -2,11 +2,21 @@
 
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, Clock, Euro, FileSignature, Receipt, Tag, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  ClipboardCheck,
+  Clock,
+  Euro,
+  FileSignature,
+  Receipt,
+  Tag,
+  type LucideIcon,
+} from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
+import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { useCompanyContracts } from "@/hooks/useContracts";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { useBillingComments, useBillingDocuments } from "@/hooks/useCreditNotes";
@@ -86,6 +96,8 @@ export default function OverviewPage() {
   const { data: courseTypes } = useCourseTypes(companyId);
   const { data: documents } = useBillingDocuments(!isCoordinator ? companyId : undefined, billingMonth);
   const { data: comments } = useBillingComments(!isCoordinator ? companyId : undefined, billingMonth);
+  const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
+  const reviewCount = (pendingReviews ?? []).filter((r) => matches(r.studio_id)).length;
 
   const week = useMemo(() => (rows ?? []).filter((r) => matches(r.studio_id)), [rows, matches]);
   const count = (status: MonitoringStatus) => week.filter((r) => r.status === status).length;
@@ -149,6 +161,16 @@ export default function OverviewPage() {
       icon: Clock,
       title: fillTemplate(t.overview.pendingOwnOffers, { count: pendingOffers.length }),
       hint: t.overview.pendingOwnOffersHint,
+    });
+  }
+  if (reviewCount > 0) {
+    tasks.push({
+      id: "reviews",
+      tone: "warn",
+      icon: ClipboardCheck,
+      title: fillTemplate(t.overview.reviews, { count: reviewCount }),
+      hint: t.overview.reviewsHint,
+      action: <ActionLink href="/monitoring?view=review">{t.overview.actionReview}</ActionLink>,
     });
   }
   if (count("overdue") > 0) {
@@ -337,13 +359,13 @@ export default function OverviewPage() {
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 leading-tight font-semibold">
                       <span
-                        className={cn("size-2 shrink-0 rounded-full", getCourseTypeAccent(r.course_type_id ?? r.course_type_name).dot)}
+                        className={cn("size-2 shrink-0 rounded-full", getCourseTypeAccent(r.course_type_id ?? r.course_type_name ?? "special").dot)}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{r.course_type_name}</span>
+                      <span className="truncate">{r.course_type_name ?? r.slot_title ?? t.plans.specialDefaultTitle}</span>
                     </p>
                     <p className="truncate text-[13px] leading-tight text-muted-foreground">
-                      {r.studio_name} · {r.trainer_name || r.trainer_email}
+                      {r.studio_name} · {r.trainer_name || r.trainer_email || t.courses.openTrainer}
                     </p>
                   </div>
                   <span className={cn("rounded-md px-2 py-px text-[12.5px] font-bold whitespace-nowrap", statusBadge[r.status])}>

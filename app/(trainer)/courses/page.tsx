@@ -14,7 +14,9 @@ import {
   MapPin,
   Plus,
   Repeat,
+  Sparkles,
   Trash2,
+  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -33,11 +35,24 @@ import {
 import { useAuthStore } from "@/store/authStore";
 import { useMyContracts } from "@/hooks/useContracts";
 import {
+  useCancelTeamTeach,
   useDeleteCourseSession,
+  useInviteTeamTeach,
   useLogCourseSession,
   useMyCourseSessions,
+  useMyTeamTeachInvites,
+  useRespondTeamTeach,
+  useTrainerStudios,
   useTrainerStudioSlots,
 } from "@/hooks/useCourseSessions";
+import { useCourseTypes } from "@/hooks/useCourseTypes";
+import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
+import {
+  ParticipantsField,
+  TeamTeachField,
+  parseParticipants,
+  participantsError,
+} from "@/components/session-extra-fields";
 import {
   useCancelSubstitutionRequest,
   useCompanyColleagues,
@@ -45,13 +60,19 @@ import {
   useRequestSubstitution,
   useRespondSubstitution,
 } from "@/hooks/useSubstitutions";
-import type { MyCourseSession, TrainerStudioSlot } from "@/lib/courseSessions";
+import {
+  courseSessionErrorCode,
+  type MyCourseSession,
+  type TrainerStudio,
+  type TrainerStudioSlot,
+} from "@/lib/courseSessions";
 import type { MySubstitution } from "@/lib/substitutions";
 import {
   formatDateDE,
   formatShortDayMonth,
   formatTimeShort,
   getCourseTypeAccent,
+  fillTemplate,
   toLocalISO,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -73,6 +94,12 @@ interface WeekSlotOccurrence {
   session: MyCourseSession | null;
   outgoingSubstitution: MySubstitution | null;
   incomingAcceptedSubstitution: MySubstitution | null;
+}
+
+/** Anzeigename eines Slots: bei Kursspecials der Titel, sonst der Kurstyp. */
+function slotName(slot: TrainerStudioSlot): string {
+  if (slot.is_special) return slot.title || slot.course_type_name || t.plans.specialDefaultTitle;
+  return slot.course_type_name ?? "";
 }
 
 function SessionStatusBadge({ status }: { status: MyCourseSession["status"] }) {
@@ -227,20 +254,43 @@ function SubstitutionRequestDrawer({
 
 function PlannedCourseCard({
   item,
+  studio,
+  currentUserId,
   highlighted = false,
   onLogged,
   onRequestSubstitute,
 }: {
   item: WeekSlotOccurrence;
+  /** Studio inkl. Company-Einstellungen (Teilnehmerzahl, Team Teach). */
+  studio: TrainerStudio | undefined;
+  currentUserId: string | undefined;
   highlighted?: boolean;
   onLogged: (error: string | null) => void;
   onRequestSubstitute: (item: WeekSlotOccurrence) => void;
 }) {
   const logSession = useLogCourseSession();
+  const inviteTeamTeach = useInviteTeamTeach();
   const cancelSub = useCancelSubstitutionRequest();
   const [cancelling, setCancelling] = useState(false);
   const [cancelNote, setCancelNote] = useState("");
-  const accent = getCourseTypeAccent(item.slot.course_type_id);
+  const [confirming, setConfirming] = useState(false);
+  const [participants, setParticipants] = useState("");
+  const [courseTypeId, setCourseTypeId] = useState("");
+  const [partnerId, setPartnerId] = useState("");
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const accent = getCourseTypeAccent(item.slot.course_type_id ?? "special");
+  const participantsMode = studio?.participants_mode ?? "off";
+  const teamTeach = studio?.team_teach ?? false;
+  const needsCourseType = !item.slot.course_type_id;
+  // Ohne Zusatzangaben genügt ein Klick auf „Gegeben“.
+  const needsDetails = participantsMode !== "off" || teamTeach || needsCourseType;
+  const { data: allCourseTypes } = useCourseTypes(needsCourseType ? item.slot.company_id : "", {
+    approvedOnly: true,
+  });
+  const courseTypes = (allCourseTypes ?? []).filter((ct) =>
+    isCourseTypeAvailableInStudio(ct, item.slot.studio_id),
+  );
+  const effectiveCourseTypeId = courseTypeId || courseTypes[0]?.id || "";
 
   const dayLabel = item.isToday
     ? t.trainer.today
@@ -255,23 +305,53 @@ function PlannedCourseCard({
 
   async function submitStatus(status: "completed" | "cancelled") {
     onLogged(null);
+    setConfirmError(null);
+    if (status === "completed") {
+      const tnError = participantsError(participantsMode, participants);
+      if (tnError) {
+        setConfirmError(tnError);
+        return;
+      }
+      if (needsCourseType && !effectiveCourseTypeId) {
+        setConfirmError(t.trainer.courseTypeRequired);
+        return;
+      }
+    }
     try {
-      await logSession.mutateAsync({
+      const sessionId = await logSession.mutateAsync({
         studio_id: item.slot.studio_id,
         course_plan_slot_id: item.slot.slot_id,
-        course_type_id: item.slot.course_type_id,
+        course_type_id: item.slot.course_type_id ?? (effectiveCourseTypeId || null),
         date: item.isoDate,
         start_time: formatTimeShort(item.slot.start_time),
         end_time: formatTimeShort(item.slot.end_time),
         is_substitution: isIncomingAccepted,
         status,
         notes: status === "cancelled" ? cancelNote : null,
+        participant_count:
+          status === "completed" && participantsMode !== "off" ? parseParticipants(participants) : null,
       });
+      if (status === "completed" && teamTeach && partnerId) {
+        try {
+          await inviteTeamTeach.mutateAsync({ sessionId, partnerId });
+        } catch (inviteError) {
+          console.error(inviteError);
+        }
+      }
       setCancelling(false);
       setCancelNote("");
+      setConfirming(false);
     } catch (error) {
       console.error(error);
-      onLogged(t.trainer.saveError);
+      const code = courseSessionErrorCode(error);
+      const message =
+        code === "participants_required"
+          ? t.trainer.participantsRequired
+          : code === "course_type_required"
+            ? t.trainer.courseTypeRequired
+            : t.trainer.saveError;
+      if (confirming) setConfirmError(message);
+      else onLogged(message);
     }
   }
 
@@ -303,18 +383,22 @@ function PlannedCourseCard({
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <CourseTypeIcon
-              courseTypeId={item.slot.course_type_id}
-              name={item.slot.course_type_name}
-              inverted={highlighted}
-            />
+            {item.slot.is_special ? (
+              <Sparkles className={cn("size-4", highlighted ? "text-primary-foreground" : "text-primary")} />
+            ) : (
+              <CourseTypeIcon
+                courseTypeId={item.slot.course_type_id ?? "special"}
+                name={item.slot.course_type_name ?? ""}
+                inverted={highlighted}
+              />
+            )}
             <h2
               className={cn(
                 "font-heading text-base font-bold",
                 highlighted ? "text-primary-foreground" : "text-foreground"
               )}
             >
-              {item.slot.course_type_name}
+              {slotName(item.slot)}
             </h2>
             {isIncomingAccepted && item.incomingAcceptedSubstitution && (
               <Badge
@@ -427,7 +511,74 @@ function PlannedCourseCard({
 
       {!item.session && !isRelievedBySubstitute && !isPendingSubstitute && (
         <div className="mt-4 space-y-2.5">
-          {cancelling ? (
+          {confirming ? (
+            <div
+              className="space-y-3 rounded-xl border border-border bg-card p-3 text-foreground"
+              data-testid="confirm-course-panel"
+            >
+              {needsCourseType && (
+                <div className="space-y-1.5">
+                  <Label htmlFor={`ct-${item.key}`}>{t.trainer.specialCourseType}</Label>
+                  <Select value={effectiveCourseTypeId} onValueChange={(v) => v && setCourseTypeId(v)}>
+                    <SelectTrigger id={`ct-${item.key}`} className="w-full">
+                      <SelectValue placeholder={t.trainer.selectCourseType}>
+                        {(value: string) =>
+                          courseTypes.find((ct) => ct.id === value)?.name ?? t.trainer.selectCourseType
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {courseTypes.map((ct) => (
+                        <SelectItem key={ct.id} value={ct.id}>
+                          {ct.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <ParticipantsField
+                id={`tn-${item.key}`}
+                mode={participantsMode}
+                value={participants}
+                onChange={setParticipants}
+              />
+              {teamTeach && (
+                <TeamTeachField
+                  id={`tt-${item.key}`}
+                  companyId={item.slot.company_id}
+                  studioId={item.slot.studio_id}
+                  selfId={currentUserId}
+                  value={partnerId}
+                  onChange={setPartnerId}
+                />
+              )}
+              {confirmError && <p className="text-sm text-destructive">{confirmError}</p>}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={logSession.isPending}
+                  onClick={() => submitStatus("completed")}
+                  className="gap-1.5"
+                >
+                  <Check className="size-4" />
+                  <span>{t.trainer.confirmCompleted}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setConfirming(false);
+                    setConfirmError(null);
+                  }}
+                >
+                  {t.common.cancel}
+                </Button>
+              </div>
+            </div>
+          ) : cancelling ? (
             <div className="space-y-2.5 rounded-xl border border-border bg-card p-3 text-foreground">
               <Input
                 value={cancelNote}
@@ -467,7 +618,7 @@ function PlannedCourseCard({
                   size="lg"
                   variant={highlighted ? "secondary" : "default"}
                   disabled={logSession.isPending}
-                  onClick={() => submitStatus("completed")}
+                  onClick={() => (needsDetails ? setConfirming(true) : submitStatus("completed"))}
                   className={cn(
                     "h-11 flex-1 gap-2",
                     highlighted && "bg-white text-primary-800 hover:bg-white/90"
@@ -534,8 +685,12 @@ export default function TrainerCoursesPage() {
   const { data: studioSlots, isLoading: slotsLoading } = useTrainerStudioSlots();
   const { data: mySessions, isLoading: sessionsLoading } = useMyCourseSessions();
   const { data: mySubstitutions } = useMySubstitutions();
+  const { data: trainerStudios } = useTrainerStudios();
+  const { data: teamTeachInvites } = useMyTeamTeachInvites();
   const deleteSession = useDeleteCourseSession();
   const respondSub = useRespondSubstitution();
+  const respondTeamTeach = useRespondTeamTeach();
+  const cancelTeamTeach = useCancelTeamTeach();
 
   const [tab, setTab] = useState<CoursesTab>("upcoming");
   const [companyFilter, setCompanyFilter] = useState<string>("all");
@@ -681,6 +836,8 @@ export default function TrainerCoursesPage() {
         course_type_name: sub.course_type_name,
         scheduled_trainer_id: sub.original_trainer_id,
         scheduled_trainer_name: sub.original_trainer_name,
+        is_special: false,
+        title: null,
       },
       isoDate: sub.date,
       isToday,
@@ -733,6 +890,26 @@ export default function TrainerCoursesPage() {
     } catch (error) {
       console.error(error);
       setActionError(t.trainer.deleteError);
+    }
+  }
+
+  async function handleTeamTeachRespond(inviteId: string, accept: boolean) {
+    setActionError(null);
+    try {
+      await respondTeamTeach.mutateAsync({ inviteId, accept });
+    } catch (error) {
+      console.error(error);
+      setActionError(t.trainer.teamTeachRespondError);
+    }
+  }
+
+  async function handleTeamTeachWithdraw(inviteId: string) {
+    setActionError(null);
+    try {
+      await cancelTeamTeach.mutateAsync(inviteId);
+    } catch (error) {
+      console.error(error);
+      setActionError(t.trainer.teamTeachRespondError);
     }
   }
 
@@ -873,6 +1050,8 @@ export default function TrainerCoursesPage() {
               <div key={item.key} className={cn(highlighted && "xl:col-span-2")}>
                 <PlannedCourseCard
                   item={item}
+                  studio={trainerStudios?.find((st) => st.studio_id === item.slot.studio_id)}
+                  currentUserId={session?.user.id}
                   highlighted={highlighted}
                   onLogged={setActionError}
                   onRequestSubstitute={setSubDrawerItem}
@@ -922,6 +1101,58 @@ export default function TrainerCoursesPage() {
         </aside>
 
         <div className="min-w-0 space-y-5 lg:order-1">
+          {/* Team-Teach-Anfragen: Kolleg:in hat eingetragen, dass wir zusammen gegeben haben */}
+          {(teamTeachInvites?.length ?? 0) > 0 && (
+            <section
+              className="space-y-2.5 rounded-2xl border border-primary/30 bg-primary-50/60 p-4 dark:bg-primary-950/40"
+              data-testid="team-teach-invites"
+            >
+              <div className="flex items-center gap-2 text-sm font-bold text-primary">
+                <Users className="size-4 shrink-0" />
+                <span>
+                  {t.trainer.teamTeachInvitesTitle} ({teamTeachInvites?.length})
+                </span>
+              </div>
+              <div className="grid gap-2.5 xl:grid-cols-2">
+                {(teamTeachInvites ?? []).map((inv) => (
+                  <div key={inv.invite_id} className="rounded-xl border border-border bg-card p-3.5 text-foreground">
+                    <p className="font-heading text-sm font-bold">{inv.course_type_name}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {formatDateDE(inv.date)}, {formatTimeShort(inv.start_time)}–{formatTimeShort(inv.end_time)} ·{" "}
+                      {inv.studio_name}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {fillTemplate(t.trainer.teamTeachInviteText, { name: inv.lead_name })}
+                    </p>
+                    <div className="mt-3 flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={respondTeamTeach.isPending}
+                        onClick={() => handleTeamTeachRespond(inv.invite_id, true)}
+                        className="flex-1 gap-1.5"
+                      >
+                        <Check className="size-3.5" />
+                        <span>{t.trainer.teamTeachAccept}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={respondTeamTeach.isPending}
+                        onClick={() => handleTeamTeachRespond(inv.invite_id, false)}
+                        className="gap-1.5"
+                      >
+                        <X className="size-3.5" />
+                        <span>{t.trainer.teamTeachDecline}</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Eingehende offene Vertretungsanfragen (immer pending bis zur Annahme) */}
           {incomingPendingRequests.length > 0 && (
             <section className="space-y-2.5 rounded-2xl border border-warning/35 bg-warning-bg p-4">
@@ -1213,6 +1444,12 @@ export default function TrainerCoursesPage() {
                               {!s.course_plan_slot_id && (
                                 <Badge variant="outline">{t.trainer.adHocBadge}</Badge>
                               )}
+                              {s.participant_count != null && (
+                                <Badge variant="outline" className="gap-1 tabular-nums">
+                                  <Users className="size-3" />
+                                  {fillTemplate(t.trainer.participantsShort, { count: s.participant_count })}
+                                </Badge>
+                              )}
                             </div>
 
                             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
@@ -1251,6 +1488,36 @@ export default function TrainerCoursesPage() {
                             </Button>
                           )}
                         </div>
+
+                        {(s.team_teach_partner_name || s.team_teach_lead_name) && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-medium text-primary">
+                            <Users className="size-3.5 shrink-0" />
+                            <span>
+                              {s.team_teach_lead_name
+                                ? fillTemplate(t.trainer.teamTeachLead, { name: s.team_teach_lead_name })
+                                : fillTemplate(
+                                    s.team_teach_status === "accepted"
+                                      ? t.trainer.teamTeachWith
+                                      : s.team_teach_status === "declined"
+                                        ? t.trainer.teamTeachWithDeclined
+                                        : t.trainer.teamTeachWithPending,
+                                    { name: s.team_teach_partner_name ?? "" },
+                                  )}
+                            </span>
+                            {s.team_teach_status === "pending" && s.team_teach_invite_id && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-xs"
+                                disabled={cancelTeamTeach.isPending}
+                                onClick={() => handleTeamTeachWithdraw(s.team_teach_invite_id!)}
+                              >
+                                {t.trainer.teamTeachWithdraw}
+                              </Button>
+                            )}
+                          </div>
+                        )}
 
                         {s.notes && (
                           <p className="mt-2.5 rounded-lg bg-background/70 px-3 py-2 text-xs text-muted-foreground">
@@ -1320,12 +1587,12 @@ function TrainerWeekGrid({
                 <span className="text-xs text-muted-foreground">{list.length || ""}</span>
               </div>
               {list.map((item) => {
-                const accent = getCourseTypeAccent(item.slot.course_type_id);
+                const accent = getCourseTypeAccent(item.slot.course_type_id ?? "special");
                 const status = statusOf(item);
                 return (
                   <div key={item.key} className={cn("mx-2 mt-2 rounded-lg border-l-[3px] bg-background px-2.5 py-2", accent.border)}>
                     <div className="font-heading text-sm font-bold tabular-nums">{formatTimeShort(item.slot.start_time)}</div>
-                    <div className="text-sm leading-tight font-semibold">{item.slot.course_type_name}</div>
+                    <div className="text-sm leading-tight font-semibold">{slotName(item.slot)}</div>
                     <div className="text-xs text-muted-foreground">{item.slot.studio_name}</div>
                     <span className={cn("mt-1 inline-block rounded-md px-1.5 text-[11.5px] font-bold", status.cls)}>
                       {status.label}

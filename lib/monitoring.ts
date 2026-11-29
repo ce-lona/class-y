@@ -14,10 +14,12 @@ export interface MonitoringRow {
   start_time: string;
   end_time: string;
   course_type_id: string | null;
-  course_type_name: string;
-  trainer_id: string;
+  /** Bei offenen Kursspecials ohne Format null. */
+  course_type_name: string | null;
+  /** Bei offenen Kursspecials ohne Trainer:in null. */
+  trainer_id: string | null;
   trainer_name: string | null;
-  trainer_email: string;
+  trainer_email: string | null;
   scheduled_trainer_name: string | null;
   is_substitution: boolean;
   is_ad_hoc: boolean;
@@ -27,6 +29,12 @@ export interface MonitoringRow {
   rate_model: string | null;
   rate_amount: number | null;
   pending_substitute_name?: string | null;
+  participant_count: number | null;
+  review_status: "pending" | "approved" | "rejected" | null;
+  review_reasons: string[];
+  is_special: boolean;
+  slot_title: string | null;
+  team_teach_lead_name: string | null;
 }
 
 export interface TrainerMonitoringSummary {
@@ -86,12 +94,14 @@ export function summarizeByTrainer(rows: MonitoringRow[]): TrainerMonitoringSumm
   const map = new Map<string, TrainerMonitoringSummary>();
 
   for (const row of rows) {
+    // Offene Kursspecials ohne Trainer:in gehören zu niemandem.
+    if (!row.trainer_id) continue;
     let entry = map.get(row.trainer_id);
     if (!entry) {
       entry = {
         trainer_id: row.trainer_id,
         trainer_name: row.trainer_name,
-        trainer_email: row.trainer_email,
+        trainer_email: row.trainer_email ?? "",
         employment_type: row.employment_type,
         rate_model: row.rate_model,
         rate_amount: row.rate_amount != null ? Number(row.rate_amount) : null,

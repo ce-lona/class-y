@@ -31,13 +31,19 @@ function AllStudiosTimetable({
   const [search, setSearch] = useState("");
 
   const uniqueCourseTypes = Array.from(
-    new Map((slots ?? []).map((s) => [s.course_type_id, s.course_type_name])).entries()
+    new Map(
+      (slots ?? [])
+        .filter((s): s is typeof s & { course_type_id: string; course_type_name: string } =>
+          Boolean(s.course_type_id && s.course_type_name),
+        )
+        .map((s) => [s.course_type_id, s.course_type_name]),
+    ).entries()
   ).sort((a, b) => a[1].localeCompare(b[1], "de"));
 
   const filtered: TimetableSlot[] = (slots ?? [])
     .filter((s) => courseTypeFilter === "all" || s.course_type_id === courseTypeFilter)
     .filter((s) =>
-      matchesSearch(search, s.course_type_name, s.trainer_name, s.trainer_email, s.studio_name)
+      matchesSearch(search, s.course_type_name, s.title, s.trainer_name, s.trainer_email, s.studio_name)
     )
     .map((s) => ({
       id: `${s.studio_id}-${s.id}`,
@@ -49,6 +55,8 @@ function AllStudiosTimetable({
       trainer_id: s.trainer_id,
       trainer_name: s.trainer_name,
       trainer_email: s.trainer_email,
+      is_special: s.is_special,
+      title: s.title,
       studio_name: s.studio_name,
       studio_id: s.studio_id,
       source_slot_id: s.id,
