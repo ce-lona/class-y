@@ -44,6 +44,20 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
   await expect(page.getByTestId("billing-credit").locator("#billing-run-day")).toHaveValue("5");
   await expect(page.getByTestId("billing-credit").locator("#billing-review-days")).toHaveValue("4");
 
+  // Nummernkreis nach Monat und Lieferantennummer: Beispiel passt sich an, danach zurück.
+  const scheme = page.getByTestId("billing-credit").getByRole("radiogroup", { name: "Nummernkreis" });
+  await scheme.getByRole("radio", { name: "Monat + Lieferantennr." }).click();
+  await expect(page.getByTestId("billing-credit").getByText(/^G-.+-\d{4}-\d{2}-1234$/)).toBeVisible();
+  await scheme.getByRole("radio", { name: "Fortlaufend" }).click();
+  await expect(scheme.getByRole("radio", { name: "Fortlaufend" })).toHaveAttribute("aria-checked", "true");
+
+  // Für andere Tests wieder auf den Standard: manuell, 3 Tage Prüffrist.
+  const credit2 = page.getByTestId("billing-credit");
+  await credit2.getByRole("switch", { name: "Automatisch erstellen" }).click();
+  await expect(credit2.getByRole("switch", { name: "Automatisch erstellen" })).toHaveAttribute("aria-checked", "false");
+  await credit2.locator("#billing-review-days").fill("3");
+  await credit2.locator("#billing-review-days").press("Enter");
+
   // Provision: eigenes Zeitfenster anlegen, bearbeiten, löschen.
   const provision = page.getByTestId("billing-provision");
   const toggle = provision.getByRole("switch", { name: "Provision nach Teilnehmerzahl" });

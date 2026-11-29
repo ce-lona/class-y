@@ -134,7 +134,7 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   // ── Titel und Kopfdaten ──
   y = 170;
   const title = isStatement
-    ? `${P.statement} ${formatMonthDE(s.period_from.slice(0, 7))}`
+    ? `${P.statement} ${formatMonthDE(s.period_from.slice(0, 7))}${doc.number ? ` · ${P.no} ${doc.number}` : ""}`
     : `${isCancellation ? P.cancellation : P.creditNote} ${P.no} ${doc.number ?? ""}`;
   pdf.text(M_LEFT, y, title, { size: 15, bold: true });
   y += 22;

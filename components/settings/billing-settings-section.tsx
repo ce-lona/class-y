@@ -401,6 +401,7 @@ function settingsInput(s: BillingSettings): BillingSettingsInput {
     notify_correction_request: s.notify_correction_request,
     correction_admin_ids: s.correction_admin_ids,
     correction_coordinators: s.correction_coordinators,
+    number_scheme: s.number_scheme,
   };
 }
 
@@ -447,7 +448,12 @@ function CreditColumn({
   }
 
   const prefixOk = /^[A-Z0-9]{1,8}$/.test(prefixDraft.trim());
-  const example = `${(prefixDraft.trim() || "GS").toUpperCase()}-${new Date().getFullYear()}-00001`;
+  const code = (prefixDraft.trim() || "GS").toUpperCase();
+  const now = new Date();
+  const example =
+    settings.number_scheme === "monthly"
+      ? `G-${code}-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-1234`
+      : `${code}-${now.getFullYear()}-00001`;
   const admins = (team ?? []).filter((m) => m.role === "company_admin");
   const selectedAdmins = settings.correction_admin_ids;
   const isSelected = (id: string) => selectedAdmins == null || selectedAdmins.includes(id);
@@ -563,7 +569,35 @@ function CreditColumn({
                 />
               </span>
             }
-          />
+          >
+            <div
+              role="radiogroup"
+              aria-label={T.schemeLabel}
+              className="inline-flex flex-wrap gap-0.5 rounded-[9px] border border-border bg-muted p-[2px]"
+            >
+              {(["sequential", "monthly"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.number_scheme === v}
+                  disabled={!canEdit || save.isPending}
+                  onClick={() => {
+                    if (settings.number_scheme !== v) void patch({ number_scheme: v });
+                  }}
+                  className={cn(
+                    "cursor-pointer rounded-[7px] px-2.5 py-0.5 text-xs font-semibold disabled:cursor-default",
+                    settings.number_scheme === v
+                      ? "bg-card text-foreground shadow-sm ring-1 ring-border"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {v === "sequential" ? T.schemeSequential : T.schemeMonthly}
+                </button>
+              ))}
+            </div>
+            {settings.number_scheme === "monthly" && <p className="mt-1 text-xs text-muted-foreground">{T.schemeMonthlyHint}</p>}
+          </Row>
           <Row
             icon={FileText}
             title={T.statementsTitle}
