@@ -215,4 +215,5 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
     kann nicht vertreten/übernehmen.
   - Überfällig selbst erledigen: erste, zweite oder beide (beide = Team-Teach-Modell).
   - add_session_to_course_plan kopiert die zweite Trainer:in beim Neuveröffentlichen mit.
-- Offen: DSGVO-Export listet Slots nur für die erste Trainer:in.
+- [x] DSGVO `20261130112000_gdpr_team_teach_slots.sql`: Datenauskunft, Personenliste, Löschsperre,
+  Company-Export/-Löschung berücksichtigen auch die zweite Trainer:in (Rolle `team_teach` im Export).

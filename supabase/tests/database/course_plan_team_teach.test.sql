@@ -2,7 +2,7 @@
 -- Abgleich beim Eintragen (Vertretung, Prüfliste), Überfällig-Erkennung und Abrechnungskategorie.
 -- Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(19);
+select plan(23);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -264,6 +264,36 @@ select throws_ok(
      values ((select id from tmp_t where k = 'plan'), 1, '08:00', '09:00', null, '00000000-0000-0000-0000-0000000008b2', true) $$,
   '23514', null,
   'Zweite Trainer:in nur zusammen mit einer ersten'
+);
+
+-- ─── DSGVO: zweite Trainer:in wie erste (Migration 20261130112000) ─
+select pg_temp.login('00000000-0000-0000-0000-0000000008a1');
+
+select is(
+  (select string_agg(x ->> 'role', ',')
+   from jsonb_array_elements(export_user_data('00000000-0000-0000-0000-0000000008b2') -> 'course_plan_slots') x),
+  'team_teach',
+  'Datenauskunft: Kay hat den Slot, Rolle Team Teach'
+);
+
+select is(
+  (select string_agg(x ->> 'role', ',')
+   from jsonb_array_elements(export_user_data('00000000-0000-0000-0000-0000000008b1') -> 'course_plan_slots') x),
+  'trainer',
+  'Datenauskunft: Brit hat den Slot, Rolle Trainer:in'
+);
+
+select is(
+  (select delete_blocked_reason from get_company_people('00000000-0000-0000-0000-00000000a8a8')
+   where user_id = '00000000-0000-0000-0000-0000000008b2'),
+  'active_plan',
+  'Personenliste: Kay steht im aktiven Kursplan'
+);
+
+select throws_ok(
+  $$ select admin_delete_user('00000000-0000-0000-0000-0000000008b2') $$,
+  'user_in_active_course_plan',
+  'Zweite Trainer:in im aktiven Plan kann nicht gelöscht werden'
 );
 
 select * from finish();
