@@ -677,6 +677,12 @@ export const t = {
     invalidTimeRange: "Die Endzeit muss nach der Startzeit liegen.",
     selectCourseType: "Kurstyp wählen",
     selectTrainer: "Trainer:in wählen",
+    teamTeachPartner: "Team Teach mit",
+    teamTeachNone: "Niemand",
+    teamTeachPartnerHint:
+      "Zweite Trainer:in, die den Kurs regelmäßig mitgibt. Beide sehen den Kurs in ihrem Stundenplan und werden nach ihrem eigenen Vertrag vergütet.",
+    teamTeachDisabledError:
+      "Team Teach ist nicht erlaubt (Einstellungen › Kurse). Entferne die zweite Trainer:in oder schalte Team Teach ein.",
     missingCourseTypes: "Lege zuerst mindestens einen Kurstyp an.",
     missingTrainers: "Es gibt noch keine Trainer:innen mit angenommenem, aktivem Vertrag.",
     goToCourseTypes: "Kurstypen anlegen",
@@ -733,6 +739,8 @@ export const t = {
     teamTeachLabel: "Team Teach mit",
     teamTeachNobody: "Niemand",
     teamTeachHint: "Die Kolleg:in bekommt eine Anfrage. Erst wenn sie bestätigt, zählt der Kurs auch für sie.",
+    teamTeachFromPlan:
+      "Laut Kursplan gebt ihr den Kurs zu zweit. {name} bekommt eine Anfrage und bestätigt sie. War {name} nicht dabei, wähle „Niemand“.",
     teamTeachInvitesTitle: "Team-Teach-Anfragen",
     teamTeachInviteText: "{name} hat eingetragen, dass ihr diesen Kurs zusammen gegeben habt.",
     teamTeachAccept: "Bestätigen",

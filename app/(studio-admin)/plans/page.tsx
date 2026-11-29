@@ -43,7 +43,16 @@ function AllStudiosTimetable({
   const filtered: TimetableSlot[] = (slots ?? [])
     .filter((s) => courseTypeFilter === "all" || s.course_type_id === courseTypeFilter)
     .filter((s) =>
-      matchesSearch(search, s.course_type_name, s.title, s.trainer_name, s.trainer_email, s.studio_name)
+      matchesSearch(
+        search,
+        s.course_type_name,
+        s.title,
+        s.trainer_name,
+        s.trainer_email,
+        s.team_teach_trainer_name,
+        s.team_teach_trainer_email,
+        s.studio_name
+      )
     )
     .map((s) => ({
       id: `${s.studio_id}-${s.id}`,
@@ -55,6 +64,9 @@ function AllStudiosTimetable({
       trainer_id: s.trainer_id,
       trainer_name: s.trainer_name,
       trainer_email: s.trainer_email,
+      team_teach_trainer_id: s.team_teach_trainer_id,
+      team_teach_trainer_name: s.team_teach_trainer_name,
+      team_teach_trainer_email: s.team_teach_trainer_email,
       is_special: s.is_special,
       title: s.title,
       studio_name: s.studio_name,

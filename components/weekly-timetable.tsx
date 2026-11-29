@@ -22,6 +22,10 @@ export interface TimetableSlot {
   trainer_id: string | null;
   trainer_name: string | null;
   trainer_email: string | null;
+  /** Team Teach im Plan: zweite Trainer:in, die den Kurs regelmäßig mitgibt. */
+  team_teach_trainer_id?: string | null;
+  team_teach_trainer_name?: string | null;
+  team_teach_trainer_email?: string | null;
   is_special?: boolean;
   title?: string | null;
   studio_name?: string | null;
@@ -59,7 +63,11 @@ function SlotCard({
   warning?: string;
 }) {
   const accent = getCourseTypeAccent(slot.course_type_id ?? "special");
-  const displayName = slot.trainer_name || slot.trainer_email || t.plans.specialTrainerOpen;
+  const partnerName = slot.team_teach_trainer_id
+    ? slot.team_teach_trainer_name || slot.team_teach_trainer_email || ""
+    : "";
+  const trainerName = slot.trainer_name || slot.trainer_email || t.plans.specialTrainerOpen;
+  const displayName = partnerName ? `${trainerName} + ${partnerName}` : trainerName;
   const heading = slot.is_special
     ? slot.title || slot.course_type_name || t.plans.specialDefaultTitle
     : (slot.course_type_name ?? "");
@@ -142,6 +150,12 @@ function SlotCard({
               ? slot.course_type_name
               : null
             : t.plans.specialFormatOpen}
+        </p>
+      )}
+
+      {hideTrainer && partnerName && (
+        <p className="mt-1.5 truncate text-xs text-muted-foreground" data-testid="slot-team-teach">
+          {t.plans.teamTeachPartner} {displayName}
         </p>
       )}
 

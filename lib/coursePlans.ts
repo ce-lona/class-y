@@ -26,6 +26,10 @@ export interface PlanSlotDetailed {
   trainer_email: string | null;
   is_special: boolean;
   title: string | null;
+  /** Team Teach im Plan: zweite Trainer:in (optional). */
+  team_teach_trainer_id: string | null;
+  team_teach_trainer_name: string | null;
+  team_teach_trainer_email: string | null;
 }
 
 export interface ActiveCompanyTrainer {
@@ -40,6 +44,7 @@ export interface PublishSlotInput {
   end_time: string;
   course_type_id: string | null;
   trainer_id: string | null;
+  team_teach_trainer_id: string | null;
   is_special: boolean;
   title: string | null;
 }

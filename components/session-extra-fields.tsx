@@ -105,6 +105,7 @@ export function TeamTeachField({
   selfId,
   value,
   onChange,
+  hint,
 }: {
   id: string;
   companyId: string;
@@ -112,6 +113,8 @@ export function TeamTeachField({
   selfId: string | undefined;
   value: string;
   onChange: (next: string) => void;
+  /** Ersetzt den Standard-Hinweis, z. B. wenn die Kolleg:in aus dem Kursplan vorgeschlagen ist. */
+  hint?: string;
 }) {
   const { data: colleagues } = useStudioColleagues(companyId, studioId);
   const options = (colleagues ?? []).filter((c) => c.trainer_id !== selfId);
@@ -140,7 +143,7 @@ export function TeamTeachField({
           ))}
         </SelectContent>
       </Select>
-      {value && <p className="text-xs text-muted-foreground">{t.trainer.teamTeachHint}</p>}
+      {value && <p className="text-xs text-muted-foreground">{hint ?? t.trainer.teamTeachHint}</p>}
     </div>
   );
 }

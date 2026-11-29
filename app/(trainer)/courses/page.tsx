@@ -777,8 +777,11 @@ export default function TrainerCoursesPage() {
     (s) => s.direction === "incoming" && s.status === "pending"
   );
 
+  // Eigene Slots, auch als zweite Trainer:in (Team Teach im Plan).
   const ownSlots = (studioSlots ?? []).filter(
-    (sl) => sl.scheduled_trainer_id === session?.user.id
+    (sl) =>
+      sl.scheduled_trainer_id === session?.user.id ||
+      (!!session?.user.id && sl.team_teach_trainer_id === session.user.id)
   );
 
   // Filter-Optionen aus eigenen Slots, Vertretungen & erfassten Kursen sammeln
@@ -901,6 +904,8 @@ export default function TrainerCoursesPage() {
         scheduled_trainer_name: sub.original_trainer_name,
         is_special: false,
         title: null,
+        team_teach_trainer_id: null,
+        team_teach_trainer_name: null,
       },
       isoDate: sub.date,
       isToday,

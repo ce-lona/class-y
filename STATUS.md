@@ -187,3 +187,26 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - Offen beim Zusammenführen: Plattform-Rechnungen (`feature/company-invoices`) für die
   Buchhaltung freischalten (`can_read_platform_invoices`, `/invoices` mit `bookkeeper: true`,
   `BOOKKEEPER_PATHS`).
+
+## Team Teach im Kursplan
+
+- [x] Branch `feature/kursplan-team-teach`: Migration `20261129233000_course_plan_team_teach.sql`,
+  pgTAP `course_plan_team_teach.test.sql` (geschrieben, lokal nicht ausgeführt: kein Docker).
+  - `course_plan_slots.team_teach_trainer_id` (optional, nur mit erster Trainer:in, nur wenn
+    „Team Teach erlauben“ an ist). Kursplan-Editor: Feld „Team Teach mit“. Stundenpläne zeigen
+    „Brit + Kay“, beide sehen den Slot als eigenen.
+  - Abgleich: beide Personen gelten als eingeplant (keine Vertretung, kein Prüfgrund
+    „Andere Trainer:in“; bestätigtes Team Teach zwischen den beiden kein Prüfgrund „Team Teach“).
+    Eine dritte Person bleibt Vertretung. Überfällig nur, solange niemand eingetragen hat.
+  - Nur eine:r trägt ein: Kurs gilt als gegeben; die andere Person wird erst mit eigenem Eintrag
+    oder bestätigter Team-Teach-Anfrage vergütet (wie bisher). Beim Eintragen ist die Partner:in
+    aus dem Plan als „Team Teach mit“ vorausgewählt.
+  - Abrechnung: Partner:in des Slots bzw. bestätigtes Team Teach ist „gegeben“, nicht „Vertretung“.
+  - Kurs-Ende-Push auch an die zweite Trainer:in.
+  - Nachimport benesystem: `scripts/oneoff/benesystem_team_teach_sonntag.sql`.
+- [ ] Merge, danach Jennifer: `supabase db push --linked`, dann das Nachimport-Skript.
+- Offen: Monitoring zeigt bei geplanten/überfälligen Terminen nur die erste Trainer:in;
+  Vertretungsanfrage stellt weiterhin nur die erste Trainer:in; DSGVO-Export listet Slots nur
+  für die erste Trainer:in. `add_session_to_course_plan` (Branch `feature/adhoc-in-stundenplan`)
+  muss beim Neuveröffentlichen `team_teach_trainer_id` mitkopieren. „Überfällig selbst erledigen“
+  (`resolve_overdue_course`) legt den Eintrag nur für die erste Trainer:in an.

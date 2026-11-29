@@ -32,6 +32,9 @@ export interface TrainerStudioSlot {
   scheduled_trainer_name: string | null;
   is_special: boolean;
   title: string | null;
+  /** Team Teach im Plan: zweite eingeplante Trainer:in. */
+  team_teach_trainer_id: string | null;
+  team_teach_trainer_name: string | null;
 }
 
 export interface MyCourseSession {

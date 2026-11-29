@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { WeeklyTimetable, type TimetableSlot } from "@/components/weekly-timetable";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
+import { useCourseSettings } from "@/hooks/useCourseSettings";
 import {
   useCompanyActiveSlots,
   useCompanyActiveTrainers,
@@ -37,12 +38,16 @@ function slotLabel(s: TimetableSlot): string {
   return s.course_type_name ?? "";
 }
 
-/** Trainer:in eines Slots; offene Kursspecials haben keine. */
+/** Trainer:in eines Slots (bei Team Teach beide); offene Kursspecials haben keine. */
 function trainerLabel(s: TimetableSlot): string {
-  return s.trainer_name || s.trainer_email || t.plans.specialTrainerOpen;
+  const main = s.trainer_name || s.trainer_email || t.plans.specialTrainerOpen;
+  const partner = s.team_teach_trainer_id ? s.team_teach_trainer_name || s.team_teach_trainer_email : null;
+  return partner ? `${main} + ${partner}` : main;
 }
 /** Auswahlwert für „offen“ bei Kursspecials (Kurstyp bzw. Trainer:in wird nicht festgelegt). */
 const OPEN = "__open";
+/** Auswahlwert für „kein Team Teach“. */
+const NO_PARTNER = "__none";
 
 export function CoursePlanEditor({
   studioId,
@@ -66,6 +71,7 @@ export function CoursePlanEditor({
   const courseTypes = allCourseTypes?.filter((ct) => isCourseTypeAvailableInStudio(ct, studioId));
   const { data: trainers, isLoading: trainersLoading } = useCompanyActiveTrainers(companyId);
   const publishPlan = usePublishCoursePlan(studioId);
+  const { data: courseSettings } = useCourseSettings(companyId);
 
   const defaultValidFrom =
     existingPlan && existingPlan.valid_from > todayISO() ? existingPlan.valid_from : todayISO();
@@ -83,6 +89,9 @@ export function CoursePlanEditor({
         trainer_id: s.trainer_id,
         trainer_name: s.trainer_name,
         trainer_email: s.trainer_email,
+        team_teach_trainer_id: s.team_teach_trainer_id,
+        team_teach_trainer_name: s.team_teach_trainer_name,
+        team_teach_trainer_email: s.team_teach_trainer_email,
         is_special: s.is_special,
         title: s.title,
       })),
@@ -100,6 +109,9 @@ export function CoursePlanEditor({
       trainer_id: s.trainer_id,
       trainer_name: s.trainer_name,
       trainer_email: s.trainer_email,
+      team_teach_trainer_id: s.team_teach_trainer_id,
+      team_teach_trainer_name: s.team_teach_trainer_name,
+      team_teach_trainer_email: s.team_teach_trainer_email,
       is_special: s.is_special,
       title: s.title,
     }))
@@ -121,6 +133,9 @@ export function CoursePlanEditor({
   const [trainerId, setTrainerId] = useState<string>(
     initialEditSlot ? (initialEditSlot.trainer_id ?? OPEN) : "",
   );
+  const [partnerId, setPartnerId] = useState<string>(
+    initialEditSlot?.team_teach_trainer_id ?? NO_PARTNER,
+  );
   const [slotError, setSlotError] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
 
@@ -136,6 +151,16 @@ export function CoursePlanEditor({
     ? null
     : (trainers?.find((tr) => tr.trainer_id === trainerId) ?? trainers?.[0] ?? null);
   const effectiveTrainerId = trainerOpen ? OPEN : trainerId && trainerId !== OPEN ? trainerId : selectedTrainer?.trainer_id || "";
+
+  // Team Teach im Plan: nur mit fester erster Trainer:in und wenn die Einstellung „Team Teach
+  // erlauben“ an ist. Eine schon gesetzte zweite Trainer:in bleibt sichtbar, damit sie sich
+  // entfernen lässt.
+  const partnerOptions = (trainers ?? []).filter((tr) => tr.trainer_id !== selectedTrainer?.trainer_id);
+  const selectedPartner =
+    trainerOpen || partnerId === NO_PARTNER
+      ? null
+      : (partnerOptions.find((tr) => tr.trainer_id === partnerId) ?? null);
+  const showPartner = !trainerOpen && (!!courseSettings?.team_teach || partnerId !== NO_PARTNER);
 
   function handleSpecialChange(next: boolean) {
     setIsSpecial(next);
@@ -156,30 +181,42 @@ export function CoursePlanEditor({
   const diff = useMemo(() => diffPlan(originalSlots, draftSlots), [originalSlots, draftSlots]);
   const warnings = useMemo(() => {
     const result: Record<string, string> = {};
-    const nameOf = (s: TimetableSlot) => s.trainer_name || s.trainer_email || "";
+    const people = (s: { trainer_id: string | null; team_teach_trainer_id?: string | null }) =>
+      [s.trainer_id, s.team_teach_trainer_id].filter((id): id is string => !!id);
     for (const slot of draftSlots) {
-      // Offene Kursspecials ohne Trainer:in können keinen Konflikt haben.
-      if (!slot.trainer_id) continue;
-      const elsewhere = (companySlots ?? []).find(
-        (o) =>
-          o.studio_id !== studioId &&
-          o.trainer_id === slot.trainer_id &&
-          overlaps(slot, { ...o, start_time: formatTimeShort(o.start_time), end_time: formatTimeShort(o.end_time) })
-      );
-      const twice = draftSlots.find((o) => o.id !== slot.id && o.trainer_id === slot.trainer_id && overlaps(slot, o));
-      const contract = (contracts ?? []).find(
-        (c) => c.status === "active" && c.trainer_email.toLowerCase() === (slot.trainer_email ?? "").toLowerCase()
-      );
-      const restricted = !!contract?.studio_ids?.length && !contract.studio_ids.includes(studioId);
-      if (restricted) {
-        result[slot.id] = fillTemplate(t.plans.conflictNotCleared, { name: nameOf(slot) });
-      } else if (elsewhere) {
-        result[slot.id] = fillTemplate(t.plans.conflictOtherStudio, {
-          name: nameOf(slot),
-          studio: elsewhere.studio_name,
-        });
-      } else if (twice) {
-        result[slot.id] = fillTemplate(t.plans.conflictSameStudio, { name: nameOf(slot) });
+      // Offene Kursspecials ohne Trainer:in können keinen Konflikt haben. Bei Team Teach werden
+      // beide Trainer:innen geprüft.
+      const persons = [
+        { id: slot.trainer_id, name: slot.trainer_name || slot.trainer_email || "", email: slot.trainer_email },
+        {
+          id: slot.team_teach_trainer_id ?? null,
+          name: slot.team_teach_trainer_name || slot.team_teach_trainer_email || "",
+          email: slot.team_teach_trainer_email ?? null,
+        },
+      ];
+      for (const person of persons) {
+        if (!person.id || result[slot.id]) continue;
+        const elsewhere = (companySlots ?? []).find(
+          (o) =>
+            o.studio_id !== studioId &&
+            people(o).includes(person.id!) &&
+            overlaps(slot, { ...o, start_time: formatTimeShort(o.start_time), end_time: formatTimeShort(o.end_time) })
+        );
+        const twice = draftSlots.find((o) => o.id !== slot.id && people(o).includes(person.id!) && overlaps(slot, o));
+        const contract = (contracts ?? []).find(
+          (c) => c.status === "active" && c.trainer_email.toLowerCase() === (person.email ?? "").toLowerCase()
+        );
+        const restricted = !!contract?.studio_ids?.length && !contract.studio_ids.includes(studioId);
+        if (restricted) {
+          result[slot.id] = fillTemplate(t.plans.conflictNotCleared, { name: person.name });
+        } else if (elsewhere) {
+          result[slot.id] = fillTemplate(t.plans.conflictOtherStudio, {
+            name: person.name,
+            studio: elsewhere.studio_name,
+          });
+        } else if (twice) {
+          result[slot.id] = fillTemplate(t.plans.conflictSameStudio, { name: person.name });
+        }
       }
     }
     return result;
@@ -232,6 +269,9 @@ export function CoursePlanEditor({
       trainer_id: selectedTrainer?.trainer_id ?? null,
       trainer_name: selectedTrainer?.full_name ?? null,
       trainer_email: selectedTrainer?.email ?? null,
+      team_teach_trainer_id: selectedPartner?.trainer_id ?? null,
+      team_teach_trainer_name: selectedPartner?.full_name ?? null,
+      team_teach_trainer_email: selectedPartner?.email ?? null,
       is_special: isSpecial,
       title: isSpecial ? trimmedTitle || null : null,
     };
@@ -265,6 +305,7 @@ export function CoursePlanEditor({
     setTitle(slot.title ?? "");
     setCourseTypeId(slot.course_type_id ?? OPEN);
     setTrainerId(slot.trainer_id ?? OPEN);
+    setPartnerId(slot.team_teach_trainer_id ?? NO_PARTNER);
     document.getElementById("plan-slot-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -293,6 +334,7 @@ export function CoursePlanEditor({
           end_time: s.end_time,
           course_type_id: s.course_type_id,
           trainer_id: s.trainer_id,
+          team_teach_trainer_id: s.trainer_id ? (s.team_teach_trainer_id ?? null) : null,
           is_special: s.is_special ?? false,
           title: s.is_special ? (s.title ?? null) : null,
         })),
@@ -301,7 +343,8 @@ export function CoursePlanEditor({
       onPublished();
     } catch (error) {
       console.error(error);
-      setPublishError(t.plans.publishError);
+      const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? "");
+      setPublishError(message.includes("team_teach_disabled") ? t.plans.teamTeachDisabledError : t.plans.publishError);
     }
   }
 
@@ -527,6 +570,31 @@ export function CoursePlanEditor({
               <span className="block max-w-md text-xs text-muted-foreground">{t.plans.specialHint}</span>
             </span>
           </label>
+          {showPartner && (
+            <div className="min-w-56 flex-1 space-y-1.5 sm:max-w-xs">
+              <Label htmlFor="slot-team-teach">{t.plans.teamTeachPartner}</Label>
+              <Select value={selectedPartner?.trainer_id ?? NO_PARTNER} onValueChange={(v) => v && setPartnerId(v)}>
+                <SelectTrigger id="slot-team-teach" className="w-full">
+                  <SelectValue>
+                    {(value: string) => {
+                      if (value === NO_PARTNER) return t.plans.teamTeachNone;
+                      const tr = partnerOptions.find((item) => item.trainer_id === value);
+                      return tr ? tr.full_name || tr.email : t.plans.teamTeachNone;
+                    }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_PARTNER}>{t.plans.teamTeachNone}</SelectItem>
+                  {partnerOptions.map((tr) => (
+                    <SelectItem key={tr.trainer_id} value={tr.trainer_id}>
+                      {tr.full_name ? `${tr.full_name} (${tr.email})` : tr.email}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{t.plans.teamTeachPartnerHint}</p>
+            </div>
+          )}
           {isSpecial && (
             <div className="min-w-56 flex-1 space-y-1.5 sm:max-w-xs">
               <Label htmlFor="slot-title">{t.plans.specialTitleLabel}</Label>
@@ -626,6 +694,9 @@ function PlanPreview({
   for (const s of [...diff.added, ...diff.removed, ...diff.changed.flatMap((c) => [c.before, c.after])]) {
     // Offene Kursspecials betreffen niemanden persönlich.
     if (s.trainer_id) affected.set(s.trainer_id, s.trainer_name || s.trainer_email || "");
+    if (s.team_teach_trainer_id) {
+      affected.set(s.team_teach_trainer_id, s.team_teach_trainer_name || s.team_teach_trainer_email || "");
+    }
   }
   const noChanges = hasExisting && diff.added.length + diff.removed.length + diff.changed.length === 0;
   const row = (sign: string, cls: string, text: React.ReactNode, key: string) => (

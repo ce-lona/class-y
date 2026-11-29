@@ -18,7 +18,9 @@ export default function TrainerSchedulePage() {
   const [studioFilter, setStudioFilter] = useState<string>("all");
 
   const ownSlots = (studioSlots ?? []).filter(
-    (sl) => sl.scheduled_trainer_id === session?.user.id
+    (sl) =>
+      sl.scheduled_trainer_id === session?.user.id ||
+      (!!session?.user.id && sl.team_teach_trainer_id === session.user.id)
   );
 
   const companies = Array.from(
@@ -49,6 +51,8 @@ export default function TrainerSchedulePage() {
       trainer_id: sl.scheduled_trainer_id,
       trainer_name: sl.scheduled_trainer_name,
       trainer_email: "",
+      team_teach_trainer_id: sl.team_teach_trainer_id,
+      team_teach_trainer_name: sl.team_teach_trainer_name,
       is_special: sl.is_special,
       title: sl.title,
       company_name: sl.company_name,

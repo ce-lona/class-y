@@ -80,17 +80,23 @@ export default function StudioDetailPage({
   });
 
   const assignedTrainers = Array.from(
-    (activeSlots ?? []).reduce((map, slot) => {
+    (activeSlots ?? [])
+      // Team Teach im Plan: beide Trainer:innen zählen den Slot.
+      .flatMap((slot) => [
+        { id: slot.trainer_id, name: slot.trainer_name, email: slot.trainer_email },
+        { id: slot.team_teach_trainer_id, name: slot.team_teach_trainer_name, email: slot.team_teach_trainer_email },
+      ])
+      .reduce((map, person) => {
       // Offene Kursspecials haben keine Trainer:in.
-      if (!slot.trainer_id) return map;
-      const existing = map.get(slot.trainer_id);
+      if (!person.id) return map;
+      const existing = map.get(person.id);
       if (existing) {
         existing.count += 1;
       } else {
-        map.set(slot.trainer_id, {
-          id: slot.trainer_id,
-          name: slot.trainer_name,
-          email: slot.trainer_email ?? "",
+        map.set(person.id, {
+          id: person.id,
+          name: person.name,
+          email: person.email ?? "",
           count: 1,
         });
       }

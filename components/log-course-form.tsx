@@ -41,6 +41,7 @@ import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import {
   addMinutesToTime,
+  fillTemplate,
   formatTimeShort,
   getCourseTypeAccent,
   getIsoWeekday,
@@ -89,7 +90,8 @@ export function LogCourseForm({
   const [status, setStatus] = useState<"completed" | "cancelled">("completed");
   const [notes, setNotes] = useState<string>("");
   const [participants, setParticipants] = useState<string>("");
-  const [partnerId, setPartnerId] = useState<string>("");
+  // Team Teach: eigene Auswahl je Slot (bzw. Ad-hoc); ohne Auswahl gilt der Vorschlag aus dem Plan.
+  const [partnerChoice, setPartnerChoice] = useState<{ key: string; value: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const effectiveStudio =
@@ -112,6 +114,28 @@ export function LogCourseForm({
       : effectiveStudio;
   const participantsMode = contextStudio?.participants_mode ?? "off";
   const teamTeachEnabled = contextStudio?.team_teach ?? false;
+
+  // Team Teach im Plan: Wer von den beiden einträgt, bekommt die andere Person als
+  // „Team Teach mit“ vorgeschlagen. Sie bestätigt die Anfrage wie beim normalen Team Teach.
+  const selfId = session?.user.id;
+  const planPartnerId =
+    mode === "planned" && activeSlot?.team_teach_trainer_id && selfId
+      ? activeSlot.scheduled_trainer_id === selfId
+        ? activeSlot.team_teach_trainer_id
+        : activeSlot.team_teach_trainer_id === selfId
+          ? (activeSlot.scheduled_trainer_id ?? "")
+          : ""
+      : "";
+  const planPartnerName =
+    planPartnerId && activeSlot
+      ? planPartnerId === activeSlot.team_teach_trainer_id
+        ? activeSlot.team_teach_trainer_name
+        : activeSlot.scheduled_trainer_name
+      : null;
+  const partnerKey = mode === "planned" ? `slot:${activeSlot?.slot_id ?? ""}` : "adhoc";
+  const partnerId =
+    partnerChoice && partnerChoice.key === partnerKey ? partnerChoice.value : planPartnerId;
+  const setPartnerId = (value: string) => setPartnerChoice({ key: partnerKey, value });
   // Kursspecial ohne festes Format: Kurstyp wird hier gewählt.
   const needsCourseType = mode === "adhoc" || (activeSlot !== null && !activeSlot.course_type_id);
 
@@ -172,7 +196,8 @@ export function LogCourseForm({
         }
         const sub =
           activeSlot.scheduled_trainer_id !== null &&
-          activeSlot.scheduled_trainer_id !== session?.user.id;
+          activeSlot.scheduled_trainer_id !== session?.user.id &&
+          activeSlot.team_teach_trainer_id !== session?.user.id;
         sessionId = await logSession.mutateAsync({
           studio_id: activeSlot.studio_id,
           course_plan_slot_id: activeSlot.slot_id,
@@ -344,8 +369,17 @@ export function LogCourseForm({
                   <div className="grid gap-2 md:grid-cols-2">
                     {visibleSlots.map((sl) => {
                       const isOpen = sl.scheduled_trainer_id === null;
+                      const isPartner = !!selfId && sl.team_teach_trainer_id === selfId;
                       const isSub =
-                        !isOpen && sl.scheduled_trainer_id !== session?.user.id;
+                        !isOpen && sl.scheduled_trainer_id !== selfId && !isPartner;
+                      const plannedNames = sl.team_teach_trainer_name
+                        ? `${sl.scheduled_trainer_name} + ${sl.team_teach_trainer_name}`
+                        : sl.scheduled_trainer_name;
+                      const teamTeachWith = sl.team_teach_trainer_id
+                        ? isPartner
+                          ? sl.scheduled_trainer_name
+                          : sl.team_teach_trainer_name
+                        : null;
                       const selected = activeSlot?.slot_id === sl.slot_id;
                       const accent = getCourseTypeAccent(sl.course_type_id ?? "special");
                       const slotName = sl.is_special
@@ -386,8 +420,12 @@ export function LogCourseForm({
                                 <Repeat className="size-3" />
                                 <span>
                                   {t.trainer.substitutionFor}{" "}
-                                  {sl.scheduled_trainer_name}
+                                  {plannedNames}
                                 </span>
+                              </Badge>
+                            ) : teamTeachWith ? (
+                              <Badge variant="outline">
+                                {fillTemplate(t.trainer.teamTeachWith, { name: teamTeachWith })}
                               </Badge>
                             ) : (
                               <Badge variant="outline">
@@ -636,6 +674,11 @@ export function LogCourseForm({
                 selfId={session?.user.id}
                 value={partnerId}
                 onChange={setPartnerId}
+                hint={
+                  planPartnerId && partnerId === planPartnerId && planPartnerName
+                    ? fillTemplate(t.trainer.teamTeachFromPlan, { name: planPartnerName })
+                    : undefined
+                }
               />
             )}
 
