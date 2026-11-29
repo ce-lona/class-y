@@ -1634,6 +1634,12 @@ export default function TrainerCoursesPage() {
                             {s.notes}
                           </p>
                         )}
+
+                        {s.logged_by_name && (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {fillTemplate(t.resolveOverdue.loggedBy, { name: s.logged_by_name })}
+                          </p>
+                        )}
                       </li>
                     );
                   })}

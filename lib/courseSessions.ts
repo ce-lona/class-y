@@ -60,6 +60,8 @@ export interface MyCourseSession {
   team_teach_status: "pending" | "accepted" | "declined" | null;
   /** Team Teach: Ich habe mitgegeben, eingeladen hat diese Person. */
   team_teach_lead_name: string | null;
+  /** Von jemand anderem eingetragen (z. B. Admin bei überfälligem Termin). */
+  logged_by_name: string | null;
 }
 
 export interface TeamTeachInvite {

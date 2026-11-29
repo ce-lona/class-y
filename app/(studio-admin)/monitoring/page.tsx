@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ClipboardCheck, Download, LayoutGrid, List, MapPin, Sparkles, Users } from "lucide-react";
+import { CheckCheck, ClipboardCheck, Download, LayoutGrid, List, MapPin, Sparkles, Users } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,8 @@ import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { useCourseSettings } from "@/hooks/useCourseSettings";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { CourseReviewList } from "@/components/course-review-list";
+import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
+import { Button } from "@/components/ui/button";
 import { PeriodControl } from "@/components/period-control";
 import { DEFAULT_PERIOD, getRange, type Period } from "@/lib/period";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
@@ -144,6 +146,7 @@ function CoursesView() {
   const showReviewTab = (courseSettings?.review_deviations ?? false) || pendingReviewCount > 0;
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
 
   const range = useMemo(() => getRange(period), [period]);
   const { data: rows, isLoading, isError } = useCompanyMonitoring({
@@ -401,6 +404,11 @@ function CoursesView() {
                             {row.notes}
                           </p>
                         )}
+                        {row.logged_by_name && (
+                          <p className="text-xs text-muted-foreground">
+                            {fillTemplate(t.resolveOverdue.loggedBy, { name: row.logged_by_name })}
+                          </p>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
@@ -441,7 +449,21 @@ function CoursesView() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <MonitoringStatusBadge status={row.status} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <MonitoringStatusBadge status={row.status} />
+                        {row.status === "overdue" && row.course_plan_slot_id && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 px-2.5 text-xs"
+                            onClick={() => setResolveRow(row)}
+                          >
+                            <CheckCheck className="size-3.5" />
+                            <span>{t.resolveOverdue.action}</span>
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -459,6 +481,7 @@ function CoursesView() {
           )}
         </div>
       ) : null}
+      <ResolveOverdueDrawer companyId={companyId} row={resolveRow} onClose={() => setResolveRow(null)} />
       {tab === "courses" && (
         <BulkBar count={selected.length} onClear={() => setSelected([])}>
           <BulkButton

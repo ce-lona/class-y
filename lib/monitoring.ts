@@ -35,6 +35,8 @@ export interface MonitoringRow {
   is_special: boolean;
   slot_title: string | null;
   team_teach_lead_name: string | null;
+  /** Wer den Eintrag angelegt hat, falls nicht die Trainer:in selbst (z. B. ein Admin). */
+  logged_by_name: string | null;
 }
 
 export interface TrainerMonitoringSummary {
@@ -177,4 +179,32 @@ export async function getCompanyMonitoring(params: {
   });
   if (error) throw error;
   return (data ?? []) as MonitoringRow[];
+}
+
+export interface ResolveOverdueInput {
+  slotId: string;
+  date: string;
+  status: "completed" | "cancelled";
+  /** Leer = Trainer:in aus dem Plan bzw. angenommene Vertretung. */
+  trainerId?: string | null;
+  /** Nur bei offenen Kursspecials ohne Kurstyp. */
+  courseTypeId?: string | null;
+  participantCount?: number | null;
+  notes?: string | null;
+}
+
+/** Admin/Studio-Admin erledigt einen überfälligen Plan-Termin für die Trainer:in. */
+export async function resolveOverdueCourse(input: ResolveOverdueInput): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("resolve_overdue_course", {
+    p_slot_id: input.slotId,
+    p_date: input.date,
+    p_status: input.status,
+    p_trainer_id: input.trainerId ?? null,
+    p_course_type_id: input.courseTypeId ?? null,
+    p_participant_count: input.status === "completed" ? (input.participantCount ?? null) : null,
+    p_notes: input.notes?.trim() || null,
+  });
+  if (error) throw error;
+  return data as string;
 }
