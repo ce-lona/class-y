@@ -29,7 +29,6 @@ export interface BillingSettings {
   mode: "manual" | "scheduled";
   run_day: number;
   review_days: number;
-  split_by_studio: boolean;
   employee_statements: boolean;
   payment_days: number;
   number_prefix: string;
@@ -332,13 +331,13 @@ export async function saveBillingSettings(companyId: string, input: BillingSetti
 export async function getBillingPreview(params: {
   companyId: string;
   month: string;
-  studioId: string | null;
 }): Promise<BillingPreviewRow[]> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("get_billing_preview", {
     target_company_id: params.companyId,
     p_month: monthParam(params.month),
-    p_studio_id: params.studioId,
+    // Belege gelten immer für die ganze Company.
+    p_studio_id: null,
   });
   if (error) throw error;
   return ((data ?? []) as BillingPreviewRow[]).map((r) => ({
@@ -354,13 +353,13 @@ export async function getBillingPreview(params: {
 export async function issueBillingDocuments(params: {
   companyId: string;
   month: string;
-  studioId: string | null;
 }): Promise<IssueResult> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("issue_billing_documents", {
     target_company_id: params.companyId,
     p_month: monthParam(params.month),
-    p_studio_id: params.studioId,
+    // Belege gelten immer für die ganze Company.
+    p_studio_id: null,
   });
   if (error) throw error;
   return data as IssueResult;
