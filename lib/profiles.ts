@@ -18,6 +18,8 @@ export interface Profile {
   mail_document_ready: boolean;
   mail_review_reminder: boolean;
   mail_correction_request: boolean;
+  /** Push „Kurs gegeben?“ 15 Minuten nach Kursende (Phase 3). */
+  push_course_end: boolean;
   created_at: string;
 }
 

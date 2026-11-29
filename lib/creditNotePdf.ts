@@ -245,11 +245,13 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
     y += 28;
     paragraph(P.statementLegal, 8);
   } else {
-    const col = { date: M_LEFT + 4, time: 140, course: 215, note: 365, dur: 465, fee: M_RIGHT - 4 };
+    // Kurse chronologisch (Datum, Uhrzeit), das Studio steht an jeder Zeile.
+    const col = { date: M_LEFT + 4, time: 125, studio: 195, course: 280, note: 385, dur: 470, fee: M_RIGHT - 4 };
     const tableHead = () => {
       pdf.line(M_LEFT, y - 11, M_RIGHT, y - 11, 0.4, RULE);
       pdf.text(col.date, y, P.colDate, { size: 7.5, bold: true });
       pdf.text(col.time, y, P.colTime, { size: 7.5, bold: true });
+      pdf.text(col.studio, y, P.studio, { size: 7.5, bold: true });
       pdf.text(col.course, y, P.colCourse, { size: 7.5, bold: true });
       pdf.text(col.note, y, P.colNote, { size: 7.5, bold: true });
       pdf.text(col.dur, y, P.colDuration, { size: 7.5, bold: true, align: "right" });
@@ -260,42 +262,18 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
     ensureSpace(60);
     tableHead();
 
-    const studios: { name: string; lines: BillingLine[] }[] = [];
     for (const line of lines) {
-      let group = studios.find((g) => g.name === line.studio);
-      if (!group) {
-        group = { name: line.studio, lines: [] };
-        studios.push(group);
-      }
-      group.lines.push(line);
-    }
-    studios.sort((a, b) => a.name.localeCompare(b.name, "de"));
-
-    for (const group of studios) {
-      ensureSpace(30, tableHead);
-      pdf.text(col.date, y, group.name, { size: 8, bold: true });
+      ensureSpace(14, tableHead);
+      pdf.text(col.date, y, dayLabel(line.date), { size: 8 });
+      pdf.text(col.time, y, `${formatTimeShort(line.start)}–${formatTimeShort(line.end)}`, { size: 8 });
+      pdf.text(col.studio, y, line.studio, { size: 8, maxWidth: col.course - col.studio - 6 });
+      pdf.text(col.course, y, courseFor(line), { size: 8, maxWidth: col.note - col.course - 6 });
+      pdf.text(col.note, y, noteFor(line), { size: 8, maxWidth: col.dur - col.note - 36 });
+      pdf.text(col.dur, y, minutesLabel(line.minutes), { size: 8, align: "right" });
+      pdf.text(col.fee, y, fee(line), { size: 8, align: "right" });
       y += 13;
-      for (const line of group.lines) {
-        ensureSpace(14, tableHead);
-        pdf.text(col.date, y, dayLabel(line.date), { size: 8 });
-        pdf.text(col.time, y, `${formatTimeShort(line.start)}–${formatTimeShort(line.end)}`, { size: 8 });
-        pdf.text(col.course, y, courseFor(line), { size: 8, maxWidth: col.note - col.course - 6 });
-        pdf.text(col.note, y, noteFor(line), { size: 8, maxWidth: 70 });
-        pdf.text(col.dur, y, minutesLabel(line.minutes), { size: 8, align: "right" });
-        pdf.text(col.fee, y, fee(line), { size: 8, align: "right" });
-        y += 13;
-      }
-      const groupMinutes = group.lines.reduce((sum, l) => sum + l.minutes, 0);
-      const groupFee = group.lines.reduce((sum, l) => sum + Number(l.fee ?? 0), 0);
-      pdf.line(M_LEFT, y - 9, M_RIGHT, y - 9, 0.3, 0.9);
-      pdf.text(col.date, y, fill(group.lines.length === 1 ? P.subtotalOne : P.subtotal, { studio: group.name, count: group.lines.length }), {
-        size: 8,
-        color: MUTED,
-      });
-      pdf.text(col.dur, y, minutesLabel(groupMinutes), { size: 8, color: MUTED, align: "right" });
-      pdf.text(col.fee, y, formatEuro(sign * groupFee), { size: 8, color: MUTED, align: "right" });
-      y += 16;
     }
+    y += 3;
     if (s.fixed_amount != null) {
       ensureSpace(14, tableHead);
       pdf.text(col.date, y, P.fixedRow, { size: 8 });

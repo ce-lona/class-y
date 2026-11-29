@@ -28,6 +28,13 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   await expect(page.getByRole("heading", { name: studioName })).toBeVisible();
   await expect(page.getByText("Noch kein Kursplan für dieses Studio.")).toBeVisible();
   await expect(page.getByText("Noch keine Trainer zugewiesen.")).toBeVisible();
+
+  // Änderungsverlauf (Einstellungen › Verlauf) zeigt das neue Studio
+  await page.goto("/settings?section=log");
+  const log = page.getByTestId("audit-log");
+  await expect(log.getByText(`Studio „${studioName}“ angelegt`)).toBeVisible();
+  await log.getByRole("button", { name: /^Studio/ }).click();
+  await expect(log.getByRole("row").filter({ hasText: studioName })).toBeVisible();
 });
 
 test("Team: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", async ({ page }) => {
@@ -49,4 +56,23 @@ test("Team: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", asy
   // Klick auf eine Person öffnet das Seitenpanel
   await page.getByRole("row").nth(1).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Stammdaten" })).toBeVisible();
+});
+
+test("Plattform: Als Company-Admin ansehen ist nur lesend und steht im Verlauf", async ({ page }) => {
+  await loginAsPlatformAdmin(page);
+  await page.goto("/overview");
+  await page.getByRole("button", { name: "Als Company-Admin ansehen" }).click();
+  const bar = page.getByTestId("view-as-bar");
+  await expect(bar).toContainText("nur lesend");
+
+  // Schreibende Knöpfe sind gesperrt, Navigation bleibt bedienbar
+  await page.goto("/settings?section=studios");
+  await expect(page.getByRole("button", { name: "Neues Studio" })).toHaveCSS("pointer-events", "none");
+
+  await page.goto("/settings?section=log");
+  await expect(page.getByTestId("audit-log").getByText(/Als Company-Admin angesehen/).first()).toBeVisible();
+
+  await bar.getByRole("button", { name: "Ansicht beenden" }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toHaveAttribute("data-readonly");
 });

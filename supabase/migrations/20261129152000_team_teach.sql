@@ -373,3 +373,8 @@ grant execute on function
 to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- „Als Company-Admin ansehen“ ist nur lesend.
+create trigger read_only_view_team_teach_invites
+  before insert or update or delete on team_teach_invites
+  for each row execute function guard_read_only_view();
