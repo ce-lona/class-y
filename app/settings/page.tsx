@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, Info, Layers, Lock, Receipt, Shield, Tag, type LucideIcon } from "lucide-react";
+import { Building2, History, Info, Layers, Lock, Receipt, Shield, Tag, type LucideIcon } from "lucide-react";
+import { AuditLogSection } from "@/components/settings/audit-log-section";
 import { CourseTypesConfig } from "@/components/course-types-config";
 import {
   BillingSettingsPanel,
@@ -21,7 +22,7 @@ import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
 
-type Section = "company" | "studios" | "courseTypes" | "permissions" | "billing" | "privacy";
+type Section = "company" | "studios" | "courseTypes" | "permissions" | "billing" | "privacy" | "log";
 
 // Alte Links (?tab=…) aus Mails, Handbuch und Lesezeichen weiter auflösen.
 const legacyTabs: Record<string, Section> = {
@@ -54,6 +55,7 @@ function SettingsContent() {
         { key: "permissions", label: t.settingsNav.permissions, Icon: Lock },
         { key: "billing", label: t.settingsNav.billing, Icon: Receipt },
         { key: "privacy", label: t.settingsNav.privacy, Icon: Shield },
+        { key: "log", label: t.settingsNav.log, Icon: History },
       ];
 
   const tabParam = searchParams.get("tab");
@@ -161,6 +163,7 @@ function SettingsContent() {
             </section>
           )}
           {active === "billing" && <BillingSettingsPanel company={company} />}
+          {active === "log" && <AuditLogSection companyId={company.id} companyName={company.name} />}
           {active === "privacy" && (
             <CompanyPrivacyPanel companyId={company.id} companyName={company.name} />
           )}

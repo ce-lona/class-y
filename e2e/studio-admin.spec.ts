@@ -28,6 +28,13 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   await expect(page.getByRole("heading", { name: studioName })).toBeVisible();
   await expect(page.getByText("Noch kein Kursplan für dieses Studio.")).toBeVisible();
   await expect(page.getByText("Noch keine Trainer zugewiesen.")).toBeVisible();
+
+  // Änderungsverlauf (Einstellungen › Verlauf) zeigt das neue Studio
+  await page.goto("/settings?section=log");
+  const log = page.getByTestId("audit-log");
+  await expect(log.getByText(`Studio „${studioName}“ angelegt`)).toBeVisible();
+  await log.getByRole("button", { name: /^Studio/ }).click();
+  await expect(log.getByRole("row").filter({ hasText: studioName })).toBeVisible();
 });
 
 test("Team: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", async ({ page }) => {
