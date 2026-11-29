@@ -1,14 +1,15 @@
 "use client";
 
-import { Euro, FileSpreadsheet, Receipt, Users } from "lucide-react";
+import { Euro, FileSpreadsheet, FileText, Receipt, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
-export type BillingTab = "documents" | "payment" | "payroll" | "export";
+export type BillingTab = "documents" | "payment" | "payroll" | "export" | "invoices";
 
 /**
  * Umschalter auf der Abrechnungsseite: Gutschriften & Nachweise | Überweisung | Lohnliste |
- * Monats-Export. Überweisung und Lohnliste nur für Company-Admins.
+ * Monats-Export | class-y-Rechnungen. Überweisung, Lohnliste und class-y-Rechnungen nur für
+ * Company-Admins und Buchhaltung.
  */
 export function BillingTabs({
   value,
@@ -28,6 +29,7 @@ export function BillingTabs({
         ]
       : []),
     { key: "export" as const, label: t.creditNotes.tabExport, Icon: FileSpreadsheet },
+    ...(showAdminTabs ? [{ key: "invoices" as const, label: t.platformInvoices.navCompany, Icon: FileText }] : []),
   ];
   return (
     <div role="tablist" className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1">

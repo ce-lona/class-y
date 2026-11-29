@@ -227,7 +227,7 @@ export const platformInvoicesDe = {
     "Für ausgestellte Monate sind Änderungen gesperrt, die die Zahl aktiver Personen verändern würden. Fehlt noch etwas, frag über „Nachreichung anfragen“ eine Korrektur an.",
   lockLink: "Nachreichung anfragen",
   lockError:
-    "Dieser Monat ist schon abgerechnet. Die Änderung würde die class-y-Rechnung verändern. Bitte über „class-y-Rechnungen“ → „Nachreichung anfragen“ klären.",
+    "Dieser Monat ist schon abgerechnet. Die Änderung würde die class-y-Rechnung verändern. Bitte unter Abrechnung › „class-y-Rechnungen“ → „Nachreichung anfragen“ klären.",
   lockErrorTrainer:
     "Dieser Monat ist schon abgerechnet und kann nicht mehr geändert werden. Bitte wende dich an die Studioleitung.",
 
@@ -259,7 +259,7 @@ export const platformInvoicesDe = {
   issuerPaymentDays: "Zahlungsziel (Tage)",
   issuerCreditorId: "Gläubiger-ID (SEPA)",
   issuerCreditorIdHint:
-    "Von der Bundesbank. Sobald sie hier steht, können Firmen-Admins unter „class-y-Rechnungen“ die Lastschrift aktivieren.",
+    "Von der Bundesbank. Sobald sie hier steht, können Firmen-Admins unter Abrechnung › „class-y-Rechnungen“ die Lastschrift aktivieren.",
   issuerCreditorIdInvalid: "Das sieht nicht nach einer Gläubiger-ID aus (z. B. DE98ZZZ09999999999).",
   issuerSaved: "Absenderdaten gespeichert.",
 

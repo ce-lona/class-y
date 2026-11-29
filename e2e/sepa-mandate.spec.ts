@@ -26,7 +26,7 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   await expect(page.getByText("Absenderdaten gespeichert.")).toBeVisible();
 
   // 2. Firmen-Admin: Mandat erteilen (vorhandenes aus früheren Läufen erst widerrufen)
-  await page.goto("/invoices");
+  await page.goto("/billing?tab=invoices");
   const card = page.getByTestId("sepa-mandate-card");
   await expect(card).toBeVisible();
   const revoke = card.getByTestId("sepa-revoke");
@@ -58,7 +58,7 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   await expect(panel.getByTestId("sepa-mandates-csv")).toBeEnabled();
 
   // 4. Firmen-Admin widerruft
-  await page.goto("/invoices");
+  await page.goto("/billing?tab=invoices");
   await card.getByTestId("sepa-revoke").click();
   await expect(card.getByText("Mandat widerrufen.", { exact: false })).toBeVisible();
   await expect(card.getByTestId("sepa-mandate-reference")).toHaveCount(0);

@@ -152,10 +152,8 @@ export function useAdminNavItems(): NavItem[] {
     isCoordinator
       ? { href: "/trainers", label: t.shell.trainers, icon: Users }
       : { href: "/team", label: t.shell.team, icon: Users, also: ["/trainers"], count: pending },
-    { href: "/billing", label: t.shell.billing, icon: Receipt, bookkeeper: true },
-    ...(isCoordinator
-      ? []
-      : [{ href: "/invoices", label: t.platformInvoices.navCompany, icon: FileText, bookkeeper: true }]),
+    // class-y-Rechnungen stehen als Umschalter unter Abrechnung (/invoices leitet dorthin um).
+    { href: "/billing", label: t.shell.billing, icon: Receipt, bookkeeper: true, also: ["/invoices"] },
   ];
   // Buchhaltung: nur Einträge mit bookkeeper-Flag (erlaubte Pfade: BOOKKEEPER_PATHS).
   return isBookkeeper ? items.filter((item) => item.bookkeeper) : items;

@@ -220,7 +220,7 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
     "For invoiced months, changes that would alter the number of active people are locked. If something is still missing, request a correction via “Request correction”.",
   lockLink: "Request correction",
   lockError:
-    "This month has already been billed. The change would alter the class-y invoice. Please clarify via “class-y invoices” → “Request correction”.",
+    "This month has already been billed. The change would alter the class-y invoice. Please clarify under Billing › “class-y invoices” → “Request correction”.",
   lockErrorTrainer:
     "This month has already been billed and can no longer be changed. Please contact the studio management.",
 
@@ -250,7 +250,7 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
   issuerPaymentDays: "Payment term (days)",
   issuerCreditorId: "Creditor ID (SEPA)",
   issuerCreditorIdHint:
-    "From the Bundesbank. As soon as it is entered here, company admins can activate direct debit under “class-y invoices”.",
+    "From the Bundesbank. As soon as it is entered here, company admins can activate direct debit under Billing › “class-y invoices”.",
   issuerCreditorIdInvalid: "That doesn't look like a creditor ID (e.g. DE98ZZZ09999999999).",
   issuerSaved: "Sender details saved.",
 

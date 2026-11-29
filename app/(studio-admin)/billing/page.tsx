@@ -7,11 +7,13 @@ import { BillingDocumentsPanel } from "@/components/billing-documents-panel";
 import { BillingPaymentPanel } from "@/components/billing-payment-panel";
 import { BillingPayrollPanel } from "@/components/billing-payroll-panel";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
+import { CompanyInvoicesPanel } from "@/components/platform-invoices/company-invoices-panel";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { canReadCompanyBilling } from "@/lib/billingAccess";
 import { t } from "@/i18n";
 
-const TABS: BillingTab[] = ["documents", "payment", "payroll", "export"];
+const TABS: BillingTab[] = ["documents", "payment", "payroll", "export", "invoices"];
+const ADMIN_TABS: BillingTab[] = ["payment", "payroll", "invoices"];
 
 function BillingContent() {
   const router = useRouter();
@@ -19,11 +21,11 @@ function BillingContent() {
   const { data: company } = useMyCompany();
   if (!company) return null;
 
-  // Überweisung und Lohnliste: Company-Admins und Buchhaltung (can_read_company_billing).
+  // Überweisung, Lohnliste und class-y-Rechnungen: Company-Admins und Buchhaltung (can_read_company_billing).
   const canReadAll = canReadCompanyBilling(company.role);
   const requested = searchParams.get("tab") as BillingTab | null;
   const tab: BillingTab =
-    requested && TABS.includes(requested) && (canReadAll || (requested !== "payment" && requested !== "payroll"))
+    requested && TABS.includes(requested) && (canReadAll || !ADMIN_TABS.includes(requested))
       ? requested
       : "documents";
 
@@ -53,7 +55,9 @@ function BillingContent() {
       ? t.billingBlocks.payment.subtitle
       : tab === "payroll"
         ? t.billingBlocks.payroll.subtitle
-        : t.creditNotes.subtitleAdmin;
+        : tab === "invoices"
+          ? t.platformInvoices.companySubtitle
+          : t.creditNotes.subtitleAdmin;
 
   return (
     <div className="space-y-5">
@@ -68,6 +72,8 @@ function BillingContent() {
         <BillingPaymentPanel company={company} />
       ) : tab === "payroll" ? (
         <BillingPayrollPanel company={company} />
+      ) : tab === "invoices" ? (
+        <CompanyInvoicesPanel company={company} />
       ) : (
         <BillingDocumentsPanel company={company} />
       )}
