@@ -151,5 +151,8 @@ export const billingPageEn: Messages["billingPage"] = {
     change: "Change",
     recipientMissing: "The billing address is still missing.",
     mailTo: "Invoices by email to {email}",
+    inclDiscount: "incl. {percent} % discount",
+    discountUntil: "{label}: {percent} % on all items until {until}",
+    discountOpen: "{label}: {percent} % on all items",
   },
 };

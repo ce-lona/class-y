@@ -51,6 +51,8 @@ export const billingSettingsDe = {
   deductionAmount: "Betrag",
   deductionMin: "ab Gutschrift netto",
   deductionFee: "class-y berechnet euch aktuell {price} je Gutschrift.",
+  discountUntil: "({list} abzgl. {percent} % Rabatt bis {until})",
+  discountOpen: "({list} abzgl. {percent} % Rabatt)",
   deductionConfirmed: "Vertraglich bestätigt",
   deductionConfirmedBy: "Im Freelancer-Vertrag vereinbart. Bestätigt von {name} am {date}.",
   deductionDialogTitle: "Abzugszeile einschalten?",

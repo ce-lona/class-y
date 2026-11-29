@@ -4,7 +4,7 @@
 begin;
 -- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
 set local class_y.allow_future_completed = 'on';
-select plan(30);
+select plan(32);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -133,6 +133,10 @@ select is((select count(*)::int from get_company_platform_invoices('00000000-000
 select throws_ok($$ select issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m()) $$,
   'not_authorized', 'Company-Admin kann nicht ausstellen');
 select is((select count(*)::int from company_platform_pricing), 0, 'Company-Admin sieht die Preise nicht direkt');
+select is((get_company_platform_pricing('00000000-0000-0000-0000-00000000f090') ->> 'freelancer_fee')::numeric, 2.50::numeric,
+  'Company-Admin liest die eigenen Preise über die Funktion');
+select throws_ok($$ select get_company_platform_pricing('00000000-0000-0000-0000-00000000f091') $$,
+  'not_authorized', 'Fremde Preise bleiben verborgen');
 reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-0000000009c1');

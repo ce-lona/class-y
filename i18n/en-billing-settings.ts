@@ -48,6 +48,8 @@ export const billingSettingsEn: Messages["billingSettings"] = {
   deductionAmount: "Amount",
   deductionMin: "from credit note net",
   deductionFee: "class-y currently charges you {price} per credit note.",
+  discountUntil: "({list} less {percent} % discount until {until})",
+  discountOpen: "({list} less {percent} % discount)",
   deductionConfirmed: "Confirmed in contracts",
   deductionConfirmedBy: "Agreed in the freelance contract. Confirmed by {name} on {date}.",
   deductionDialogTitle: "Turn on the deduction line?",

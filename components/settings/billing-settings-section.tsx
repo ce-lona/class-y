@@ -50,11 +50,12 @@ import { formatEuro } from "@/lib/billingExport";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import type { BillingSettings, BillingSettingsInput } from "@/lib/creditNotes";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
-import { DEFAULT_PRICING } from "@/lib/platformInvoices";
+import { DEFAULT_PRICING, discountedFee } from "@/lib/platformInvoices";
+import { useCompanyPricingSummary } from "@/hooks/usePlatformInvoices";
 import type { TeamMember } from "@/lib/team";
 import { parseRateAmount } from "@/lib/validators";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n";
+import { intlLocale, t } from "@/i18n";
 
 const T = t.billingSettings;
 
@@ -405,6 +406,29 @@ function settingsInput(s: BillingSettings): BillingSettingsInput {
   };
 }
 
+/**
+ * class-y-Preise der Firma mit aktuell gültigem Rabatt (nur Company-Admins dürfen sie lesen;
+ * sonst die Listenpreise). `note(list)` ergänzt „(2,50 € abzgl. 12 % bis 12/2027)“.
+ */
+function useEffectivePrices(companyId: string, enabled: boolean) {
+  const { data } = useCompanyPricingSummary(enabled ? companyId : undefined);
+  const freelancerList = data?.freelancer_fee ?? DEFAULT_PRICING.freelancer_fee;
+  const employeeList = data?.employee_fee ?? DEFAULT_PRICING.employee_fee;
+  const percent = data?.discount_percent ?? 0;
+  const until = data?.discount_until ? `${data.discount_until.slice(5, 7)}/${data.discount_until.slice(0, 4)}` : null;
+  const pctText = new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(percent);
+  return {
+    percent,
+    freelancer: formatEuro(discountedFee(freelancerList, percent)),
+    employee: formatEuro(discountedFee(employeeList, percent)),
+    note: (list: number) =>
+      percent > 0
+        ? fill(until ? T.discountUntil : T.discountOpen, { list: formatEuro(list), percent: pctText, until: until ?? "" })
+        : "",
+    freelancerList,
+  };
+}
+
 function CreditColumn({
   company,
   settings,
@@ -457,8 +481,9 @@ function CreditColumn({
   const admins = (team ?? []).filter((m) => m.role === "company_admin");
   const selectedAdmins = settings.correction_admin_ids;
   const isSelected = (id: string) => selectedAdmins == null || selectedAdmins.includes(id);
-  const price = formatEuro(DEFAULT_PRICING.freelancer_fee);
-  const basePrice = formatEuro(DEFAULT_PRICING.employee_fee);
+  const prices = useEffectivePrices(company.id, isAdmin);
+  const price = prices.freelancer;
+  const basePrice = prices.employee;
 
   function toggleAdmin(id: string) {
     const current = selectedAdmins ?? admins.map((a) => a.user_id);
@@ -678,7 +703,10 @@ function CreditColumn({
 
       {statementsDialog && (
         <Modal title={T.statementsDialogTitle} onClose={() => setStatementsDialog(false)}>
-          <p className="mb-4 text-sm text-muted-foreground">{fill(T.statementsDialogText, { price, basePrice })}</p>
+          <p className="mb-4 text-sm text-muted-foreground">
+            {fill(T.statementsDialogText, { price, basePrice })}
+            {prices.percent > 0 && ` ${prices.note(prices.freelancerList)}`}
+          </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setStatementsDialog(false)}>
               {T.cancel}
@@ -704,6 +732,7 @@ function CreditColumn({
 
 function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingRules }) {
   const save = useSaveBillingRules(companyId);
+  const prices = useEffectivePrices(companyId, true);
   const [state, setState] = useState<"idle" | "saved" | string>("idle");
   const [deductionDialog, setDeductionDialog] = useState(false);
   const [deductionCheck, setDeductionCheck] = useState(false);
@@ -801,7 +830,8 @@ function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingR
                 </label>
               </div>
               <p className="text-xs text-muted-foreground">
-                {fill(T.deductionFee, { price: formatEuro(DEFAULT_PRICING.freelancer_fee) })}{" "}
+                {fill(T.deductionFee, { price: prices.freelancer })}
+                {prices.percent > 0 && ` ${prices.note(prices.freelancerList)}`}{" "}
                 {rules.deduction_confirmed && (
                   <span title={confirmedTitle} className="cursor-help text-success">
                     ✓ {T.deductionConfirmed}

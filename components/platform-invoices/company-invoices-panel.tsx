@@ -14,6 +14,7 @@ import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-mon
 import { SepaMandateCard } from "@/components/platform-invoices/sepa-mandate-card";
 import {
   useCompanyPlatformInvoiceEstimate,
+  useCompanyPricingSummary,
   useCompanyPlatformInvoices,
   useCorrectionRequests,
 } from "@/hooks/usePlatformInvoices";
@@ -21,7 +22,12 @@ import { canReadCompanyBilling } from "@/lib/billingAccess";
 import { formatEuro, formatMonth } from "@/lib/billingExport";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
-import { isSepaDebit, type PlatformInvoice, type PlatformInvoiceLine } from "@/lib/platformInvoices";
+import {
+  invoiceDiscountPercent,
+  isSepaDebit,
+  type PlatformInvoice,
+  type PlatformInvoiceLine,
+} from "@/lib/platformInvoices";
 import { intlLocale, t } from "@/i18n";
 
 const L = t.platformInvoices;
@@ -36,6 +42,8 @@ function lineLabel(line: PlatformInvoiceLine): string {
   }
   return L.lines[line.key as keyof typeof L.lines] ?? line.key;
 }
+
+const pct = (n: number) => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(n);
 
 /** „Okt. 2026“: kurzer Monat für die einzeiligen Rechnungszeilen. */
 function shortMonth(month: string): string {
@@ -76,7 +84,7 @@ function InvoiceTag({ invoice }: { invoice: PlatformInvoice }) {
   );
 }
 
-const GRID = "grid grid-cols-[72px_minmax(0,1fr)_128px_80px_64px] items-center gap-2";
+const GRID = "grid grid-cols-[72px_minmax(0,1fr)_128px_96px_64px] items-center gap-2";
 
 /**
  * Abrechnung › Nutzungsgebühren: laufender Monat (voraussichtliche Rechnung), Rechnungen von class-y
@@ -88,6 +96,7 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
   const { data: invoices, isLoading, isError } = useCompanyPlatformInvoices(canRead ? company.id : undefined);
   const { data: requests } = useCorrectionRequests(company.id, canRead);
   const estimate = useCompanyPlatformInvoiceEstimate(canRead ? company.id : undefined);
+  const { data: pricing } = useCompanyPricingSummary(canRead ? company.id : undefined);
   const pdfPreview = usePdfPreview();
   const [requestFor, setRequestFor] = useState<PlatformInvoice | null>(null);
   const [sent, setSent] = useState(false);
@@ -150,6 +159,15 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
                   </span>
                 </div>
               </div>
+              {pricing && pricing.discount_percent > 0 && (
+                <p className="text-xs font-semibold text-success" data-testid="usage-discount">
+                  {fill(pricing.discount_until ? U.discountUntil : U.discountOpen, {
+                    percent: pct(pricing.discount_percent),
+                    label: pricing.discount_label ?? "",
+                    until: pricing.discount_until ? formatMonth(pricing.discount_until.slice(0, 7)) : "",
+                  })}
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">{fill(U.currentHint, { month: currentMonth })}</p>
             </>
           )}
@@ -200,7 +218,14 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
                     <span className="flex">
                       <InvoiceTag invoice={invoice} />
                     </span>
-                    <span className="text-right font-semibold tabular-nums">{formatEuro(invoice.total)}</span>
+                    <span className="flex flex-col items-end">
+                      <span className="font-semibold tabular-nums">{formatEuro(invoice.total)}</span>
+                      {!!invoiceDiscountPercent(invoice) && (
+                        <span className="text-[11px] text-muted-foreground">
+                          {fill(U.inclDiscount, { percent: pct(invoiceDiscountPercent(invoice)!) })}
+                        </span>
+                      )}
+                    </span>
                     <span className="flex justify-end">
                       <IconAction
                         label={t.pdfViewer.preview}

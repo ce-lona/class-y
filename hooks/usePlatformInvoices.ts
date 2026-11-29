@@ -5,6 +5,7 @@ import {
   getCorrectionRequests,
   getCompanyPlatformInvoices,
   getCompanyPlatformInvoiceEstimate,
+  getCompanyPricingSummary,
   getCompanyPlatformPricing,
   getPlatformInvoiceIssuer,
   getPlatformInvoiceOverview,
@@ -36,6 +37,15 @@ export function useCompanyPlatformInvoiceEstimate(companyId: string | undefined)
     queryKey: [KEY, "estimate", companyId],
     queryFn: () => getCompanyPlatformInvoiceEstimate(companyId!),
     enabled: !!companyId,
+  });
+}
+
+export function useCompanyPricingSummary(companyId: string | undefined) {
+  return useQuery({
+    queryKey: [KEY, "pricing-summary", companyId],
+    queryFn: () => getCompanyPricingSummary(companyId!),
+    enabled: !!companyId,
+    retry: false,
   });
 }
 

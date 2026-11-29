@@ -159,5 +159,8 @@ export const billingPageDe = {
     change: "Ändern",
     recipientMissing: "Die Rechnungsanschrift fehlt noch.",
     mailTo: "Rechnungen per Mail an {email}",
+    inclDiscount: "inkl. {percent} % Rabatt",
+    discountUntil: "{label}: {percent} % auf alle Positionen bis {until}",
+    discountOpen: "{label}: {percent} % auf alle Positionen",
   },
 } as const;

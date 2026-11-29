@@ -253,6 +253,50 @@ export async function getCompanyPlatformInvoices(companyId: string): Promise<Pla
   return ((data ?? []) as PlatformInvoice[]).map(normalizeInvoice);
 }
 
+/** Eigene Preise der Firma mit aktuell gültigem Rabatt (nur lesend, Company-Admins und Buchhaltung). */
+export interface CompanyPricingSummary {
+  configured: boolean;
+  base_fee: number;
+  extra_studio_fee: number;
+  freelancer_fee: number;
+  employee_fee: number;
+  billing_start: string | null;
+  /** Aktuell gültiger Rabatt in Prozent (0 = keiner). */
+  discount_percent: number;
+  discount_label: string | null;
+  /** Letzter Monat des Rabatts (Monatserster) oder null (unbefristet bzw. kein Rabatt). */
+  discount_until: string | null;
+  /** Rabatt nach discount_until. */
+  followup_discount_percent: number;
+}
+
+export async function getCompanyPricingSummary(companyId: string): Promise<CompanyPricingSummary> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_company_platform_pricing", { p_company_id: companyId });
+  if (error) throw error;
+  const r = data as CompanyPricingSummary;
+  return {
+    ...r,
+    base_fee: Number(r.base_fee),
+    extra_studio_fee: Number(r.extra_studio_fee),
+    freelancer_fee: Number(r.freelancer_fee),
+    employee_fee: Number(r.employee_fee),
+    discount_percent: Number(r.discount_percent ?? 0),
+    followup_discount_percent: Number(r.followup_discount_percent ?? 0),
+  };
+}
+
+/** Preis nach Rabatt, auf Cent gerundet. */
+export function discountedFee(fee: number, percent: number): number {
+  return Math.round(fee * (100 - percent)) / 100;
+}
+
+/** Rabatt-Prozent einer ausgestellten Rechnung (Rabattzeile im Snapshot), sonst null. */
+export function invoiceDiscountPercent(invoice: Pick<PlatformInvoice, "snapshot">): number | null {
+  const line = invoice.snapshot?.lines?.find((l) => l.key === "discount");
+  return line ? Number(line.percent ?? 0) : null;
+}
+
 /** Voraussichtliche Rechnung für den laufenden Monat (Stand heute), für die Company selbst. */
 export interface PlatformInvoiceEstimate {
   period_month: string;
