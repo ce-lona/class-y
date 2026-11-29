@@ -192,6 +192,7 @@ export function WeeklyTimetable({
   hideTrainer = false,
   markers,
   warnings,
+  header,
 }: {
   slots: TimetableSlot[];
   /** Klick auf einen Kurs (ganze Karte ist ein Button). */
@@ -200,6 +201,8 @@ export function WeeklyTimetable({
   hideTrainer?: boolean;
   markers?: Record<string, SlotMarker>;
   warnings?: Record<string, string>;
+  /** Optionale Kopfzeile innerhalb der Karte (z. B. Status und Aktionen des Plans). */
+  header?: React.ReactNode;
 }) {
   const firstDayWithSlots = WEEKDAYS.find((day) => slots.some((s) => s.weekday === day)) ?? 1;
   const [selectedDay, setSelectedDay] = useState<number>(firstDayWithSlots);
@@ -213,6 +216,7 @@ export function WeeklyTimetable({
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
+      {header && <div className="border-b border-border">{header}</div>}
       {/* Desktop: 7-Spalten-Wochenplan (Mo–So) */}
       <div className="hidden lg:grid lg:grid-cols-7 lg:divide-x lg:divide-border">
         {WEEKDAYS.map((day) => {

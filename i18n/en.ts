@@ -690,6 +690,7 @@ export const en: Messages = {
   plans: {
     title: "Class schedules",
     subtitle: "View weekly timetables per studio and maintain them as new versions.",
+    studioSwitcherLabel: "Choose studio",
     noStudios: "Create a studio first to set up a class schedule.",
     goToStudios: "Go to studios",
     createPlan: "Create class schedule",

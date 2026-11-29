@@ -275,3 +275,14 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   `nextUnbilledMonth`). Keine Migration nötig.
 - [x] e2e credit-notes/billing-blocks wählen den Vormonat jetzt explizit.
 - [ ] Push + CI prüfen.
+
+## Kurspläne: Kopf mit Studio-Umschalter (Variante B)
+
+- [x] Prototyp mit 3 Varianten, Jennifer hat B gewählt (29.11.2026):
+  https://claude.ai/artifact/JqKuwomhy36TR85JzsBBkX
+- [x] Studio-Umschalter (Segmented Control, seitlich wischbar) rechts neben dem Titel
+  „Kurspläne“ statt der Buttons darunter; bei nur einem Studio stilles Etikett.
+- [x] Weiße Statusleiste entfernt: „Aktiv seit…“, Kurse/Woche, Versionen und „Kursplan ändern“
+  sind jetzt die Kopfzeile der Stundenplan-Karte (`WeeklyTimetable` hat neues `header`-Prop).
+- Dateien: `app/(studio-admin)/plans/page.tsx`, `components/studio-schedule-section.tsx`,
+  `components/weekly-timetable.tsx`, `i18n/de.ts`/`en.ts` (`plans.studioSwitcherLabel`).

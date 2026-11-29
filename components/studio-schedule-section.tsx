@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Calendar, CheckCircle2, History, Pencil, Plus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -104,6 +103,72 @@ export function StudioScheduleSection({
   const archivedCount = plans?.filter((p) => p.status === "archived").length ?? 0;
   const slotCount = displayedSlots?.length ?? 0;
 
+  // Status, Versionen und „Kursplan ändern“ sitzen als Kopfzeile in der Stundenplan-Karte.
+  const planToolbar = displayedPlan && (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        {displayedPlan.status === "active" ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
+            <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+            <span>
+              {t.plans.validSince} {formatDateDE(displayedPlan.valid_from)}
+            </span>
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+            <History className="size-3.5" />
+            <span>
+              {t.plans.archivedVersion} · {formatDateDE(displayedPlan.valid_from)}
+              {displayedPlan.valid_to ? ` – ${formatDateDE(displayedPlan.valid_to)}` : ""}
+            </span>
+          </span>
+        )}
+        <span className="text-sm text-muted-foreground">
+          {slotCount} {slotCount === 1 ? t.plans.courseSingular : t.plans.coursesPerWeek}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {plans && plans.length > 1 && (
+          <Select value={displayedPlan.id} onValueChange={(v) => v && setSelectedPlanId(v)}>
+            <SelectTrigger size="sm" className="min-w-48">
+              <SelectValue>
+                {(value: string) => {
+                  const found = plans.find((p) => p.id === value);
+                  return found ? formatPlanLabel(found) : t.plans.history;
+                }}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {plans.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {formatPlanLabel(p)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {archivedCount > 0 && plans?.length === 1 && (
+          <span className="text-xs text-muted-foreground">
+            {t.plans.history}: {archivedCount}
+          </span>
+        )}
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => startEditing(null)}
+          className="gap-1.5"
+        >
+          <Pencil className="size-3.5" />
+          <span>{t.plans.editPlan}</span>
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       {publishedBanner && (
@@ -131,88 +196,19 @@ export function StudioScheduleSection({
             <span>{t.plans.createPlan}</span>
           </Button>
         </div>
+      ) : slotsLoading ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="border-b border-border">{planToolbar}</div>
+          <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
+        </div>
       ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              {displayedPlan.status === "active" ? (
-                <Badge className="gap-1.5 bg-success-bg text-success">
-                  <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
-                  <span>
-                    {t.plans.validSince} {formatDateDE(displayedPlan.valid_from)}
-                  </span>
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="gap-1.5">
-                  <History className="size-3" />
-                  <span>
-                    {t.plans.archivedVersion} · {formatDateDE(displayedPlan.valid_from)}
-                    {displayedPlan.valid_to ? ` – ${formatDateDE(displayedPlan.valid_to)}` : ""}
-                  </span>
-                </Badge>
-              )}
-
-              <span className="text-xs font-semibold text-muted-foreground">
-                {slotCount} {slotCount === 1 ? t.plans.courseSingular : t.plans.coursesPerWeek}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {plans && plans.length > 1 && (
-                <Select
-                  value={displayedPlan.id}
-                  onValueChange={(v) => v && setSelectedPlanId(v)}
-                >
-                  <SelectTrigger size="sm" className="min-w-48">
-                    <SelectValue>
-                      {(value: string) => {
-                        const found = plans.find((p) => p.id === value);
-                        return found ? formatPlanLabel(found) : t.plans.history;
-                      }}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {plans.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {formatPlanLabel(p)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-
-              {archivedCount > 0 && plans?.length === 1 && (
-                <span className="text-xs text-muted-foreground">
-                  {t.plans.history}: {archivedCount}
-                </span>
-              )}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => startEditing(null)}
-                className="gap-1.5"
-              >
-                <Pencil className="size-3.5" />
-                <span>{t.plans.editPlan}</span>
-              </Button>
-            </div>
-          </div>
-
-          {slotsLoading ? (
-            <div className="rounded-xl border border-border bg-card p-6">
-              <p className="text-sm text-muted-foreground">{t.common.loading}</p>
-            </div>
-          ) : (
-            <WeeklyTimetable
-              slots={displayedSlots ?? []}
-              onEditSlot={
-                displayedPlan.status === "active" ? (slot) => startEditing(slot.id) : undefined
-              }
-            />
-          )}
-        </>
+        <WeeklyTimetable
+          header={planToolbar}
+          slots={displayedSlots ?? []}
+          onEditSlot={
+            displayedPlan.status === "active" ? (slot) => startEditing(slot.id) : undefined
+          }
+        />
       )}
     </div>
   );

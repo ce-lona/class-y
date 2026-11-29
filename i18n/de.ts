@@ -688,6 +688,7 @@ export const de = {
   plans: {
     title: "Kurspläne",
     subtitle: "Wochen-Stundenpläne pro Studio einsehen und als neue Version pflegen.",
+    studioSwitcherLabel: "Studio wählen",
     noStudios: "Lege zuerst ein Studio an, um einen Kursplan zu erstellen.",
     goToStudios: "Zu den Studios",
     createPlan: "Kursplan anlegen",

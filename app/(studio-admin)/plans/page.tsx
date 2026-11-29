@@ -154,6 +154,73 @@ function AllStudiosTimetable({
   );
 }
 
+/** Studio-Umschalter rechts neben dem Seitentitel; seitlich wischbar, wenn es viele Studios sind. */
+function StudioSwitcher({
+  studios,
+  activeStudioId,
+  showAll,
+  isAll,
+  onSelect,
+}: {
+  studios: Studio[];
+  activeStudioId: string | null;
+  showAll: boolean;
+  isAll: boolean;
+  onSelect: (studioId: string) => void;
+}) {
+  // Nur ein Studio: stilles Etikett statt Umschalter.
+  if (studios.length === 1) {
+    return (
+      <div className="inline-flex max-w-full shrink-0 items-center gap-1.5 self-start rounded-[10px] border border-dashed border-border px-3 py-1.5 text-sm font-semibold text-foreground">
+        <Building2 className="size-4 shrink-0 text-muted-foreground" />
+        <span className="truncate">{studios[0].name}</span>
+      </div>
+    );
+  }
+
+  const itemClass = (selected: boolean) =>
+    cn(
+      "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors",
+      selected
+        ? "bg-card text-foreground shadow-sm ring-1 ring-border"
+        : "text-muted-foreground hover:text-foreground"
+    );
+
+  return (
+    <div
+      role="group"
+      aria-label={t.plans.studioSwitcherLabel}
+      className="flex max-w-full min-w-0 gap-0.5 self-start overflow-x-auto rounded-[10px] border border-border bg-muted p-[3px] [scrollbar-width:none] sm:max-w-[min(100%,40rem)] [&::-webkit-scrollbar]:hidden"
+    >
+      {showAll && (
+        <button
+          type="button"
+          aria-pressed={isAll}
+          onClick={() => onSelect("all")}
+          className={itemClass(isAll)}
+        >
+          <Calendar className="size-4" />
+          <span>{t.plans.allStudios}</span>
+        </button>
+      )}
+      {studios.map((studio) => {
+        const selected = !isAll && studio.id === activeStudioId;
+        return (
+          <button
+            key={studio.id}
+            type="button"
+              aria-pressed={selected}
+            onClick={() => onSelect(studio.id)}
+            className={itemClass(selected)}
+          >
+            {studio.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function PlansContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -181,9 +248,20 @@ function PlansContent() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.plans.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t.plans.subtitle}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.plans.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t.plans.subtitle}</p>
+        </div>
+        {!studiosLoading && studios && studios.length > 0 && (
+          <StudioSwitcher
+            studios={studios}
+            activeStudioId={activeStudio?.id ?? null}
+            showAll={showAllStudiosOption}
+            isAll={isAllStudios}
+            onSelect={selectStudio}
+          />
+        )}
       </div>
 
       {studiosLoading ? (
@@ -200,43 +278,6 @@ function PlansContent() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            {showAllStudiosOption && (
-              <button
-                type="button"
-                onClick={() => selectStudio("all")}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
-                  isAllStudios
-                    ? "bg-primary text-primary-foreground"
-                    : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Calendar className="size-4" />
-                <span>{t.plans.allStudios}</span>
-              </button>
-            )}
-            {studios.map((studio) => {
-              const selected = !isAllStudios && studio.id === activeStudio?.id;
-              return (
-                <button
-                  key={studio.id}
-                  type="button"
-                  onClick={() => selectStudio(studio.id)}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
-                    selected
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <Building2 className="size-4" />
-                  <span>{studio.name}</span>
-                </button>
-              );
-            })}
-          </div>
-
           {isAllStudios ? (
             <AllStudiosTimetable
               companyId={companyId}
