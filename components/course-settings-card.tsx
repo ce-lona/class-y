@@ -118,8 +118,9 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
         </h2>
         {saveState}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3">
+      {/* Desktop: im selben Dreier-Raster wie die Kurstypen, je Card eine Spalte breit. */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-0">
+        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3 lg:mr-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-semibold">{T.participantsLabel}</span>
             <Segmented
@@ -132,7 +133,7 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
           </div>
           <p className="text-xs text-muted-foreground">{T.participantsDescription}</p>
         </div>
-        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3 lg:mr-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-semibold">{T.teamTeachLabel}</span>
             <Segmented
