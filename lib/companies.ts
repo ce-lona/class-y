@@ -9,6 +9,20 @@ export interface Company {
   city: string | null;
   country: string;
   created_at: string;
+  /** Firmenstammdaten (Migration 20261129210000), alle optional. */
+  legal_name?: string | null;
+  legal_form?: string | null;
+  register_court?: string | null;
+  register_number?: string | null;
+  managing_directors?: string | null;
+  vat_id?: string | null;
+  tax_number?: string | null;
+  invoice_email?: string | null;
+  phone?: string | null;
+  iban?: string | null;
+  bic?: string | null;
+  bank_name?: string | null;
+  studio_code?: string | null;
   /** Offboarding: geplante endgültige Löschung (30 Tage Karenz), siehe lib/gdpr.ts */
   deletion_requested_at?: string | null;
   deletion_scheduled_for?: string | null;
@@ -66,6 +80,29 @@ export async function updateCompanyAddress(
     country: string;
   },
 ): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("companies").update(input).eq("id", id);
+  if (error) throw error;
+}
+
+export interface CompanyMasterData {
+  legal_name: string | null;
+  legal_form: string | null;
+  register_court: string | null;
+  register_number: string | null;
+  managing_directors: string | null;
+  vat_id: string | null;
+  tax_number: string | null;
+  invoice_email: string | null;
+  phone: string | null;
+  iban: string | null;
+  bic: string | null;
+  bank_name: string | null;
+  studio_code: string | null;
+}
+
+/** company_admin/platform_admin: Firmenstammdaten ändern (RLS prüft, DB normalisiert). */
+export async function updateCompanyMasterData(id: string, input: CompanyMasterData): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("companies").update(input).eq("id", id);
   if (error) throw error;

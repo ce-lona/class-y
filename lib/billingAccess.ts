@@ -4,7 +4,7 @@ import type { ManagedCompanyRole } from "@/lib/companyAdmins";
  * Seiten im Admin-Bereich, die die Buchhaltung öffnen darf; alle anderen leiten auf /billing um.
  * Neue Bereiche hier und per `bookkeeper: true` im Navigationseintrag (Sidebar) freischalten.
  */
-export const BOOKKEEPER_PATHS = ["/billing"];
+export const BOOKKEEPER_PATHS = ["/billing", "/invoices"];
 
 export function isBookkeeperPath(pathname: string): boolean {
   return BOOKKEEPER_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

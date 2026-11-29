@@ -3,6 +3,7 @@
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Building2, ClipboardList, History, Info, Layers, Lock, Receipt, Shield, Tag, type LucideIcon } from "lucide-react";
+import { CompanyMasterDataCard } from "@/components/company-master-data-card";
 import { CourseSettingsCard } from "@/components/course-settings-card";
 import { AuditLogSection } from "@/components/settings/audit-log-section";
 import { CourseTypesConfig } from "@/components/course-types-config";
@@ -141,6 +142,7 @@ function SettingsContent() {
             <>
               <CompanyAddressCard company={company} canEdit={billingSettings?.can_edit ?? true} />
               {company.role === "company_admin" && <PayerAccountCard companyId={company.id} />}
+              <CompanyMasterDataCard companyId={company.id} canEdit={billingSettings?.can_edit ?? true} />
             </>
           )}
           {active === "studios" && (

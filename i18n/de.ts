@@ -1,3 +1,5 @@
+import { companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
+
 export const t = {
   common: {
     appName: "class-y",
@@ -2080,4 +2082,6 @@ export const t = {
     platformAdminRemoveError: "Konnte nicht entfernt werden. Der letzte Plattform-Admin bleibt immer bestehen.",
     platformAdminYou: "Du",
   },
+  companyMasterData: companyMasterDataDe,
+  platformInvoices: platformInvoicesDe,
 } as const;

@@ -1,0 +1,325 @@
+import { createClient } from "@/lib/supabase/client";
+
+/**
+ * class-y-Rechnungen an die Companies (Nutzungsgebühr). Ausstellen nur Plattform-Admins,
+ * lesen zusätzlich Company-Admins (später Buchhaltung). Siehe Migration 20261129211000.
+ */
+
+export type PlatformInvoiceLineKey = "base" | "extra_studios" | "freelancers" | "employees" | "discount";
+
+export interface PlatformInvoiceLine {
+  key: PlatformInvoiceLineKey;
+  label?: string;
+  percent?: number;
+  quantity: number;
+  unit_price: number;
+  amount: number;
+}
+
+export interface PlatformInvoiceParty {
+  name: string;
+  street: string | null;
+  house_number: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string | null;
+}
+
+export interface PlatformInvoiceIssuerSnapshot extends PlatformInvoiceParty {
+  business_name: string | null;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  tax_number: string | null;
+  vat_id: string | null;
+  small_business: boolean;
+  account_holder: string | null;
+  iban: string | null;
+  bic: string | null;
+  bank_name: string | null;
+  payment_days: number;
+}
+
+export interface PlatformInvoiceRecipientSnapshot extends PlatformInvoiceParty {
+  display_name: string;
+  vat_id: string | null;
+  studio_code: string | null;
+  invoice_email: string | null;
+}
+
+export interface PlatformInvoiceCounts {
+  studios: number;
+  freelancers: number;
+  employees: number;
+}
+
+export interface PlatformInvoiceSnapshot {
+  issuer: PlatformInvoiceIssuerSnapshot;
+  recipient: PlatformInvoiceRecipientSnapshot;
+  period_from: string;
+  period_to: string;
+  counts: PlatformInvoiceCounts;
+  lines: PlatformInvoiceLine[];
+  subtotal: number;
+  discount: number;
+  net: number;
+  vat: number;
+  total: number;
+  cancels_number?: string;
+  cancels_issue_date?: string;
+}
+
+export type PlatformInvoiceStatus = "issued" | "paid" | "cancelled";
+
+export interface PlatformInvoice {
+  id: string;
+  company_id: string | null;
+  kind: "invoice" | "cancellation";
+  number: string;
+  period_month: string;
+  issue_date: string;
+  due_date: string;
+  status: PlatformInvoiceStatus;
+  cancels_id: string | null;
+  net: number;
+  total: number;
+  snapshot: PlatformInvoiceSnapshot;
+  paid_on: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+}
+
+export type PlatformInvoiceProblem =
+  | "issuer_incomplete"
+  | "recipient_address_incomplete"
+  | "pricing_missing"
+  | "before_billing_start"
+  | "month_in_future"
+  | "already_issued";
+
+export interface PlatformInvoicePreview {
+  company_id: string;
+  period_month: string;
+  period_from: string;
+  period_to: string;
+  pricing_configured: boolean;
+  billing_start: string | null;
+  counts: PlatformInvoiceCounts;
+  lines: PlatformInvoiceLine[];
+  subtotal: number;
+  discount: number;
+  net: number;
+  total: number;
+  problems: PlatformInvoiceProblem[];
+  existing_invoice_id: string | null;
+  existing_invoice_number: string | null;
+}
+
+export interface PlatformInvoiceOverviewRow {
+  company_id: string;
+  company_name: string;
+  studio_code: string | null;
+  pricing_configured: boolean;
+  preview_total: number;
+  freelancers: number;
+  employees: number;
+  studios: number;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  invoice_status: PlatformInvoiceStatus | null;
+  invoice_total: number | null;
+}
+
+export interface PlatformInvoiceIssuer {
+  name: string;
+  business_name: string | null;
+  street: string | null;
+  house_number: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  tax_number: string | null;
+  vat_id: string | null;
+  small_business: boolean;
+  account_holder: string | null;
+  iban: string | null;
+  bic: string | null;
+  bank_name: string | null;
+  number_prefix: string;
+  payment_days: number;
+}
+
+export interface CompanyPlatformPricing {
+  company_id: string;
+  base_fee: number;
+  extra_studio_fee: number;
+  freelancer_fee: number;
+  employee_fee: number;
+  billing_start: string;
+  discount_label: string;
+  discount_percent: number;
+  discount_until: string | null;
+  followup_discount_label: string;
+  followup_discount_percent: number;
+}
+
+/** Listenpreise laut Pricing-Entscheidung vom 29.11.2026, als Vorschlag im Formular. */
+export const DEFAULT_PRICING = {
+  base_fee: 29,
+  extra_studio_fee: 19,
+  freelancer_fee: 4,
+  employee_fee: 2,
+  discount_label: "Beta-Rabatt",
+  discount_percent: 0,
+  discount_until: null,
+  followup_discount_label: "Gründungskunden-Rabatt",
+  followup_discount_percent: 0,
+} as const;
+
+const num = (v: unknown) => (v == null ? 0 : Number(v));
+
+function normalizeInvoice(row: PlatformInvoice): PlatformInvoice {
+  return { ...row, net: num(row.net), total: num(row.total) };
+}
+
+/** Fehlercode aus einer RPC-Exception (raise exception '<code>'). */
+export function platformInvoiceErrorCode(error: unknown): string {
+  const message = error instanceof Error ? error.message : (error as { message?: string })?.message ?? "";
+  const match = /^[a-z_]+$/.exec(message.trim());
+  return match ? match[0] : "generic";
+}
+
+// ─── Lesen (Company) ─────────────────────────────────────────────
+
+export async function getCompanyPlatformInvoices(companyId: string): Promise<PlatformInvoice[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_company_platform_invoices", { p_company_id: companyId });
+  if (error) throw error;
+  return ((data ?? []) as PlatformInvoice[]).map(normalizeInvoice);
+}
+
+// ─── Plattform-Admin ─────────────────────────────────────────────
+
+export async function getAllPlatformInvoices(): Promise<PlatformInvoice[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("platform_invoices")
+    .select("*")
+    .order("issue_date", { ascending: false })
+    .order("number", { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as PlatformInvoice[]).map(normalizeInvoice);
+}
+
+export async function getPlatformInvoiceOverview(month: string): Promise<PlatformInvoiceOverviewRow[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_platform_invoice_overview", { p_month: month });
+  if (error) throw error;
+  return ((data ?? []) as PlatformInvoiceOverviewRow[]).map((r) => ({
+    ...r,
+    preview_total: num(r.preview_total),
+    invoice_total: r.invoice_total == null ? null : num(r.invoice_total),
+  }));
+}
+
+export async function getPlatformInvoicePreview(companyId: string, month: string): Promise<PlatformInvoicePreview> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_platform_invoice_preview", {
+    p_company_id: companyId,
+    p_month: month,
+  });
+  if (error) throw error;
+  return data as PlatformInvoicePreview;
+}
+
+export async function issuePlatformInvoice(companyId: string, month: string): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("issue_platform_invoice", {
+    p_company_id: companyId,
+    p_month: month,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function cancelPlatformInvoice(invoiceId: string): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("cancel_platform_invoice", { p_invoice_id: invoiceId });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function setPlatformInvoicePaid(invoiceId: string, paidOn: string | null): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("set_platform_invoice_paid", {
+    p_invoice_id: invoiceId,
+    p_paid_on: paidOn,
+  });
+  if (error) throw error;
+}
+
+export async function getPlatformInvoiceIssuer(): Promise<PlatformInvoiceIssuer | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("platform_invoice_issuer").select("*").maybeSingle();
+  if (error) throw error;
+  return data as PlatformInvoiceIssuer | null;
+}
+
+export async function savePlatformInvoiceIssuer(input: PlatformInvoiceIssuer): Promise<void> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { error } = await supabase
+    .from("platform_invoice_issuer")
+    .upsert({ id: true, ...input, updated_at: new Date().toISOString(), updated_by: user?.id ?? null });
+  if (error) throw error;
+}
+
+export async function getCompanyPlatformPricing(companyId: string): Promise<CompanyPlatformPricing | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("company_platform_pricing")
+    .select("*")
+    .eq("company_id", companyId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as CompanyPlatformPricing;
+  return {
+    ...row,
+    base_fee: num(row.base_fee),
+    extra_studio_fee: num(row.extra_studio_fee),
+    freelancer_fee: num(row.freelancer_fee),
+    employee_fee: num(row.employee_fee),
+    discount_percent: num(row.discount_percent),
+    followup_discount_percent: num(row.followup_discount_percent),
+  };
+}
+
+export async function saveCompanyPlatformPricing(input: CompanyPlatformPricing): Promise<void> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { error } = await supabase
+    .from("company_platform_pricing")
+    .upsert({ ...input, updated_at: new Date().toISOString(), updated_by: user?.id ?? null });
+  if (error) throw error;
+}
+
+/** "2026-12-01" → "2026-12" für <input type="month"> und zurück. */
+export function monthInputValue(isoMonth: string | null | undefined): string {
+  return isoMonth ? isoMonth.slice(0, 7) : "";
+}
+
+export function monthFromInput(value: string): string | null {
+  return /^\d{4}-\d{2}$/.test(value) ? `${value}-01` : null;
+}
+
+export function pdfFileName(invoice: Pick<PlatformInvoice, "number" | "kind">): string {
+  return `${invoice.kind === "cancellation" ? "Stornorechnung" : "Rechnung"}_${invoice.number}.pdf`;
+}

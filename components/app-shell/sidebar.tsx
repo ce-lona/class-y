@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CircleHelp,
+  FileText,
   Home,
   Inbox,
   Layers,
@@ -135,6 +136,9 @@ export function useAdminNavItems(): NavItem[] {
       ? { href: "/trainers", label: t.shell.trainers, icon: Users }
       : { href: "/team", label: t.shell.team, icon: Users, also: ["/trainers"], count: pending },
     { href: "/billing", label: t.shell.billing, icon: Receipt, bookkeeper: true },
+    ...(isCoordinator
+      ? []
+      : [{ href: "/invoices", label: t.platformInvoices.navCompany, icon: FileText, bookkeeper: true }]),
   ];
   // Buchhaltung: nur Einträge mit bookkeeper-Flag (erlaubte Pfade: BOOKKEEPER_PATHS).
   return isBookkeeper ? items.filter((item) => item.bookkeeper) : items;
@@ -156,6 +160,7 @@ const platformItems: NavItem[] = [
   { href: "/companies", label: t.shell.platformOverview, icon: Layers },
   { href: "/platform-admins", label: t.shell.platformAdmins, icon: Shield },
   { href: "/support", label: t.shell.support, icon: Inbox },
+  { href: "/platform-invoices", label: t.platformInvoices.navPlatform, icon: FileText },
 ];
 
 export function Sidebar({
