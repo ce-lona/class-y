@@ -1,5 +1,6 @@
 import { companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
+import { hintsDe } from "./de-hints";
 
 export const de = {
   common: {
@@ -2626,4 +2627,5 @@ export const de = {
   forms: formsDe,
   companyLogo: companyLogoDe,
   platformInvoices: platformInvoicesDe,
+  hints: hintsDe,
 } as const;

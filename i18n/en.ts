@@ -2,6 +2,7 @@
 // or extra keys. New texts go into de.ts and here.
 import { companyLogoEn, companyMasterDataEn, platformInvoicesEn } from "./en-invoices";
 import { formsEn } from "./en-forms";
+import { hintsEn } from "./en-hints";
 import type { Messages } from "./types";
 
 export const en: Messages = {
@@ -2621,4 +2622,5 @@ export const en: Messages = {
   forms: formsEn,
   companyLogo: companyLogoEn,
   platformInvoices: platformInvoicesEn,
+  hints: hintsEn,
 };

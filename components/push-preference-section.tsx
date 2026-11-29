@@ -81,6 +81,7 @@ export function PushPreferenceSection() {
           aria-checked={enabled}
           aria-label={t.push.label}
           disabled={!supported || busy || deviceOn === null}
+          title={!supported ? t.hints.pushUnsupported : undefined}
           onClick={toggle}
           className={cn(
             "relative h-[23px] w-10 shrink-0 rounded-full transition-colors disabled:opacity-50",

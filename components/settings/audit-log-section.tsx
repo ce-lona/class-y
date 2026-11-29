@@ -37,6 +37,7 @@ export function AuditLogSection({ companyId, companyName }: { companyId: string;
           size="sm"
           variant="outline"
           disabled={rows.length === 0}
+          disabledReason={t.hints.auditEmpty}
           onClick={() =>
             downloadCsv(
               `verlauf-${companyName}`,

@@ -38,7 +38,9 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   await card.locator("#sepa-iban").fill(E2E_IBAN);
   const activate = card.getByTestId("sepa-activate");
   await expect(activate).toBeDisabled();
-  await expect(activate).toHaveAttribute("title", "Bitte erst dem Mandat zustimmen.");
+  await expect(activate).toHaveAccessibleDescription("Bitte erst dem Mandat zustimmen.");
+  await activate.hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Bitte erst dem Mandat zustimmen.");
   await expect(card.getByText("DE98ZZZ09999999999", { exact: false })).toBeVisible();
   await card.getByTestId("sepa-consent").check();
   await expect(activate).toBeEnabled();

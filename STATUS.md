@@ -241,3 +241,25 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   bleibt der Tab sichtbar (zum Verwalten/Entfernen), Einladen bleibt aus. Daten unverändert.
 - [x] Team › Alle: Filter-Chip „Kurskoordination“ ebenso; Rolle ändern/hinzufügen bietet sie nicht an.
 - [x] Einstellungen: Bereich „Rechte“ (Rechte der Kurskoordination) für Firmen-Admins nur ab 2 Studios.
+
+## Gesperrte Buttons zeigen immer einen Grund (2026-11-29)
+
+- Ziel (Jennifer): jeder deaktivierte Button nennt beim Hover (Handy: Antippen) den Grund;
+  vage Zählhinweise nennen Namen und was fehlt.
+- [x] `Button` (`components/ui/button.tsx`): gesperrt → `ExplainedButton` (aria-disabled, bleibt
+  fokussierbar) mit eigenem Tooltip (`components/ui/disabled-hint.tsx`): Hover, Tastaturfokus,
+  Antippen (4 s). Ohne `disabledReason` erscheint „Einen Moment, das läuft gerade.“ (für
+  `isPending`) – fachlich gesperrte Buttons brauchen deshalb immer einen eigenen Grund.
+- [x] Gründe ergänzt (Texte in `i18n/de-hints.ts`/`en-hints.ts`, `t.hints`): Gutschriften
+  erstellen, Monats-Export, Lohnexport, Verlauf-CSV, Kursplan (Vorschau/Slot/Veröffentlichen),
+  Kurs erfassen, Vertretung anfragen, Regeln, Speichern ohne Änderung, Kommentare/Nachrichten,
+  PDF-Viewer, Rolle ändern, Person löschen (Datenschutz).
+- [x] „Als Firmen-Admin ansehen“: Aktions-Buttons bleiben blass, zeigen aber `viewAs.blocked`;
+  Klick wird in `components/app-shell/read-only-hint.tsx` abgefangen (CSS in `app/globals.css`).
+- [x] Gutschriften-Prüfliste: statt „1 Person bekommt diesen Monat noch nichts“ je Person
+  „Keine Gutschrift für Name: Grund“ + „Im Team beheben“ bzw. „ergänzt Name im Profil“.
+  Monats-Export: Warnungen „nicht erfasst“/„ohne Vertrag“ nennen die Betroffenen.
+- [x] E2E angepasst: `studio-admin.spec.ts` (Tooltip statt pointer-events), `sepa-mandate.spec.ts`.
+- Bewusst ohne Tooltip (Grund steht sichtbar daneben): Rollen-Auswahl ohne Studios,
+  Push-Schalter (zusätzlich title), Felder in Nur-Lese-Einstellungen.
+- [ ] Push + CI prüfen.

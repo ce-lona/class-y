@@ -110,7 +110,7 @@ export function PlatformAdminsCard() {
             autoComplete="off"
           />
         </div>
-        <Button type="submit" disabled={add.isPending || !email.trim()} className="gap-1.5">
+        <Button type="submit" disabled={add.isPending || !email.trim()} disabledReason={!email.trim() ? t.hints.emailEmpty : null} className="gap-1.5">
           <UserPlus className="size-4" />
           <span>{t.roleModel.platformAdminAdd}</span>
         </Button>

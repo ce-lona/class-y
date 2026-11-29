@@ -70,6 +70,10 @@ import { intlLocale, t } from "@/i18n";
 
 const C = t.creditNotes;
 
+const S = t.hints.billingSkip;
+/** Gründe, die Admins selbst beheben (Team-Seite); den Rest ergänzt die Person im eigenen Profil. */
+const ADMIN_FIXABLE = new Set(["contract_not_confirmed", "course_without_contract", "employment_type_unresolved"]);
+
 function skipLabel(reason: string): string {
   return C.skipReasons[reason as keyof typeof C.skipReasons] ?? reason;
 }
@@ -301,6 +305,15 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
             <Button
               className="gap-1.5"
               disabled={issue.isPending || !settings?.billing_address_complete || actionable.length === 0}
+              disabledReason={
+                issue.isPending
+                  ? null
+                  : !settings?.billing_address_complete
+                    ? t.hints.issueNoAddress
+                    : rows.length === 0
+                      ? t.hints.issueNothing
+                      : t.hints.issueUpToDate
+              }
               onClick={onIssue}
               data-testid="issue-billing-documents"
             >
@@ -342,25 +355,34 @@ export function BillingDocumentsPanel({ company }: { company: ManagedCompany }) 
                 </p>
               )
             ) : (
-              <div className="space-y-1.5 text-sm">
-                <p className="flex flex-wrap items-center gap-2 text-warning">
-                  <AlertTriangle className="size-4 shrink-0" />
-                  <span>
-                    {skipped.length === 1 ? C.checkSkippedOne : fill(C.checkSkipped, { count: skipped.length })}
-                  </span>
-                  <Link href="/trainers" className="font-semibold underline">
-                    {C.checkContractsLink}
-                  </Link>
-                </p>
-                <ul className="ml-6 list-disc space-y-0.5 text-muted-foreground">
-                  {skipped.map((r) => (
-                    <li key={`${r.trainer_id}-${r.kind}-${r.purpose}`}>
-                      <span className="font-medium text-foreground">{r.trainer_name}</span>:{" "}
-                      {r.skip_reasons.map(skipLabel).join(", ")}
+              <ul className="space-y-1.5 text-sm" data-testid="checklist-skipped">
+                {skipped.map((r) => {
+                  const adminFix = r.skip_reasons.some((x) => ADMIN_FIXABLE.has(x));
+                  return (
+                    <li
+                      key={`${r.trainer_id}-${r.kind}-${r.purpose}`}
+                      className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-warning"
+                    >
+                      <AlertTriangle className="size-4 shrink-0" />
+                      <span>
+                        {fill(r.kind === "credit_note" ? S.noCreditNote : S.noStatement, {
+                          name: r.trainer_name ?? S.unnamed,
+                          reasons: r.skip_reasons.map(skipLabel).join(", "),
+                        })}
+                      </span>
+                      {adminFix ? (
+                        <Link href="/trainers" className="font-semibold underline">
+                          {S.openTeam}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {fill(S.personFixes, { name: r.trainer_name ?? S.unnamed })}
+                        </span>
+                      )}
                     </li>
-                  ))}
-                </ul>
-              </div>
+                  );
+                })}
+              </ul>
             )}
             {isAdmin && withoutSupplier.length > 0 && (
               <p className="flex flex-wrap items-center gap-2 text-sm text-warning" data-testid="checklist-supplier-missing">

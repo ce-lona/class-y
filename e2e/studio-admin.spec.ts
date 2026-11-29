@@ -67,7 +67,14 @@ test("Plattform: Als Firmen-Admin ansehen ist nur lesend und steht im Verlauf", 
 
   // Schreibende Knöpfe sind gesperrt, Navigation bleibt bedienbar
   await page.goto("/settings?section=studios");
-  await expect(page.getByRole("button", { name: "Neues Studio" })).toHaveCSS("pointer-events", "none");
+  const newStudio = page.getByRole("button", { name: "Neues Studio" });
+  await newStudio.hover();
+  const reason = page.getByRole("tooltip").filter({ hasText: "Änderungen gesperrt" });
+  await expect(reason).toBeVisible();
+  // Klick wird abgefangen: kein Formular, stattdessen der Grund
+  await newStudio.click();
+  await expect(reason).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.goto("/settings?section=log");
   await expect(page.getByTestId("audit-log").getByText(/Als Firmen-Admin angesehen/).first()).toBeVisible();

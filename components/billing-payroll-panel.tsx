@@ -111,7 +111,7 @@ export function BillingPayrollPanel({ company }: { company: ManagedCompany }) {
             ))}
           </div>
         </div>
-        <Button className="gap-1.5" disabled={rows.length === 0} onClick={onDownload} data-testid="download-payroll">
+        <Button className="gap-1.5" disabled={rows.length === 0} disabledReason={t.hints.payrollEmpty} onClick={onDownload} data-testid="download-payroll">
           <Download className="size-4" />
           {L.download}
         </Button>

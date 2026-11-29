@@ -106,6 +106,19 @@ export function BillingExportPanel({
 
   const summary = useMemo(() => summarizeBilling(filteredRows), [filteredRows]);
 
+  // Warnungen nennen, wen es betrifft, statt nur zu zählen.
+  const notLoggedNames = useMemo(
+    () => affectedNames(filteredRows.filter((r) => r.category === "not_logged")),
+    [filteredRows]
+  );
+  const missingRateNames = useMemo(
+    () =>
+      affectedNames(
+        filteredRows.filter((r) => (r.category === "given" || r.category === "substitution") && !r.rate_model)
+      ),
+    [filteredRows]
+  );
+
   // Ungeprüfte Kurse einzeln benennen: welcher Kurs, warum, und wo man ihn prüft.
   const pendingRows = useMemo(
     () =>
@@ -161,6 +174,7 @@ export function BillingExportPanel({
   }, [activeStudio, activeTrainer, companyName, scope, studioOptions, summary.trainers, trainerOptions]);
 
   const canExport = !isLoading && !isError && filteredRows.length > 0;
+  const exportBlockedReason = isLoading ? t.hints.loading : isError ? t.hints.loadError : t.hints.exportNoRows;
 
   function exportDetailCsv() {
     downloadFile(
@@ -303,7 +317,10 @@ export function BillingExportPanel({
           {summary.not_logged > 0 && (
             <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              {fill(t.billing.warnNotLogged, { count: summary.not_logged })}
+              <span>
+                {fill(t.billing.warnNotLogged, { count: summary.not_logged })}{" "}
+                {fill(t.hints.affects, { names: notLoggedNames })}
+              </span>
             </p>
           )}
           {summary.review_pending > 0 && (
@@ -344,7 +361,15 @@ export function BillingExportPanel({
           {summary.missingRate > 0 && (
             <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              {fill(t.billing.warnMissingRate, { count: summary.missingRate })}
+              <span>
+                {fill(t.billing.warnMissingRate, { count: summary.missingRate })}{" "}
+                {fill(t.hints.affects, { names: missingRateNames })}{" "}
+                {scope === "company" && (
+                  <Link href="/trainers" className="font-semibold underline">
+                    {t.hints.checkContracts}
+                  </Link>
+                )}
+              </span>
             </p>
           )}
         </div>
@@ -455,19 +480,19 @@ export function BillingExportPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Button variant="outline" onClick={previewPdf} disabled={!canExport} data-testid="pdf-preview">
+        <Button variant="outline" onClick={previewPdf} disabled={!canExport} disabledReason={exportBlockedReason} data-testid="pdf-preview">
           <Eye className="size-4" />
           {t.pdfViewer.preview}
         </Button>
-        <Button onClick={exportPdf} disabled={!canExport}>
+        <Button onClick={exportPdf} disabled={!canExport} disabledReason={exportBlockedReason}>
           <FileText className="size-4" />
           {t.billing.exportPdf}
         </Button>
-        <Button variant="outline" onClick={exportDetailCsv} disabled={!canExport}>
+        <Button variant="outline" onClick={exportDetailCsv} disabled={!canExport} disabledReason={exportBlockedReason}>
           <FileSpreadsheet className="size-4" />
           {t.billing.exportCsv}
         </Button>
-        <Button variant="outline" onClick={exportSummaryCsv} disabled={!canExport}>
+        <Button variant="outline" onClick={exportSummaryCsv} disabled={!canExport} disabledReason={exportBlockedReason}>
           <FileSpreadsheet className="size-4" />
           {t.billing.exportCsvSummary}
         </Button>
@@ -481,4 +506,14 @@ export function BillingExportPanel({
       {pdfPreview.viewer}
     </div>
   );
+}
+
+/** „Eva Kern (2), David Meier“ – wer von einer Warnung betroffen ist, alphabetisch. */
+function affectedNames(rows: { trainer_name: string }[]): string {
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.trainer_name, (counts.get(r.trainer_name) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, "de"))
+    .map(([name, n]) => (n > 1 ? `${name} (${n})` : name))
+    .join(", ");
 }

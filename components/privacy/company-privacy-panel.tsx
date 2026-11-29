@@ -214,7 +214,7 @@ export function CompanyPrivacyPanel({
                       variant="destructive"
                       size="sm"
                       disabled={!!blocked || deleteUser.isPending}
-                      title={blocked ? t.privacy.blocked[blocked] : undefined}
+                      disabledReason={blocked ? t.privacy.blocked[blocked] : null}
                       aria-label={`${t.privacy.deletePerson} ${personLabel(person)}`}
                       onClick={() => setToDelete(person)}
                     >

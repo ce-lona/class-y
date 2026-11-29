@@ -16,6 +16,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useViewSession } from "@/hooks/useViewAs";
 import { ViewAsBar } from "@/components/app-shell/view-as-bar";
+import { ReadOnlyHint } from "@/components/app-shell/read-only-hint";
 import { t } from "@/i18n";
 
 const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
@@ -92,6 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <ContextBar />
         <ViewAsBar />
         <main className="flex min-w-0 flex-1 flex-col" data-readonly={viewSession ? "" : undefined}>
+          {viewSession && <ReadOnlyHint />}
           {children}
         </main>
       </div>

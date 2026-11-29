@@ -207,7 +207,9 @@ function OptionsForm({
         </p>
       )}
       {errorKey && <p className="text-sm text-destructive">{T.errors[errorKey] ?? T.errors.generic}</p>}
-      <Button size="sm" onClick={onSave} disabled={set.isPending || (form === "summary" && !label.trim())}>
+      <Button size="sm" onClick={onSave} disabled={set.isPending || (form === "summary" && !label.trim())}
+        disabledReason={!set.isPending ? t.hints.labelEmpty : null}
+      >
         {t.common.save}
       </Button>
     </div>

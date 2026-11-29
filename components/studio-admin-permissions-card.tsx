@@ -156,7 +156,7 @@ export function StudioAdminPermissionsCard({
 
       {canEdit && (
         <div className="flex items-center gap-3">
-          <Button type="button" disabled={!dirty || save.isPending} onClick={handleSave}>
+          <Button type="button" disabled={!dirty || save.isPending} disabledReason={!dirty ? t.hints.noChanges : null} onClick={handleSave}>
             {t.common.save}
           </Button>
           {message && <p className="text-sm text-muted-foreground">{message}</p>}

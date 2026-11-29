@@ -157,7 +157,7 @@ export function EmploymentTypeEditor({
                 <SelectItem value={UNRESOLVED}>{E.unresolved}</SelectItem>
               </SelectContent>
             </Select>
-            <Button size="sm" className="h-9" disabled={busy || !changed} onClick={save} data-testid="employment-type-save">
+            <Button size="sm" className="h-9" disabled={busy || !changed} disabledReason={!busy && !changed ? t.hints.noChanges : null} onClick={save} data-testid="employment-type-save">
               {E.save}
             </Button>
           </div>

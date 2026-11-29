@@ -257,6 +257,7 @@ export function CoursePlanEditor({
               else setPreviewOpen(true);
             }}
             disabled={publishPlan.isPending || draftSlots.length === 0}
+            disabledReason={draftSlots.length === 0 ? t.hints.planNoSlots : null}
             className="gap-1.5"
           >
             <Eye className="size-4" />
@@ -305,8 +306,8 @@ export function CoursePlanEditor({
           initial={null}
           {...formProps}
           onSubmit={handleAddSlot}
-          renderActions={({ submit, disabled }) => (
-            <Button type="button" variant="secondary" onClick={submit} disabled={disabled} className="gap-1.5">
+          renderActions={({ submit, disabled, disabledReason }) => (
+            <Button type="button" variant="secondary" onClick={submit} disabled={disabled} disabledReason={disabledReason} className="gap-1.5">
               <Plus className="size-4" />
               <span>{t.plans.addSlot}</span>
             </Button>
@@ -407,7 +408,7 @@ function SlotForm({
   layout: "inline" | "dialog";
   initial: TimetableSlot | null;
   onSubmit: (slot: SlotDraft) => void;
-  renderActions: (args: { submit: () => void; disabled: boolean }) => ReactNode;
+  renderActions: (args: { submit: () => void; disabled: boolean; disabledReason: string | null }) => ReactNode;
 }) {
   const id = (name: string) => `${idPrefix}-${name}`;
   const [weekday, setWeekday] = useState<string>(String(initial?.weekday ?? 1));
@@ -508,7 +509,11 @@ function SlotForm({
   }
 
   const inline = layout === "inline";
-  const actions = renderActions({ submit, disabled: !isSpecial && (noCourseTypes || noTrainers) });
+  const actions = renderActions({
+    submit,
+    disabled: !isSpecial && (noCourseTypes || noTrainers),
+    disabledReason: noCourseTypes ? t.hints.slotNoCourseTypes : noTrainers ? t.hints.slotNoTrainers : null,
+  });
 
   return (
     <>
@@ -744,7 +749,7 @@ function SlotEditDialog({
                   initial={slot}
                   {...formProps}
                   onSubmit={(next) => onSave(slot.id, next)}
-                  renderActions={({ submit, disabled }) => (
+                  renderActions={({ submit, disabled, disabledReason }) => (
                     <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
                       <Popover.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
                         <Popover.Trigger
@@ -793,7 +798,7 @@ function SlotEditDialog({
                         <Dialog.Close render={<Button type="button" variant="outline" />}>
                           {t.common.cancel}
                         </Dialog.Close>
-                        <Button type="button" onClick={submit} disabled={disabled} className="gap-1.5">
+                        <Button type="button" onClick={submit} disabled={disabled} disabledReason={disabledReason} className="gap-1.5">
                           <Check className="size-4" />
                           <span>{t.plans.applySlotChange}</span>
                         </Button>
@@ -908,7 +913,7 @@ function PlanPreview({
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2 border-t border-border pt-4">
-        <Button type="button" onClick={onPublish} disabled={publishing || noChanges} className="flex-1 gap-1.5">
+        <Button type="button" onClick={onPublish} disabled={publishing || noChanges} disabledReason={noChanges && !publishing ? t.hints.planNoChanges : null} className="flex-1 gap-1.5">
           <Check className="size-4" />
           {t.plans.previewPublish}
         </Button>

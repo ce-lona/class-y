@@ -92,7 +92,7 @@ function CommentDrawer({
           <Button type="button" variant="outline" onClick={onClose}>
             {t.common.cancel}
           </Button>
-          <Button type="submit" disabled={!body.trim() || comment.isPending}>
+          <Button type="submit" disabled={!body.trim() || comment.isPending} disabledReason={!body.trim() ? t.hints.commentEmpty : null}>
             {C.send}
           </Button>
         </div>

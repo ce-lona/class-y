@@ -751,6 +751,17 @@ export function LogCourseForm({
                   ? !activeSlot || (needsCourseType && !effectiveCourseTypeId)
                   : !effectiveStudioId || !effectiveCourseTypeId)
               }
+              disabledReason={
+                logSession.isPending
+                  ? null
+                  : mode === "planned"
+                    ? !activeSlot
+                      ? t.hints.logNoSlot
+                      : t.hints.logNoCourseType
+                    : !effectiveStudioId
+                      ? t.hints.logNoStudio
+                      : t.hints.logNoCourseType
+              }
               className="h-11 w-full gap-2"
             >
               <Check className="size-4" />

@@ -221,7 +221,9 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
 
       {canEdit && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled={!dirty || !toleranceValid || save.isPending} onClick={handleSave}>
+          <Button type="button" disabled={!dirty || !toleranceValid || save.isPending}
+            disabledReason={!dirty ? t.hints.noChanges : !toleranceValid ? t.hints.toleranceInvalid : null}
+            onClick={handleSave}>
             {t.common.save}
           </Button>
           {!toleranceValid && <p className="text-sm text-destructive">{T.toleranceInvalid}</p>}

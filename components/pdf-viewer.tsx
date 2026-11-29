@@ -256,13 +256,13 @@ export function PdfViewerDialog({
   const navButtons = (size: "icon-sm" | "icon") =>
     total > 1 && (
       <>
-        <Button variant="ghost" size={size} onClick={() => go(-1)} disabled={index === 0} aria-label={V.previous}>
+        <Button variant="ghost" size={size} onClick={() => go(-1)} disabled={index === 0} disabledReason={t.hints.pdfFirst} aria-label={V.previous}>
           <ChevronLeft />
         </Button>
         <span className="min-w-14 text-center text-xs font-semibold tabular-nums text-muted-foreground" aria-live="polite">
           {position}
         </span>
-        <Button variant="ghost" size={size} onClick={() => go(1)} disabled={index >= total - 1} aria-label={V.next}>
+        <Button variant="ghost" size={size} onClick={() => go(1)} disabled={index >= total - 1} disabledReason={t.hints.pdfLast} aria-label={V.next}>
           <ChevronRight />
         </Button>
       </>
@@ -304,7 +304,7 @@ export function PdfViewerDialog({
             <div className="hidden items-center gap-0.5 sm:flex">
               {navButtons("icon-sm")}
               {total > 1 && <span className="mx-1.5 h-5 w-px bg-border" />}
-              <Button variant="ghost" size="icon-sm" onClick={zoomOut} disabled={!ready || zoom <= MIN_ZOOM} aria-label={V.zoomOut}>
+              <Button variant="ghost" size="icon-sm" onClick={zoomOut} disabled={!ready || zoom <= MIN_ZOOM} disabledReason={!ready ? t.hints.pdfLoading : t.hints.zoomMin} aria-label={V.zoomOut}>
                 <ZoomOut />
               </Button>
               <Button
@@ -313,26 +313,27 @@ export function PdfViewerDialog({
                 className="min-w-14 px-1.5 tabular-nums"
                 onClick={() => setZoom(1)}
                 disabled={!ready}
+                disabledReason={t.hints.pdfLoading}
                 aria-label={V.zoomFit}
                 title={V.zoomFit}
               >
                 {Math.round(zoom * 100)} %
               </Button>
-              <Button variant="ghost" size="icon-sm" onClick={zoomIn} disabled={!ready || zoom >= MAX_ZOOM} aria-label={V.zoomIn}>
+              <Button variant="ghost" size="icon-sm" onClick={zoomIn} disabled={!ready || zoom >= MAX_ZOOM} disabledReason={!ready ? t.hints.pdfLoading : t.hints.zoomMax} aria-label={V.zoomIn}>
                 <ZoomIn />
               </Button>
               <span className="mx-1.5 h-5 w-px bg-border" />
-              <Button variant="ghost" size="sm" onClick={onPrint} disabled={!ready || printing}>
+              <Button variant="ghost" size="sm" onClick={onPrint} disabled={!ready || printing} disabledReason={printing ? t.hints.printing : t.hints.pdfLoading}>
                 {printing ? <LoaderCircle className="animate-spin" /> : <Printer />}
                 <span className="hidden md:inline">{V.print}</span>
               </Button>
               {shareable && (
-                <Button variant="ghost" size="sm" onClick={onShare} disabled={!bytes.data}>
+                <Button variant="ghost" size="sm" onClick={onShare} disabled={!bytes.data} disabledReason={t.hints.pdfLoading}>
                   <Share2 />
                   <span className="hidden md:inline">{V.share}</span>
                 </Button>
               )}
-              <Button variant="outline" size="sm" onClick={onDownload} disabled={!bytes.data} data-testid="pdf-viewer-download">
+              <Button variant="outline" size="sm" onClick={onDownload} disabled={!bytes.data} disabledReason={t.hints.pdfLoading} data-testid="pdf-viewer-download">
                 <Download />
                 <span>{V.download}</span>
               </Button>
@@ -394,15 +395,15 @@ export function PdfViewerDialog({
           <div className="flex items-center justify-between gap-1 border-t border-border px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:hidden">
             <div className="flex items-center">{navButtons("icon")}</div>
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" onClick={onPrint} disabled={!ready || printing} aria-label={V.print}>
+              <Button variant="ghost" size="icon" onClick={onPrint} disabled={!ready || printing} disabledReason={printing ? t.hints.printing : t.hints.pdfLoading} aria-label={V.print}>
                 {printing ? <LoaderCircle className="animate-spin" /> : <Printer />}
               </Button>
               {shareable && (
-                <Button variant="ghost" size="icon" onClick={onShare} disabled={!bytes.data} aria-label={V.share}>
+                <Button variant="ghost" size="icon" onClick={onShare} disabled={!bytes.data} disabledReason={t.hints.pdfLoading} aria-label={V.share}>
                   <Share2 />
                 </Button>
               )}
-              <Button variant="outline" onClick={onDownload} disabled={!bytes.data}>
+              <Button variant="outline" onClick={onDownload} disabled={!bytes.data} disabledReason={t.hints.pdfLoading}>
                 <Download />
                 <span>{V.download}</span>
               </Button>

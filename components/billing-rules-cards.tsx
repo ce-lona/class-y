@@ -721,6 +721,7 @@ function CoordinationCard({ companyId, rules }: { companyId: string; rules: Bill
             variant="outline"
             className="gap-1.5"
             disabled={!studioId || !trainerId || !amount || add.isPending}
+            disabledReason={add.isPending ? null : t.hints.ruleMissing}
             onClick={onAdd}
           >
             <Plus className="size-4" />

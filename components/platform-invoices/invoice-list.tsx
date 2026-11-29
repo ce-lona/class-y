@@ -99,7 +99,7 @@ function CorrectionRequestDrawer({
           <Button type="button" variant="outline" onClick={onClose}>
             {t.common.cancel}
           </Button>
-          <Button type="submit" disabled={!message.trim() || request.isPending}>
+          <Button type="submit" disabled={!message.trim() || request.isPending} disabledReason={!message.trim() ? t.hints.messageEmpty : null}>
             {L.requestSend}
           </Button>
         </div>

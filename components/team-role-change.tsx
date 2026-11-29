@@ -178,7 +178,7 @@ export function TeamRoleSection({
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="flex gap-2 pt-1">
-            <Button size="sm" onClick={save} disabled={!target || change.isPending} className="gap-1.5">
+            <Button size="sm" onClick={save} disabled={!target || change.isPending} disabledReason={!target ? t.hints.roleNotChosen : null} className="gap-1.5">
               <Check className="size-3.5" />
               {t.team.changeRoleSave}
             </Button>

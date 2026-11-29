@@ -303,6 +303,9 @@ function SubstitutionRequestDrawer({
                   ? openSub.isPending
                   : requestSub.isPending || eligibleColleagues.length === 0
               }
+              disabledReason={
+                mode !== "open" && eligibleColleagues.length === 0 ? t.hints.substitutionNoColleagues : null
+              }
               className="flex-1 gap-1.5"
             >
               <Repeat className="size-4" />
