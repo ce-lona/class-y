@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, FileSpreadsheet, FileText, Info } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, FileSpreadsheet, FileText, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -20,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useBillingExport } from "@/hooks/useBillingExport";
+import { useCourseReviews } from "@/hooks/useCourseReviews";
 import {
   billingFileName,
   buildBillingPdf,
@@ -35,6 +37,7 @@ import {
   summarizeBilling,
   type BillingScope,
 } from "@/lib/billingExport";
+import { formatShortDayMonth, formatTimeShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/de";
 
@@ -100,6 +103,33 @@ export function BillingExportPanel({
   );
 
   const summary = useMemo(() => summarizeBilling(filteredRows), [filteredRows]);
+
+  // Ungeprüfte Kurse einzeln benennen: welcher Kurs, warum, und wo man ihn prüft.
+  const pendingRows = useMemo(
+    () =>
+      filteredRows
+        .filter((r) => r.category === "review_pending")
+        .sort((a, b) => (a.course_date + a.start_time).localeCompare(b.course_date + b.start_time)),
+    [filteredRows]
+  );
+  const { data: pendingReviews } = useCourseReviews(
+    scope === "company" && pendingRows.length > 0 ? companyId : undefined,
+    "pending"
+  );
+  const reasonsBySession = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of pendingReviews ?? []) {
+      map.set(r.session_id, r.review_reasons.map((reason) => t.reviews.reasons[reason]).join(", "));
+    }
+    return map;
+  }, [pendingReviews]);
+  function pendingReason(row: (typeof pendingRows)[number]): string {
+    const fromReview = row.session_id ? reasonsBySession.get(row.session_id) : undefined;
+    if (fromReview) return fromReview;
+    if (row.is_ad_hoc) return t.reviews.reasons.adhoc;
+    if (row.substituted_trainer_name) return fill(t.billing.substitutionFor, { name: row.substituted_trainer_name });
+    return t.billing.reviewDeviation;
+  }
   const monthOpen = isMonthOpen(month);
   const hasFixed = summary.trainers.some((tr) => tr.fixedAmount != null);
 
@@ -261,10 +291,39 @@ export function BillingExportPanel({
             </p>
           )}
           {summary.review_pending > 0 && (
-            <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              {fill(t.billing.warnReviewPending, { count: summary.review_pending })}
-            </p>
+            <div className="space-y-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning" data-testid="billing-review-pending">
+              <p className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                <span>{fill(t.billing.warnReviewPending, { count: summary.review_pending })}</span>
+              </p>
+              <ul className="space-y-1 pl-6 text-foreground">
+                {pendingRows.map((r) => (
+                  <li key={r.row_key} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="font-semibold tabular-nums">
+                      {formatShortDayMonth(r.course_date)}, {formatTimeShort(r.start_time)} – {formatTimeShort(r.end_time)}
+                    </span>
+                    <span>{r.course_type_name}</span>
+                    <span className="text-muted-foreground">
+                      {[scope === "company" ? r.trainer_name : null, r.studio_name].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="rounded-md bg-card/70 px-1.5 py-0.5 text-xs font-semibold text-warning">
+                      {pendingReason(r)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {scope === "company" ? (
+                <Link
+                  href="/monitoring?view=review"
+                  className="ml-6 inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                >
+                  {t.billing.goToReview}
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              ) : (
+                <p className="pl-6 text-xs">{t.billing.reviewByStudio}</p>
+              )}
+            </div>
           )}
           {summary.missingRate > 0 && (
             <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
