@@ -9,7 +9,7 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   await expect(page).toHaveURL(/\/settings\?section=studios/);
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
   await expect(nav.locator('a[href="/overview"]')).toBeVisible();
-  for (const name of ["Kurse", "Kurspläne", "Team", "Abrechnung"]) {
+  for (const name of ["Kurse", "Kurspläne", "Personal", "Abrechnung"]) {
     await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Einstellungen", exact: true })).toBeVisible();
@@ -37,10 +37,10 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   await expect(log.getByRole("row").filter({ hasText: studioName })).toBeVisible();
 });
 
-test("Team: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", async ({ page }) => {
+test("Personal: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", async ({ page }) => {
   await loginAsPlatformAdmin(page);
   await page.goto("/team");
-  await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Personal", level: 1 })).toBeVisible();
 
   // Ein Schritt: Rollenwahl oben, darunter das passende Formular
   await page.getByRole("button", { name: "Person hinzufügen" }).click();
@@ -54,8 +54,38 @@ test("Team: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", asy
   await expect(drawer).toHaveCount(0);
 
   // Klick auf eine Person öffnet das Seitenpanel
-  await page.getByRole("row").nth(1).click();
+  await page.getByTestId("team-row").first().click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Stammdaten" })).toBeVisible();
+});
+
+test("Personal: eine Liste ohne Tabs, Rollen als Pills, Verträge gruppiert; Übersicht verlinkt", async ({ page }) => {
+  await loginAsPlatformAdmin(page);
+  await page.goto("/team");
+  await expect(page.getByRole("heading", { name: "Personal", level: 1 })).toBeVisible();
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+
+  // Rollenfilter als Pills mit Anzahl, Suche daneben
+  const pills = page.getByRole("group", { name: "Nach Rolle filtern" });
+  await expect(pills.getByRole("button", { name: /^Alle/ })).toHaveAttribute("aria-pressed", "true");
+  await pills.getByRole("button", { name: /^Admins/ }).click();
+  const rows = page.getByTestId("team-row");
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) await expect(row).toContainText("Admin");
+  await pills.getByRole("button", { name: /^Alle/ }).click();
+
+  // Abschnitte: „Alle weiteren“ gibt es immer (mindestens der Admin selbst)
+  await expect(page.getByTestId("team-group-team")).toBeVisible();
+
+  // Übersicht: Karte „Zu prüfen“; Vertragspunkte verlinken auf die gruppierte Liste
+  await page.goto("/overview");
+  await expect(page.getByRole("heading", { name: "Zu prüfen", level: 2 })).toBeVisible();
+  const contractLink = page.locator('a[href^="/team?group="]').first();
+  if (await contractLink.count()) {
+    const href = await contractLink.getAttribute("href");
+    await contractLink.click();
+    await expect(page).toHaveURL(href!);
+    await expect(page.getByTestId(`team-group-${href!.split("=")[1]}`)).toBeVisible();
+  }
 });
 
 test("Plattform: Als Firmen-Admin ansehen ist nur lesend und steht im Verlauf", async ({ page }) => {

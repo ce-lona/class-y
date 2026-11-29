@@ -5,15 +5,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  Building2,
   CheckCircle2,
   Plus,
-  Receipt,
   Send,
-  ShieldCheck,
   UserPlus,
-  Users,
-  UsersRound,
 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,16 +24,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  NoSearchResults,
-  SearchInput,
-  matchesSearch,
-} from "@/components/list-toolbar";
 import { useAddCompanyAdmin, useMyCompany } from "@/hooks/useCompanyAdmins";
-import { TeamOverview } from "@/components/team-overview";
+import { TeamGroups } from "@/components/team-groups";
 import { RoleExplanation, roleSummary } from "@/components/role-explanation";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
-import { CompanyAdminsPanel } from "@/components/company-admins-panel";
 import { BookkeeperInviteDrawer, BookkeepersPanel } from "@/components/bookkeepers-panel";
 import { setTeamMemberName, type TeamMember } from "@/lib/team";
 import {
@@ -54,7 +43,6 @@ import {
 } from "@/hooks/useCoordinators";
 import { useStudios } from "@/hooks/useStudios";
 import { coordinationOffered, type CompanyCoordinator } from "@/lib/coordinators";
-import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   employmentTypeOptions,
@@ -68,7 +56,7 @@ import { ContractBoard, type ContractFilter } from "@/components/contract-board"
 import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n";
 
-type TeamSection = "all" | "admins" | "bookkeepers" | "contracts" | "coordinators";
+type TeamSection = "all" | "contracts";
 type AddKind = "admin" | "coordinator" | "bookkeeper" | "trainer";
 
 export default function TrainersPage() {
@@ -86,7 +74,7 @@ function TeamPage() {
 
   const { data: contracts, isLoading, isError } = useCompanyContracts(companyId);
   const { data: studios } = useStudios(companyId);
-  const { data: coordinators, isLoading: coordsLoading } = useCompanyCoordinators(
+  const { data: coordinators } = useCompanyCoordinators(
     companyId,
     isFullAdmin
   );
@@ -109,19 +97,15 @@ function TeamPage() {
 
   const queryClient = useQueryClient();
   const addAdmin = useAddCompanyAdmin(companyId);
-  // Team-Tab: Company-Admins starten bei „Alle“, Studio-Admins sehen nur die Verträge.
-  // /team zeigt zuerst alle Personen, /trainers (Studio-Admins, alte Links) die Verträge.
+  // Team (Company-Admins, /team): eine gruppierte Liste aller Personen ohne Tabs (TeamGroups).
+  // /trainers (Kurskoordination, alte Links) zeigt die Vertragsübersicht.
   const pathname = usePathname();
-  // Deep-Link von der Übersicht: /team?tab=contracts öffnet direkt die Trainer-Verträge.
+  // Deep-Link aus der Übersicht: /team?group=todo|wait springt zum Abschnitt.
   const searchParams = useSearchParams();
-  const [sectionChoice, setSection] = useState<TeamSection | null>(
-    searchParams.get("tab") === "contracts" ? "contracts" : null
-  );
-  const chosenSection: TeamSection = !isFullAdmin
-    ? "contracts"
-    : (sectionChoice ?? (pathname?.startsWith("/team") ? "all" : "contracts"));
-  const section: TeamSection =
-    chosenSection === "coordinators" && studios && !showCoordinatorsTab ? "all" : chosenSection;
+  const groupParam = searchParams.get("group");
+  const initialGroup = groupParam === "todo" || groupParam === "wait" ? groupParam : null;
+  const section: TeamSection = isFullAdmin && pathname?.startsWith("/team") ? "all" : "contracts";
+  const [bookkeepersOpen, setBookkeepersOpen] = useState(false);
   // „Person hinzufügen“ in einem Schritt: Rollenwahl oben im jeweiligen Formular-Drawer.
   const [unifiedAdd, setUnifiedAdd] = useState(false);
   const [addRole, setAddRole] = useState<AddKind>("trainer");
@@ -231,23 +215,12 @@ function TeamPage() {
     else openContractDrawer();
   }
 
-  function openMember(member: TeamMember) {
-    if (member.role === "company_admin") {
-      setSection("admins");
-      return;
-    }
-    if (member.role === "bookkeeper") {
-      setSection("bookkeepers");
-      return;
-    }
-    setSearch(member.email);
-    setStudioFilter("all");
-    if (member.role === "coordinator") {
-      setSection("coordinators");
-    } else {
-      setFilter("all");
-      setSection("contracts");
-    }
+  function editCoordinator(member: TeamMember) {
+    const coord = coordinators?.find((c) => c.user_id === member.user_id);
+    if (!coord) return;
+    setEditCoordError(null);
+    setEditCoordStudioIds(coord.studio_ids);
+    setEditingCoord(coord);
   }
 
   async function handleInviteAdmin(e: React.FormEvent) {
@@ -421,18 +394,6 @@ function TeamPage() {
     (c) => c.status === "active" || c.status === "pending"
   ).length;
 
-  const filteredCoordinators =
-    coordinators?.filter(
-      (coord) =>
-        (studioFilter === "all" || coord.studio_ids.includes(studioFilter)) &&
-        matchesSearch(search, coord.full_name, coord.email, ...studioNamesFor(coord.studio_ids))
-    ) ?? [];
-
-  function resetListFilters() {
-    setSearch("");
-    setStudioFilter("all");
-  }
-
   const noStudios = !studios || studios.length === 0;
   const roleSwitcher = unifiedAdd ? (
     <fieldset className="mb-5 space-y-2 border-b border-border pb-5">
@@ -507,11 +468,6 @@ function TeamPage() {
                 {activeOpenCount}
               </Badge>
             )}
-            {coordinators && section === "coordinators" && (
-              <Badge variant="secondary" className="font-semibold">
-                {coordinators.length}
-              </Badge>
-            )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {isFullAdmin ? (showCoordinatorsTab ? t.team.subtitle : t.team.subtitleNoCoordination) : t.trainers.subtitle}
@@ -529,106 +485,15 @@ function TeamPage() {
             <UserPlus className="size-4" />
             <span>{t.team.addPerson}</span>
           </Button>
-        ) : section === "admins" ? (
-          <Button onClick={openAdminDrawer} className="gap-1.5">
-            <UserPlus className="size-4" />
-            <span>{t.team.inviteAdmin}</span>
-          </Button>
-        ) : section === "bookkeepers" ? (
-          <Button onClick={openBookkeeperDrawer} className="gap-1.5">
-            <UserPlus className="size-4" />
-            <span>{t.bookkeepers.invite}</span>
-          </Button>
-        ) : section === "contracts" ? (
+        ) : (
           canOffer && (
             <Button onClick={openContractDrawer} className="gap-1.5">
               <Plus className="size-4" />
               <span>{t.contracts.offerTitle}</span>
             </Button>
           )
-        ) : canInviteCoordinators ? (
-          <Button onClick={openCoordinatorDrawer} className="gap-1.5">
-            <UserPlus className="size-4" />
-            <span>{t.coordinators.inviteTitle}</span>
-          </Button>
-        ) : null}
+        )}
       </div>
-
-      {isFullAdmin && (
-        <div
-          role="tablist"
-          className="flex max-w-full overflow-x-auto rounded-xl border border-border bg-card p-1 sm:inline-flex"
-        >
-          {(
-            [
-              { key: "all", label: t.team.tabAll, Icon: UsersRound },
-              { key: "admins", label: t.team.tabAdmins, Icon: ShieldCheck },
-              { key: "bookkeepers", label: t.team.tabBookkeepers, Icon: Receipt },
-            ] as const
-          ).map(({ key, label, Icon }) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={section === key}
-              onClick={() => setSection(key)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
-                section === key
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Icon className="size-4" />
-              <span>{label}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={section === "contracts"}
-            onClick={() => setSection("contracts")}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
-              section === "contracts"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Users className="size-4" />
-            <span>{t.coordinators.tabContracts}</span>
-          </button>
-          {showCoordinatorsTab && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={section === "coordinators"}
-            onClick={() => setSection("coordinators")}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
-              section === "coordinators"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <ShieldCheck className="size-4" />
-            <span>{t.coordinators.tabCoordinators}</span>
-            {coordinators && coordinators.length > 0 && (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[11px] leading-none",
-                  section === "coordinators"
-                    ? "bg-primary-foreground/20"
-                    : "bg-muted text-foreground"
-                )}
-              >
-                {coordinators.length}
-              </span>
-            )}
-          </button>
-          )}
-        </div>
-      )}
 
       {success && (
         <div className="flex items-center gap-2 rounded-xl border border-success/20 bg-success-bg px-4 py-3 text-sm font-medium text-success">
@@ -1139,95 +1004,32 @@ function TeamPage() {
         )}
       </Drawer>
 
-      {section === "coordinators" && coordinators && coordinators.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t.trainers.searchPlaceholder}
-            className="sm:ml-auto"
-          />
-        </div>
+      {/* Drawer: Buchhaltung verwalten (Links neu erzeugen, entfernen) */}
+      {isFullAdmin && (
+        <Drawer open={bookkeepersOpen} onClose={() => setBookkeepersOpen(false)} title={t.teamGroups.bookkeepersTitle}>
+          <BookkeepersPanel companyId={companyId} />
+        </Drawer>
       )}
 
       {section === "all" ? (
-        <TeamOverview companyId={companyId} companyName={company?.name ?? ""} onOpen={openMember} />
-      ) : section === "admins" ? (
-        <CompanyAdminsPanel companyId={companyId} />
-      ) : section === "bookkeepers" && isFullAdmin ? (
-        <BookkeepersPanel companyId={companyId} />
-      ) : section === "coordinators" && isFullAdmin ? (
-        !studios || studios.length === 0 ? (
-          <div className="flex flex-col items-center gap-2.5 rounded-xl border border-border bg-card p-10 text-center">
-            <Building2 className="size-8 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">{t.coordinators.noStudiosYet}</p>
-          </div>
-        ) : coordsLoading ? (
-          <p className="text-sm text-muted-foreground">{t.common.loading}</p>
-        ) : coordinators && coordinators.length > 0 ? (
-          filteredCoordinators.length === 0 ? (
-            <div className="rounded-xl border border-border bg-card">
-              <NoSearchResults onReset={resetListFilters} />
-            </div>
-          ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {filteredCoordinators.map((coord) => (
-              <div
-                key={coord.user_id}
-                className="space-y-3 rounded-xl border border-border bg-card p-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-link-500 text-xs font-bold text-white">
-                      {getInitials(coord.full_name, coord.email)}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{coord.full_name || coord.email}</p>
-                      {coord.full_name && (
-                        <p className="truncate text-xs text-muted-foreground">{coord.email}</p>
-                      )}
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setEditCoordError(null);
-                      setEditCoordStudioIds(coord.studio_ids);
-                      setEditingCoord(coord);
-                    }}
-                  >
-                    {t.coordinators.editStudiosButton}
-                  </Button>
-                </div>
-
-                <div className="space-y-1.5 border-t border-border pt-3">
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    {t.coordinators.exclusiveStudiosLabel}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {coord.studio_ids.map((sid) => (
-                      <Badge key={sid} variant="secondary" className="gap-1 font-medium">
-                        <Building2 className="size-3" />
-                        <span>{studioNameMap.get(sid) ?? sid}</span>
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          )
-        ) : (
-          <div className="flex flex-col items-center gap-2.5 rounded-xl border border-border bg-card p-10 text-center">
-            <div className="flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
-              <ShieldCheck className="size-5" />
-            </div>
-            <p className="font-medium">{t.coordinators.empty}</p>
-            <p className="max-w-md text-sm text-muted-foreground">{t.coordinators.emptyHint}</p>
-          </div>
-        )
+        <TeamGroups
+          companyId={companyId}
+          companyName={company?.name ?? ""}
+          initialGroup={initialGroup}
+          canEndContracts={canEndContracts}
+          onEditStudios={
+            studios && studios.length > 1
+              ? (c) => {
+                  setSuccess(null);
+                  setEditContractStudioIds(c.studio_ids ?? []);
+                  setEditingContract({ id: c.id, label: c.trainer_name || c.trainer_email });
+                }
+              : undefined
+          }
+          onEditCoordinator={editCoordinator}
+          onManageBookkeepers={() => setBookkeepersOpen(true)}
+          onMessage={setSuccess}
+        />
       ) : (
         <>
           <ContractBoard

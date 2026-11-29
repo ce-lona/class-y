@@ -178,9 +178,9 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
 
     await logAdHocCourse(trainer, studioName, courseTypeName, courseDay);
 
-    // 4. Team › Person › Abrechnung: Gutschrift als eine Summenzeile
+    // 4. Personal › Person › Abrechnung: Gutschrift als eine Summenzeile
     await page.goto("/team");
-    await page.getByRole("row").filter({ hasText: trainerEmail }).click();
+    await page.getByTestId("team-row").filter({ hasText: trainerEmail }).click();
     const options = page.getByTestId("contract-billing-options");
     await options.getByLabel("Personalnummer").fill("F-17");
     await options.getByRole("radio", { name: "Eine Summenzeile" }).click();

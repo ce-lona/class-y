@@ -1,0 +1,52 @@
+// Personal (Company-Admins) als eine gruppierte Liste ohne Tabs: „Zu prüfen“, „Warten auf andere“,
+// „Alle weiteren“, Archiv eingeklappt. Dazu die Vertragspunkte in der Übersicht. Eigene Datei, damit
+// parallele Arbeiten an i18n/de.ts nicht kollidieren; eingebunden als t.teamGroups.
+
+export const teamGroupsDe = {
+  subtitle: "Alle Personen deiner Firma mit ihren Verträgen.",
+  roleAll: "Alle",
+  roleFilterLabel: "Nach Rolle filtern",
+  rolePills: {
+    company_admin: "Admins",
+    coordinator: "Kurskoordination",
+    bookkeeper: "Buchhaltung",
+    trainer: "Trainer:innen",
+  },
+  export: "Exportieren",
+  groups: {
+    todo: { title: "Zu prüfen", hint: "freigeben, klären, bestätigen" },
+    wait: { title: "Warten auf andere", hint: "Annahme oder Stammdaten" },
+    team: { title: "Alle weiteren", hint: "" },
+  },
+  archive: "{count} beendete Verträge",
+  archiveOne: "1 beendeter Vertrag",
+  adminLine: "Verwaltet die ganze Firma",
+  bookkeeperLine: "Liest Gutschriften und Abrechnungen",
+  coordinatorLine: "Koordiniert {studios}",
+  empty: "Niemand passt zu diesen Filtern.",
+  bookkeepersTitle: "Buchhaltung verwalten",
+  reasons: {
+    approval: "Freigabe angefragt",
+    approvalWaiting: "Freigabe beim Firmen-Admin",
+    request: "Änderung der Beschäftigungsart beantragt",
+    unresolved: "Beschäftigungsart offen",
+    unresolvedWaiting: "Beschäftigungsart offen",
+    offerOpen: "Angebot nicht angenommen",
+    gaps: "Stammdaten fehlen",
+    confirm: "Noch nicht bestätigt",
+    reconfirm: "Stammdaten geändert",
+    supplier: "Lieferantennr. fehlt",
+    ended: "Beendet",
+    declined: "Abgelehnt",
+    ready: "Abrechnungsbereit",
+  },
+  overview: {
+    title: "Zu prüfen",
+    todo: "{count} Verträge sind noch zu prüfen",
+    todoOne: "1 Vertrag ist noch zu prüfen",
+    wait: "{count} Verträge warten auf Trainer:innen",
+    waitOne: "1 Vertrag wartet auf die Trainer:in",
+    waitHint: "Ohne Annahme und vollständige Stammdaten gibt es keine Gutschrift.",
+    show: "Ansehen",
+  },
+};

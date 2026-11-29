@@ -92,8 +92,8 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
 
   // 2. Admin legt die Buchhaltung an – Checkbox „Einladungs-Mail“ bleibt aus
   await page.goto("/team");
-  await page.getByRole("tab", { name: "Buchhaltung" }).click();
-  await page.getByRole("button", { name: "Buchhaltung hinzufügen" }).click();
+  await page.getByRole("button", { name: "Person hinzufügen" }).click();
+  await page.getByRole("dialog").getByRole("radio", { name: /^Buchhaltung/ }).click();
   await page.locator("#bookkeeper-name").fill(bookkeeperName);
   await page.locator("#bookkeeper-email").fill(bookkeeperEmail);
   await expect(page.getByLabel("Einladungs-Mail jetzt senden")).not.toBeChecked();
@@ -105,17 +105,19 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   expect(inviteLink).toContain("/auth/confirm?token_hash=");
   await page.getByRole("dialog").getByRole("button", { name: "Schließen", exact: true }).first().click();
 
+  // Personal-Liste zeigt die Rolle; „In Buchhaltung bearbeiten“ öffnet die Verwaltung mit der Einladung
+  const teamRow = page.getByTestId("team-row").filter({ hasText: bookkeeperEmail });
+  await expect(teamRow).toContainText("Buchhaltung");
+  await teamRow.click();
+  await page.getByRole("dialog").getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
   const card = page.getByTestId("bookkeeper-card").filter({ hasText: bookkeeperEmail });
   await expect(card).toContainText(bookkeeperName);
   await expect(card).toContainText("Einladung offen");
+  await page.keyboard.press("Escape");
 
   // Es darf keine Mail an die Buchhaltung gegangen sein.
   await page.waitForTimeout(2_000);
   expect(await mailCount(bookkeeperEmail)).toBe(0);
-
-  // Team-Übersicht zeigt die Rolle
-  await page.getByRole("tab", { name: "Alle" }).click();
-  await expect(page.getByRole("row").filter({ hasText: bookkeeperEmail })).toContainText("Buchhaltung");
 
   // 3. Buchhaltung: Passwort über den Link setzen
   const context = await browser.newContext({
@@ -133,7 +135,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
     // Navigation: nur Abrechnung (plus Hilfe/Profil), keine Einstellungen
     const nav = bookkeeper.getByRole("navigation", { name: "Hauptnavigation" });
     await expect(nav.getByRole("link", { name: "Abrechnung" })).toBeVisible();
-    for (const name of ["Übersicht", "Kurse", "Kurspläne", "Team"]) {
+    for (const name of ["Übersicht", "Kurse", "Kurspläne", "Personal"]) {
       await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
     }
     await expect(bookkeeper.getByRole("link", { name: "Einstellungen" })).toHaveCount(0);
@@ -174,7 +176,8 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
 
   // 4. Aufräumen: Buchhaltung entfernen, Vertrag beenden
   await page.goto("/team");
-  await page.getByRole("tab", { name: "Buchhaltung" }).click();
+  await page.getByTestId("team-row").filter({ hasText: bookkeeperEmail }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByTestId("bookkeeper-card")

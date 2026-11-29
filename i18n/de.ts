@@ -1,4 +1,5 @@
 import { profileCardsDe } from "./de-profile-cards";
+import { teamGroupsDe } from "./de-team-groups";
 import { billingSettingsDe } from "./de-billing-settings";
 import { companyBentoDe, companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
@@ -82,7 +83,7 @@ export const de = {
     overview: "Übersicht",
     courses: "Kurse",
     plans: "Kurspläne",
-    team: "Team",
+    team: "Personal",
     trainers: "Trainer:innen",
     billing: "Abrechnung",
     settings: "Einstellungen",
@@ -139,7 +140,7 @@ export const de = {
       plan: "Kursplan",
       course_type: "Kurstyp",
       permissions: "Rechte",
-      team: "Team",
+      team: "Personal",
       billing: "Abrechnung",
       studio: "Studio",
       platform: "Plattform",
@@ -978,8 +979,8 @@ export const de = {
     error: "Aktion fehlgeschlagen. Bitte prüfe die E-Mail-Adresse und Studios.",
   },
   team: {
-    nav: "Team",
-    title: "Team",
+    nav: "Personal",
+    title: "Personal",
     subtitle: "Alle Personen deiner Firma: Admins, Kurskoordination, Buchhaltung und Trainer:innen.",
     subtitleNoCoordination: "Alle Personen deiner Firma: Admins, Buchhaltung und Trainer:innen.",
     tabAll: "Alle",
@@ -1751,7 +1752,7 @@ export const de = {
       noWindow: "kein Fenster",
       exampleCourse: "{day} {time}, {minutes} Min.",
       hours: "{count} Std.",
-      footer: "Grundlage ist die erfasste Teilnehmerzahl. Gilt für Verträge mit Vergütung „je Kurs + Provision“ (Team › Person › Abrechnung). Steht als eigene Zeile auf der Gutschrift und in der Lohnliste.",
+      footer: "Grundlage ist die erfasste Teilnehmerzahl. Gilt für Verträge mit Vergütung „je Kurs + Provision“ (Personal › Person › Abrechnung). Steht als eigene Zeile auf der Gutschrift und in der Lohnliste.",
     },
     coordination: {
       title: "Kurskoordinations-Pauschale",
@@ -1886,7 +1887,7 @@ export const de = {
       roundingOn: "Stunden mit Rundung: 45 bis 59 Min. zählen als volle Stunde.",
       roundingOff: "Stunden minutengenau, ohne Rundung.",
       change: "Ändern",
-      infoFixed: "Festangestellte ohne Stundensatz haben keinen Betrag, die Stunden dienen als Nachweis. Personalnummern pflegt der Firmen-Admin im Team.",
+      infoFixed: "Festangestellte ohne Stundensatz haben keinen Betrag, die Stunden dienen als Nachweis. Personalnummern pflegt der Firmen-Admin unter Personal.",
       empty: "Keine Kurse von Angestellten in diesem Monat.",
       csvHeader: ["Personalnummer", "Name", "Art", "Studio", "Kurse", "Minuten", "Stunden", "Satz", "Betrag"],
       file: "lohnliste-{month}{suffix}.csv",
@@ -1961,7 +1962,7 @@ export const de = {
           text: "Firma, Studios, Kurstypen, Rechte der Kurskoordination, Abrechnung und Datenschutz findest du hier.",
         },
         trainers: {
-          title: "Team",
+          title: "Personal",
           text: "Alle Personen deiner Firma. Über „Person hinzufügen“ lädst du Admins, Kurskoordinator:innen, Buchhaltung und Trainer:innen ein; ein Klick auf eine Person zeigt Vertrag, Studios und Stammdaten.",
         },
         trainersCoordinator: {
@@ -2049,7 +2050,7 @@ export const de = {
           title: "Trainer:innen einladen",
           summary: "Vertrag anbieten, Einladung per E-Mail",
           steps: [
-            "Öffne „Team“ und klicke auf „Person hinzufügen“, dann „Trainer:in“ (Kurskoordination: „Trainer:innen“, „Vertrag anbieten“).",
+            "Öffne „Personal“ und klicke auf „Person hinzufügen“, dann „Trainer:in“ (Kurskoordination: „Trainer:innen“, „Vertrag anbieten“).",
             "Gib die E-Mail-Adresse, die Konditionen und das Startdatum ein und klicke auf „Angebot senden“.",
             "Hat die Person noch kein Konto, bekommt sie eine Einladung. Der Vertrag gilt erst, wenn sie ihn annimmt. Den Stand siehst du in der Liste.",
           ],
@@ -2647,4 +2648,5 @@ export const de = {
   hints: hintsDe,
   billingSettings: billingSettingsDe,
   profileCards: profileCardsDe,
+  teamGroups: teamGroupsDe,
 } as const;

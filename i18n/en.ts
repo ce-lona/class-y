@@ -1,4 +1,5 @@
 import { profileCardsEn } from "./en-profile-cards";
+import { teamGroupsEn } from "./en-team-groups";
 // English UI texts. Same structure as i18n/de.ts; TypeScript (type Messages) reports missing
 // or extra keys. New texts go into de.ts and here.
 import { billingSettingsEn } from "./en-billing-settings";
@@ -85,7 +86,7 @@ export const en: Messages = {
     overview: "Overview",
     courses: "Classes",
     plans: "Class schedules",
-    team: "Team",
+    team: "Staff",
     trainers: "Trainers",
     billing: "Billing",
     settings: "Settings",
@@ -142,7 +143,7 @@ export const en: Messages = {
       plan: "Class schedule",
       course_type: "Class type",
       permissions: "Permissions",
-      team: "Team",
+      team: "Staff",
       billing: "Billing",
       studio: "Studio",
       platform: "Platform",
@@ -980,8 +981,8 @@ export const en: Messages = {
     error: "Action failed. Please check the email address and studios.",
   },
   team: {
-    nav: "Team",
-    title: "Team",
+    nav: "Staff",
+    title: "Staff",
     subtitle: "Everyone at your company: admins, class coordination, bookkeeping and trainers.",
     subtitleNoCoordination: "Everyone at your company: admins, bookkeeping and trainers.",
     tabAll: "All",
@@ -1746,7 +1747,7 @@ export const en: Messages = {
       noWindow: "no window",
       exampleCourse: "{day} {time}, {minutes} min",
       hours: "{count} h",
-      footer: "Based on the logged number of participants. Applies to contracts with “per class + commission” pay (Team › Person › Billing). Shown as a separate line on the credit note and in the payroll list.",
+      footer: "Based on the logged number of participants. Applies to contracts with “per class + commission” pay (Staff › Person › Billing). Shown as a separate line on the credit note and in the payroll list.",
     },
     coordination: {
       title: "Class coordination flat rate",
@@ -1882,7 +1883,7 @@ export const en: Messages = {
       roundingOn: "Hours with rounding: 45 to 59 min count as a full hour.",
       roundingOff: "Hours to the minute, without rounding.",
       change: "Change",
-      infoFixed: "Permanent employees without an hourly rate have no amount, the hours serve as a record. Personnel numbers are maintained by the company admin under Team.",
+      infoFixed: "Permanent employees without an hourly rate have no amount, the hours serve as a record. Personnel numbers are maintained by the company admin under Staff.",
       empty: "No classes by employees this month.",
       // The payroll list goes to the (German) payroll office: header and file name stay German.
       csvHeader: ["Personalnummer", "Name", "Art", "Studio", "Kurse", "Minuten", "Stunden", "Satz", "Betrag"],
@@ -1958,7 +1959,7 @@ export const en: Messages = {
           text: "Company, studios, class types, class coordination permissions, billing and privacy are here.",
         },
         trainers: {
-          title: "Team",
+          title: "Staff",
           text: "Everyone at your company. Use “Add person” to invite admins, class coordinators, bookkeeping and trainers; click a person to see their contract, studios and personal details.",
         },
         trainersCoordinator: {
@@ -2046,7 +2047,7 @@ export const en: Messages = {
           title: "Invite trainers",
           summary: "Offer a contract, invitation by email",
           steps: [
-            "Open “Team” and click “Add person”, then “Trainer” (class coordination: “Trainers”, “Offer contract”).",
+            "Open “Staff” and click “Add person”, then “Trainer” (class coordination: “Trainers”, “Offer contract”).",
             "Enter the email address, the terms and the start date and click “Send offer”.",
             "If the person doesn't have an account yet, they receive an invitation. The contract only applies once they accept it. You can see the status in the list.",
           ],
@@ -2642,4 +2643,5 @@ export const en: Messages = {
   hints: hintsEn,
   billingSettings: billingSettingsEn,
   profileCards: profileCardsEn,
+  teamGroups: teamGroupsEn,
 };

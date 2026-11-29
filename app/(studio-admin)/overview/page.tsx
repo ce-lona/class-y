@@ -32,6 +32,8 @@ import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
 import { fillTemplate, formatShortDayMonth, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
 import type { MonitoringStatus } from "@/lib/monitoring";
 import { cn } from "@/lib/utils";
+import { nextStep } from "@/lib/contractWorkflow";
+import { masterDataGapLabels } from "@/lib/creditNotes";
 import { intlLocale, t } from "@/i18n";
 
 interface Task {
@@ -227,74 +229,63 @@ export default function OverviewPage() {
       hint: t.overview.pendingOwnOffersHint,
     });
   }
-  // Beschäftigungsart ungeklärt: keine Gutschrift, bis geklärt. Offene Anträge der Trainer:innen.
-  const contractName = (id: string) => {
-    const c = (contracts ?? []).find((x) => x.id === id);
-    return c ? c.trainer_name || c.trainer_email : "—";
+  // Verträge nach nächstem Schritt (lib/contractWorkflow, wie die Team-Liste): „zu prüfen“ (ohne
+  // Freigaben, die oben eigene Punkte mit Bestätigen-Button haben) und „wartet auf Trainer:innen“
+  // (Angebot nicht angenommen, Stammdaten fehlen). Je Grund die Namen.
+  const requestContracts = new Set((employmentRequests ?? []).map((r) => r.contract_id));
+  const contractSteps = (contracts ?? [])
+    .map((c) => ({
+      c,
+      step: nextStep(c, {
+        isFullAdmin: !isCoordinator,
+        canEditEmployment: !isCoordinator,
+        hasRequest: requestContracts.has(c.id),
+        supplierMissing: false,
+      }),
+    }))
+    .filter(({ step }) => step.reason !== "approval");
+  const reasonHint = (list: typeof contractSteps) => {
+    const byReason = new Map<string, string[]>();
+    for (const { c, step } of list) {
+      const gaps = step.reason === "gaps" ? ` (${masterDataGapLabels(c.master_data_gaps)})` : "";
+      const names = byReason.get(step.reason) ?? [];
+      names.push((c.trainer_name || c.trainer_email) + gaps);
+      byReason.set(step.reason, names);
+    }
+    return [...byReason]
+      .map(([reason, names]) => {
+        const shown = names.length > 4 ? `${names.slice(0, 4).join(", ")} …` : names.join(", ");
+        return `${t.teamGroups.reasons[reason as keyof typeof t.teamGroups.reasons]}: ${shown}`;
+      })
+      .join(" · ");
   };
-  const unresolvedContracts = (contracts ?? []).filter(
-    (c) =>
-      c.employment_type == null &&
-      c.approval_status === "approved" &&
-      (c.status === "active" || c.status === "pending"),
-  );
-  if (unresolvedContracts.length > 0 || (employmentRequests?.length ?? 0) > 0) {
-    const parts: string[] = [];
-    if (unresolvedContracts.length > 0) {
-      parts.push(
-        fillTemplate(t.employmentType.dashboardUnresolved, {
-          names: unresolvedContracts.map((c) => c.trainer_name || c.trainer_email).join(", "),
-        }),
-      );
-    }
-    if ((employmentRequests?.length ?? 0) > 0) {
-      parts.push(
-        fillTemplate(t.employmentType.dashboardRequests, {
-          names: (employmentRequests ?? []).map((r) => contractName(r.contract_id)).join(", "),
-        }),
-      );
-    }
-    tasks.push({
-      id: "employment-type",
-      tone: "warn",
-      icon: FileSignature,
-      title: t.employmentType.dashboardTitle,
-      hint: parts.join(" "),
-      action: (
-        <ActionLink href={isCoordinator ? "/trainers" : "/team"}>
-          {t.employmentType.dashboardLink}
-        </ActionLink>
-      ),
-    });
-  }
-  // Verträge mit vollständigen Stammdaten, die noch (erneut) bestätigt werden müssen.
-  // Freigaben und ungeklärte Beschäftigungsarten haben oben eigene Aufgaben.
-  const contractsToConfirm = (contracts ?? []).filter(
-    (c) =>
-      c.status === "active" &&
-      c.approval_status === "approved" &&
-      c.employment_type != null &&
-      (c.master_data_gaps?.length ?? 0) === 0 &&
-      (!c.confirmed_at || c.master_data_changed),
-  );
-  if (contractsToConfirm.length > 0) {
-    const names = contractsToConfirm.map((c) => c.trainer_name || c.trainer_email);
+  const teamLink = isCoordinator ? "/trainers" : "/team";
+  const contractsTodo = contractSteps.filter(({ step }) => step.group === "todo");
+  if (contractsTodo.length > 0) {
     tasks.push({
       id: "contracts-to-review",
       tone: "warn",
       icon: FileSignature,
       title:
-        contractsToConfirm.length === 1
-          ? t.overview.contractsToReviewOne
-          : fillTemplate(t.overview.contractsToReview, { count: contractsToConfirm.length }),
-      hint: fillTemplate(t.overview.contractsToReviewHint, {
-        names: names.length > 4 ? `${names.slice(0, 4).join(", ")} …` : names.join(", "),
-      }),
-      action: (
-        <ActionLink href={isCoordinator ? "/trainers?group=todo" : "/team?tab=contracts&group=todo"}>
-          {t.overview.actionReview}
-        </ActionLink>
-      ),
+        contractsTodo.length === 1
+          ? t.teamGroups.overview.todoOne
+          : fillTemplate(t.teamGroups.overview.todo, { count: contractsTodo.length }),
+      hint: reasonHint(contractsTodo),
+      action: <ActionLink href={`${teamLink}?group=todo`}>{t.overview.actionReview}</ActionLink>,
+    });
+  }
+  const contractsWait = contractSteps.filter(({ step }) => step.group === "wait");
+  if (contractsWait.length > 0) {
+    tasks.push({
+      id: "contracts-waiting",
+      tone: "link",
+      icon: Clock,
+      title:
+        contractsWait.length === 1
+          ? t.teamGroups.overview.waitOne
+          : fillTemplate(t.teamGroups.overview.wait, { count: contractsWait.length }),
+      hint: `${reasonHint(contractsWait)}. ${t.teamGroups.overview.waitHint}`,
+      action: <ActionLink href={`${teamLink}?group=wait`}>{t.teamGroups.overview.show}</ActionLink>,
     });
   }
   if (reviewCount > 0) {
@@ -404,7 +395,7 @@ export default function OverviewPage() {
       <div className="grid items-start gap-[18px] min-[1100px]:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
         <div className="flex flex-col gap-[18px]">
           <Panel
-            title={t.overview.waitingTitle}
+            title={t.teamGroups.overview.title}
             action={
               !isCoordinator && pendingOffers.length + pendingTypes.length > 1
                 ? approveButton(
