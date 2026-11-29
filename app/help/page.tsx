@@ -60,19 +60,19 @@ export default function HelpPage() {
         </section>
 
         <div className="grid gap-5">
-          <section className="grid gap-3 rounded-2xl bg-primary p-5 text-primary-foreground sm:p-6">
+          <section className="grid gap-3 rounded-2xl bg-primary p-5 text-primary-foreground sm:p-6 dark:border dark:border-primary/50 dark:border-l-4 dark:border-l-primary dark:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] dark:text-foreground">
             <div>
               <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-                <Play className="size-5" />
+                <Play className="size-5 dark:text-primary" />
                 {t.help.tour.cardTitle} {t.help.tour.roles[role]}
               </h2>
-              <p className="mt-0.5 text-sm text-primary-foreground/80">
+              <p className="mt-0.5 text-sm text-primary-foreground/80 dark:text-muted-foreground">
                 {t.help.tour.cardHint.replace("{count}", String(tour.length))}
               </p>
             </div>
             <ul className="flex flex-wrap gap-1.5">
               {tour.map((s) => (
-                <li key={s.target} className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
+                <li key={s.target} className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs dark:bg-muted/70">
                   {s.title}
                 </li>
               ))}
@@ -80,7 +80,7 @@ export default function HelpPage() {
             <div>
               <Button
                 type="button"
-                className="bg-white/15 text-primary-foreground hover:bg-white/25"
+                className="bg-white/15 text-primary-foreground hover:bg-white/25 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
                 onClick={() => {
                   window.scrollTo({ top: 0 });
                   startTour(role);

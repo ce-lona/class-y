@@ -177,15 +177,15 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-primary px-5 py-14 text-center sm:px-12 sm:py-16">
-        <h2 className="mx-auto mb-6 max-w-xl font-heading text-2xl font-extrabold text-primary-foreground sm:text-3xl">
+      <section className="bg-primary px-5 py-14 text-center sm:px-12 sm:py-16 dark:border-y dark:border-primary/30 dark:bg-[color-mix(in_oklab,var(--primary)_10%,var(--background))]">
+        <h2 className="mx-auto mb-6 max-w-xl font-heading text-2xl font-extrabold text-primary-foreground sm:text-3xl dark:text-foreground">
           {t.landing.ctaFinalTitle}
         </h2>
         <Link
           href="/login"
           className={cn(
             buttonVariants({ size: "lg" }),
-            "gap-2 bg-primary-foreground px-6 text-primary hover:bg-primary-foreground/90"
+            "gap-2 bg-primary-foreground px-6 text-primary hover:bg-primary-foreground/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
           )}
         >
           <span>{t.auth.login}</span>

@@ -456,31 +456,37 @@ function PlannedCourseCard({
       className={cn(
         "rounded-2xl border p-4 shadow-xs transition-colors sm:p-5",
         highlighted
-          ? "border-primary bg-primary text-primary-foreground"
+          ? cn(
+              "border-primary bg-primary text-primary-foreground",
+              // Dark Mode: keine Vollfläche in hellem Teal, sondern dunkle Karte
+              // mit Teal-Rand, Akzentleiste und leichtem Teal-Schimmer.
+              "dark:border-primary/50 dark:border-l-4 dark:border-l-primary dark:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] dark:text-foreground"
+            )
           : cn("border-border border-l-4 bg-card", accent.border)
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {highlighted && (
-            <p className="mb-1 text-xs font-semibold text-primary-foreground/80">
+            <p className="mb-1 text-xs font-semibold text-primary-foreground/80 dark:text-primary">
               {t.trainer.nextCourseToday}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {item.slot.is_special ? (
-              <Sparkles className={cn("size-4", highlighted ? "text-primary-foreground" : "text-primary")} />
+              <Sparkles className={cn("size-4", highlighted ? "text-primary-foreground dark:text-primary" : "text-primary")} />
             ) : (
               <CourseTypeIcon
                 courseTypeId={item.slot.course_type_id ?? "special"}
                 name={item.slot.course_type_name ?? ""}
                 inverted={highlighted}
+                className={highlighted ? "dark:bg-primary/15 dark:text-primary" : undefined}
               />
             )}
             <h2
               className={cn(
                 "font-heading text-base font-bold",
-                highlighted ? "text-primary-foreground" : "text-foreground"
+                highlighted ? "text-primary-foreground dark:text-foreground" : "text-foreground"
               )}
             >
               {slotName(item.slot) || t.trainer.adHocBadge}
@@ -500,7 +506,7 @@ function PlannedCourseCard({
                 className={cn(
                   "gap-1",
                   highlighted
-                    ? "bg-white/20 text-primary-foreground"
+                    ? "bg-white/20 text-primary-foreground dark:bg-link-500/15 dark:text-link-400"
                     : "bg-link-500/15 text-link-600 dark:text-link-400"
                 )}
               >
@@ -520,7 +526,7 @@ function PlannedCourseCard({
           <p
             className={cn(
               "mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm",
-              highlighted ? "text-primary-foreground/85" : "text-muted-foreground"
+              highlighted ? "text-primary-foreground/85 dark:text-muted-foreground" : "text-muted-foreground"
             )}
           >
             <span className="inline-flex items-center gap-1 font-medium tabular-nums">
@@ -536,7 +542,7 @@ function PlannedCourseCard({
               className={cn(
                 "inline-flex items-center gap-1 rounded-md px-2 py-0.5",
                 highlighted
-                  ? "bg-white/15 text-primary-foreground"
+                  ? "bg-white/15 text-primary-foreground dark:bg-muted/70 dark:text-foreground"
                   : "bg-muted/70 text-foreground"
               )}
             >
@@ -546,7 +552,7 @@ function PlannedCourseCard({
             <span
               className={cn(
                 "inline-flex items-center gap-1",
-                highlighted ? "text-primary-foreground/85" : "text-muted-foreground"
+                highlighted ? "text-primary-foreground/85 dark:text-muted-foreground" : "text-muted-foreground"
               )}
             >
               <MapPin className="size-3 shrink-0" />
@@ -720,7 +726,8 @@ function PlannedCourseCard({
                   onClick={() => (needsDetails ? setConfirming(true) : submitStatus("completed"))}
                   className={cn(
                     "h-11 flex-1 gap-2",
-                    highlighted && "bg-white text-primary-800 hover:bg-white/90"
+                    highlighted &&
+                      "bg-white text-primary-800 hover:bg-white/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
                   )}
                 >
                   <Check className="size-4" />
@@ -737,13 +744,15 @@ function PlannedCourseCard({
                   className={cn(
                     "h-11 gap-1.5",
                     highlighted &&
-                      "border-white/30 bg-white/15 text-primary-foreground hover:bg-white/25"
+                      "border-white/30 bg-white/15 text-primary-foreground hover:bg-white/25 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
                   )}
                 >
                   <Repeat
                     className={cn(
                       "size-4",
-                      highlighted ? "text-primary-foreground" : "text-link-600 dark:text-link-400"
+                      highlighted
+                        ? "text-primary-foreground dark:text-link-400"
+                        : "text-link-600 dark:text-link-400"
                     )}
                   />
                   <span>{t.trainer.markSubstituted}</span>
@@ -758,13 +767,15 @@ function PlannedCourseCard({
                 className={cn(
                   "h-11 gap-1.5",
                   highlighted &&
-                    "border-white/30 bg-white/10 text-primary-foreground hover:bg-white/20"
+                    "border-white/30 bg-white/10 text-primary-foreground hover:bg-white/20 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
                 )}
               >
                 <XCircle
                   className={cn(
                     "size-4",
-                    highlighted ? "text-primary-foreground" : "text-muted-foreground"
+                    highlighted
+                      ? "text-primary-foreground dark:text-muted-foreground"
+                      : "text-muted-foreground"
                   )}
                 />
                 <span>{t.trainer.markCancelled}</span>
