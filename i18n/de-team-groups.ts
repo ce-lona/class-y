@@ -41,12 +41,10 @@ export const teamGroupsDe = {
     ready: "Abrechnungsbereit",
   },
   overview: {
-    title: "Zu prüfen",
     todo: "{count} Verträge sind noch zu prüfen",
     todoOne: "1 Vertrag ist noch zu prüfen",
     wait: "{count} Verträge warten auf Trainer:innen",
     waitOne: "1 Vertrag wartet auf die Trainer:in",
     waitHint: "Ohne Annahme und vollständige Stammdaten gibt es keine Gutschrift.",
-    show: "Ansehen",
   },
 };

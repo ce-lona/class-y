@@ -1,3 +1,4 @@
+import { overviewHomeEn } from "./en-overview-home";
 import { profileCardsEn } from "./en-profile-cards";
 import { teamGroupsEn } from "./en-team-groups";
 // English UI texts. Same structure as i18n/de.ts; TypeScript (type Messages) reports missing
@@ -164,9 +165,6 @@ export const en: Messages = {
     take: "Take over",
     errorTaken: "Too late: someone else has already taken the class.",
     errorExists: "There is already a cover or open request for this slot.",
-    adminTask: "{count} covers posted",
-    adminTaskOne: "1 cover posted",
-    adminTaskHint: "Nobody has taken it yet",
   },
   setup: {
     title: "Setting up {company}",
@@ -288,17 +286,8 @@ export const en: Messages = {
     contractsToReview: "{count} contracts still need to be reviewed",
     contractsToReviewOne: "1 contract still needs to be reviewed",
     contractsToReviewHint: "Master data complete, your confirmation is missing: {names}",
-    title: "Overview",
-    subtitle: "{period} · {scope}",
-    waitingTitle: "Waiting for you",
-    waitingCount: "{count} items",
-    waitingCountOne: "1 item",
-    waitingEmpty: "Nothing open. All done.",
-    todayTitle: "Today, {date}",
     todayCount: "{count} classes",
     todayEmpty: "No classes today.",
-    statCourses: "Classes this week",
-    statCompleted: "logged",
     statOverdue: "overdue",
     statSubstitutions: "Covers",
     statOpen: "still open",
@@ -316,14 +305,9 @@ export const en: Messages = {
     billingStatus: "Credit notes {month}",
     billingStatusHint: "{count} documents created",
     billingNotYet: "No documents have been created for {month} yet",
-    actionReview: "Review",
-    actionReviewEach: "Review individually",
     approve: "Confirm",
     approveAll: "Confirm all",
     approveAllCount: "Confirm all {count}",
-    actionShow: "View",
-    actionBilling: "Go to billing",
-    actionSettings: "Go to class types",
   },
   courses: {
     title: "Classes",
@@ -2650,4 +2634,5 @@ export const en: Messages = {
   billingPage: billingPageEn,
   profileCards: profileCardsEn,
   teamGroups: teamGroupsEn,
+  overviewHome: overviewHomeEn,
 };

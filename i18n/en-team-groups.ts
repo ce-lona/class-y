@@ -40,12 +40,10 @@ export const teamGroupsEn: Messages["teamGroups"] = {
     ready: "Ready for billing",
   },
   overview: {
-    title: "To review",
     todo: "{count} contracts still to review",
     todoOne: "1 contract still to review",
     wait: "{count} contracts waiting on trainers",
     waitOne: "1 contract waiting on the trainer",
     waitHint: "No credit note without acceptance and complete master data.",
-    show: "View",
   },
 };

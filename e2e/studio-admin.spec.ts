@@ -88,6 +88,27 @@ test("Personal: eine Liste ohne Tabs, Rollen als Pills, Verträge gruppiert; Üb
   }
 });
 
+test("Übersicht: Begrüßung je nach Tageszeit, Spalten Zu prüfen, Diese Woche, Heute", async ({ page }) => {
+  await loginAsPlatformAdmin(page);
+  await page.goto("/overview");
+
+  // Gruß und kleine Katze passen zur Uhrzeit im Browser
+  const hour = await page.evaluate(() => new Date().getHours());
+  const tod = hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "day" : "evening";
+  const hello = { morning: /^Guten Morgen/, day: /^Hallo/, evening: /^Guten Abend/ }[tod];
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(hello);
+  await expect(page.getByTestId("overview-kitty")).toHaveAttribute("data-tod", tod);
+  await expect(page.getByTestId("overview-greeting")).toContainText(/Diese Woche|Alles erledigt/);
+
+  // Kennzahlen als Pills verlinken auf die Kursliste
+  const stats = page.getByTestId("overview-stats");
+  await expect(stats.locator('a[href="/monitoring?status=overdue"]')).toContainText("überfällig");
+
+  // Drei Spalten in dieser Reihenfolge
+  const headings = page.getByTestId("overview-columns").getByRole("heading", { level: 2 });
+  await expect(headings).toHaveText(["Zu prüfen", "Diese Woche", "Heute"]);
+});
+
 test("Plattform: Als Firmen-Admin ansehen ist nur lesend und steht im Verlauf", async ({ page }) => {
   await loginAsPlatformAdmin(page);
   await page.goto("/overview");

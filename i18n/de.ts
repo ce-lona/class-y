@@ -1,3 +1,4 @@
+import { overviewHomeDe } from "./de-overview-home";
 import { profileCardsDe } from "./de-profile-cards";
 import { teamGroupsDe } from "./de-team-groups";
 import { billingSettingsDe } from "./de-billing-settings";
@@ -161,9 +162,6 @@ export const de = {
     take: "Übernehmen",
     errorTaken: "Zu spät: Jemand anderes hat den Kurs schon übernommen.",
     errorExists: "Für diesen Termin gibt es schon eine Vertretung oder Ausschreibung.",
-    adminTask: "{count} Vertretungen ausgeschrieben",
-    adminTaskOne: "1 Vertretung ausgeschrieben",
-    adminTaskHint: "Noch niemand hat übernommen",
   },
   setup: {
     title: "Einrichtung von {company}",
@@ -286,17 +284,8 @@ export const de = {
     contractsToReview: "{count} Verträge sind noch zu prüfen",
     contractsToReviewOne: "1 Vertrag ist noch zu prüfen",
     contractsToReviewHint: "Stammdaten vollständig, deine Bestätigung fehlt: {names}",
-    title: "Übersicht",
-    subtitle: "{period} · {scope}",
-    waitingTitle: "Wartet auf dich",
-    waitingCount: "{count} Punkte",
-    waitingCountOne: "1 Punkt",
-    waitingEmpty: "Nichts offen. Alles erledigt.",
-    todayTitle: "Heute, {date}",
     todayCount: "{count} Kurse",
     todayEmpty: "Heute keine Kurse.",
-    statCourses: "Kurse diese Woche",
-    statCompleted: "erfasst",
     statOverdue: "überfällig",
     statSubstitutions: "Vertretungen",
     statOpen: "noch offen",
@@ -314,14 +303,9 @@ export const de = {
     billingStatus: "Gutschriften {month}",
     billingStatusHint: "{count} Belege erstellt",
     billingNotYet: "Für {month} sind noch keine Belege erstellt",
-    actionReview: "Prüfen",
-    actionReviewEach: "Einzeln prüfen",
     approve: "Bestätigen",
     approveAll: "Alle bestätigen",
     approveAllCount: "Alle {count} bestätigen",
-    actionShow: "Ansehen",
-    actionBilling: "Zur Abrechnung",
-    actionSettings: "Zu den Kurstypen",
   },
   courses: {
     title: "Kurse",
@@ -2655,4 +2639,5 @@ export const de = {
   billingPage: billingPageDe,
   profileCards: profileCardsDe,
   teamGroups: teamGroupsDe,
+  overviewHome: overviewHomeDe,
 } as const;
