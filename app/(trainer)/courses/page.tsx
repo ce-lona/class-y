@@ -48,6 +48,7 @@ import {
 import type { MyCourseSession, TrainerStudioSlot } from "@/lib/courseSessions";
 import type { MySubstitution } from "@/lib/substitutions";
 import {
+  fillTemplate,
   formatDateDE,
   formatShortDayMonth,
   formatTimeShort,
@@ -535,6 +536,7 @@ export default function TrainerCoursesPage() {
   const { data: mySessions, isLoading: sessionsLoading } = useMyCourseSessions();
   const { data: mySubstitutions } = useMySubstitutions();
   const deleteSession = useDeleteCourseSession();
+  const logAll = useLogCourseSession();
   const respondSub = useRespondSubstitution();
 
   const [tab, setTab] = useState<CoursesTab>("upcoming");
@@ -726,6 +728,29 @@ export default function TrainerCoursesPage() {
   const highlightedKey =
     toConfirm.find((item) => item.isToday)?.key ?? null;
 
+  /** Mehrfachauswahl: alle offenen, vergangenen Kurse auf einmal als gegeben erfassen. */
+  async function markAllGiven() {
+    setActionError(null);
+    try {
+      for (const item of toConfirm) {
+        await logAll.mutateAsync({
+          studio_id: item.slot.studio_id,
+          course_plan_slot_id: item.slot.slot_id,
+          course_type_id: item.slot.course_type_id,
+          date: item.isoDate,
+          start_time: formatTimeShort(item.slot.start_time),
+          end_time: formatTimeShort(item.slot.end_time),
+          is_substitution: Boolean(item.incomingAcceptedSubstitution),
+          status: "completed",
+          notes: null,
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      setActionError(t.trainer.saveError);
+    }
+  }
+
   async function handleUndo(sessionId: string) {
     setActionError(null);
     try {
@@ -842,7 +867,7 @@ export default function TrainerCoursesPage() {
   function renderSection(
     title: string,
     items: WeekSlotOccurrence[],
-    options: { hint?: string; tone?: "warning" | "default" } = {}
+    options: { hint?: string; tone?: "warning" | "default"; action?: React.ReactNode } = {}
   ) {
     if (items.length === 0) return null;
     return (
@@ -864,6 +889,7 @@ export default function TrainerCoursesPage() {
               {items.length}
             </span>
           </h2>
+          {options.action}
         </div>
         {options.hint && <p className="-mt-1 text-xs text-muted-foreground">{options.hint}</p>}
         <div className="grid gap-3 xl:grid-cols-2">
@@ -1124,6 +1150,20 @@ export default function TrainerCoursesPage() {
                   </div>
                 )}
                 {renderSection(t.trainer.sectionToConfirm, toConfirm, {
+                  action:
+                    toConfirm.length > 1 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={logAll.isPending}
+                        onClick={markAllGiven}
+                        className="gap-1.5 border-success/30 bg-success-bg text-success hover:bg-success-bg/80 hover:text-success"
+                      >
+                        <Check className="size-3.5" />
+                        {fillTemplate(t.bulk.markGiven, { count: toConfirm.length })}
+                      </Button>
+                    ) : undefined,
                   hint: t.trainer.sectionToConfirmHint,
                   tone: "warning",
                 })}

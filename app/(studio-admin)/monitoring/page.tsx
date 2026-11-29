@@ -2,7 +2,9 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { LayoutGrid, List, MapPin, Users } from "lucide-react";
+import { Download, LayoutGrid, List, MapPin, Users } from "lucide-react";
+import { BulkBar, BulkButton } from "@/components/bulk-bar";
+import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -129,6 +131,7 @@ function CoursesView() {
     searchParams.get("view") === "trainers" ? "trainers" : "courses"
   );
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
 
   const range = useMemo(() => getRange(period), [period]);
   const { data: rows, isLoading, isError } = useCompanyMonitoring({
@@ -302,6 +305,15 @@ function CoursesView() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-9">
+                    <input
+                      type="checkbox"
+                      aria-label={t.bulk.selectAll}
+                      className="size-[18px] cursor-pointer accent-primary"
+                      checked={filteredRows.length > 0 && filteredRows.every((r) => selected.includes(r.row_key))}
+                      onChange={(e) => setSelected(e.target.checked ? filteredRows.map((r) => r.row_key) : [])}
+                    />
+                  </TableHead>
                   <TableHead>{t.monitoring.colDate}</TableHead>
                   <TableHead>{t.monitoring.colCourse}</TableHead>
                   <TableHead>{t.monitoring.colStudio}</TableHead>
@@ -311,7 +323,20 @@ function CoursesView() {
               </TableHeader>
               <TableBody>
                 {filteredRows.map((row) => (
-                  <TableRow key={row.row_key}>
+                  <TableRow key={row.row_key} className={cn(selected.includes(row.row_key) && "bg-accent/70")}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        aria-label={`${t.bulk.select}: ${row.course_type_name} ${formatCourseDateCell(row)}`}
+                        className="size-[18px] cursor-pointer accent-primary"
+                        checked={selected.includes(row.row_key)}
+                        onChange={(e) =>
+                          setSelected((prev) =>
+                            e.target.checked ? [...prev, row.row_key] : prev.filter((k) => k !== row.row_key)
+                          )
+                        }
+                      />
+                    </TableCell>
                     <TableCell className="text-muted-foreground tabular-nums">
                       {formatCourseDateCell(row)}
                     </TableCell>
@@ -374,7 +399,7 @@ function CoursesView() {
               </TableBody>
             </Table>
           ) : (
-            <div className="flex flex-col items-center gap-2 p-10 text-center">
+            <div className="flex flex-col items-center gap-2 p-10 text-center" data-empty>
               <LayoutGrid className="size-8 text-muted-foreground/40" />
               <p className="text-sm text-muted-foreground">
                 {kpiFilter === "all" && !search.trim()
@@ -384,8 +409,33 @@ function CoursesView() {
             </div>
           )}
         </div>
-      ) : (
-        <div className="space-y-3">
+      ) : null}
+      {tab === "courses" && (
+        <BulkBar count={selected.length} onClear={() => setSelected([])}>
+          <BulkButton
+            primary
+            onClick={() => {
+              const chosen = allRows.filter((r) => selected.includes(r.row_key));
+              downloadCsv(
+                `kurse-${range.from}-${range.to}`,
+                [t.monitoring.colDate, t.monitoring.colCourse, t.monitoring.colStudio, t.monitoring.colTrainer, t.monitoring.colStatus],
+                chosen.map((r) => [
+                  formatCourseDateCell(r),
+                  r.course_type_name,
+                  r.studio_name,
+                  r.trainer_name || r.trainer_email,
+                  t.monitoring.status[r.status],
+                ])
+              );
+            }}
+          >
+            <Download className="size-3.5" />
+            {t.bulk.export}
+          </BulkButton>
+        </BulkBar>
+      )}
+      {tab === "courses" ? null : (
+        <div className="space-y-3">{/* Pro Trainer:in */}
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             {isLoading ? (
               <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
