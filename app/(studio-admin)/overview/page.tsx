@@ -27,7 +27,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useMyProfile } from "@/hooks/useProfile";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { ViewAsButton } from "@/components/app-shell/view-as-bar";
-import { AllDoneMark, Kitty, StudioScene, timeOfDay, type TimeOfDay } from "@/components/overview/home-illustrations";
+import { AllDoneMark, BannerScene, Kitty, timeOfDay, type TimeOfDay } from "@/components/overview/home-illustrations";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
@@ -408,7 +408,9 @@ export default function OverviewPage() {
   return (
     <div className="space-y-5">
       {/* Begrüßung */}
-      <section className="relative flex overflow-hidden rounded-2xl border border-border bg-linear-115 from-[#FBF5EA] from-40% to-[#EAF3F2] dark:from-[#2B2F2B] dark:to-[#24312F]">
+      {/* Ab 1100 px dasselbe Raster wie die Spalten darunter: Text über Spalte 1–2, Bild genau über Spalte 3
+          (Spaltenbreite = (Breite − 2 × 18 px Abstand) / 3; 100 % ist hier die Innenbreite ohne 1 px Rand). */}
+      <section className="relative flex overflow-hidden rounded-2xl border border-border min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_calc((100%_-_34px)/3_-_1px)] min-[1100px]:gap-x-[18px] bg-linear-115 from-[#FBF5EA] from-40% to-[#EAF3F2] dark:from-[#2B2F2B] dark:to-[#24312F]">
         <div className="flex min-w-0 flex-1 flex-col px-6 pt-5 pb-5">
           <div className="flex items-start gap-3">
             <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] font-bold text-muted-foreground">
@@ -453,8 +455,8 @@ export default function OverviewPage() {
             )}
           </div>
         </div>
-        <div className="hidden w-[340px] shrink-0 self-end md:block" aria-hidden={!tod}>
-          {tod && <StudioScene tod={tod} className="block h-[178px] w-[340px]" />}
+        <div className="hidden w-[340px] shrink-0 self-end md:block min-[1100px]:w-auto" aria-hidden={!tod}>
+          {tod && <BannerScene tod={tod} />}
         </div>
       </section>
 

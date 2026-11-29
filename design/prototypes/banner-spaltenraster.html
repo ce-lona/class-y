@@ -1,0 +1,324 @@
+<title>Banner am Spaltenraster</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: Steuerleiste oben, darunter drei Varianten untereinander; jede zeigt den echten Inhaltsbereich der Übersicht, auf die Seitenbreite skaliert. Farben aus app/globals.css. */
+:root {
+  --bg: #F5F4F1; --fg: #201F1C; --card: #FFFFFF; --border: #E5E3DF; --muted: #F2F1EF; --muted-fg: #6B675F;
+  --primary: #1F5F5C; --accent: #D3E6E5; --success: #2A7262; --success-bg: #E1F1EC; --warning: #9A6203; --warning-bg: #FCF1DC;
+  --guide: #D9480F; --guide-bg: rgba(217,72,15,.07);
+  --ban-from: #FBF5EA; --ban-to: #EAF3F2;
+  --il-wall:#F3E7D3; --il-floor:#E8D6BA; --il-frame:#FFFFFF; --il-teal:#2F7F7A; --il-teal-2:#7FB8B2; --il-amber:#E9A23B; --il-amber-2:#F6CF8A;
+  --il-coral:#E58A6E; --il-leaf:#4E9A72; --il-leaf-2:#86C29A; --il-pot:#C9744F; --il-ink:#2E3B3A; --il-white:#FFFFFF;
+  --font-head: "Manrope", system-ui, sans-serif; --font-body: "Source Sans 3", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #2B2926; --fg: #F2F1EF; --card: #35332F; --border: #4A4741; --muted: #3E3B37; --muted-fg: #ADA99F;
+  --primary: #79B0AD; --accent: rgba(121,176,173,.17); --success: #72C2AD; --success-bg: rgba(42,114,98,.3); --warning: #F0B44C; --warning-bg: rgba(184,117,3,.22);
+  --guide: #FF8A5B; --guide-bg: rgba(255,138,91,.08); --ban-from: #2B2F2B; --ban-to: #24312F;
+  --il-wall:#38403D; --il-floor:#2F3532; --il-frame:#46504D; --il-teal:#5FA6A0; --il-teal-2:#3E6F6B; --il-amber:#E0A94D; --il-amber-2:#9A7438;
+  --il-coral:#D58067; --il-leaf:#5FA67F; --il-leaf-2:#3F7558; --il-pot:#A9654A; --il-ink:#C9D3D0; --il-white:#EDECE8; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #2B2926; --fg: #F2F1EF; --card: #35332F; --border: #4A4741; --muted: #3E3B37; --muted-fg: #ADA99F;
+  --primary: #79B0AD; --accent: rgba(121,176,173,.17); --success: #72C2AD; --success-bg: rgba(42,114,98,.3); --warning: #F0B44C; --warning-bg: rgba(184,117,3,.22);
+  --guide: #FF8A5B; --guide-bg: rgba(255,138,91,.08); --ban-from: #2B2F2B; --ban-to: #24312F;
+  --il-wall:#38403D; --il-floor:#2F3532; --il-frame:#46504D; --il-teal:#5FA6A0; --il-teal-2:#3E6F6B; --il-amber:#E0A94D; --il-amber-2:#9A7438;
+  --il-coral:#D58067; --il-leaf:#5FA67F; --il-leaf-2:#3F7558; --il-pot:#A9654A; --il-ink:#C9D3D0; --il-white:#EDECE8; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45 }
+.page { max-width: 1240px; margin: 0 auto; padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px }
+h1.t { font-family: var(--font-head); font-size: 24px; font-weight: 800; margin: 0 0 4px; text-wrap: balance }
+.lede { margin: 0; color: var(--muted-fg); max-width: 72ch }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--border) }
+.grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center }
+.grp > span { font-size: 12.5px; font-weight: 700; color: var(--muted-fg); margin-right: 4px }
+.seg { font: inherit; font-size: 13.5px; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 8px; padding: 4px 10px; cursor: pointer }
+.seg[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--bg); font-weight: 700 }
+.seg:focus-visible { outline: 2px solid var(--guide); outline-offset: 2px }
+.measure { font-size: 13px; color: var(--muted-fg); font-variant-numeric: tabular-nums }
+.variant { display: grid; gap: 10px }
+.vhead { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap }
+.vtag { font-family: var(--font-head); font-weight: 800; font-size: 15px; background: var(--fg); color: var(--bg); border-radius: 6px; padding: 1px 8px }
+.vtitle { font-family: var(--font-head); font-weight: 800; font-size: 17px }
+.vnote { margin: 0; color: var(--muted-fg); font-size: 14px; max-width: 80ch }
+.stagewrap { overflow: hidden; border-radius: 12px; border: 1px dashed var(--border); background: var(--bg); padding: 0 }
+.stage { transform-origin: 0 0; position: relative; padding: 24px 0 }
+
+/* Nachbau der Übersicht (app/(studio-admin)/overview/page.tsx) */
+.app { position: relative; font-size: 15px }
+.banner { position: relative; display: flex; overflow: hidden; border-radius: 16px; border: 1px solid var(--border); background: linear-gradient(115deg, var(--ban-from) 40%, var(--ban-to)) }
+.banner.grid { display: grid; column-gap: 18px }
+.btext { min-width: 0; flex: 1; display: flex; flex-direction: column; padding: 20px 24px }
+.eyebrow { font-size: 12.5px; font-weight: 700; color: var(--muted-fg); display: flex; justify-content: space-between; gap: 12px }
+.viewas { font-size: 12.5px; border: 1px solid var(--border); border-radius: 7px; padding: 1px 8px; background: var(--card) }
+.hello { font-family: var(--font-head); font-size: 27px; font-weight: 800; letter-spacing: -.01em; margin: 6px 0 4px; display: flex; align-items: center; gap: 12px }
+.hello svg { width: 46px; height: 40px; color: var(--primary); overflow: visible }
+.status { margin: 0; color: color-mix(in srgb, var(--fg) 80%, transparent); max-width: 600px }
+.status b { color: var(--fg) }
+.pills { margin-top: auto; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 6px }
+.pill { display: inline-flex; height: 28px; align-items: center; gap: 6px; border-radius: 99px; border: 1px solid var(--border); background: color-mix(in srgb, var(--card) 80%, transparent); padding: 0 12px; font-size: 13px; color: var(--muted-fg); white-space: nowrap }
+.pill b { color: var(--fg) }
+.bar { display: inline-flex; width: 44px; height: 6px; border-radius: 99px; background: var(--muted); overflow: hidden }
+.bar i { background: var(--success); width: 62% }
+.scenebox { flex-shrink: 0; align-self: end; display: flex }
+.scenebox svg { display: block }
+.cols { display: grid; gap: 18px; margin-top: 20px; align-items: start }
+.cols.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.sh { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted-fg); min-height: 28px; margin-bottom: 8px; padding: 0 2px }
+.sh .sp { flex: 1 }
+.sh a { color: var(--primary); font-weight: 600 }
+.badge { border-radius: 99px; background: var(--warning-bg); color: var(--warning); padding: 0 6px; font-size: 12px; line-height: 18px }
+.card { border: 1px solid var(--border); background: var(--card); border-radius: 12px; overflow: hidden }
+.row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent) }
+.row:first-child { border-top: 0 }
+.ico { width: 30px; height: 30px; border-radius: 9px; background: var(--warning-bg); flex-shrink: 0 }
+.ico.l { background: var(--accent) }
+.rt { min-width: 0; flex: 1 }
+.rt b { display: block; line-height: 1.3 }
+.rt small { display: block; color: var(--muted-fg); font-size: 13px; line-height: 1.3 }
+.big { font-family: var(--font-head); font-size: 26px; font-weight: 800 }
+.wk { padding: 16px }
+.wkbar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; background: var(--muted); margin: 8px 0 6px }
+.wkbar i:nth-child(1) { background: var(--success); width: 62% } .wkbar i:nth-child(2) { background: color-mix(in srgb, var(--warning) 35%, transparent); width: 30% }
+.course { display: grid; grid-template-columns: 48px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 10px 16px; border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent) }
+.course:first-child { border-top: 0 }
+.course .tm { font-family: var(--font-head); font-weight: 700; font-variant-numeric: tabular-nums }
+.course .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.course .st { font-size: 12.5px; font-weight: 700; border-radius: 6px; padding: 1px 8px; white-space: nowrap }
+.st.ok { background: var(--success-bg); color: var(--success) } .st.pl { background: var(--muted); color: var(--muted-fg) }
+.trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+/* Hilfslinien: Kanten der drei Spalten über Banner und Spalten */
+.guides { position: absolute; inset: 0; pointer-events: none }
+.guides i { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--guide) }
+.guides .band { position: absolute; top: 0; bottom: 0; background: var(--guide-bg) }
+.guides .lbl { position: absolute; top: -20px; font-size: 11.5px; font-weight: 700; color: var(--guide); white-space: nowrap; font-variant-numeric: tabular-nums }
+.app.noguides .guides { display: none }
+.foot { color: var(--muted-fg); font-size: 13.5px; margin: 0; max-width: 80ch }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="page">
+  <header>
+    <h1 class="t">Begrüßungsbanner am Spaltenraster</h1>
+    <p class="lede">Übersicht für Admins. Die Maße kommen aus dem Code: Inhalt max. 1480&nbsp;px mit 32&nbsp;px Rand, Sidebar 248&nbsp;px (unter 900&nbsp;px eingeklappt auf 64&nbsp;px), drei Spalten ab 1100&nbsp;px Fensterbreite mit 18&nbsp;px Abstand, Illustration heute fest 340&nbsp;×&nbsp;178&nbsp;px rechts. Die orangen Linien zeigen die Kanten von Spalte&nbsp;3.</p>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Ansicht">
+    <div class="grp" id="g-vw"><span>Fensterbreite</span></div>
+    <div class="grp" id="g-tod"><span>Tageszeit</span></div>
+    <div class="grp" id="g-theme"><span>Darstellung</span></div>
+    <div class="grp"><button class="seg" id="b-guides" aria-pressed="true">Hilfslinien</button></div>
+    <div class="measure" id="measure"></div>
+  </div>
+
+  <section class="variant" data-v="A">
+    <div class="vhead"><span class="vtag">A</span><span class="vtitle">Heute</span></div>
+    <p class="vnote">Bild fest 340&nbsp;px breit, rechts angeschlagen, und trifft die Kante von Spalte&nbsp;3 nie: bei 1920&nbsp;px beginnt es gut 100&nbsp;px rechts davon, bei 1280&nbsp;px ragt es links in Spalte&nbsp;2 hinein, weil Spalte&nbsp;3 dort nur 311&nbsp;px breit ist.</p>
+    <div class="stagewrap"><div class="stage"></div></div>
+  </section>
+
+  <section class="variant" data-v="B">
+    <div class="vhead"><span class="vtag">B</span><span class="vtitle">Bildbereich = Spalte 3, Zeichnung mittig</span></div>
+    <p class="vnote">Das Banner bekommt dasselbe Raster wie die Spalten darunter: Text über Spalte&nbsp;1–2, Bild über Spalte&nbsp;3. Der Boden der Szene läuft über die ganze Spaltenbreite, die Zeichnung sitzt mittig darauf. Ist Spalte&nbsp;3 schmaler als die Zeichnung (z.&nbsp;B. 1280&nbsp;px Fenster), wird sie verkleinert.</p>
+    <div class="stagewrap"><div class="stage"></div></div>
+  </section>
+
+  <section class="variant" data-v="C">
+    <div class="vhead"><span class="vtag">C</span><span class="vtitle">Bildbereich = Spalte 3, Zeichnung an der Spaltenkante</span></div>
+    <p class="vnote">Gleiches Raster wie B, aber die Zeichnung beginnt genau auf der linken Kante von Spalte&nbsp;3; Wand und Boden laufen nach rechts bis zum Bannerrand weiter. Die Linie ist am deutlichsten, rechts bleibt auf großen Bildschirmen mehr ruhige Fläche.</p>
+    <div class="stagewrap"><div class="stage"></div></div>
+  </section>
+
+  <section class="variant" data-v="D">
+    <div class="vhead"><span class="vtag">D</span><span class="vtitle">Bildbereich = Spalte 3, gleiche Höhe, Szene in die Breite</span></div>
+    <p class="vnote">Das Bild bleibt 178&nbsp;px hoch und ist genau so breit wie Spalte&nbsp;3, ohne Verzerrung. Wand und Boden füllen die ganze Breite; Lampe und Pflanze rücken nach links, Fenster, Matte und Gewichte nach rechts. Bei schmaler Spalte (1280&nbsp;px Fenster) rücken die Gruppen zusammen statt kleiner zu werden.</p>
+    <div class="stagewrap"><div class="stage"></div></div>
+  </section>
+
+  <p class="foot">Unter 1100&nbsp;px Fensterbreite stehen die Spalten untereinander; dann gibt es keine Spalte&nbsp;3, an der man ausrichten könnte, und B und C verhalten sich wie heute. Unter 768&nbsp;px ist die Illustration in allen Varianten ausgeblendet. Für die Umsetzung von B oder C ändert sich nur das Banner in <code>overview/page.tsx</code> (Grid statt Flex ab 1100&nbsp;px) und <code>StudioScene</code> bekommt eine flexible Breite.</p>
+</div>
+
+<script>
+(() => {
+  const VW = [[1920, "1920"], [1440, "1440"], [1280, "1280"], [1024, "1024 (Tablet)"], [390, "390 (Handy)"]];
+  const TOD = [["morning", "Morgen"], ["day", "Mittag"], ["evening", "Abend"]];
+  const SKY = {
+    morning: { top: "#FCD9B8", bottom: "#FDF0DC", body: "#F2A65A", bodyY: 62, hills: "#9CCBB7" },
+    day: { top: "#BFE0EE", bottom: "#E6F4F7", body: "#F2B544", bodyY: 44, hills: "#9CCBB7" },
+    evening: { top: "#20465A", bottom: "#3D6E7A", body: "#F6E7B4", bodyY: 46, hills: "#2C5A5E" },
+  };
+  const HELLO = { morning: "Guten Morgen, Jennifer", day: "Hallo, Jennifer", evening: "Guten Abend, Jennifer" };
+  const state = { vw: 1920, tod: "evening", guides: true, theme: null };
+  let uid = 0;
+
+  // Szene aus components/overview/home-illustrations.tsx. vbW = Breite der Zeichenfläche, ox = wo die Zeichnung (im Original x=40) beginnt.
+  function scene(tod, vbW, ox, w, h, floorX = 40) {
+    const s = SKY[tod], ev = tod === "evening", id = "s" + (uid++), d = ox - 40;
+    const win = ev
+      ? `<g fill="#FFF7DA"><circle cx="196" cy="38" r="1.4"/><circle cx="236" cy="70" r="1.1"/><circle cx="262" cy="34" r="1.6"/><circle cx="214" cy="88" r="1"/><path d="M248 52l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z"/></g><circle cx="226" cy="${s.bodyY}" r="12" fill="${s.body}"/><circle cx="232" cy="${s.bodyY - 4}" r="11" fill="${s.top}"/>`
+      : `<circle cx="232" cy="${s.bodyY}" r="19" fill="${s.body}" opacity=".22"/><circle cx="232" cy="${s.bodyY}" r="13" fill="${s.body}"/><g fill="#FFFFFF" opacity=".9"><ellipse cx="203" cy="80" rx="13" ry="5"/><ellipse cx="212" cy="76" rx="9" ry="6"/><ellipse cx="258" cy="96" rx="10" ry="4"/></g>`;
+    return `<svg viewBox="0 0 ${vbW} 178" width="${w}" height="${h}" aria-hidden="true">
+      <defs><linearGradient id="sky-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.top}"/><stop offset="1" stop-color="${s.bottom}"/></linearGradient>
+      <clipPath id="win-${id}"><rect x="180" y="18" width="104" height="104" rx="10"/></clipPath></defs>
+      <path d="M${ox} 178V60c0-26 20-44 46-44h${vbW - ox - 46}v162z" fill="var(--il-wall)" opacity=".75"/>
+      <rect x="${floorX}" y="150" width="${vbW - floorX}" height="28" fill="var(--il-floor)"/>
+      <g transform="translate(${d} 0)">
+      ${ev ? `<g><path d="M96 0v22" stroke="var(--il-ink)" stroke-width="1.5" opacity=".5"/><path d="M84 36h24l-5-14h-14z" fill="var(--il-amber)"/><ellipse cx="96" cy="70" rx="38" ry="40" fill="#F6CF8A" opacity=".18"/></g>` : ""}
+      <rect x="174" y="12" width="116" height="116" rx="14" fill="var(--il-frame)"/>
+      <g clip-path="url(#win-${id})"><rect x="180" y="18" width="104" height="104" fill="url(#sky-${id})"/>${win}<path d="M180 112c18-14 34-16 52-8s34 4 52-6v24H180z" fill="${s.hills}"/></g>
+      <rect x="230" y="18" width="4" height="104" fill="var(--il-frame)"/><rect x="180" y="68" width="104" height="4" fill="var(--il-frame)"/>
+      <g transform="translate(150 128)"><rect x="0" y="6" width="74" height="22" rx="11" fill="var(--il-teal)"/><circle cx="74" cy="17" r="11" fill="var(--il-teal-2)"/><circle cx="74" cy="17" r="6.5" fill="none" stroke="var(--il-teal)" stroke-width="2"/><circle cx="74" cy="17" r="2.5" fill="var(--il-teal)"/><path d="M18 6v22M38 6v22" stroke="var(--il-amber-2)" stroke-width="3"/></g>
+      <g transform="translate(248 116)"><path d="M9 14a12 12 0 0 1 24 0" fill="none" stroke="var(--il-ink)" stroke-width="5" stroke-linecap="round"/><circle cx="21" cy="26" r="15" fill="var(--il-coral)"/><ellipse cx="15" cy="21" rx="4" ry="2.5" fill="#FFFFFF" opacity=".35"/></g>
+      <g transform="translate(286 140)"><rect x="6" y="6" width="26" height="4" rx="2" fill="var(--il-ink)"/><rect x="0" y="0" width="9" height="16" rx="3" fill="var(--il-amber)"/><rect x="29" y="0" width="9" height="16" rx="3" fill="var(--il-amber)"/></g>
+      <g transform="translate(70 70)"><path d="M30 70C24 50 6 44 2 22c14 4 24 18 28 34" fill="var(--il-leaf)"/><path d="M32 66C34 42 46 30 62 22c0 20-12 34-28 46" fill="var(--il-leaf-2)"/><path d="M31 68C26 40 32 18 40 2c6 18 4 44-7 66" fill="var(--il-leaf)"/><path d="M30 70c-6-12-18-16-26-14 4 10 14 16 26 16" fill="var(--il-leaf-2)"/><path d="M12 68h40l-6 32H18z" fill="var(--il-pot)"/><rect x="9" y="64" width="46" height="9" rx="3" fill="var(--il-pot)"/><rect x="9" y="64" width="46" height="3" rx="1.5" fill="#FFFFFF" opacity=".25"/></g>
+      <g transform="translate(130 120)"><rect x="3" y="0" width="8" height="5" rx="1.5" fill="var(--il-ink)"/><rect x="0" y="5" width="14" height="30" rx="5" fill="var(--il-teal-2)"/><rect x="0" y="15" width="14" height="8" fill="var(--il-white)" opacity=".7"/></g>
+      <g fill="var(--il-amber)"><path d="M150 60l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".85"/><circle cx="140" cy="92" r="2.2" opacity=".6"/><circle cx="300" cy="34" r="2.6" fill="var(--il-coral)" opacity=".7"/></g>
+      </g></svg>`;
+  }
+
+  // Variante D: gleiche Höhe (178), Breite = Spalte 3. Szene neu verteilt statt skaliert:
+  // linke Gruppe (Lampe, Pflanze, Flasche) und rechte Gruppe (Fenster, Matte, Kettlebell, Hantel) rücken auseinander.
+  function sceneD(tod, W) {
+    const s = SKY[tod], ev = tod === "evening", id = "d" + (uid++);
+    const extra = W - 300, L = Math.round(extra * 0.3) - 40, R = Math.round(extra * 0.7) - 40;
+    const win = ev
+      ? `<g fill="#FFF7DA"><circle cx="196" cy="38" r="1.4"/><circle cx="236" cy="70" r="1.1"/><circle cx="262" cy="34" r="1.6"/><circle cx="214" cy="88" r="1"/><path d="M248 52l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z"/></g><circle cx="226" cy="${s.bodyY}" r="12" fill="${s.body}"/><circle cx="232" cy="${s.bodyY - 4}" r="11" fill="${s.top}"/>`
+      : `<circle cx="232" cy="${s.bodyY}" r="19" fill="${s.body}" opacity=".22"/><circle cx="232" cy="${s.bodyY}" r="13" fill="${s.body}"/><g fill="#FFFFFF" opacity=".9"><ellipse cx="203" cy="80" rx="13" ry="5"/><ellipse cx="212" cy="76" rx="9" ry="6"/><ellipse cx="258" cy="96" rx="10" ry="4"/></g>`;
+    return `<svg viewBox="0 0 ${W} 178" width="${W}" height="178" aria-hidden="true">
+      <defs><linearGradient id="sky-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.top}"/><stop offset="1" stop-color="${s.bottom}"/></linearGradient>
+      <clipPath id="win-${id}"><rect x="180" y="18" width="104" height="104" rx="10"/></clipPath></defs>
+      <path d="M0 178V60c0-26 20-44 46-44h${W - 46}v162z" fill="var(--il-wall)" opacity=".75"/>
+      <rect x="0" y="150" width="${W}" height="28" fill="var(--il-floor)"/>
+      <g transform="translate(${L} 0)">${ev ? `<path d="M96 0v22" stroke="var(--il-ink)" stroke-width="1.5" opacity=".5"/><path d="M84 36h24l-5-14h-14z" fill="var(--il-amber)"/><ellipse cx="96" cy="70" rx="38" ry="40" fill="#F6CF8A" opacity=".18"/>` : ""}</g>
+      <g transform="translate(${R} 0)">
+        <rect x="174" y="12" width="116" height="116" rx="14" fill="var(--il-frame)"/>
+        <g clip-path="url(#win-${id})"><rect x="180" y="18" width="104" height="104" fill="url(#sky-${id})"/>${win}<path d="M180 112c18-14 34-16 52-8s34 4 52-6v24H180z" fill="${s.hills}"/></g>
+        <rect x="230" y="18" width="4" height="104" fill="var(--il-frame)"/><rect x="180" y="68" width="104" height="4" fill="var(--il-frame)"/>
+        <g transform="translate(150 128)"><rect x="0" y="6" width="74" height="22" rx="11" fill="var(--il-teal)"/><circle cx="74" cy="17" r="11" fill="var(--il-teal-2)"/><circle cx="74" cy="17" r="6.5" fill="none" stroke="var(--il-teal)" stroke-width="2"/><circle cx="74" cy="17" r="2.5" fill="var(--il-teal)"/><path d="M18 6v22M38 6v22" stroke="var(--il-amber-2)" stroke-width="3"/></g>
+        <g transform="translate(248 116)"><path d="M9 14a12 12 0 0 1 24 0" fill="none" stroke="var(--il-ink)" stroke-width="5" stroke-linecap="round"/><circle cx="21" cy="26" r="15" fill="var(--il-coral)"/><ellipse cx="15" cy="21" rx="4" ry="2.5" fill="#FFFFFF" opacity=".35"/></g>
+        <g transform="translate(286 140)"><rect x="6" y="6" width="26" height="4" rx="2" fill="var(--il-ink)"/><rect x="0" y="0" width="9" height="16" rx="3" fill="var(--il-amber)"/><rect x="29" y="0" width="9" height="16" rx="3" fill="var(--il-amber)"/></g>
+        <circle cx="300" cy="34" r="2.6" fill="var(--il-coral)" opacity=".7"/>
+      </g>
+      <g transform="translate(${L} 0)">
+        <g transform="translate(70 70)"><path d="M30 70C24 50 6 44 2 22c14 4 24 18 28 34" fill="var(--il-leaf)"/><path d="M32 66C34 42 46 30 62 22c0 20-12 34-28 46" fill="var(--il-leaf-2)"/><path d="M31 68C26 40 32 18 40 2c6 18 4 44-7 66" fill="var(--il-leaf)"/><path d="M30 70c-6-12-18-16-26-14 4 10 14 16 26 16" fill="var(--il-leaf-2)"/><path d="M12 68h40l-6 32H18z" fill="var(--il-pot)"/><rect x="9" y="64" width="46" height="9" rx="3" fill="var(--il-pot)"/><rect x="9" y="64" width="46" height="3" rx="1.5" fill="#FFFFFF" opacity=".25"/></g>
+        <g transform="translate(130 120)"><rect x="3" y="0" width="8" height="5" rx="1.5" fill="var(--il-ink)"/><rect x="0" y="5" width="14" height="30" rx="5" fill="var(--il-teal-2)"/><rect x="0" y="15" width="14" height="8" fill="var(--il-white)" opacity=".7"/></g>
+        <g fill="var(--il-amber)"><path d="M150 60l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".85"/><circle cx="140" cy="92" r="2.2" opacity=".6"/></g>
+      </g></svg>`;
+  }
+  const kitty = (tod) => {
+    const L = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    const A = 'fill="none" stroke="var(--warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    if (tod === "morning") return `<svg viewBox="0 0 46 40" aria-hidden="true"><path ${L} d="M9 15c0-5 1-11 1-11l4.5 3.6c1-.3 2-.3 3 0L22 4s1 6 1 11c0 4-3 7-7 7s-7-3-7-7z"/><path ${L} d="M12.6 14.2q1.2-1.2 2.4 0M17 14.2q1.2-1.2 2.4 0"/><path ${L} d="M10 21c-3 5-3 11-1 15h15c1.5-3 1.5-7 0-10"/><path ${L} d="M9 35.5c-6 0-7-6-4-8.5"/><rect ${A} x="25" y="23" width="9" height="9" rx="2"/><path ${A} d="M34 25.5c3 0 3 4 0 4"/><path ${L} d="M21 28h4"/></svg>`;
+    if (tod === "day") return `<svg viewBox="0 0 46 40" aria-hidden="true"><path ${A} d="M2 37h42"/><circle ${L} cx="11" cy="26" r="5"/><path ${L} d="M7.4 22.6 7 18l3.2 2.4M12 21l3-2.4.4 4.4"/><path ${L} d="M15.5 24.5C22 25 27 21 34 18.5"/><path ${L} d="M15 30c6 .5 11-1 17-3.5"/><path ${L} d="M13 30.5 5 35.5M16 31l-6 4.5"/><path ${L} d="M34 18.5c3 2 3.5 9 3 17M32 26.5l.8 9"/><path ${L} d="M35 18c3-4 1.5-9 6-11"/></svg>`;
+    return `<svg viewBox="0 0 46 40" aria-hidden="true"><path ${L} d="M9 34c-3-8 4-16 15-16s18 7 18 16z"/><path ${L} d="M11.5 24.5 11 18.5l4.5 3M16.5 20.5l3-4.5 1.5 5"/><path ${L} d="M13.5 28.5q1.6 1.4 3.2 0"/><path ${L} d="M42 34c-2 4-15 4-21 0"/><path ${L} d="M33 11h4l-4 4h4"/><path ${L} d="M39.5 4h3l-3 3h3"/></svg>`;
+  };
+
+  function geom(vw) {
+    const sidebar = vw < 900 ? 64 : 248;
+    const pad = vw >= 640 ? 32 : 16;
+    const content = Math.min(vw - sidebar, 1480) - 2 * pad;
+    const three = vw >= 1100, md = vw >= 768;
+    const col = three ? (content - 36) / 3 : content;
+    return { sidebar, pad, content, three, md, col };
+  }
+
+  function bannerText(narrow) {
+    return `<div class="btext">
+      <div class="eyebrow"><span class="trunc">${state.tod === "evening" ? "☾" : "☀"} Sonntag, 29. November · Yogaloft · Alle Studios</span><span class="viewas">Ansehen als</span></div>
+      <div class="hello">${HELLO[state.tod]}${kitty(state.tod)}</div>
+      <p class="status">Diese Woche sind <b>18 von 29</b> Kursen erledigt, nichts überfällig.${narrow ? "" : " Heute stehen noch <b>2</b> Kurse an."}</p>
+      <div class="pills">
+        <span class="pill"><span class="bar"><i></i></span><b>18</b>/29 erledigt</span>
+        <span class="pill"><b>0</b> überfällig</span>
+        <span class="pill"><b>3</b> Vertretungen</span>
+        <span class="pill"><b>9</b> offen</span>
+      </div></div>`;
+  }
+
+  function banner(v, g) {
+    const r2 = (n) => Math.round(n * 10) / 10;
+    if (!g.md) return `<section class="banner">${bannerText(true)}</section>`;
+    if (v === "A" || !g.three) {
+      return `<section class="banner">${bannerText(false)}<div class="scenebox">${scene(state.tod, 340, 40, 340, 178)}</div></section>`;
+    }
+    // Spalte 3 außen: von content-col bis content. Innen (1px Rand): Bildspalte = col-1, Abstand 18.
+    const area = g.col - 1;
+    if (v === "D") {
+      const W = Math.round(area);
+      return `<section class="banner grid" style="grid-template-columns:minmax(0,1fr) ${W}px">${bannerText(false)}<div class="scenebox">${sceneD(state.tod, W)}</div></section>`;
+    }
+    let vbW, ox, w, h;
+    if (area >= 300) { vbW = area; ox = v === "B" ? (area - 300) / 2 : 0; w = area; h = 178; }
+    else { vbW = 300; ox = 0; w = area; h = area * 178 / 300; }
+    return `<section class="banner grid" style="grid-template-columns:minmax(0,1fr) ${r2(area)}px">${bannerText(false)}<div class="scenebox" style="justify-self:stretch">${scene(state.tod, r2(vbW), r2(ox), r2(w), r2(h), 0)}</div></section>`;
+  }
+
+  function columns(g) {
+    return `<div class="cols${g.three ? " three" : ""}">
+      <div><div class="sh">▣ Zu prüfen <span class="badge">2</span><span class="sp"></span></div>
+        <div class="card"><div class="row"><span class="ico"></span><div class="rt"><b>Vertragsangebot für Mara Lindqvist</b><small>Angelegt von Tom (Studio-Admin)</small></div></div>
+        <div class="row"><span class="ico l"></span><div class="rt"><b>2 Verträge warten auf Trainer:innen</b><small>Angebot nicht angenommen: Lea B., Jonas K.</small></div></div></div></div>
+      <div><div class="sh">▤ Diese Woche · 23.–29.11.</div>
+        <div class="card wk"><span class="big">18</span> <span style="color:var(--muted-fg)">von 29 Kursen erledigt</span><div class="wkbar"><i></i><i></i></div><small style="color:var(--muted-fg)">● Erledigt · ● 9 offen</small></div></div>
+      <div><div class="sh">▦ Heute · 4 Kurse<span class="sp"></span><a>Alle Kurse</a></div>
+        <div class="card">
+          <div class="course"><span class="tm">09:00</span><span class="nm">Vinyasa Flow · Lea B.</span><span class="st ok">Erledigt</span></div>
+          <div class="course"><span class="tm">12:15</span><span class="nm">Pilates Mat · Jonas K.</span><span class="st ok">Erledigt</span></div>
+          <div class="course"><span class="tm">18:00</span><span class="nm">Yin Yoga · Mara L.</span><span class="st pl">Geplant</span></div>
+          <div class="course"><span class="tm">19:30</span><span class="nm">Rückenfit · Tom S.</span><span class="st pl">Geplant</span></div>
+        </div></div>
+    </div>`;
+  }
+
+  function guides(g) {
+    if (!g.three) return "";
+    const x3 = g.content - g.col;
+    return `<div class="guides"><span class="band" style="left:${x3}px;width:${g.col}px"></span><i style="left:${x3}px"></i><i style="left:${g.content - 1}px"></i><span class="lbl" style="left:${x3 + 4}px">Spalte 3 · ${Math.round(g.col)} px</span></div>`;
+  }
+
+  function render() {
+    const g = geom(state.vw);
+    document.getElementById("measure").textContent =
+      `Inhalt ${Math.round(g.content)} px · ${g.three ? `Spalte ${Math.round(g.col)} px` : "Spalten untereinander"} · Bild heute ${g.md ? "340 px" : "ausgeblendet"}`;
+    document.querySelectorAll(".variant").forEach((sec) => {
+      const v = sec.dataset.v, stage = sec.querySelector(".stage"), wrap = sec.querySelector(".stagewrap");
+      stage.style.width = g.content + "px";
+      stage.innerHTML = `<div class="app${state.guides ? "" : " noguides"}" style="width:${g.content}px">${banner(v, g)}${columns(g)}${guides(g)}</div>`;
+      fit(wrap, stage, g.content);
+    });
+  }
+  function fit(wrap, stage, content) {
+    const avail = wrap.clientWidth - 32;
+    const s = Math.min(1, avail / content);
+    stage.style.transform = `translateX(16px) scale(${s})`;
+    wrap.style.height = Math.ceil(stage.offsetHeight * s) + "px";
+  }
+  function seg(groupId, items, key, cast = (x) => x) {
+    const grp = document.getElementById(groupId);
+    items.forEach(([val, label]) => {
+      const b = document.createElement("button");
+      b.className = "seg"; b.textContent = label; b.type = "button";
+      b.setAttribute("aria-pressed", String(state[key] === val));
+      b.addEventListener("click", () => {
+        state[key] = cast(val);
+        grp.querySelectorAll(".seg").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        if (key === "theme") { if (val) document.documentElement.setAttribute("data-theme", val); else document.documentElement.removeAttribute("data-theme"); }
+        render();
+      });
+      grp.appendChild(b);
+    });
+  }
+  seg("g-vw", VW, "vw");
+  seg("g-tod", TOD, "tod");
+  seg("g-theme", [[null, "System"], ["light", "Hell"], ["dark", "Dunkel"]], "theme");
+  document.getElementById("b-guides").addEventListener("click", (e) => {
+    state.guides = !state.guides; e.currentTarget.setAttribute("aria-pressed", String(state.guides)); render();
+  });
+  if (window.innerWidth < 700) { state.vw = 390; document.querySelectorAll("#g-vw .seg").forEach((b, i) => b.setAttribute("aria-pressed", String(i === 4))); }
+  render();
+  new ResizeObserver(() => document.querySelectorAll(".variant").forEach((sec) => fit(sec.querySelector(".stagewrap"), sec.querySelector(".stage"), geom(state.vw).content))).observe(document.body);
+  if (document.fonts) document.fonts.ready.then(render);
+})();
+</script>

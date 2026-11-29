@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 export type TimeOfDay = "morning" | "day" | "evening";
@@ -28,14 +29,28 @@ const SKY: Record<TimeOfDay, { top: string; bottom: string; body: string; bodyY:
   evening: { top: "#20465A", bottom: "#3D6E7A", body: "#F6E7B4", bodyY: 46, hills: "#2C5A5E" },
 };
 
-/** Studio-Ecke mit Fenster; der Himmel zeigt Morgen, Mittag oder Abend. Rein dekorativ (aria-hidden). */
-export function StudioScene({ tod, className }: { tod: TimeOfDay; className?: string }) {
+/** Breite der Szene im Original (Zeichnung von x=40 bis 340). */
+const SCENE_WIDTH = 340;
+
+/**
+ * Studio-Ecke mit Fenster; der Himmel zeigt Morgen, Mittag oder Abend. Rein dekorativ (aria-hidden).
+ * Immer 178 hoch. Mit `width` (≠ 340) wird die Szene nicht skaliert, sondern neu verteilt: Wand und
+ * Boden füllen die ganze Breite, Lampe/Pflanze/Flasche rücken nach links, Fenster/Matte/Gewichte nach rechts.
+ */
+export function StudioScene({ tod, width = SCENE_WIDTH, className }: { tod: TimeOfDay; width?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
   const sky = SKY[tod];
   const evening = tod === "evening";
+  const fill = width !== SCENE_WIDTH;
+  const extra = width - 300;
+  const wallX = fill ? 0 : 40;
+  const left = fill ? Math.round(extra * 0.3) - 40 : 0;
+  const right = fill ? Math.round(extra * 0.7) - 40 : 0;
   return (
     <svg
-      viewBox="0 0 340 178"
+      viewBox={`0 0 ${width} 178`}
+      width={width}
+      height={178}
       className={cn(sceneVars, className)}
       aria-hidden="true"
     >
@@ -48,14 +63,17 @@ export function StudioScene({ tod, className }: { tod: TimeOfDay; className?: st
           <rect x="180" y="18" width="104" height="104" rx="10" />
         </clipPath>
       </defs>
-      <path d="M40 178V60c0-26 20-44 46-44h254v162z" fill="var(--il-wall)" opacity=".75" />
+      <path d={`M${wallX} 178V60c0-26 20-44 46-44h${width - wallX - 46}v162z`} fill="var(--il-wall)" opacity=".75" />
+      <rect x={wallX} y="150" width={width - wallX} height="28" fill="var(--il-floor)" />
       {evening && (
-        <g>
+        <g transform={`translate(${left} 0)`}>
           <path d="M96 0v22" stroke="var(--il-ink)" strokeWidth="1.5" opacity=".5" />
           <path d="M84 36h24l-5-14h-14z" fill="var(--il-amber)" />
           <ellipse cx="96" cy="70" rx="38" ry="40" fill="#F6CF8A" opacity=".18" />
         </g>
       )}
+      {/* Rechte Gruppe: Fenster, Matte, Kettlebell, Hantel */}
+      <g transform={`translate(${right} 0)`}>
       <rect x="174" y="12" width="116" height="116" rx="14" fill="var(--il-frame)" />
       <g clipPath={`url(#win-${id})`}>
         <rect x="180" y="18" width="104" height="104" fill={`url(#sky-${id})`} />
@@ -86,7 +104,6 @@ export function StudioScene({ tod, className }: { tod: TimeOfDay; className?: st
       </g>
       <rect x="230" y="18" width="4" height="104" fill="var(--il-frame)" />
       <rect x="180" y="68" width="104" height="4" fill="var(--il-frame)" />
-      <rect x="40" y="150" width="300" height="28" fill="var(--il-floor)" />
       {/* Yogamatte */}
       <g transform="translate(150 128)">
         <rect x="0" y="6" width="74" height="22" rx="11" fill="var(--il-teal)" />
@@ -107,6 +124,10 @@ export function StudioScene({ tod, className }: { tod: TimeOfDay; className?: st
         <rect x="0" y="0" width="9" height="16" rx="3" fill="var(--il-amber)" />
         <rect x="29" y="0" width="9" height="16" rx="3" fill="var(--il-amber)" />
       </g>
+      <circle cx="300" cy="34" r="2.6" fill="var(--il-coral)" opacity=".7" />
+      </g>
+      {/* Linke Gruppe: Pflanze, Flasche, Funkeln */}
+      <g transform={`translate(${left} 0)`}>
       {/* Pflanze */}
       <g transform="translate(70 70)">
         <path d="M30 70C24 50 6 44 2 22c14 4 24 18 28 34" fill="var(--il-leaf)" />
@@ -126,9 +147,32 @@ export function StudioScene({ tod, className }: { tod: TimeOfDay; className?: st
       <g fill="var(--il-amber)">
         <path d="M150 60l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".85" />
         <circle cx="140" cy="92" r="2.2" opacity=".6" />
-        <circle cx="300" cy="34" r="2.6" fill="var(--il-coral)" opacity=".7" />
+      </g>
       </g>
     </svg>
+  );
+}
+
+/**
+ * Szene für den Begrüßungsbanner: unter 1100 px fest 340 breit, ab 1100 px (drei Spalten) genau so
+ * breit wie der Bildbereich, also Spalte 3 – gleiche Höhe, Elemente neu verteilt statt skaliert.
+ */
+export function BannerScene({ tod, className }: { tod: TimeOfDay; className?: string }) {
+  const wide = useMediaQuery("(min-width: 1100px)");
+  const ref = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setMeasured(Math.round(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const width = wide && measured > 0 ? measured : SCENE_WIDTH;
+  return (
+    <div ref={ref} className={cn("w-full", className)} data-testid="overview-scene" data-width={width}>
+      <StudioScene tod={tod} width={width} className="block" />
+    </div>
   );
 }
 
