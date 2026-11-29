@@ -1,11 +1,13 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   acceptContractOffer,
+  endContractInDrawer,
   ensureAdminHasCompany,
   getInviteLink,
   loginAsPlatformAdmin,
   uniqueEmail,
   openEmailLink,
+  openEarlierContracts,
 } from "./helpers";
 
 // Vertragsfluss gegen den lokalen Stack: braucht `supabase start`, `supabase functions serve`
@@ -77,6 +79,8 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
     await trainer.reload();
     const second = trainerRow(trainer, "30,00");
     await second.getByRole("button", { name: "Ablehnen" }).click();
+    // Abgelehnte Angebote wandern unter „Frühere Verträge“ (eingeklappt).
+    await openEarlierContracts(trainer);
     await expect(second).toContainText("Abgelehnt");
 
     // Admin sieht das abgelehnte Angebot im Filter "Alle" und beendet den aktiven Vertrag
@@ -84,10 +88,11 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
     await page.getByRole("button", { name: /^Alle \d+$/ }).click();
     await expect(adminRow(page, trainerEmail, "30,00")).toContainText("Abgelehnt");
     const active = adminRow(page, trainerEmail, "42,50");
-    await active.getByRole("button", { name: "Beenden" }).click();
+    await endContractInDrawer(page, active, trainerEmail);
     await expect(active).toContainText("Beendet");
 
     await trainer.reload();
+    await openEarlierContracts(trainer);
     await expect(trainerRow(trainer, "42,50")).toContainText("Beendet");
   } finally {
     await trainerContext.close();

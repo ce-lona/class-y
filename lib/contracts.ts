@@ -166,3 +166,50 @@ export async function setContractStudios(input: {
   });
   if (error) throw error;
 }
+
+/** Zusatzdaten für die Vertragsübersicht, die get_company_contracts nicht liefert. */
+export interface CompanyContractMeta {
+  id: string;
+  created_at: string;
+  credit_note_consent_at: string | null;
+  /** `null` = unbekannt (Profil für die Firma noch nicht sichtbar, z. B. vor der Annahme). */
+  kleinunternehmer: boolean | null;
+}
+
+/**
+ * Angebotsdatum und Zustimmungsdatum je Vertrag (RLS: Firmen-Admins, Kurskoordination) plus
+ * § 19 aus dem Profil, soweit die Firma es sehen darf (RLS: aktive Verträge). Was RLS nicht
+ * liefert, bleibt `null`.
+ */
+export async function getCompanyContractMeta(companyId: string): Promise<CompanyContractMeta[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("contracts")
+    .select("id, trainer_id, created_at, credit_note_consent_at")
+    .eq("company_id", companyId);
+  if (error) throw error;
+  const rows = (data ?? []) as {
+    id: string;
+    trainer_id: string;
+    created_at: string;
+    credit_note_consent_at: string | null;
+  }[];
+  const trainerIds = [...new Set(rows.map((r) => r.trainer_id))];
+  const smallBusiness = new Map<string, boolean>();
+  if (trainerIds.length > 0) {
+    const { data: profiles, error: profileError } = await supabase
+      .from("profiles")
+      .select("id, kleinunternehmer")
+      .in("id", trainerIds);
+    if (profileError) throw profileError;
+    for (const p of (profiles ?? []) as { id: string; kleinunternehmer: boolean | null }[]) {
+      if (p.kleinunternehmer != null) smallBusiness.set(p.id, p.kleinunternehmer);
+    }
+  }
+  return rows.map((r) => ({
+    id: r.id,
+    created_at: r.created_at,
+    credit_note_consent_at: r.credit_note_consent_at,
+    kleinunternehmer: smallBusiness.get(r.trainer_id) ?? null,
+  }));
+}

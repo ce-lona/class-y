@@ -94,7 +94,14 @@ export async function getInviteLink(email: string): Promise<string> {
  * ein (Schutz vor Link-Vorschauen), sondern zeigt die Zwischenseite /auth/accept; erst der Button löst ein.
  */
 export async function openEmailLink(page: Page, link: string) {
-  await page.goto(link);
+  // Mail-Links zeigen auf site_url (Port 3000); mit E2E_PORT (Dev-Server aus einem Worktree)
+  // auf denselben Server umbiegen, sonst landet die Trainer:in auf dem anderen Checkout.
+  const url = new URL(link);
+  if (process.env.E2E_PORT && (url.hostname === "localhost" || url.hostname === "127.0.0.1")) {
+    url.hostname = "localhost";
+    url.port = process.env.E2E_PORT;
+  }
+  await page.goto(url.toString());
   await page.waitForURL(/\/auth\/accept/);
   await page
     .getByRole("button", { name: /^(Einladung annehmen|Weiter zum neuen Passwort|Bestätigen)$/ })
@@ -151,9 +158,29 @@ export async function createActiveTrainer(
 export async function endTrainerContract(adminPage: Page, email: string) {
   await adminPage.goto("/trainers");
   const row = adminPage.getByRole("row").filter({ hasText: email });
-  await row.getByRole("button", { name: "Beenden" }).click();
+  await endContractInDrawer(adminPage, row, email);
   // Beendete Verträge verschwinden aus dem Standardfilter "Aktiv & Offen".
   await expect(row).toHaveCount(0);
+}
+
+/**
+ * Team › Verträge: Zeile anklicken öffnet den Detail-Drawer, dort „Vertrag beenden“ mit
+ * Rückfrage „Ja, beenden“.
+ */
+export async function endContractInDrawer(adminPage: Page, row: Locator, email: string) {
+  await row.getByText(email, { exact: true }).click();
+  const drawer = adminPage.getByRole("dialog");
+  await drawer.getByRole("button", { name: "Vertrag beenden" }).click();
+  await drawer.getByRole("button", { name: "Ja, beenden" }).click();
+  await expect(drawer).toHaveCount(0);
+}
+
+/** Profil › Verträge: beendete/abgelehnte Verträge stehen eingeklappt unter „Frühere Verträge“. */
+export async function openEarlierContracts(page: Page) {
+  const earlier = page.getByTestId("my-contracts-earlier");
+  if (!(await earlier.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await earlier.locator("summary").click();
+  }
 }
 
 /** Gültige Test-IBAN (Prüfziffer korrekt). */

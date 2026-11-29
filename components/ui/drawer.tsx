@@ -12,6 +12,7 @@ export function Drawer({
   title,
   description,
   children,
+  footer,
   className,
 }: {
   open: boolean;
@@ -19,6 +20,8 @@ export function Drawer({
   title: string;
   description?: string;
   children: ReactNode;
+  /** Optionaler fester Fuß unter dem scrollbaren Inhalt (z. B. Aktionen). */
+  footer?: ReactNode;
   className?: string;
 }) {
   useEffect(() => {
@@ -66,6 +69,7 @@ export function Drawer({
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {footer && <div className="border-t border-border px-6 py-3">{footer}</div>}
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import {
   acceptContract,
   declineContract,
   endContract,
+  getCompanyContractMeta,
   getCompanyContracts,
   getMyContracts,
   offerContract,
@@ -85,5 +86,15 @@ export function useSetContractStudios(companyId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["company-contracts", companyId] });
     },
+  });
+}
+
+/** Angebotsdatum, Zustimmung und § 19 je Vertrag (Key unter "company-contracts", damit
+ *  jede Vertrags-Mutation ihn mit invalidiert). */
+export function useCompanyContractMeta(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ["company-contracts", companyId, "meta"],
+    queryFn: () => getCompanyContractMeta(companyId!),
+    enabled: !!companyId,
   });
 }

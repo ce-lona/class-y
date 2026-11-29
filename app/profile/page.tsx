@@ -2,9 +2,12 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronRight,
   FileText,
   MapPin,
   Pencil,
@@ -35,7 +38,9 @@ import { BillingDetailsSection } from "@/components/billing-details-section";
 import { MailPreferencesSection } from "@/components/mail-preferences-section";
 import { PushPreferenceSection } from "@/components/push-preference-section";
 import type { MyContract } from "@/lib/contracts";
-import { fillTemplate } from "@/lib/format";
+import { gapChecks } from "@/lib/contractWorkflow";
+import { employmentTypeLabel, type EmploymentTypeChangeRequest } from "@/lib/employmentType";
+import { fillTemplate, formatDateDE } from "@/lib/format";
 import type { ProfileCountry } from "@/lib/profiles";
 import { formatAddress } from "@/lib/address";
 import { getInitials } from "@/lib/format";
@@ -298,9 +303,12 @@ function MyProfileSection({ userEmail }: { userEmail: string | undefined }) {
 function MyContractsSection() {
   const { data: contracts, isLoading, isError } = useMyContracts();
   const respond = useRespondToContract();
-  const confirmConsent = useConfirmCreditNoteConsent();
   const [accepting, setAccepting] = useState<MyContract | null>(null);
   const { data: employmentRequests } = useMyEmploymentTypeRequests();
+
+  const offers = (contracts ?? []).filter((c) => c.status === "pending");
+  const active = (contracts ?? []).filter((c) => c.status === "active");
+  const earlier = (contracts ?? []).filter((c) => c.status === "ended" || c.status === "declined");
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card">
@@ -321,102 +329,62 @@ function MyContractsSection() {
         </div>
       </div>
 
-      <div className="p-5 sm:p-6">
+      <div className="space-y-4 p-5 sm:p-6">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">{t.common.loading}</p>
         ) : isError ? (
           <p className="text-sm text-destructive">{t.common.error}</p>
         ) : contracts && contracts.length > 0 ? (
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {contracts.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-4"
-              >
-                <div className="min-w-0 space-y-1">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">
-                    <span>{c.company_name}</span>
-                    <ContractStatusBadge status={c.status} />
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {formatContractTerms(c)} · {formatContractValidity(c)}
-                  </p>
-                  {(c.status === "active" || c.status === "pending") &&
-                    (c.master_data_gaps?.length ?? 0) > 0 && (
-                    <p className="text-sm font-medium text-destructive" data-testid="my-contract-gaps">
-                      {c.status === "pending"
-                        ? t.creditNotes.pendingMasterData
-                        : t.creditNotes.needsMasterData}
-                      :{" "}
-                      {c.master_data_gaps
-                        .map(
-                          (gap) =>
-                            t.creditNotes.skipReasons[
-                              gap as keyof typeof t.creditNotes.skipReasons
-                            ] ?? gap,
-                        )
-                        .join(", ")}
-                    </p>
-                  )}
-                  <EmploymentTypeRequestSection contract={c} requests={employmentRequests ?? []} />
-                  {c.credit_note_consent_source === "legacy_import" && (
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm" data-testid="legacy-consent">
-                      <span>{t.billingBlocks.consent.legacyNotice}</span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={confirmConsent.isPending}
-                        onClick={() => confirmConsent.mutate(c.id)}
-                      >
-                        {t.billingBlocks.consent.confirm}
-                      </Button>
-                      {confirmConsent.isError && (
-                        <span className="text-destructive">{t.billingBlocks.errors.generic}</span>
-                      )}
-                    </div>
-                  )}
-                  {c.status === "active" && (c.master_data_gaps?.length ?? 0) === 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      {c.confirmed_at
-                        ? fillTemplate(t.creditNotes.confirmedAt, {
-                            date: new Date(c.confirmed_at).toLocaleDateString("de-DE"),
-                          })
-                        : t.creditNotes.waitingConfirmation}
-                    </p>
-                  )}
-                </div>
-                {c.status === "active" && (c.master_data_gaps?.length ?? 0) > 0 && (
-                  <Button size="sm" className="gap-1.5" onClick={() => setAccepting(c)}>
-                    <Pencil className="size-3.5" />
-                    <span>{t.creditNotes.completeAction}</span>
-                  </Button>
-                )}
-                {c.status === "pending" && (
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      className="gap-1.5"
-                      disabled={respond.isPending}
-                      onClick={() => setAccepting(c)}
+          <>
+            {(offers.length > 0 || active.length > 0) && (
+              <ul className="space-y-3.5">
+                {offers.map((c) => (
+                  <MyContractCard
+                    key={c.id}
+                    contract={c}
+                    requests={employmentRequests ?? []}
+                    busy={respond.isPending}
+                    onAccept={() => setAccepting(c)}
+                    onDecline={() => respond.mutate({ id: c.id, accept: false })}
+                    onComplete={() => setAccepting(c)}
+                  />
+                ))}
+                {active.map((c) => (
+                  <MyContractCard
+                    key={c.id}
+                    contract={c}
+                    requests={employmentRequests ?? []}
+                    busy={respond.isPending}
+                    onAccept={() => setAccepting(c)}
+                    onDecline={() => respond.mutate({ id: c.id, accept: false })}
+                    onComplete={() => setAccepting(c)}
+                  />
+                ))}
+              </ul>
+            )}
+            {earlier.length > 0 && (
+              <details className="group rounded-xl border border-border" data-testid="my-contracts-earlier">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
+                  <span>{fillTemplate(M.earlier, { count: earlier.length })}</span>
+                </summary>
+                <ul className="divide-y divide-border border-t border-border">
+                  {earlier.map((c) => (
+                    <li
+                      key={c.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
                     >
-                      <Check className="size-3.5" />
-                      <span>{t.contracts.accept}</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5"
-                      disabled={respond.isPending}
-                      onClick={() => respond.mutate({ id: c.id, accept: false })}
-                    >
-                      <X className="size-3.5" />
-                      <span>{t.contracts.decline}</span>
-                    </Button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+                      <span className="min-w-0 text-muted-foreground">
+                        <span className="font-semibold text-foreground">{c.company_name}</span> ·{" "}
+                        {formatContractTerms(c)} · {formatContractValidity(c)}
+                      </span>
+                      <ContractStatusBadge status={c.status} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
         ) : (
           <div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
             <FileText className="size-4 shrink-0 opacity-50" />
@@ -424,12 +392,190 @@ function MyContractsSection() {
           </div>
         )}
 
-        {respond.isError && (
-          <p className="mt-3 text-sm text-destructive">{t.contracts.respondError}</p>
-        )}
+        {respond.isError && <p className="text-sm text-destructive">{t.contracts.respondError}</p>}
       </div>
       <ContractAcceptanceDrawer contract={accepting} onClose={() => setAccepting(null)} />
     </section>
+  );
+}
+
+const M = t.myContracts;
+
+/** Offenes Angebot (hervorgehoben, mit Annehmen/Ablehnen) oder aktiver Vertrag mit Checkliste. */
+function MyContractCard({
+  contract: c,
+  requests,
+  busy,
+  onAccept,
+  onDecline,
+  onComplete,
+}: {
+  contract: MyContract;
+  requests: EmploymentTypeChangeRequest[];
+  busy: boolean;
+  onAccept: () => void;
+  onDecline: () => void;
+  onComplete: () => void;
+}) {
+  const confirmConsent = useConfirmCreditNoteConsent();
+  const isOffer = c.status === "pending";
+  const gaps = gapChecks(c.master_data_gaps).map((key) => t.contractBoard.drawer.checkLabels[key]);
+  const amount = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(
+    Number(c.rate_amount)
+  );
+  const model =
+    t.contracts.rateModels[c.rate_model as keyof typeof t.contracts.rateModels] ?? c.rate_model;
+  const startsLater = c.valid_from > new Date().toISOString().slice(0, 10);
+
+  const checks: { ok: boolean; label: string; detail?: string; testId?: string }[] = isOffer
+    ? []
+    : [
+        {
+          ok: c.employment_type != null,
+          label: c.employment_type != null ? M.checkEmployment : M.checkEmploymentMissing,
+          detail: c.employment_type != null ? employmentTypeLabel(c.employment_type) : undefined,
+        },
+        {
+          ok: gaps.length === 0,
+          label: gaps.length === 0 ? M.checkMasterData : M.checkMasterDataMissing,
+          detail: gaps.length > 0 ? gaps.join(", ") : undefined,
+          testId: gaps.length > 0 ? "my-contract-gaps" : undefined,
+        },
+        {
+          ok: !!c.confirmed_at,
+          label: M.checkConfirmed,
+          detail: c.confirmed_at
+            ? fillTemplate(t.creditNotes.confirmedAt, {
+                date: new Date(c.confirmed_at).toLocaleDateString("de-DE"),
+              })
+            : t.creditNotes.waitingConfirmation,
+        },
+      ];
+
+  return (
+    <li
+      className={cn(
+        "space-y-3.5 rounded-[14px] border bg-card p-4 sm:p-5",
+        isOffer ? "border-primary ring-1 ring-primary" : "border-border"
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="font-heading text-[17px] font-bold">
+          {isOffer ? fillTemplate(M.offerTitle, { company: c.company_name }) : c.company_name}
+        </h3>
+        <ContractStatusBadge status={c.status} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 rounded-[10px] bg-muted/50 px-3.5 py-3 sm:grid-cols-3">
+        <div>
+          <span className="block text-[12.5px] text-muted-foreground">{M.termEmployment}</span>
+          <b className="font-heading">{employmentTypeLabel(c.employment_type)}</b>
+        </div>
+        <div>
+          <span className="block text-[12.5px] text-muted-foreground">{M.termRate}</span>
+          <b className="font-heading">
+            {amount} {model}
+          </b>
+        </div>
+        <div>
+          <span className="block text-[12.5px] text-muted-foreground">
+            {isOffer || startsLater ? M.termFrom : M.termSince}
+          </span>
+          <b className="font-heading">{formatDateDE(c.valid_from)}</b>
+          {c.valid_to && (
+            <span className="block text-[12.5px] text-muted-foreground">
+              {fillTemplate(M.termUntil, { date: formatDateDE(c.valid_to) })}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {isOffer && <p className="text-sm text-muted-foreground">{M.offerNote}</p>}
+
+      {isOffer && gaps.length > 0 && (
+        <div className="flex items-start gap-2.5 rounded-[10px] bg-warning-bg px-3 py-2.5 text-sm">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+          <p data-testid="my-contract-gaps">
+            <b className="text-warning">{M.missingTitle}</b> {gaps.join(", ")}. {M.missingOfferHint}{" "}
+            <Link
+              href="/profile"
+              className="font-semibold text-link-600 underline-offset-2 hover:underline dark:text-link-400"
+            >
+              {M.toMasterData}
+            </Link>
+          </p>
+        </div>
+      )}
+
+      {checks.length > 0 && (
+        <ul className="divide-y divide-border rounded-[10px] border border-border">
+          {checks.map((check) => (
+            <li key={check.label} className="flex flex-wrap items-center gap-2.5 px-3 py-2 text-sm">
+              <span
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white",
+                  check.ok ? "bg-success" : "bg-destructive"
+                )}
+                aria-hidden="true"
+              >
+                {check.ok ? <Check className="size-3" strokeWidth={3} /> : "!"}
+              </span>
+              <span>{check.label}</span>
+              {check.detail && (
+                <span className="ml-auto text-right text-[13px] text-muted-foreground" data-testid={check.testId}>
+                  {check.detail}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!isOffer && gaps.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-warning-bg px-3 py-2.5 text-sm">
+          <span className="min-w-0 flex-1">{M.missingActiveHint}</span>
+          <Button size="sm" className="gap-1.5" onClick={onComplete}>
+            <Pencil className="size-3.5" />
+            <span>{t.creditNotes.completeAction}</span>
+          </Button>
+        </div>
+      )}
+
+      <EmploymentTypeRequestSection contract={c} requests={requests} />
+
+      {c.credit_note_consent_source === "legacy_import" && (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm"
+          data-testid="legacy-consent"
+        >
+          <span>{t.billingBlocks.consent.legacyNotice}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={confirmConsent.isPending}
+            onClick={() => confirmConsent.mutate(c.id)}
+          >
+            {t.billingBlocks.consent.confirm}
+          </Button>
+          {confirmConsent.isError && (
+            <span className="text-destructive">{t.billingBlocks.errors.generic}</span>
+          )}
+        </div>
+      )}
+
+      {isOffer && (
+        <div className="flex flex-wrap gap-2">
+          <Button className="gap-1.5" disabled={busy} onClick={onAccept}>
+            <Check className="size-4" />
+            <span>{t.contracts.accept}</span>
+          </Button>
+          <Button variant="outline" className="gap-1.5" disabled={busy} onClick={onDecline}>
+            <X className="size-4" />
+            <span>{t.contracts.decline}</span>
+          </Button>
+        </div>
+      )}
+    </li>
   );
 }
 

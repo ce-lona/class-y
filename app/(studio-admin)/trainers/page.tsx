@@ -30,19 +30,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  ContractStatusBadge,
-  formatContractTerms,
-  formatContractValidity,
-} from "@/components/contract-status-badge";
-import {
   NoSearchResults,
   SearchInput,
   matchesSearch,
@@ -56,21 +43,10 @@ import { BookkeeperInviteDrawer, BookkeepersPanel } from "@/components/bookkeepe
 import { setTeamMemberName, type TeamMember } from "@/lib/team";
 import {
   useCompanyContracts,
-  useEndContract,
   useOfferContract,
-  useReviewContract,
   useSetContractStudios,
 } from "@/hooks/useContracts";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
-import { useContractBillingOptions } from "@/hooks/useBillingRules";
-import { masterDataGapLabels } from "@/lib/creditNotes";
-import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
-import {
-  EmploymentTypeRequestedBadge,
-  EmploymentTypeUnresolvedBadge,
-} from "@/components/employment-type-badge";
-import { EmploymentTypeEditor } from "@/components/employment-type-editor";
-import { useConfirmContract } from "@/hooks/useCreditNotes";
 import {
   useCompanyCoordinators,
   useInviteStudioCoordinator,
@@ -88,9 +64,9 @@ import {
   suggestEmailTypo,
   type OfferContractFormInput,
 } from "@/lib/validators";
+import { ContractBoard, type ContractFilter } from "@/components/contract-board";
 import { t } from "@/i18n/de";
 
-type ContractFilter = "activeOpen" | "active" | "pending" | "archived" | "all";
 type TeamSection = "all" | "admins" | "bookkeepers" | "contracts" | "coordinators";
 type AddKind = "admin" | "coordinator" | "bookkeeper" | "trainer";
 
@@ -107,8 +83,6 @@ export default function TrainersPage() {
   );
 
   const offer = useOfferContract(companyId);
-  const end = useEndContract(companyId);
-  const review = useReviewContract(companyId);
   const setStudios = useSetContractStudios(companyId);
   const { data: permissions } = useStudioAdminPermissions(isFullAdmin ? undefined : companyId);
   // Studio-Admins: Recht „Verträge“ (darf / mit Bestätigung / darf nicht), Company-Admins dürfen alles.
@@ -117,16 +91,6 @@ export default function TrainersPage() {
   const canEndContracts = contractPermission === "allowed";
   // Beschäftigungsart festlegen / Anträge entscheiden: wie „Verträge beenden“ (DB prüft erneut).
   const canEditEmployment = contractPermission === "allowed";
-  const { data: employmentRequests } = useCompanyEmploymentTypeRequests(companyId || undefined);
-  const requestByContract = new Map((employmentRequests ?? []).map((r) => [r.contract_id, r]));
-  const [employmentContractId, setEmploymentContractId] = useState<string | null>(null);
-  // Lieferantennummer (nur Firmen-Admins pflegen und sehen sie): fehlt → Hinweis, kein Sperrgrund.
-  const { data: billingOptions } = useContractBillingOptions(companyId || undefined, isFullAdmin);
-  const supplierMissingFor = (contractId: string) => {
-    const options = billingOptions?.find((o) => o.contract_id === contractId);
-    return !!options && !options.supplier_number?.trim();
-  };
-  const confirm = useConfirmContract(companyId);
   const inviteCoordinator = useInviteStudioCoordinator(companyId);
   const updateCoordinatorStudios = useUpdateCoordinatorStudios(companyId);
 
@@ -430,37 +394,13 @@ export default function TrainersPage() {
     }
   }
 
-  // Contracts ohne Studio-Einschränkung gelten für alle Studios der Company.
-  const contractMatchesStudio = (studioIds: string[] | null | undefined) =>
-    studioFilter === "all" || !studioIds || studioIds.length === 0 || studioIds.includes(studioFilter);
-
   const studioNamesFor = (studioIds: string[] | null | undefined) =>
     (studioIds ?? []).map((sid) => studioNameMap.get(sid)).filter((n): n is string => Boolean(n));
 
-  const contractsInScope =
-    contracts?.filter(
-      (c) =>
-        contractMatchesStudio(c.studio_ids) &&
-        matchesSearch(search, c.trainer_name, c.trainer_email, ...studioNamesFor(c.studio_ids))
-    ) ?? [];
-
-  const counts = {
-    activeOpen:
-      contractsInScope.filter((c) => c.status === "active" || c.status === "pending").length,
-    active: contractsInScope.filter((c) => c.status === "active").length,
-    pending: contractsInScope.filter((c) => c.status === "pending").length,
-    archived:
-      contractsInScope.filter((c) => c.status === "ended" || c.status === "declined").length,
-    all: contractsInScope.length,
-  };
-
-  const filteredContracts = contractsInScope.filter((c) => {
-    if (filter === "activeOpen") return c.status === "active" || c.status === "pending";
-    if (filter === "active") return c.status === "active";
-    if (filter === "pending") return c.status === "pending";
-    if (filter === "archived") return c.status === "ended" || c.status === "declined";
-    return true;
-  });
+  // Kopf-Zähler: aktive und offene Verträge (Filter und Gruppen stecken im ContractBoard).
+  const activeOpenCount = (contracts ?? []).filter(
+    (c) => c.status === "active" || c.status === "pending"
+  ).length;
 
   const filteredCoordinators =
     coordinators?.filter(
@@ -469,33 +409,10 @@ export default function TrainersPage() {
         matchesSearch(search, coord.full_name, coord.email, ...studioNamesFor(coord.studio_ids))
     ) ?? [];
 
-  const coordinatorByEmail = new Map(
-    (coordinators ?? []).map((coord) => [coord.email.toLowerCase(), coord])
-  );
-
   function resetListFilters() {
     setSearch("");
     setStudioFilter("all");
   }
-
-  // Offene oder aktive, von der Firma bestätigte Verträge ohne Beschäftigungsart.
-  const unresolvedContracts = (contracts ?? []).filter(
-    (c) =>
-      c.employment_type == null &&
-      c.approval_status === "approved" &&
-      (c.status === "active" || c.status === "pending")
-  );
-  const employmentContract = employmentContractId
-    ? (contracts ?? []).find((c) => c.id === employmentContractId) ?? null
-    : null;
-
-  const filterTabs: { id: ContractFilter; label: string; count: number }[] = [
-    { id: "activeOpen", label: t.contracts.filters.activeOpen, count: counts.activeOpen },
-    { id: "active", label: t.contracts.filters.active, count: counts.active },
-    { id: "pending", label: t.contracts.filters.pending, count: counts.pending },
-    { id: "archived", label: t.contracts.filters.archived, count: counts.archived },
-    { id: "all", label: t.contracts.filters.all, count: counts.all },
-  ];
 
   const noStudios = !studios || studios.length === 0;
   const roleSwitcher = unifiedAdd ? (
@@ -566,7 +483,7 @@ export default function TrainersPage() {
             </h1>
             {contracts && section === "contracts" && (
               <Badge variant="secondary" className="font-semibold">
-                {counts.activeOpen}
+                {activeOpenCount}
               </Badge>
             )}
             {coordinators && section === "coordinators" && (
@@ -1177,8 +1094,7 @@ export default function TrainersPage() {
         )}
       </Drawer>
 
-      {((section === "contracts" && contracts && contracts.length > 0) ||
-        (section === "coordinators" && coordinators && coordinators.length > 0)) && (
+      {section === "coordinators" && coordinators && coordinators.length > 0 && (
         <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
           <SearchInput
             value={search}
@@ -1269,389 +1185,36 @@ export default function TrainersPage() {
         )
       ) : (
         <>
-          {(unresolvedContracts.length > 0 || (employmentRequests?.length ?? 0) > 0) && (
-            <div
-              className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning-bg px-4 py-3 text-sm text-warning"
-              data-testid="employment-type-banner"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              <div className="space-y-0.5">
-                {unresolvedContracts.length > 0 && (
-                  <p>
-                    {unresolvedContracts.length === 1
-                      ? t.employmentType.bannerUnresolvedOne
-                      : t.employmentType.bannerUnresolved.replace(
-                          "{count}",
-                          String(unresolvedContracts.length)
-                        )}
-                  </p>
-                )}
-                {(employmentRequests?.length ?? 0) > 0 && (
-                  <p>
-                    {employmentRequests?.length === 1
-                      ? t.employmentType.bannerRequestsOne
-                      : t.employmentType.bannerRequests.replace(
-                          "{count}",
-                          String(employmentRequests?.length ?? 0)
-                        )}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {contracts && contracts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {filterTabs.map((tab) => {
-                const selected = filter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilter(tab.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                      selected
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                    )}
-                  >
-                    <span>{tab.label}</span>
-                    <span
-                      className={cn(
-                        "rounded-full px-1.5 py-0.5 text-[11px] leading-none",
-                        selected ? "bg-primary-foreground/20" : "bg-muted text-foreground"
-                      )}
-                    >
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            {isLoading ? (
-              <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
-            ) : isError ? (
-              <p className="p-6 text-sm text-destructive">{t.common.error}</p>
-            ) : contracts && contracts.length === 0 ? (
-              <div className="flex flex-col items-center gap-2.5 p-10 text-center">
-                <div className="flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
-                  <Users className="size-5" />
-                </div>
-                <p className="font-medium">{t.contracts.companyEmpty}</p>
-              </div>
-            ) : filteredContracts.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="px-3.5">{t.trainers.tableTrainer}</TableHead>
-                    <TableHead className="px-3">{t.trainers.tableContract}</TableHead>
-                    <TableHead className="hidden px-3 md:table-cell">
-                      {t.trainers.tableStudios}
-                    </TableHead>
-                    <TableHead className="hidden px-3 lg:table-cell">
-                      {t.trainers.tableValidity}
-                    </TableHead>
-                    <TableHead className="px-3">{t.trainers.tableStatus}</TableHead>
-                    <TableHead className="px-3.5 text-right">{t.trainers.tableAction}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredContracts.map((c) => {
-                    const contractStudios = studioNamesFor(c.studio_ids);
-                    const coordinatorRole = c.trainer_email
-                      ? coordinatorByEmail.get(c.trainer_email.toLowerCase())
-                      : undefined;
-                    const studioBadges =
-                      contractStudios.length > 0 ? (
-                        contractStudios.map((name) => (
-                          <Badge key={name} variant="secondary" className="gap-1 font-medium">
-                            <Building2 className="size-3" />
-                            <span>{name}</span>
-                          </Badge>
-                        ))
-                      ) : (
-                        <Badge variant="outline" className="font-medium">
-                          {t.trainers.allStudiosBadge}
-                        </Badge>
-                      );
-                    return (
-                      <TableRow key={c.id}>
-                        <TableCell className="max-w-[240px] whitespace-normal px-3.5">
-                          <div className="flex items-center gap-3">
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-900/60 dark:text-primary-200">
-                              {getInitials(c.trainer_name, c.trainer_email)}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold">
-                                {c.trainer_name || c.trainer_email}
-                              </p>
-                              {c.trainer_name && (
-                                <p className="truncate text-xs text-muted-foreground">
-                                  {c.trainer_email}
-                                </p>
-                              )}
-                              {coordinatorRole && (
-                                <Badge
-                                  className="mt-1 gap-1 bg-link-500/15 text-link-600 dark:text-link-400"
-                                  title={studioNamesFor(coordinatorRole.studio_ids).join(", ")}
-                                >
-                                  <ShieldCheck className="size-3" />
-                                  <span>{t.trainers.alsoCoordinator}</span>
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="whitespace-normal px-3 text-muted-foreground">
-                          <p className="font-medium text-foreground">{formatContractTerms(c)}</p>
-                          {(c.employment_type == null || requestByContract.has(c.id)) &&
-                            c.status !== "ended" &&
-                            c.status !== "declined" && (
-                              <div className="mt-1 flex flex-wrap gap-1">
-                                {c.employment_type == null && <EmploymentTypeUnresolvedBadge />}
-                                {requestByContract.has(c.id) && (
-                                  <EmploymentTypeRequestedBadge
-                                    requestedType={requestByContract.get(c.id)!.requested_type}
-                                  />
-                                )}
-                              </div>
-                            )}
-                          <div className="mt-1 flex flex-wrap gap-1 md:hidden">{studioBadges}</div>
-                          <p className="mt-0.5 text-xs text-muted-foreground lg:hidden">
-                            {formatContractValidity(c)}
-                          </p>
-                        </TableCell>
-                        <TableCell className="hidden whitespace-normal px-3 md:table-cell">
-                          <div className="flex max-w-64 flex-wrap gap-1">{studioBadges}</div>
-                        </TableCell>
-                        <TableCell className="hidden whitespace-normal px-3 text-muted-foreground lg:table-cell">
-                          {formatContractValidity(c)}
-                        </TableCell>
-                        <TableCell className="px-3">
-                          {c.approval_status === "pending_approval" ? (
-                            <div className="space-y-1">
-                              <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                                {t.roleModel.awaitingApproval}
-                              </Badge>
-                              {c.created_by_name && (
-                                <p className="text-xs text-muted-foreground">
-                                  {t.roleModel.requestedBy.replace("{name}", c.created_by_name)}
-                                </p>
-                              )}
-                            </div>
-                          ) : (
-                            <ContractStatusBadge status={c.status} />
-                          )}
-                          {(c.status === "active" ||
-                            (c.status === "pending" && c.approval_status === "approved")) && (
-                            <ContractBillingHint
-                              gaps={c.master_data_gaps ?? []}
-                              confirmed={!!c.confirmed_at}
-                              changed={c.master_data_changed}
-                              pending={c.status === "pending"}
-                              supplierMissing={
-                                isFullAdmin &&
-                                c.employment_type === "freelancer" &&
-                                supplierMissingFor(c.id)
-                              }
-                            />
-                          )}
-                        </TableCell>
-                        <TableCell className="px-3.5 text-right">
-                          {c.approval_status === "pending_approval" ? (
-                            isFullAdmin ? (
-                              <div className="flex flex-wrap justify-end gap-2">
-                                <Button
-                                  size="sm"
-                                  disabled={review.isPending}
-                                  onClick={() => review.mutate({ contractId: c.id, approve: true })}
-                                  data-testid={`approve-contract-${c.id}`}
-                                >
-                                  {t.roleModel.approve}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={review.isPending}
-                                  onClick={() => review.mutate({ contractId: c.id, approve: false })}
-                                >
-                                  {t.roleModel.reject}
-                                </Button>
-                              </div>
-                            ) : (
-                              <span className="text-muted-foreground">—</span>
-                            )
-                          ) : c.status === "active" || c.status === "pending" ? (
-                            <div className="flex flex-wrap justify-end gap-2">
-                              {c.status === "active" &&
-                                (c.master_data_gaps?.length ?? 0) === 0 &&
-                                (!c.confirmed_at || c.master_data_changed) && (
-                                  <Button
-                                    size="sm"
-                                    disabled={confirm.isPending}
-                                    onClick={() => confirm.mutate(c.id)}
-                                    data-testid={`confirm-contract-${c.id}`}
-                                  >
-                                    {c.confirmed_at ? t.creditNotes.reconfirm : t.creditNotes.confirm}
-                                  </Button>
-                                )}
-                              {isFullAdmin && studios && studios.length > 1 && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    setSuccess(null);
-                                    setEditContractStudioIds(c.studio_ids ?? []);
-                                    setEditingContract({
-                                      id: c.id,
-                                      label: c.trainer_name || c.trainer_email,
-                                    });
-                                  }}
-                                  data-testid={`contract-studios-${c.id}`}
-                                >
-                                  {t.roleModel.editStudiosButton}
-                                </Button>
-                              )}
-                              {(canEditEmployment ||
-                                c.employment_type == null ||
-                                requestByContract.has(c.id)) && (
-                                <Button
-                                  size="sm"
-                                  variant={
-                                    c.employment_type == null || requestByContract.has(c.id)
-                                      ? "default"
-                                      : "outline"
-                                  }
-                                  onClick={() => {
-                                    setSuccess(null);
-                                    setEmploymentContractId(c.id);
-                                  }}
-                                  data-testid={`contract-employment-${c.id}`}
-                                >
-                                  {t.employmentType.listButton}
-                                </Button>
-                              )}
-                              {canEndContracts && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={end.isPending}
-                                  onClick={() => end.mutate(c.id)}
-                                >
-                                  {c.status === "pending" ? t.contracts.withdraw : t.contracts.end}
-                                </Button>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            ) : search.trim() || studioFilter !== "all" ? (
-              <NoSearchResults onReset={resetListFilters} />
-            ) : (
-              <div className="flex flex-col items-center gap-3 p-10 text-center">
-                <div className="flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
-                  <Users className="size-5" />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {filter === "activeOpen"
-                    ? t.trainers.emptyActiveOpen
-                    : t.contracts.companyFilterEmpty}
-                </p>
-                {filter === "activeOpen" && counts.archived > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => setFilter("archived")}>
-                    {t.trainers.showArchive} ({counts.archived})
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-
-          <Drawer
-            open={!!employmentContract}
-            onClose={() => setEmploymentContractId(null)}
-            title={t.employmentType.sectionTitle}
-            description={
-              employmentContract
-                ? employmentContract.trainer_name || employmentContract.trainer_email
+          <ContractBoard
+            companyId={companyId}
+            contracts={contracts}
+            isLoading={isLoading}
+            isError={isError}
+            studioOptions={globalStudio.studios}
+            studioFilter={studioFilter}
+            setStudioFilter={setStudioFilter}
+            studioNamesFor={studioNamesFor}
+            search={search}
+            setSearch={setSearch}
+            filter={filter}
+            setFilter={setFilter}
+            isFullAdmin={isFullAdmin}
+            canEditEmployment={canEditEmployment}
+            canEndContracts={canEndContracts}
+            coordinators={coordinators}
+            onEditStudios={
+              isFullAdmin && studios && studios.length > 1
+                ? (c) => {
+                    setSuccess(null);
+                    setEditContractStudioIds(c.studio_ids ?? []);
+                    setEditingContract({ id: c.id, label: c.trainer_name || c.trainer_email });
+                  }
                 : undefined
             }
-          >
-            {employmentContract && (
-              <EmploymentTypeEditor
-                key={employmentContract.id}
-                companyId={companyId}
-                contract={employmentContract}
-                request={requestByContract.get(employmentContract.id) ?? null}
-                canEdit={canEditEmployment}
-              />
-            )}
-          </Drawer>
-
-          {end.isError && <p className="text-sm text-destructive">{t.contracts.endError}</p>}
-          {review.isError && <p className="text-sm text-destructive">{t.roleModel.approveError}</p>}
-          {confirm.isError && <p className="text-sm text-destructive">{t.creditNotes.confirmError}</p>}
+            onMessage={setSuccess}
+          />
         </>
       )}
     </div>
   );
-}
-
-function ContractBillingHint({
-  gaps,
-  confirmed,
-  changed,
-  pending = false,
-  supplierMissing = false,
-}: {
-  gaps: string[];
-  confirmed: boolean;
-  changed: boolean;
-  /** Offenes Angebot: nur fehlende Stammdaten, Bestätigung kommt erst nach der Annahme. */
-  pending?: boolean;
-  /** Nur Hinweis für Firmen-Admins, blockiert die Gutschrift nicht. */
-  supplierMissing?: boolean;
-}) {
-  const supplier = supplierMissing ? (
-    <p className="mt-1 text-xs font-medium text-warning" data-testid="supplier-number-missing">
-      {t.creditNotes.supplierNumberMissing}
-    </p>
-  ) : null;
-  if (gaps.length > 0) {
-    return (
-      <>
-        <p className="mt-1 text-xs font-medium text-destructive">
-          {t.creditNotes.masterDataMissing}: {masterDataGapLabels(gaps)}
-        </p>
-        {supplier}
-      </>
-    );
-  }
-  if (pending) return supplier;
-  if (!confirmed) {
-    return (
-      <>
-        <p className="mt-1 text-xs font-medium text-warning">{t.creditNotes.notConfirmed}</p>
-        {supplier}
-      </>
-    );
-  }
-  if (changed) {
-    return (
-      <>
-        <p className="mt-1 text-xs font-medium text-warning">{t.creditNotes.masterDataChanged}</p>
-        {supplier}
-      </>
-    );
-  }
-  return supplier;
 }
