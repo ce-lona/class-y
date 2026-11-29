@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, Check, Clock, Euro, FileSignature, Receipt, Tag, type LucideIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { SetupChecklist } from "@/components/setup-checklist";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
 import { useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
@@ -301,6 +302,8 @@ export default function OverviewPage() {
           })}
         </p>
       </div>
+
+      {myCompany && !isCoordinator && <SetupChecklist company={myCompany} />}
 
       <div className="flex flex-wrap gap-x-[18px] gap-y-1 text-sm text-muted-foreground" data-testid="overview-stats">
         {stat("/monitoring", week.length, t.overview.statCourses)}
