@@ -140,6 +140,7 @@ export function buildCreditNotePdf(doc: BillingDocument): Uint8Array {
         [P.provider, recipient.name ?? "", taxLabel, taxValue],
         [P.recipient, issuerName, P.courses, String(s.course_count)],
       ];
+  if (!isStatement && recipient.supplier_number) meta.push([P.supplierNumber, recipient.supplier_number, "", ""]);
   if (s.studio_name) meta.push([P.studio, s.studio_name, "", ""]);
   if (isStatement && doc.version > 1) meta.push([P.version, String(doc.version), "", ""]);
   for (const [l1, v1, l2, v2] of meta) {

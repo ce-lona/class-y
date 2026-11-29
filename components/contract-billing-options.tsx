@@ -68,6 +68,7 @@ function OptionsForm({
   );
 
   const [personnel, setPersonnel] = useState(current.personnel_number ?? "");
+  const [supplier, setSupplier] = useState(current.supplier_number ?? "");
   const [provision, setProvision] = useState(current.provision_enabled);
   const [form, setForm] = useState<CreditNoteForm>(current.credit_note_form);
   const [label, setLabel] = useState<string>(current.credit_note_label ?? T.contract.defaultSummaryLabel);
@@ -79,6 +80,7 @@ function OptionsForm({
       await set.mutateAsync({
         contractId: contract.id,
         personnelNumber: personnel.trim() || null,
+        supplierNumber: supplier.trim() || null,
         provisionEnabled: provision,
         creditNoteForm: form,
         creditNoteLabel: form === "summary" ? label.trim() : null,
@@ -106,6 +108,22 @@ function OptionsForm({
         />
         <p className="text-xs text-muted-foreground">{T.contract.personnelHint}</p>
       </div>
+
+      {isFreelancer && (
+        <div className="space-y-1">
+          <Label htmlFor="supplier-number">{T.contract.supplierLabel}</Label>
+          <Input
+            id="supplier-number"
+            maxLength={30}
+            value={supplier}
+            onChange={(e) => {
+              setSaved(false);
+              setSupplier(e.target.value);
+            }}
+          />
+          <p className="text-xs text-muted-foreground">{T.contract.supplierHint}</p>
+        </div>
+      )}
 
       <label htmlFor="provision-enabled" className="flex cursor-pointer items-start gap-2.5">
         <input

@@ -166,6 +166,8 @@ export interface BillingSnapshot {
     vat_id: string | null;
     iban: string | null;
     kleinunternehmer: boolean;
+    /** Lieferantennummer aus dem Vertrag (seit Nov. 2026, ältere Belege ohne). */
+    supplier_number?: string | null;
   };
   studio_name: string | null;
   employment_type: string | null;
