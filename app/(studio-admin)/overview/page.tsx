@@ -25,6 +25,7 @@ import { useCompanyOpenSubstitutions } from "@/hooks/useSubstitutions";
 import { useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
 import { useCourseTypes, useReviewCourseType } from "@/hooks/useCourseTypes";
 import { useBillingComments, useBillingDocuments } from "@/hooks/useCreditNotes";
+import { useBillingExport } from "@/hooks/useBillingExport";
 import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { formatMonthDE, getDefaultBillingMonth } from "@/lib/billingExport";
 import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
@@ -112,6 +113,15 @@ export default function OverviewPage() {
   const approving = reviewContract.isPending || reviewType.isPending;
   const { data: documents } = useBillingDocuments(!isCoordinator ? companyId : undefined, billingMonth);
   const { data: comments } = useBillingComments(!isCoordinator ? companyId : undefined, billingMonth);
+  // Abrechnungshinweis nur, wenn im Abrechnungsmonat tatsächlich Kurse gegeben wurden.
+  const { data: billingRows } = useBillingExport({
+    companyId: !isCoordinator && companyId ? companyId : "",
+    month: billingMonth,
+    scope: "company",
+  });
+  const hasBillableSessions = (billingRows ?? []).some(
+    (r) => r.category === "given" || r.category === "substitution",
+  );
   const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
   const { data: employmentRequests } = useCompanyEmploymentTypeRequests(companyId || undefined);
   const reviewCount = (pendingReviews ?? []).filter((r) => matches(r.studio_id)).length;
@@ -262,8 +272,10 @@ export default function OverviewPage() {
       id: "reviews",
       tone: "warn",
       icon: ClipboardCheck,
-      title: fillTemplate(t.overview.reviews, { count: reviewCount }),
-      hint: t.overview.reviewsHint,
+      title:
+        reviewCount === 1
+          ? t.overview.reviewsOne
+          : fillTemplate(t.overview.reviews, { count: reviewCount }),
       action: <ActionLink href="/monitoring?view=review">{t.overview.actionReview}</ActionLink>,
     });
   }
@@ -304,20 +316,21 @@ export default function OverviewPage() {
       });
     }
     const monthName = formatMonthDE(billingMonth);
-    tasks.push({
-      id: "billing",
-      tone: "pri",
-      icon: Euro,
-      title:
-        documents && documents.length > 0
+    const hasDocuments = !!documents && documents.length > 0;
+    if (hasDocuments || hasBillableSessions) {
+      tasks.push({
+        id: "billing",
+        tone: "pri",
+        icon: Euro,
+        title: hasDocuments
           ? fillTemplate(t.overview.billingStatus, { month: monthName })
           : fillTemplate(t.overview.billingNotYet, { month: monthName }),
-      hint:
-        documents && documents.length > 0
+        hint: hasDocuments
           ? fillTemplate(t.overview.billingStatusHint, { count: documents.length })
           : undefined,
-      action: <ActionLink href="/billing">{t.overview.actionBilling}</ActionLink>,
-    });
+        action: <ActionLink href="/billing">{t.overview.actionBilling}</ActionLink>,
+      });
+    }
   }
 
   // Raster „Woche je Studio“: erfasst / geplant je Tag.

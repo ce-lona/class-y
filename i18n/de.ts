@@ -262,8 +262,8 @@ export const t = {
     ],
   },
   overview: {
-    reviews: "{count} Kurse weichen vom Kursplan ab",
-    reviewsHint: "Bestätigen oder ablehnen, bevor abgerechnet wird.",
+    reviews: "{count} Kurse sind noch zu prüfen",
+    reviewsOne: "1 Kurs ist noch zu prüfen",
     title: "Übersicht",
     subtitle: "{period} · {scope}",
     waitingTitle: "Wartet auf dich",
