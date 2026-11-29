@@ -8,7 +8,7 @@
 --     ein Kommentar.
 --   - Automatische Erstellung (Modus scheduled) erstellt Nachweise schon immer mit, wenn sie
 --     eingeschaltet sind; das bleibt so.
---   - Erinnerungsmail am letzten Prüftag weiterhin nur für Gutschriften.
+--   - Erinnerungsmail am letzten Prüftag auch für Nachweise (gleiche Schalter und Opt-outs).
 --   - Erstellen lässt sich auf eine Belegart beschränken (p_kind = 'credit_note' | 'statement'),
 --     damit die Abrechnungsseite Gutschriften (Tab Freelancer) und Nachweise (Tab Angestellte)
 --     getrennt erstellt. Ohne p_kind (automatische Erstellung) wie bisher beides.
@@ -295,7 +295,7 @@ begin
   insert into billing_notifications (company_id, document_id, recipient_id, kind)
   select d.company_id, d.id, d.trainer_id, 'review_reminder'
   from billing_documents d
-  where d.kind = 'credit_note'
+  where d.kind in ('credit_note', 'statement')
     and d.status = 'open'
     and d.review_due = p_today
     and (billing_settings_for(d.company_id)).notify_review_reminder

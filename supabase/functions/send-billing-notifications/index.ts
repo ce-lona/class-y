@@ -138,6 +138,17 @@ function buildMail(n: PendingNotification): Mail {
     };
   }
 
+  if (n.kind === "review_reminder" && n.document_kind === "statement") {
+    return {
+      subject: `Erinnerung: Tätigkeitsnachweis ${month} heute zuletzt prüfen`,
+      paragraphs: [
+        `heute endet die Prüffrist für deinen Tätigkeitsnachweis für ${month} von ${company}.`,
+        "Ohne Rückmeldung gilt er ab morgen als freigegeben. Stimmt etwas nicht, fordere bitte heute noch eine Korrektur an.",
+      ],
+      link: { label: "Nachweis prüfen", url: trainerLink.url },
+    };
+  }
+
   if (n.kind === "review_reminder") {
     return {
       subject: `Erinnerung: Gutschrift ${number} heute zuletzt prüfen`,

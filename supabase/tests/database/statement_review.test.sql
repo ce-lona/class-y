@@ -2,7 +2,7 @@
 -- Wird zurückgerollt.
 begin;
 set local class_y.allow_future_completed = 'on';
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -122,6 +122,15 @@ select is(
    where trainer_id = '00000000-0000-0000-0000-0000000031b1' and kind = 'statement'),
   '1:superseded 2:open',
   'Korrektur ersetzt den Nachweis durch eine neue offene Version'
+);
+
+-- Am letzten Prüftag Erinnerung auch für den offenen Nachweis.
+select billing_run_daily(current_date + 4);
+select ok(
+  exists (select 1 from billing_notifications n join billing_documents d on d.id = n.document_id
+          where n.kind = 'review_reminder' and d.kind = 'statement'
+            and d.trainer_id = '00000000-0000-0000-0000-0000000031b1'),
+  'Erinnerung am letzten Prüftag auch für Nachweise'
 );
 
 -- Nach Ablauf der Frist automatisch freigegeben.

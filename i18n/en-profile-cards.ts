@@ -35,7 +35,7 @@ export const profileCardsEn: Messages["profileCards"] = {
   mailDocumentReady: "New credit note or new record",
   mailDocumentReadyHint: "As soon as a document is issued for you.",
   mailReviewReminder: "Reminder on the last review day",
-  mailReviewReminderHint: "If a credit note is still open today.",
+  mailReviewReminderHint: "If a credit note or activity record is still open today.",
   mailCorrection: "Correction requests and comments",
   mailCorrectionHint: "When trainers write about a document.",
   push: "Push after class",

@@ -36,7 +36,7 @@ export const profileCardsDe = {
   mailDocumentReady: "Neue Gutschrift oder neuer Nachweis",
   mailDocumentReadyHint: "Sobald ein Beleg für dich ausgestellt ist.",
   mailReviewReminder: "Erinnerung am letzten Prüftag",
-  mailReviewReminderHint: "Wenn eine Gutschrift heute noch offen ist.",
+  mailReviewReminderHint: "Wenn eine Gutschrift oder ein Nachweis heute noch offen ist.",
   mailCorrection: "Korrekturwünsche und Kommentare",
   mailCorrectionHint: "Wenn Trainer:innen zu einem Beleg schreiben.",
   push: "Push nach Kursende",
