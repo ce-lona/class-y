@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+# Pro Branch läuft nur ein CI-Lauf. Pusht man mehrmals hintereinander, wartet nur der neueste
+# (ältere wartende Läufe werden übersprungen); ein schon laufender Lauf wird nicht abgebrochen.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   checks:
     name: Lint, Typecheck & Deno Functions
