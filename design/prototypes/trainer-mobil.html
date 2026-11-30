@@ -1,0 +1,1283 @@
+<title>Trainer mobil</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: Kopf mit übergreifenden Punkten, Tabs je Ansicht, darunter je zwei Telefone (heute | Vorschlag) und die Begründung. Farben = class-y-Tokens. */
+:root{
+  --bg:#F5F4F1; --card:#FFFFFF; --fg:#201F1C; --mut:#6B675F; --mutbg:#F2F1EF; --line:#E5E3DF;
+  --pri:#1F5F5C; --pri-fg:#F7F7F5; --acc:#E3EFEE; --acc-fg:#1F5F5C; --acc-line:rgba(31,95,92,.35);
+  --warn:#9A6203; --warn-bg:#FCF1DC; --ok:#2A7262; --ok-bg:#E1F1EC; --bad:#C81E1E; --bad-bg:#FDECEC; --link:#5450C4;
+  --bar:#FBFAF8; --shadow:0 1px 2px rgba(32,31,28,.06),0 8px 28px rgba(32,31,28,.08);
+  --c-pil:#4E9A95; --c-yog:#9089DC; --c-spin:#E0A84E; --c-pump:#E2806F;
+  --frame:#1d1c1a;
+  --pp-pil:color-mix(in srgb,var(--c-pil) 22%,var(--card)); --pf-pil:color-mix(in srgb,var(--c-pil) 70%,var(--fg)); --pp-yog:color-mix(in srgb,var(--c-yog) 22%,var(--card)); --pf-yog:color-mix(in srgb,var(--c-yog) 70%,var(--fg)); --pp-spin:color-mix(in srgb,var(--c-spin) 24%,var(--card)); --pf-spin:color-mix(in srgb,var(--c-spin) 65%,var(--fg)); --pp-pump:color-mix(in srgb,var(--c-pump) 22%,var(--card)); --pf-pump:color-mix(in srgb,var(--c-pump) 70%,var(--fg));
+  --f-head:"Manrope",ui-sans-serif,system-ui,sans-serif; --f-body:"Source Sans 3",ui-sans-serif,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#2B2926; --card:#35332F; --fg:#F2F1EF; --mut:#ADA99F; --mutbg:#3E3B37; --line:#4A4742;
+  --pri:#79B0AD; --pri-fg:#0F2E2D; --acc:rgba(121,176,173,.17); --acc-fg:#A7CDCB; --acc-line:rgba(121,176,173,.45);
+  --warn:#F0B44C; --warn-bg:rgba(184,117,3,.22); --ok:#72C2AD; --ok-bg:rgba(42,114,98,.3); --bad:#F38A8A; --bad-bg:rgba(220,38,38,.2); --link:#A3A2F0;
+  --bar:#302E2B; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.35); --frame:#0e0d0c; --c-pil:#66B4AE; --c-yog:#A9A3EE; --c-spin:#EBBB6A; --c-pump:#EE9887; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#2B2926; --card:#35332F; --fg:#F2F1EF; --mut:#ADA99F; --mutbg:#3E3B37; --line:#4A4742;
+  --pri:#79B0AD; --pri-fg:#0F2E2D; --acc:rgba(121,176,173,.17); --acc-fg:#A7CDCB; --acc-line:rgba(121,176,173,.45);
+  --warn:#F0B44C; --warn-bg:rgba(184,117,3,.22); --ok:#72C2AD; --ok-bg:rgba(42,114,98,.3); --bad:#F38A8A; --bad-bg:rgba(220,38,38,.2); --link:#A3A2F0;
+  --bar:#302E2B; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.35); --frame:#0e0d0c; --c-pil:#66B4AE; --c-yog:#A9A3EE; --c-spin:#EBBB6A; --c-pump:#EE9887; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+h1,h2,h3{font-family:var(--f-head);text-wrap:balance;margin:0}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.lead{color:var(--mut);max-width:68ch;margin:6px 0 0}
+.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* übergreifend */
+.cross{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.cross h2{font-size:15px;font-weight:800;margin-bottom:10px}
+.cross ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 22px;counter-reset:c}
+.cross li{counter-increment:c;display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:14px;color:var(--mut)}
+.cross li::before{content:counter(c);font-family:var(--f-head);font-weight:800;font-size:12px;color:var(--acc-fg);background:var(--acc);border-radius:99px;width:22px;height:22px;display:grid;place-items:center}
+.cross b{color:var(--fg);font-weight:700}
+
+/* Tabs */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin-top:22px;padding:10px 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tabs a{flex:none;display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none;font-weight:600;font-size:14px}
+.tabs a .i{font-size:16px;color:var(--mut)}
+.tabs a[aria-current="true"]{background:var(--acc);border-color:var(--acc-line);color:var(--acc-fg)}
+.tabs a[aria-current="true"] .i{color:var(--acc-fg)}
+.tabs a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+.view{margin-top:14px}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.vhead h2{font-size:22px;font-weight:800}
+.vhead p{margin:0;color:var(--mut)}
+.compare{margin-top:16px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:1100px){.compare{grid-template-columns:auto auto}.why{grid-column:1/-1}}
+@media (max-width:760px){.compare{grid-template-columns:minmax(0,1fr);justify-items:center}.why{justify-self:stretch}}
+figure{margin:0}
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-head);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;color:var(--mut)}
+.tag.new{color:var(--acc-fg)}
+.tag::before{content:"";width:8px;height:8px;border-radius:99px;background:var(--mut)}
+.tag.new::before{background:var(--pri)}
+
+.why{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.why h3{font-size:15px;font-weight:800;margin-bottom:10px}
+.why ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.why li{font-size:14px;color:var(--mut);padding-left:14px;border-left:2px solid var(--acc-line)}
+.why li b{display:block;color:var(--fg);font-weight:700;margin-bottom:1px}
+.why .src{margin-top:14px;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
+.why code{font-size:12px;background:var(--mutbg);padding:1px 5px;border-radius:5px}
+
+/* ===== Telefon ===== */
+.phone{width:320px;max-width:100%;height:668px;border-radius:38px;background:var(--frame);padding:9px;box-shadow:var(--shadow)}
+.scr{position:relative;height:100%;border-radius:30px;overflow:hidden;background:var(--bg);font-size:13.5px;line-height:1.35;display:flex;flex-direction:column}
+.status{height:26px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font:700 11.5px var(--f-head);background:var(--bar)}
+.appbar{flex:none;height:44px;display:flex;align-items:center;gap:6px;padding:0 10px 0 14px;background:var(--bar);border-bottom:1px solid var(--line)}
+.logo{font:800 17px var(--f-head);color:var(--pri);letter-spacing:-.03em}
+.logo span{color:var(--fg)}
+.appbar .sp{flex:1}
+.appbar h4{font:800 17px var(--f-head);margin:0;letter-spacing:-.01em}
+.ib{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--mut);background:none;border:0;font-size:17px;position:relative}
+.ib.bd{border:1px solid var(--line);background:var(--card)}
+.ib.pri{background:var(--pri);color:var(--pri-fg)}
+.ib.okb{background:var(--ok-bg);color:var(--ok)}
+.ib.sm{width:28px;height:28px;font-size:15px;border-radius:8px}
+.av{width:28px;height:28px;border-radius:99px;background:var(--acc);color:var(--acc-fg);display:grid;place-items:center;font:800 11px var(--f-head)}
+.body{flex:1;overflow-y:auto;padding:14px 14px 92px;scrollbar-width:thin}
+.body > * + *{margin-top:12px}
+
+/* Bottom-Leiste */
+.bbar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;background:var(--card);border-top:1px solid var(--line);padding:6px 4px 16px}
+.bbar > span{display:flex;flex-direction:column;align-items:center;gap:2px;font:700 10px var(--f-body);color:var(--mut);position:relative}
+.bbar .i{font-size:19px}
+.bbar .on{color:var(--pri)}
+.bbar .plus{margin:0 auto;width:42px;height:42px;border-radius:12px;background:var(--pri);color:var(--pri-fg);display:grid;place-items:center;font-size:22px}
+.bbar.v2 .on .pill{background:var(--acc);color:var(--acc-fg)}
+.bbar.v2 .pill{width:46px;height:26px;border-radius:99px;display:grid;place-items:center}
+.bbar.v2 .on{color:var(--acc-fg)}
+.cnt{position:absolute;top:-4px;right:calc(50% - 20px);background:var(--warn-bg);color:var(--warn);font:800 9.5px var(--f-body);border-radius:99px;padding:0 4px;line-height:14px}
+.bbar.v2 .cnt{top:-3px;right:calc(50% - 25px)}
+
+/* Bausteine im Telefon */
+.ph1{font:800 20px var(--f-head);letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:12.5px;margin-top:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 11px;border-radius:9px;font:600 12.5px var(--f-body);border:1px solid var(--line);background:var(--card);color:var(--fg);white-space:nowrap}
+.btn .i{font-size:14px}
+.btn.p{background:var(--pri);border-color:var(--pri);color:var(--pri-fg)}
+.btn.xs{height:25px;padding:0 8px;font-size:11.5px;border-radius:7px}
+.btn.okb{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.btn.full{width:100%;height:40px;font-size:14px;border-radius:11px}
+.btn.ghost{border-color:transparent;background:none;color:var(--mut)}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.pad{padding:11px 12px}
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pills.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}
+.pl{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:3px 9px;font-weight:600;font-size:12px;white-space:nowrap}
+.pl small{color:var(--mut);font-size:11.5px;font-variant-numeric:tabular-nums}
+.pl.on{background:var(--acc);border-color:var(--acc-line);color:var(--acc-fg)}
+.pl.on small{color:var(--acc-fg);opacity:.75}
+.pl.fill{border-radius:8px;padding:3px 8px}
+.pl.fill.on{background:var(--pri);border-color:var(--pri);color:var(--pri-fg)}
+.seg{display:inline-flex;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:2px}
+.seg span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;font-weight:600;font-size:12px;color:var(--mut)}
+.seg span.on{background:var(--acc);color:var(--acc-fg)}
+.seg.ic span{padding:4px 7px;font-size:14px}
+.seg.fillon span.on{background:var(--pri);color:var(--pri-fg)}
+.h5{font:800 12.5px var(--f-head);display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.h5 em{font:600 11.5px var(--f-body);color:var(--mut);font-style:normal}
+.warnh{color:var(--warn)}
+.chip{display:inline-flex;align-items:center;gap:3px;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.chip.w{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.chip.a{background:var(--acc);color:var(--acc-fg);border-color:transparent}
+.chip.l{color:var(--link);border-color:transparent;background:color-mix(in srgb,var(--link) 12%,transparent)}
+.dot{width:9px;height:9px;border-radius:3px;flex:none}
+.d-pil{background:var(--c-pil)} .d-yog{background:var(--c-yog)} .d-spin{background:var(--c-spin)} .d-pump{background:var(--c-pump)}
+.mut{color:var(--mut)}
+.tn{font-variant-numeric:tabular-nums}
+.small{font-size:11.5px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list > * + *{border-top:1px solid var(--line)}
+.dash > * + *{border-top:1px dashed var(--line)}
+
+/* heute: Kursliste */
+.day{padding:9px 11px 4px;font:700 12.5px var(--f-body)}
+.day.today{color:var(--pri)}
+.day em{font-style:normal;color:var(--mut);font-weight:600;margin-left:4px}
+.crow{padding:8px 11px 10px;display:grid;grid-template-columns:52px 1fr;gap:2px 8px}
+.crow .t{display:flex;align-items:center;gap:5px;font-weight:700;font-variant-numeric:tabular-nums}
+.crow .n{font:700 13.5px var(--f-head)}
+.crow .w{grid-column:2;color:var(--mut);font-size:12px}
+.crow .a{grid-column:2;display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tninp{width:46px;height:25px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:11px;color:var(--mut);display:grid;place-items:center}
+
+/* Vorschlag: Kursliste */
+.krow{display:grid;grid-template-columns:4px 40px 1fr auto;gap:0 9px;align-items:center;padding:9px 11px 9px 0}
+.krow .bar{align-self:stretch;border-radius:0 3px 3px 0}
+.krow .t{font:800 13px var(--f-head);font-variant-numeric:tabular-nums}
+.krow .t small{display:block;font:600 10.5px var(--f-body);color:var(--mut)}
+.krow .n{font:700 13.5px var(--f-head);line-height:1.2}
+.krow .w{font-size:11.5px;color:var(--mut)}
+.krow .x{display:flex;gap:4px;align-items:center}
+.strike{text-decoration:line-through;text-decoration-color:var(--mut)}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;font:800 12.5px var(--f-head);margin:14px 2px 6px}
+.dhead em{font:600 11.5px var(--f-body);color:var(--mut);font-style:normal}
+.dhead.today{color:var(--pri)}
+
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.week span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 6px;border-radius:10px;font-size:10.5px;color:var(--mut);font-weight:600}
+.week b{font:800 14px var(--f-head);color:var(--fg)}
+.week i{width:5px;height:5px;border-radius:99px;background:var(--pri);opacity:.8}
+.week i.no{opacity:0}
+.week i.w{background:var(--warn);opacity:1}
+.week .on{background:var(--acc);color:var(--acc-fg)}
+.week .on b{color:var(--acc-fg)}
+.month{display:flex;align-items:center;gap:4px}
+.month b{font:800 14px var(--f-head);flex:1;text-align:center}
+
+.confirm{background:color-mix(in srgb,var(--warn-bg) 70%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);border-radius:14px;overflow:hidden}
+.confirm .hd{display:flex;align-items:center;gap:6px;padding:9px 11px 4px;font:800 12.5px var(--f-head);color:var(--warn)}
+.confirm .hd .sp{flex:1}
+.confirm .krow{background:none}
+.confirm > .krow + .krow{border-top:1px dashed color-mix(in srgb,var(--warn) 25%,transparent)}
+.req{display:flex;align-items:center;gap:9px;padding:10px 11px}
+.req .ic{width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--link) 13%,transparent);color:var(--link);display:grid;place-items:center;font-size:15px}
+.req .tx{flex:1;min-width:0}
+.req .tx b{font:700 13px var(--f-head);display:block}
+
+/* Sheet */
+.dim{position:absolute;inset:0;background:rgba(15,14,12,.38)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;display:flex;flex-direction:column;max-height:88%}
+.sheet .grab{width:38px;height:5px;border-radius:9px;background:var(--line);margin:7px auto 3px}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 9px 16px;border-bottom:1px solid var(--line)}
+.sheet .sh h5{font:800 15.5px var(--f-head);margin:0}
+.sheet .sb{overflow-y:auto;padding:12px 16px 14px;display:flex;flex-direction:column;gap:11px}
+.sheet .sf{border-top:1px solid var(--line);padding:10px 16px 18px;display:flex;gap:8px;background:var(--card)}
+.lbl{font:700 12px var(--f-body);margin-bottom:4px}
+.inp{height:34px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:flex;align-items:center;padding:0 10px;gap:6px;color:var(--fg);font-size:13px}
+.ta{height:58px;align-items:flex-start;padding-top:7px;color:var(--mut)}
+.slot{border:1px solid var(--line);border-radius:11px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;gap:1px 9px;align-items:center}
+.slot.on{border-color:var(--pri);background:var(--acc)}
+.radio{width:15px;height:15px;border-radius:99px;border:1.5px solid var(--line);grid-row:span 2}
+.slot.on .radio{border:4.5px solid var(--pri)}
+.slot b{font:700 13px var(--f-head)}
+.slot span{font-size:11.5px;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stb{height:36px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:5px;font-weight:600;font-size:12.5px;color:var(--mut);background:var(--card)}
+.stb.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.stb.acc{border-color:var(--acc-line);background:var(--acc);color:var(--acc-fg)}
+.link{color:var(--pri);font-weight:600;font-size:12px}
+.fold{opacity:.55;pointer-events:none}
+.cut{position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(to bottom,transparent,var(--card))}
+
+/* Plan */
+.slotc{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.slotc .tm{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--mut)}
+.slotc .nm{font:700 13.5px var(--f-head);margin-top:3px;display:flex;align-items:center;gap:6px}
+.slotc .st{font-size:11.5px;color:var(--mut);margin-top:3px;border-top:1px solid var(--line);padding-top:4px}
+.dtabs{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:7px;background:var(--mutbg);border-bottom:1px solid var(--line)}
+.dtabs span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:8px;font-weight:700;font-size:11px;color:var(--mut)}
+.dtabs span i{width:5px;height:5px;border-radius:99px;background:var(--pri)}
+.dtabs span i.no{background:transparent}
+.dtabs .on{background:var(--pri);color:var(--pri-fg)}
+.dtabs .on i{background:var(--pri-fg)}
+.emptyday{font-size:11.5px;color:var(--mut);padding:6px 2px;display:flex;justify-content:space-between}
+
+/* Abrechnung */
+.amt{font:800 24px var(--f-head);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.eyebrow{font:800 10.5px var(--f-head);letter-spacing:.07em;text-transform:uppercase;color:var(--pri)}
+.brk{font-size:11.5px;display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:8px 10px;background:var(--mutbg);border-radius:9px;font-variant-numeric:tabular-nums}
+.brk .tot{font-weight:700;border-top:1px solid var(--line);padding-top:3px}
+.doc{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:9px 11px;align-items:center}
+.doc b{font:700 12.5px var(--f-head)}
+.doc .m{font-size:11.5px;color:var(--mut)}
+.doc .r{grid-row:span 2;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.doc .r strong{font:800 13px var(--f-head);font-variant-numeric:tabular-nums}
+.sec{font:800 11px var(--f-head);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:16px 2px 6px}
+
+/* Profil */
+.kv{display:grid;grid-template-columns:92px 1fr;gap:0 8px;padding:6px 12px;font-size:12px}
+.kv span{color:var(--mut)}
+.kv b{font-weight:600}
+.cardh{display:flex;align-items:center;gap:6px;font:800 14px var(--f-head);margin:2px 2px 7px}
+.cardh .i{color:var(--pri);font-size:15px}
+.cardh .sp{flex:1}
+.set{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.set .ic{width:30px;height:30px;border-radius:9px;background:var(--acc);color:var(--acc-fg);display:grid;place-items:center;font-size:15px;flex:none}
+.set .tx{flex:1;min-width:0}
+.set .tx b{font:700 13px var(--f-head);display:block}
+.set .tx span{font-size:11.5px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set .chev{color:var(--mut);font-size:15px}
+.sw{width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:99px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--pri)}
+.sw.on::after{left:16px}
+.offer{background:color-mix(in srgb,var(--warn-bg) 60%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);border-radius:14px;padding:11px 12px}
+.check{display:flex;gap:6px;font-size:11.5px;align-items:flex-start;padding:2px 12px}
+.check .i{color:var(--ok);font-size:13px;margin-top:1px}
+.check.no .i{color:var(--warn)}
+
+/* Hilfe */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);background:var(--card)}
+.tile .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:var(--acc);color:var(--acc-fg)}
+.tile b{font:800 13px var(--f-head)}
+.tile span{font-size:11px;color:var(--mut)}
+.tour{background:var(--pri);color:var(--pri-fg);border-radius:14px;padding:12px}
+.tour b{font:800 14px var(--f-head);display:flex;gap:6px;align-items:center}
+.tour .pills .pl{background:rgba(255,255,255,.16);border-color:transparent;color:var(--pri-fg)}
+.acc-row{display:flex;align-items:center;gap:8px;padding:9px 11px;font:700 12.5px var(--f-head)}
+.acc-row .sp{flex:1}
+.acc-row .n{width:20px;height:20px;border-radius:99px;background:var(--acc);color:var(--acc-fg);font:800 10.5px var(--f-head);display:grid;place-items:center}
+
+button.ib,button.btn{cursor:pointer;font-family:inherit}
+#m-sheet,.ovl{position:absolute;inset:0;z-index:4}
+.s-cb{width:18px;height:18px;accent-color:var(--pri);flex:none}
+.seg span{cursor:pointer}
+.seg button{border:0;background:none;color:var(--mut);display:inline-flex;align-items:center;padding:4px 7px;border-radius:7px;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--acc-fg)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}
+.cal .wd{font:700 10px var(--f-body);color:var(--mut);text-align:center;padding-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+.cal button{aspect-ratio:1/1.1;max-width:100%;border:1px solid transparent;border-radius:9px;background:var(--card);color:var(--fg);font:700 12px var(--f-head);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;gap:3px;cursor:pointer}
+.cal button.today{border-color:var(--pri)}
+.cal button.sel{background:var(--acc);color:var(--acc-fg);border-color:var(--acc-line)}
+.cal button .ds{display:flex;gap:2px}
+.cal button .ds i{width:5px;height:5px;border-radius:99px}
+.cal button .ds i.w{box-shadow:0 0 0 1.5px var(--warn)}
+.cal .pad0{background:none;border:0}
+.wk{display:grid;grid-template-columns:22px repeat(7,1fr);margin-top:2px;position:relative}
+.wk .hd{font:700 10px var(--f-body);color:var(--mut);text-align:center;padding:2px 0 4px;text-transform:uppercase}
+.wk .hd.today{color:var(--pri)}
+.wk .hr{font:600 9px var(--f-body);color:var(--mut);text-align:right;padding-right:3px;transform:translateY(-5px);font-variant-numeric:tabular-nums}
+.wk .col{position:relative;border-left:1px solid var(--line)}
+.wk .col.today{background:color-mix(in srgb,var(--acc) 55%,transparent)}
+.wk .ln{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.wk .blk{position:absolute;left:2px;right:2px;border-radius:7px;display:grid;place-items:center;overflow:hidden}
+.p-pil{background:var(--pp-pil);color:var(--pf-pil)} .p-yog{background:var(--pp-yog);color:var(--pf-yog)} .p-spin{background:var(--pp-spin);color:var(--pf-spin)} .p-pump{background:var(--pp-pump);color:var(--pf-pump)}
+.wk .blk b{display:block;font:800 9.5px var(--f-head)}
+.wk .blk .ct{font-size:15px;stroke-width:2.2}
+.wk-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11px;color:var(--mut)}
+.wk-leg span{display:inline-flex;align-items:center;gap:4px}
+.wk-leg .lg{width:20px;height:20px;border-radius:6px;display:grid;place-items:center}
+.wk-leg .i{font-size:12px}
+.dcal{border:1px solid var(--line);border-radius:12px;padding:8px}
+.dcal .top{display:flex;align-items:center;justify-content:space-between;font:800 13px var(--f-head);margin-bottom:4px}
+.dcal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dcal .g span{font:700 9.5px var(--f-body);color:var(--mut);text-align:center;text-transform:uppercase}
+.dcal .g button{height:28px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 12px var(--f-body);cursor:pointer;position:relative}
+.dcal .g button.has::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:99px;background:var(--pri)}
+.dcal .g button.today{box-shadow:inset 0 0 0 1px var(--pri)}
+.dcal .g button.on{background:var(--acc);color:var(--acc-fg);font-weight:800}
+.dcal .g button.fut{color:var(--mut)}
+button.slot{width:100%;text-align:left;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+button.slot.on{background:var(--acc)}
+.stinfo{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:10px;background:var(--mutbg)}
+.tnin{width:52px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);text-align:center;font:800 17px var(--f-head);font-variant-numeric:tabular-nums}
+.tnin:focus{outline:2px solid var(--pri);outline-offset:0;border-color:transparent}
+.colh{width:100%;padding:8px 10px;color:var(--fg);cursor:pointer;text-align:left}
+.colh[aria-expanded="true"] .chv{transform:rotate(180deg)}
+.tin{width:100%;font:inherit;color:var(--fg)}
+.setb{width:100%;border:0;background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.tbadge{position:absolute;top:-6px;right:-6px;min-width:15px;height:15px;border-radius:99px;background:var(--warn);color:var(--card);font:800 9.5px/15px var(--f-body);padding:0 3px}
+.kctl{display:flex;align-items:center;gap:8px;margin:12px 0 2px}
+.kctl .sp{flex:1}
+.kctl .seg span{padding:4px 10px}
+.modal{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);background:var(--card);border-radius:18px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.kinfo{width:100%;display:flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:var(--card);cursor:pointer;margin-bottom:8px;font:inherit;color:var(--fg)}
+.kinfo .sp{flex:1}
+button.pl{cursor:pointer;font-family:inherit;color:var(--fg)}
+button.pl.on{color:var(--acc-fg)}
+button.pl .i{color:var(--mut)}
+button.pl.on .i{color:var(--acc-fg)}
+.opt{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;background:none;color:var(--fg);font:600 13.5px var(--f-body);text-align:left;cursor:pointer}
+.opt small{color:var(--mut);font-variant-numeric:tabular-nums;margin-left:auto}
+.opt .i{color:var(--pri);font-size:16px;visibility:hidden}
+.opt.on{background:var(--acc);color:var(--acc-fg)}
+.opt.on .i{visibility:visible}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding-bottom:4px}
+.mgrid button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 13px var(--f-body);cursor:pointer;position:relative}
+.mgrid button.on{background:var(--acc);border-color:var(--acc-line);color:var(--acc-fg);font-weight:700}
+.mgrid button.now::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:99px;background:var(--pri)}
+.mgrid button:focus-visible,button.ib:focus-visible,button.btn:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){.tabs a{transition:background .15s}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-cl" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-cr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-cd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-calr" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M17 14h-6M13 18H7M7 14h.01M17 18h.01"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+    <symbol id="i-rep" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-xc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-filt" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M12 3 2 8h20Z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="ct-pil" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="ct-yog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/></symbol>
+    <symbol id="ct-spin" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></symbol>
+    <symbol id="ct-pump" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 9v6M21 9v6M6.5 5v14M17.5 5v14"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><text x="12" y="18" text-anchor="middle" font-size="6.6" font-weight="800" font-family="Manrope,sans-serif" fill="currentColor" stroke="none">PDF</text></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <h1>Trainer:innen mobil</h1>
+  <p class="lead">Alle sechs mobilen Trainer-Ansichten, jeweils links so, wie sie heute auf <code>main</code> aussehen (inklusive der Fixes von heute), rechts ein Verbesserungsvorschlag. Beispieldaten: Mara, Freelancerin bei FitWerk mit zwei Studios, Montag 30.11.2026, 12:40 Uhr.</p>
+
+  <section class="cross" aria-labelledby="cross-h">
+    <h2 id="cross-h">Was sich in allen Ansichten ändert</h2>
+    <ol>
+      <li><span><b>Titel in die Kopfzeile.</b> Logo-Leiste plus H1 plus Erklärsatz kosten heute rund 120 px pro Seite. Der Titel sitzt im Vorschlag in der Kopfzeile, Erklärsätze nur noch in leeren Zuständen.</span></li>
+      <li><span><b>„Woche“ heißt „Kurse“.</b> Seit heute öffnet der Tab den ganzen Monat, der Name passt nicht mehr.</span></li>
+      <li><span><b>Türkise Pill für die aktive Seite.</b> In der Leiste unten und bei allen Filtern dieselbe Pill wie auf dem Desktop; Zähler auch an Abrechnung, wenn ein Beleg zu prüfen ist.</span></li>
+      <li><span><b>Icon-Buttons statt Textreihen.</b> Pro Karte bleibt eine beschriftete Hauptaktion, alles andere wird Icon mit Tooltip und aria-label.</span></li>
+      <li><span><b>Details immer als Bottom-Sheet.</b> Kurs, Beleg, Stammdaten und Kontakt öffnen dasselbe Sheet wie heute schon „Kurs eintragen“.</span></li>
+      <li><span><b>Kein Avatar-Menü mehr oben.</b> Sprache, Darstellung und Abmelden wandern ins Profil, das unten ohnehin einen Tab hat. Oben bleibt nur die Hilfe.</span></li>
+    </ol>
+  </section>
+
+  <nav class="tabs" aria-label="Ansichten">
+    <a href="#kurse" data-v="kurse"><svg class="i"><use href="#i-calc"/></svg>Kurse</a>
+    <a href="#plan" data-v="plan"><svg class="i"><use href="#i-calr"/></svg>Plan</a>
+    <a href="#eintragen" data-v="eintragen"><svg class="i"><use href="#i-plus"/></svg>Kurs eintragen</a>
+    <a href="#abrechnung" data-v="abrechnung"><svg class="i"><use href="#i-rec"/></svg>Abrechnung</a>
+    <a href="#profil" data-v="profil"><svg class="i"><use href="#i-user"/></svg>Profil</a>
+    <a href="#hilfe" data-v="hilfe"><svg class="i"><use href="#i-help"/></svg>Hilfe &amp; Support</a>
+  </nav>
+
+  <!-- ================= KURSE ================= -->
+  <section class="view" id="v-kurse">
+    <div class="vhead"><h2>Woche · Meine Kurse</h2><p>Der meistgenutzte Bildschirm: was ist heute, was muss ich bestätigen.</p></div>
+    <div class="compare">
+      <figure>
+        <figcaption class="tag">Heute</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><span class="logo">class<span>-y</span></span><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-help"/></svg></span><span class="av">MK</span></div>
+          <div class="body">
+            <div><div class="ph1">Meine Kurse</div><div class="sub">Plan-Kurse, Vertretungen und Ad-hoc-Kurse in einer Übersicht. Als Liste oder Kalender, beliebig weit zurück.</div></div>
+            <div class="row"><span class="btn xs"><svg class="i"><use href="#i-cl"/></svg></span><span class="btn xs" style="min-width:104px">Monat · Nov. 2026</span><span class="btn xs"><svg class="i"><use href="#i-cr"/></svg></span><span class="btn xs"><svg class="i"><use href="#i-calr"/></svg>Stundenplan</span></div>
+            <div class="card">
+              <div class="row pad" style="justify-content:space-between;border-bottom:1px solid var(--line)"><b style="font:700 13px var(--f-head)">Offene Vertretungen in deinen Studios</b><span class="chip l">1</span></div>
+              <div class="pad" style="display:grid;grid-template-columns:44px 1fr;gap:6px">
+                <div><b class="tn" style="font:800 14px var(--f-head)">19:00</b><div class="small mut">02.12.</div></div>
+                <div><b>Spinning · Studio Nord</b><div class="small mut">ausgeschrieben von Jonas B. · FitWerk</div><span class="btn xs p" style="margin-top:5px"><svg class="i"><use href="#i-check"/></svg>Übernehmen</span></div>
+              </div>
+            </div>
+            <div class="pills">
+              <span class="pl on">Alle <small>18</small></span><span class="pl">noch offen <small>2</small></span><span class="pl">Geplant <small>4</small></span><span class="pl">Gegeben <small>11</small></span><span class="pl">Ausgefallen <small>1</small></span>
+            </div>
+            <div class="row"><span class="pl">Alle</span><span class="pl"><svg class="i"><use href="#i-pin"/></svg>Studio Mitte</span><span class="pl">Studio Nord</span></div>
+            <div class="seg"><span class="on"><svg class="i"><use href="#i-list"/></svg>Liste</span><span><svg class="i"><use href="#i-cal"/></svg>Kalender</span></div>
+            <div class="row" style="justify-content:space-between"><div class="h5 warnh">Zu bestätigen <em>Diese Kurse haben schon begonnen. Bitte bestätigen, ob sie stattgefunden haben.</em></div><span class="btn xs okb"><svg class="i"><use href="#i-check"/></svg>Alle 2 als gegeben</span></div>
+            <div class="list">
+              <div class="day today">Heute <em>Mo, 30.11.</em></div>
+              <div class="dash">
+                <div class="crow"><span class="t"><i class="dot d-pil"></i>09:00</span><span class="n">Pilates</span><span class="w">Studio Mitte · FitWerk</span>
+                  <span class="a"><span class="btn xs"><svg class="i" style="color:var(--link)"><use href="#i-rep"/></svg>Vertreten</span><span class="btn xs"><svg class="i"><use href="#i-xc"/></svg>Ausgefallen</span><span class="tninp">TN</span><span class="btn xs p">Bestätigen</span></span></div>
+              </div>
+              <div class="day">So, 29.11.</div>
+              <div class="dash">
+                <div class="crow"><span class="t"><i class="dot d-yog"></i>10:30</span><span class="n">Yoga Flow</span><span class="w">Studio Nord · FitWerk</span>
+                  <span class="a"><span class="btn xs"><svg class="i" style="color:var(--link)"><use href="#i-rep"/></svg>Vertreten</span><span class="btn xs"><svg class="i"><use href="#i-xc"/></svg>Ausgefallen</span><span class="tninp">TN</span><span class="btn xs p">Bestätigen</span></span></div>
+              </div>
+            </div>
+            <div class="h5">Alle Kurse im Zeitraum</div>
+            <div class="h5">KW 49 <em>30.11. – 06.12. · 3 Kurse</em></div>
+            <div class="list"><div class="day today">Heute <em>Mo, 30.11.</em></div>
+              <div class="crow"><span class="t"><i class="dot d-yog"></i>18:30</span><span class="n">Yoga Flow</span><span class="w">Studio Mitte · FitWerk</span><span class="a"><span class="chip a">Geplant</span><span class="btn xs"><svg class="i"><use href="#i-rep"/></svg>Vertreten</span><span class="btn xs"><svg class="i"><use href="#i-xc"/></svg>Ausgefallen</span></span></div>
+            </div>
+          </div>
+          <div class="bbar"><span class="on"><svg class="i"><use href="#i-calc"/></svg>Woche</span><span><svg class="i"><use href="#i-calr"/></svg>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span><svg class="i"><use href="#i-rec"/></svg>Abrechnung</span><span><svg class="i"><use href="#i-user"/></svg>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <figure>
+        <figcaption class="tag new">Vorschlag</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><h4>Kurse</h4><span class="sp"></span><span class="seg ic"><button type="button" class="on" id="v-list" title="Liste · 2 zu bestätigen, 1 offene Vertretung" aria-label="Liste, 2 zu bestätigen, 1 offene Vertretung" style="position:relative"><svg class="i"><use href="#i-list"/></svg><b class="tbadge" id="v-badge">3</b></button><button type="button" id="v-cal" title="Kalender" aria-label="Kalender"><svg class="i"><use href="#i-cal"/></svg></button></span><span class="ib" title="Hilfe"><svg class="i"><use href="#i-help"/></svg></span></div>
+          <div class="body">
+            <div class="month"><button type="button" class="ib sm bd" id="m-prev" aria-label="Vorheriger Monat"><svg class="i"><use href="#i-cl"/></svg></button><button type="button" class="btn" id="m-open" style="flex:1;height:28px;font:800 13.5px var(--f-head)"><span id="m-label">November 2026</span><svg class="i mut"><use href="#i-cd"/></svg></button><button type="button" class="ib sm bd" id="m-next" aria-label="Nächster Monat"><svg class="i"><use href="#i-cr"/></svg></button></div>
+            <div class="confirm" id="k-confirm">
+              <div class="hd"><svg class="i"><use href="#i-clock"/></svg>Zu bestätigen · 2<span class="sp"></span><span class="btn xs okb"><svg class="i"><use href="#i-check"/></svg>Alle</span></div>
+              <div class="krow"><span class="bar d-pil"></span><span class="t">09:00<small>Heute</small></span><span><span class="n">Pilates</span><br><span class="w">Studio Mitte</span></span><span class="x"><span class="ib sm" title="Vertreten" style="color:var(--link)"><svg class="i"><use href="#i-rep"/></svg></span><span class="ib sm" title="Ausgefallen"><svg class="i"><use href="#i-xc"/></svg></span><span class="ib sm okb" title="Gegeben"><svg class="i"><use href="#i-check"/></svg></span></span></div>
+              <div class="krow"><span class="bar d-yog"></span><span class="t">10:30<small>So 29.</small></span><span><span class="n">Yoga Flow</span><br><span class="w">Studio Nord</span></span><span class="x"><span class="ib sm" title="Vertreten" style="color:var(--link)"><svg class="i"><use href="#i-rep"/></svg></span><span class="ib sm" title="Ausgefallen"><svg class="i"><use href="#i-xc"/></svg></span><span class="ib sm okb" title="Gegeben"><svg class="i"><use href="#i-check"/></svg></span></span></div>
+            </div>
+            <div class="card" style="overflow:hidden" id="k-subs">
+              <div class="row" style="padding:9px 11px 4px;flex-wrap:nowrap"><b style="font:800 12.5px var(--f-head);flex:1">Offene Vertretungen</b><span class="chip l">1</span></div>
+              <div class="krow" style="grid-template-columns:4px 40px 1fr auto"><span class="bar d-spin"></span><span class="t">19:00<small>Mi 02.12.</small></span><span><span class="n">Spinning</span><br><span class="w">Studio Nord · von Jonas B.</span></span><span class="x"><span class="ib sm" title="Ausblenden"><svg class="i"><use href="#i-eyeoff"/></svg></span><span class="ib sm pri" title="Übernehmen"><svg class="i"><use href="#i-check"/></svg></span></span></div>
+              <div style="padding:2px 11px 8px;text-align:center"><span class="small mut" style="display:inline-flex;gap:3px;align-items:center">2 ausgeblendete zeigen<svg class="i"><use href="#i-cd"/></svg></span></div>
+            </div>
+            <div class="pills" style="align-items:center"><svg class="i mut" style="font-size:16px;margin-right:2px"><use href="#i-filt"/></svg><button type="button" class="pl" id="f-status" data-k="status"><span>Status</span><svg class="i"><use href="#i-cd"/></svg></button><button type="button" class="pl" id="f-studio" data-k="studio"><span>Studio</span><svg class="i"><use href="#i-cd"/></svg></button><span class="small mut" style="margin-left:auto" id="f-count">18 Kurse</span></div>
+            <div id="k-list">
+              <div class="kctl" id="k-ctrl"></div>
+              <div id="k-items"></div>
+            </div>
+            <div id="k-cal" hidden><div class="cal" id="cal-grid"></div><div id="cal-day"></div></div>
+          </div>
+          <div id="f-sheet" class="ovl" hidden>
+            <div class="dim" id="f-dim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="sh"><h5 id="f-title">Status</h5><button type="button" class="ib sm" id="f-close" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sb"><div class="list" id="f-opts"></div></div>
+            </div>
+          </div>
+          <div id="m-sheet" hidden>
+            <div class="dim" id="m-dim"></div>
+            <div class="sheet" style="z-index:3">
+              <div class="grab"></div>
+              <div class="sh"><button type="button" class="ib sm" id="y-prev" aria-label="Vorheriges Jahr"><svg class="i"><use href="#i-cl"/></svg></button><h5 id="y-label">2026</h5><button type="button" class="ib sm" id="y-next" aria-label="Nächstes Jahr"><svg class="i"><use href="#i-cr"/></svg></button></div>
+              <div class="sb"><div class="mgrid" id="m-grid"></div><button type="button" class="link" id="m-today" style="background:none;border:0;align-self:center">Zum aktuellen Monat</button></div>
+            </div>
+          </div>
+          <div class="bbar v2"><span class="on"><span class="pill"><svg class="i"><use href="#i-calc"/></svg></span>Kurse</span><span><span class="pill"><svg class="i"><use href="#i-calr"/></svg></span>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span><span class="pill"><svg class="i"><use href="#i-rec"/></svg></span>Abrechnung<b class="cnt">1</b></span><span><span class="pill"><svg class="i"><use href="#i-user"/></svg></span>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <aside class="why">
+        <h3>Warum so</h3>
+        <ul>
+          <li><b>Erster Blick zeigt, was zu tun ist.</b> Heute steht „Zu bestätigen“ erst nach Kopf, Zeitraum, offenen Vertretungen, fünf Status-Pills, Studio-Filter und Umschalter, also etwa auf halber Bildschirmhöhe. Im Vorschlag kommt es direkt nach Monat und Wochenleiste.</li>
+          <li><b>Drei Icons statt vier Text-Buttons.</b> Vertreten, Ausgefallen, TN-Feld und Bestätigen brechen heute in eine zweite Zeile um. Ein grüner Haken bestätigt direkt; braucht das Studio TN oder eine Kursart, öffnet der Haken den Kurs-Drawer (Variante C) mit dem Feld.</li>
+          <li><b>Normale Kurse ohne Knöpfe.</b> Tippen auf eine Zeile öffnet denselben Drawer wie im Kalender. Gegeben ist nur noch ein Haken, Ausgefallen durchgestrichen.</li>
+          <li><b>Offene Vertretungen kompakt, ausblendbar.</b> Zähler als Badge oben rechts statt in eigener Zeile, Übernehmen als Haken-Icon. Das durchgestrichene Auge blendet eine Ausschreibung aus, die man nicht übernehmen will; „2 ausgeblendete zeigen“ holt sie dezent zurück. Ist alles ausgeblendet, bleibt nur diese Zeile.</li>
+          <li><b>Filter als zwei Pills.</b> Heute füllen fünf Status-Pills und drei Studio-Pills drei Zeilen. Im Vorschlag: Filter-Icon, „Status“ und „Studio“, rechts die Trefferzahl. Tippen öffnet ein Sheet mit den Optionen samt Anzahl; ist etwas gewählt, wird die Pill türkis und zeigt den Wert. „Studio“ erscheint nur ab zwei Studios. Im Prototyp ausprobierbar.</li>
+          <li><b>Monat antippen öffnet das Monatsraster.</b> Die Monatszeile geht über die ganze Breite, der Monat in der Mitte ist ein großes Tippziel. Er öffnet ein Sheet mit zwölf Monaten und Jahreswechsel (in der App heute ein kleines Popover). Im Prototyp ausprobierbar.</li>
+          <li><b>Kalender als Monatsraster.</b> Der Kalender braucht heute mindestens 910 px Breite und scrollt mobil seitlich. Im Vorschlag zeigt er den Monat als Raster mit farbigen Punkten pro Kurs (oranger Ring = zu bestätigen); Tippen auf einen Tag listet dessen Kurse darunter. Die Liste bleibt reine Liste. Im Kalender fehlen „Zu bestätigen“ und offene Vertretungen; ein oranges Zähler-Badge am Listen-Icon oben zeigt, dass dort etwas wartet.</li>
+          <li><b>Liste startet immer heute.</b> Im aktuellen Monat schaltet „Demnächst | Vorbei“ um (wird auf dem Gerät gemerkt). Demnächst läuft aufsteigend ab jetzt, Vorbei absteigend vom jüngsten zum Monatsersten. In anderen Monaten gibt es einen Sortier-Knopf: vergangene Monate starten absteigend, kommende aufsteigend. Ausprobierbar, Status- und Studio-Filter wirken mit.</li>
+          <li><b>„Stundenplan“-Knopf entfällt.</b> Plan hat unten einen eigenen Tab. „noch offen“ wandert aus den Pills, weil es oben schon als Block steht.</li>
+        </ul>
+        <p class="src">Heute: <code>app/(trainer)/courses/page.tsx</code>, <code>trainer-bottom-bar.tsx</code></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= PLAN ================= -->
+  <section class="view" id="v-plan" hidden>
+    <div class="vhead"><h2>Plan · Stundenplan</h2><p>Wann unterrichte ich regelmäßig, und wo.</p></div>
+    <div class="compare">
+      <figure>
+        <figcaption class="tag">Heute</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><span class="logo">class<span>-y</span></span><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-help"/></svg></span><span class="av">MK</span></div>
+          <div class="body">
+            <div><div class="ph1">Mein Stundenplan</div><div class="sub">Alle deine geplanten Kurse über deine Firmen und Studios hinweg.</div></div>
+            <span class="btn p"><svg class="i"><use href="#i-plus"/></svg>Kurs eintragen</span>
+            <div class="card pad" style="display:grid;gap:7px">
+              <div class="row"><span class="small mut" style="font-weight:700;display:inline-flex;gap:3px;align-items:center"><svg class="i"><use href="#i-pin"/></svg>Studio:</span><span class="pl fill on">Alle</span><span class="pl fill">Studio Mitte</span><span class="pl fill">Studio Nord</span></div>
+            </div>
+            <div class="card" style="overflow:hidden">
+              <div class="dtabs"><span class="on">Mo<i></i></span><span>Di<i class="no"></i></span><span>Mi<i></i></span><span>Do<i></i></span><span>Fr<i class="no"></i></span><span>Sa<i></i></span><span>So<i></i></span></div>
+              <div class="pad" style="display:grid;gap:8px">
+                <div class="row" style="justify-content:space-between"><b style="font:700 13px var(--f-head)">Montag</b><span class="small mut">2 Kurse</span></div>
+                <div class="slotc"><div class="tm"><svg class="i"><use href="#i-clock"/></svg>09:00 – 10:00</div><div class="nm"><i class="dot d-pil"></i>Pilates</div><div class="st">Studio Mitte · FitWerk</div></div>
+                <div class="slotc"><div class="tm"><svg class="i"><use href="#i-clock"/></svg>18:30 – 19:30</div><div class="nm"><i class="dot d-yog"></i>Yoga Flow</div><div class="st">Studio Mitte · FitWerk</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="bbar"><span><svg class="i"><use href="#i-calc"/></svg>Woche</span><span class="on"><svg class="i"><use href="#i-calr"/></svg>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span><svg class="i"><use href="#i-rec"/></svg>Abrechnung</span><span><svg class="i"><use href="#i-user"/></svg>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <figure>
+        <figcaption class="tag new">Vorschlag</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><h4>Stundenplan</h4><span class="sp"></span><span class="seg ic"><button type="button" class="on" id="pv-list" title="Liste" aria-label="Liste"><svg class="i"><use href="#i-list"/></svg></button><button type="button" id="pv-cal" title="Woche" aria-label="Woche"><svg class="i"><use href="#i-cal"/></svg></button></span><span class="ib" title="Hilfe"><svg class="i"><use href="#i-help"/></svg></span></div>
+          <div class="body">
+            <div class="pills" style="align-items:center"><svg class="i mut" style="font-size:16px;margin-right:2px"><use href="#i-filt"/></svg><button type="button" class="pl" id="p-studio"><span>Studio</span><svg class="i"><use href="#i-cd"/></svg></button><span class="small mut" style="margin-left:auto" id="p-count">7 Kurse pro Woche</span></div>
+            <div id="pl-list">
+            
+            
+            <div class="dhead today">Montag <em>heute</em></div>
+            <div class="list">
+              <div class="krow"><span class="bar d-pil"></span><span class="t">09:00<small>10:00</small></span><span><span class="n">Pilates</span><br><span class="w">Studio Mitte</span></span><svg class="i mut" style="font-size:15px"><use href="#i-cr"/></svg></div>
+              <div class="krow"><span class="bar d-yog"></span><span class="t">18:30<small>19:30</small></span><span><span class="n">Yoga Flow</span><br><span class="w">Studio Mitte · mit Lea</span></span><svg class="i mut" style="font-size:15px"><use href="#i-cr"/></svg></div>
+            </div>
+            <div class="emptyday"><span>Dienstag</span><span>frei</span></div>
+            <div class="dhead">Mittwoch <em>nächster: 02.12.</em></div>
+            <div class="list"><div class="krow"><span class="bar d-pump"></span><span class="t">17:00<small>18:00</small></span><span><span class="n">Body Pump</span><br><span class="w">Studio Mitte</span></span><svg class="i mut" style="font-size:15px"><use href="#i-cr"/></svg></div></div>
+            <div class="dhead">Donnerstag <em>03.12.</em></div>
+            <div class="list"><div class="krow"><span class="bar d-pil"></span><span class="t">09:00<small>10:00</small></span><span><span class="n">Pilates</span><br><span class="w">Studio Mitte</span></span><svg class="i mut" style="font-size:15px"><use href="#i-cr"/></svg></div></div>
+            <div class="emptyday"><span>Freitag</span><span>frei</span></div>
+            <div class="dhead">Samstag <em>05.12.</em></div>
+            <div class="list"><div class="krow"><span class="bar d-spin"></span><span class="t">10:00<small>10:45</small></span><span><span class="n">Spinning</span><br><span class="w">Studio Nord</span></span><svg class="i mut" style="font-size:15px"><use href="#i-cr"/></svg></div><div class="krow"><span class="bar d-pump"></span><span class="t">17:00<small>18:00</small></span><span><span class="n">Body Pump</span><br><span class="w">Studio Mitte</span></span><svg class="i mut" style="font-size:15px"><use href="#i-cr"/></svg></div></div>
+            <div class="dhead">Sonntag <em>06.12.</em></div>
+            <div class="list"><div class="krow"><span class="bar d-yog"></span><span class="t">10:30<small>11:30</small></span><span><span class="n">Yoga Flow</span><br><span class="w">Studio Nord</span></span><svg class="i mut" style="font-size:15px"><use href="#i-cr"/></svg></div></div>
+            </div>
+            <div id="pl-cal" hidden><div class="wk" id="wk"></div><div class="wk-leg"><span><i class="lg p-pil"><svg class="i"><use href="#ct-pil"/></svg></i>Pilates</span><span><i class="lg p-yog"><svg class="i"><use href="#ct-yog"/></svg></i>Yoga Flow</span><span><i class="lg p-spin"><svg class="i"><use href="#ct-spin"/></svg></i>Spinning</span><span><i class="lg p-pump"><svg class="i"><use href="#ct-pump"/></svg></i>Body Pump</span></div></div>
+          </div>
+          <div id="p-sheet" class="ovl" hidden>
+            <div class="dim" id="p-dim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="sh"><h5>Studio</h5><button type="button" class="ib sm" id="p-close" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sb"><div class="list" id="p-opts"></div></div>
+            </div>
+          </div>
+          <div class="bbar v2"><span><span class="pill"><svg class="i"><use href="#i-calc"/></svg></span>Kurse</span><span class="on"><span class="pill"><svg class="i"><use href="#i-calr"/></svg></span>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span><span class="pill"><svg class="i"><use href="#i-rec"/></svg></span>Abrechnung<b class="cnt">1</b></span><span><span class="pill"><svg class="i"><use href="#i-user"/></svg></span>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <aside class="why">
+        <h3>Warum so</h3>
+        <ul>
+          <li><b>Ganze Woche in einem Scroll.</b> Heute zeigen die Tages-Tabs immer nur einen Tag; um die Woche zu sehen, sind sieben Taps nötig. Im Vorschlag steht die Woche untereinander, freie Tage als dünne Zeile.</li>
+          <li><b>Liste oder Woche.</b> Oben rechts wie in „Kurse“ umschaltbar. Die Kalenderansicht zeigt hier nur die Woche als Zeitraster Mo–So mit farbigen Blöcken (nur Kursart-Icon in Pastellfarbe, Zeit ergibt sich aus der Lage im Raster, Legende darunter); der Studio-Filter wirkt auf beide Ansichten. Ausprobierbar.</li>
+          <li><b>Konkretes Datum statt nur Wochentag.</b> „nächster: 02.12.“ beantwortet die eigentliche Frage („wann wieder?“) ohne Umrechnen.</li>
+          <li><b>Türkise Pills statt dunkler Füllung.</b> Tages-Tabs und Studio-Filter sind heute dunkel petrol gefüllt und wirken dadurch wie Buttons. Die Pills gleichen jetzt denen in „Kurse“.</li>
+          <li><b>Kein „Kurs eintragen“ im Plan.</b> Der Knopf erfasst heute gegebene Kurse, klingt aber, als käme ein Kurs in den Stundenplan. Der Plan bleibt reine Ansicht der festen Kurse. Tippen auf einen Kurs zeigt nur Infos (Zeiten, Studio, Team-Teach, nächster Termin) und „Vertretung anfragen“ für den nächsten Termin. Erfasst wird ausschließlich über das + und in „Kurse“.</li>
+          <li><b>Standard: alle Studios.</b> Der Plan zeigt immer alle eigenen Kurse. Wer eingrenzen will, tippt auf die Pill „Studio“ (gleiche Optik wie in „Kurse“) und wählt im Sheet; die Pill wird dann türkis und zeigt das Studio. Sie erscheint nur ab zwei Studios, bei mehreren Firmen sind die Studios nach Firma gruppiert.</li>
+        </ul>
+        <p class="src">Heute: <code>app/(trainer)/courses/schedule/page.tsx</code>, <code>components/weekly-timetable.tsx</code></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= EINTRAGEN ================= -->
+  <section class="view" id="v-eintragen" hidden>
+    <div class="vhead"><h2>Kurs eintragen über +</h2><p>Unterwegs, oft direkt nach dem Kurs, mit einer Hand.</p></div>
+    <div class="compare">
+      <figure>
+        <figcaption class="tag">Heute</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><span class="logo">class<span>-y</span></span><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-help"/></svg></span><span class="av">MK</span></div>
+          <div class="body"><div class="ph1">Meine Kurse</div></div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="sh"><h5>Kurs eintragen</h5><span class="ib sm"><svg class="i"><use href="#i-x"/></svg></span></div>
+            <div class="sb" style="position:relative">
+              <div class="seg" style="display:grid;grid-template-columns:1fr 1fr;background:var(--mutbg)"><span class="on" style="background:var(--card);color:var(--fg);justify-content:center">Kurs aus dem Plan</span><span style="justify-content:center">Ohne Plan (Ad-hoc)</span></div>
+              <div><div class="lbl">Datum</div><div class="inp">30.11.2026</div></div>
+              <p class="small mut" style="margin:0">Wähle den Kurs aus dem Plan. Auch Kurse von Kolleg:innen, wenn du spontan vertrittst:</p>
+              <div class="slot on"><span class="radio"></span><b>09:00–10:00 Pilates</b><span>Studio Mitte · Dein geplanter Kurs</span></div>
+              <div class="slot"><span class="radio"></span><b>18:30–19:30 Yoga Flow</b><span>Studio Mitte · Dein geplanter Kurs</span></div>
+              <div class="slot"><span class="radio"></span><b>11:00–12:00 Rücken Fit</b><span>Studio Nord · Lea S.</span></div>
+              <span class="link">Alle Wochentage zeigen</span>
+              <div style="border-top:1px solid var(--line);padding-top:10px"><div class="lbl">Status</div><div class="two"><span class="stb ok"><svg class="i"><use href="#i-check"/></svg>Gegeben</span><span class="stb"><svg class="i"><use href="#i-xc"/></svg>Ausgefallen</span></div></div>
+              <div><div class="lbl">Notizen</div><div class="inp ta">z. B. Besonderheiten</div></div>
+              <div class="cut"></div>
+            </div>
+          </div>
+        </div></div>
+      </figure>
+
+      <figure>
+        <figcaption class="tag new">Vorschlag</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><h4>Kurse</h4><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-help"/></svg></span></div>
+          <div class="body"></div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="sh"><h5>Kurs eintragen</h5><button type="button" class="ib sm" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="sb">
+              <div class="pills" id="d-pills"><button type="button" class="pl on" data-d="30">Heute</button><button type="button" class="pl" data-d="29">Gestern</button><button type="button" class="pl" id="d-pick"><svg class="i"><use href="#i-cal"/></svg><span>Datum</span></button></div>
+              <div class="h5" id="d-head">Deine Kurse heute</div>
+              <button type="button" class="slot on lslot" data-n="Pilates 09:00" data-past="1"><span class="radio"></span><b>09:00 Pilates</b><span>Studio Mitte · vor 2 Std. vorbei</span></button>
+              <button type="button" class="slot lslot" data-n="Yoga Flow 18:30" data-past="0"><span class="radio"></span><b>18:30 Yoga Flow</b><span>Studio Mitte · beginnt in 6 Std.</span></button>
+              <button type="button" class="acc-row card colh" id="col-t" aria-expanded="false"><svg class="i" style="color:var(--link)"><use href="#i-rep"/></svg>Kurs von Kolleg:innen vertreten<span class="sp"></span><span class="small mut">3</span><svg class="i mut chv"><use href="#i-cd"/></svg></button>
+              <div id="col-l" hidden style="display:grid;gap:6px">
+                <button type="button" class="slot lslot" data-n="Rücken Fit 11:00" data-past="1" data-sub="Lea S."><span class="radio"></span><b>11:00 Rücken Fit</b><span>Studio Nord · Lea S. · vorbei</span></button>
+                <button type="button" class="slot lslot" data-n="Zumba 17:30" data-past="0" data-sub="Tom R."><span class="radio"></span><b>17:30 Zumba</b><span>Studio Mitte · Tom R. · beginnt in 5 Std.</span></button>
+                <button type="button" class="slot lslot" data-n="Spinning 19:00" data-past="0" data-sub="Jonas B."><span class="radio"></span><b>19:00 Spinning</b><span>Studio Nord · Jonas B. · beginnt in 6 Std.</span></button>
+              </div>
+              <button type="button" class="acc-row card colh" id="ah-t" aria-expanded="false"><svg class="i" style="color:var(--pri)"><use href="#i-plus"/></svg>Kurs ohne Plan erfassen<span class="sp"></span><svg class="i mut chv"><use href="#i-cd"/></svg></button>
+              <div id="ah-f" hidden class="card" style="padding:10px;display:grid;gap:9px">
+                <div><div class="lbl">Studio</div><div class="pills" id="ah-st"><button type="button" class="pl on">Studio Mitte</button><button type="button" class="pl">Studio Nord</button></div></div>
+                <div class="two"><div><label class="lbl" for="ah-b">Beginn</label><input id="ah-b" class="inp tin" type="time" value="13:00"></div><div><label class="lbl" for="ah-e">Ende</label><input id="ah-e" class="inp tin" type="time" value="14:00"></div></div>
+                <div><div class="lbl">Kursart</div><div class="pills"><button type="button" class="pl" id="ah-kt"><span>Kursart wählen</span><svg class="i"><use href="#i-cd"/></svg></button></div></div>
+                <p class="small mut" style="margin:0">Landet beim Studio auf der Prüfliste, wenn sie eingeschaltet ist.</p>
+              </div>
+              <div class="stinfo" id="l-st" style="display:none"><span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Gegeben</span><span class="small mut">Kurs ist vorbei, wird als gegeben erfasst.</span></div>
+              <div class="row" id="l-tn" style="justify-content:space-between"><div><div class="lbl" style="margin:0">Teilnehmende</div><div class="small mut">Pflicht in Studio Mitte</div></div><div class="row" style="flex-wrap:nowrap;gap:4px"><button type="button" class="ib bd" id="tn-m" aria-label="Eins weniger">−</button><input id="tn-v" class="tnin" type="text" inputmode="numeric" pattern="[0-9]*" value="12" aria-label="Teilnehmende"><button type="button" class="ib bd" id="tn-p" aria-label="Eins mehr">+</button></div></div>
+              <span class="link" style="display:inline-flex;gap:4px;align-items:center"><svg class="i"><use href="#i-note"/></svg>Notiz hinzufügen</span>
+            </div>
+            <div class="sf"><span class="btn full p" id="l-save"><svg class="i"><use href="#i-check"/></svg><span>Pilates 09:00 als gegeben speichern</span></span></div>
+          </div>
+          <div id="d-modal" class="ovl" hidden style="z-index:7">
+            <div class="dim" id="d-dim"></div>
+            <div class="modal" role="dialog" aria-label="Datum wählen"><div id="d-cal" class="dcal" style="border:0;padding:0"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="btn ghost" id="d-x">Abbrechen</button></div></div>
+          </div>
+          <div id="kt-sheet" class="ovl" hidden style="z-index:6">
+            <div class="dim" id="kt-dim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="sh"><h5>Kursart</h5><button type="button" class="ib sm" id="kt-close" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sb"><div class="list" id="kt-opts"></div></div>
+            </div>
+          </div>
+        </div></div>
+      </figure>
+
+      <aside class="why">
+        <h3>Warum so</h3>
+        <ul>
+          <li><b>Status ergibt sich aus der Zeit.</b> Ein Kurs, der vorbei ist, wird als gegeben erfasst, einer in der Zukunft als geplant. Die Wahl „Gegeben | Ausgefallen“ entfällt im Sheet; einen neu angelegten Kurs gleich als ausgefallen zu erfassen ergibt keinen Sinn. Ausfälle von Plan-Kursen meldet man in „Kurse“ über das ✕ an der Zeile. TN werden nur bei vergangenen Kursen abgefragt. Der Status steht nirgends extra, nur im Speichern-Knopf („… als gegeben speichern“ bzw. „… als geplant speichern“).</li>
+          <li><b>Häufigster Fall in einem Tap.</b> Meist wird der eigene Kurs von heute nachgetragen, der gerade vorbei ist. Er ist vorausgewählt: Speichern genügt (TN-Pflicht vorausgesetzt).</li>
+          <li><b>Speichern immer sichtbar.</b> Heute liegt „Kurs speichern“ unter Status und Notizen, auf kleinen Handys erst nach Scrollen im Sheet. Im Vorschlag klebt der Knopf unten und nennt den Kurs.</li>
+          <li><b>Datum als Pills.</b> Statt des Datumsfelds mit Systemkalender reichen meist Heute und Gestern. „Datum“ öffnet einen Monatskalender als Modal über dem Sheet (Punkt = Tag mit eigenem Kurs); das gewählte Datum steht danach in der Pill. Ausprobierbar.</li>
+          <li><b>Vertretungen eingeklappt.</b> Fremde Kurse sind selten und stehen heute gleichrangig zwischen den eigenen. Eingeklappt bleibt die Liste kurz, aufgeklappt ist alles da.</li>
+          <li><b>TN direkt im Sheet, tippen oder zählen.</b> Wenn das Studio TN verlangt, landet man heute nach dem Speichern in „Meine Kurse“, um sie nachzutragen. Im Vorschlag öffnet ein Tipp auf die Zahl die Zahlentastatur (Wert ist markiert, einfach überschreiben); Plus und Minus korrigieren um eins. Ein Scroll-Rad wäre bei 5 bis 40 TN langsamer als Tippen. Ausprobierbar.</li>
+          <li><b>Ohne Plan als letzte Zeile.</b> Statt eines Umschalters oben steht „Kurs ohne Plan erfassen“ als aufklappbare Zeile unter den Vertretungen: Studio als Pills zum Antippen (bis drei Studios), Kursart als Pill, die eine Auswahl öffnet (mehr als drei Kursarten), Beginn und Ende als Zeitfelder. Kein Häkchen „Das war eine Vertretung“: Vertretungen laufen über die Kurse von Kolleg:innen und sind dort automatisch markiert. Ad-hoc bleibt gleichwertig erreichbar, ohne den häufigsten Fall (eigener Plan-Kurs) zu verdrängen. Ausprobierbar.</li>
+        </ul>
+        <p class="src">Heute: <code>components/log-course-sheet.tsx</code>, <code>components/log-course-form.tsx</code></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= ABRECHNUNG ================= -->
+  <section class="view" id="v-abrechnung" hidden>
+    <div class="vhead"><h2>Abrechnung · Gutschriften</h2><p>Einmal im Monat: Gutschrift prüfen, freigeben, ablegen.</p></div>
+    <div class="compare">
+      <figure>
+        <figcaption class="tag">Heute</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><span class="logo">class<span>-y</span></span><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-help"/></svg></span><span class="av">MK</span></div>
+          <div class="body">
+            <div><div class="ph1">Abrechnung</div><div class="sub">Deine Gutschriften und Nachweise. Prüfe neue Gutschriften und gib sie frei.</div></div>
+            <div class="seg fillon" style="padding:3px"><span class="on" style="padding:6px 9px"><svg class="i"><use href="#i-rec"/></svg>Gutschriften &amp; Nachweise</span><span style="padding:6px 9px">Monats-Export</span></div>
+            <div class="card pad" style="border-color:color-mix(in srgb,var(--pri) 40%,transparent);display:grid;gap:8px">
+              <div class="eyebrow">Bitte prüfen bis 05.12.2026</div>
+              <div class="row" style="justify-content:space-between;align-items:flex-start"><div><b style="font:700 15px var(--f-head)">Gutschrift GS-2026-0112</b><div class="small mut">FitWerk · Studio Mitte · November 2026</div></div><div style="text-align:right"><div class="amt" style="font-size:20px">742,50 €</div><div class="small mut">Kurse: 27</div></div></div>
+              <div class="brk"><span>27 Kurse à 27,50 €</span><span>742,50 €</span><span>USt. (§ 19 UStG)</span><span>0,00 €</span><span class="tot">Auszahlung</span><span class="tot">742,50 €</span></div>
+              <span class="link">27 Kurse anzeigen</span>
+              <p class="small mut" style="margin:0">Ohne Rückmeldung bis 05.12.2026 gilt die Gutschrift als freigegeben.</p>
+              <div class="row"><span class="btn p"><svg class="i"><use href="#i-check"/></svg>Freigeben</span><span class="btn"><svg class="i"><use href="#i-msg"/></svg>Korrektur anfordern</span><span class="btn ghost"><svg class="i"><use href="#i-eye"/></svg>Vorschau</span><span class="btn ghost"><svg class="i"><use href="#i-dl"/></svg>PDF</span></div>
+            </div>
+            <div style="font:700 15px var(--f-head)">Alle Belege</div>
+            <div class="list">
+              <div class="doc"><b>Gutschrift GS-2026-0098</b><span class="r"><strong>687,50 €</strong><span class="chip ok">Bezahlt</span></span><span class="m">FitWerk · Oktober 2026</span></div>
+              <div class="doc"><b>Gutschrift GS-2026-0081</b><span class="r"><strong>715,00 €</strong><span class="chip ok">Bezahlt</span></span><span class="m">FitWerk · September 2026</span></div>
+            </div>
+          </div>
+          <div class="bbar"><span><svg class="i"><use href="#i-calc"/></svg>Woche</span><span><svg class="i"><use href="#i-calr"/></svg>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span class="on"><svg class="i"><use href="#i-rec"/></svg>Abrechnung</span><span><svg class="i"><use href="#i-user"/></svg>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <figure>
+        <figcaption class="tag new">Vorschlag</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><h4>Abrechnung</h4><span class="sp"></span><span class="ib" title="Monats-Export (CSV/PDF)"><svg class="i"><use href="#i-dl"/></svg></span><span class="ib" title="Hilfe"><svg class="i"><use href="#i-help"/></svg></span></div>
+          <div class="body">
+            <div class="card pad" style="display:grid;gap:9px;border-color:var(--acc-line)">
+              <div class="row" style="justify-content:space-between"><span class="chip w"><svg class="i"><use href="#i-clock"/></svg>Prüfen bis Sa 05.12.</span><span class="small mut">GS-2026-0112</span></div>
+              <div><div class="amt">742,50 €</div><div class="small mut">November · 27 Kurse · FitWerk</div></div>
+              <div class="acc-row" style="padding:7px 9px;background:var(--mutbg);border-radius:9px;font-size:12px">So setzt sich der Betrag zusammen<span class="sp"></span><svg class="i mut"><use href="#i-cd"/></svg></div>
+              <div class="row" style="flex-wrap:nowrap"><span class="btn p" style="flex:1;height:36px"><svg class="i"><use href="#i-check"/></svg>Freigeben</span><span class="ib bd" title="Korrektur anfordern"><svg class="i"><use href="#i-msg"/></svg></span><span class="ib bd" title="PDF ansehen"><svg class="i" style="font-size:19px"><use href="#i-pdf"/></svg></span><span class="ib bd" title="PDF herunterladen"><svg class="i"><use href="#i-dl"/></svg></span></div>
+              <p class="small mut" style="margin:0">Ohne Rückmeldung gilt sie ab 05.12. als freigegeben.</p>
+            </div>
+            <div class="sec">2026</div>
+            <div class="list">
+              <div class="doc"><b>Oktober</b><span class="r"><strong>687,50 €</strong><span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Bezahlt</span></span><span class="m">Gutschrift · 25 Kurse</span></div>
+              <div class="doc"><b>September</b><span class="r"><strong>715,00 €</strong><span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Bezahlt</span></span><span class="m">Gutschrift · 26 Kurse</span></div>
+              <div class="doc"><b>August</b><span class="r"><strong>412,50 €</strong><span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Bezahlt</span></span><span class="m">Gutschrift · 15 Kurse</span></div>
+              <div class="doc"><b>Juli</b><span class="r"><strong>137,50 €</strong><span class="chip">Korrektur</span></span><span class="m">ersetzt GS-2026-0040</span></div>
+            </div>
+            <p class="small mut" style="margin:8px 2px 0">Tippen öffnet die PDF-Vorschau, darin Blättern zum nächsten Beleg.</p>
+          </div>
+          <div class="bbar v2"><span><span class="pill"><svg class="i"><use href="#i-calc"/></svg></span>Kurse</span><span><span class="pill"><svg class="i"><use href="#i-calr"/></svg></span>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span class="on"><span class="pill"><svg class="i"><use href="#i-rec"/></svg></span>Abrechnung<b class="cnt">1</b></span><span><span class="pill"><svg class="i"><use href="#i-user"/></svg></span>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <aside class="why">
+        <h3>Warum so</h3>
+        <ul>
+          <li><b>Der Betrag ist die Nachricht.</b> Heute konkurrieren Belegnummer, Firma, Studio und Monat mit dem Betrag. Im Vorschlag steht 742,50 € groß, Frist und Nummer klein darüber.</li>
+          <li><b>Eine Hauptaktion, drei Icons.</b> Die vier Knöpfe brechen heute auf zwei Zeilen um. „Freigeben“ bleibt breit, Korrektur, Vorschau und PDF werden Icon-Buttons mit Tooltip.</li>
+          <li><b>Aufschlüsselung eingeklappt.</b> Aufschlüsselung und „27 Kurse anzeigen“ sind wichtig, aber nicht für jede Prüfung. Eine Zeile klappt beides auf.</li>
+          <li><b>Monats-Export ist kein Tab mehr.</b> Trainer:innen brauchen CSV/PDF selten, die Tabs nehmen heute aber eine eigene Zeile ein und zeigen auf dem Handy eine Desktop-Tabelle. Das Download-Icon oben öffnet den Export als Sheet.</li>
+          <li><b>Belege nach Jahr und Monat.</b> Die Liste wird nach Monat gelesen („Was kam im Oktober?“), nicht nach Belegnummer. Die Nummer steht in der Vorschau.</li>
+          <li><b>Zähler an „Abrechnung“ unten.</b> Eine offene Gutschrift hat heute kein Signal in der Leiste, obwohl sie eine Frist hat.</li>
+        </ul>
+        <p class="src">Heute: <code>app/(trainer)/courses/billing/page.tsx</code>, <code>components/my-billing-documents-panel.tsx</code></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= PROFIL ================= -->
+  <section class="view" id="v-profil" hidden>
+    <div class="vhead"><h2>Profil · Benachrichtigungen</h2><p>Stammdaten, Vereinbarungen, Mails und Push.</p></div>
+    <div class="compare">
+      <figure>
+        <figcaption class="tag">Heute</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><span class="logo">class<span>-y</span></span><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-help"/></svg></span><span class="av">MK</span></div>
+          <div class="body">
+            <div><div class="ph1">Profil</div><div class="sub">Deine Stammdaten, Vereinbarungen und Benachrichtigungen.</div></div>
+            <div>
+              <div class="cardh"><svg class="i"><use href="#i-user"/></svg>Stammdaten<span class="sp"></span><span class="ib sm"><svg class="i"><use href="#i-pen"/></svg></span></div>
+              <div class="card" style="padding:4px 0">
+                <div class="kv"><span>Name</span><b>Mara Klein</b></div><div class="kv"><span>Telefon</span><b>0171 2345678</b></div><div class="kv"><span>E-Mail</span><b>mara@example.de</b></div><div class="kv"><span>Straße, Nr.</span><b>Lindenstraße 12</b></div><div class="kv"><span>PLZ und Ort</span><b>10969 Berlin</b></div><div class="kv"><span>Land</span><b>Deutschland</b></div>
+                <div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span style="font-weight:700;color:var(--fg)">Abrechnung</span><span>nur für dich</span></div>
+                <div class="kv"><span>§ 19 UStG</span><b>Kleinunternehmer</b></div><div class="kv"><span>IBAN</span><b>DE12 •••• 4821</b></div><div class="kv"><span>Steuernummer</span><b class="mut">–</b></div><div class="kv"><span>USt-IdNr.</span><b class="mut">–</b></div>
+              </div>
+            </div>
+            <div>
+              <div class="cardh"><svg class="i"><use href="#i-file"/></svg>Vereinbarungen <span class="chip w">1</span></div>
+              <div class="offer">
+                <div class="row"><b style="font:700 13px var(--f-head)">Studio Kraftwerk</b><span class="chip w">Angebot</span></div>
+                <div class="small mut" style="margin-top:4px">Freelancer · 30,00 € pro Kurs · ab 01.01.2027</div>
+                <div class="row" style="justify-content:flex-end;margin-top:8px"><span class="btn xs"><svg class="i"><use href="#i-x"/></svg>Ablehnen</span><span class="btn xs p"><svg class="i"><use href="#i-check"/></svg>Annehmen</span></div>
+              </div>
+            </div>
+            <div class="card pad"><b>FitWerk</b> <span class="chip ok">Aktiv</span></div>
+          </div>
+          <div class="bbar"><span><svg class="i"><use href="#i-calc"/></svg>Woche</span><span><svg class="i"><use href="#i-calr"/></svg>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span><svg class="i"><use href="#i-rec"/></svg>Abrechnung</span><span class="on"><svg class="i"><use href="#i-user"/></svg>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <figure>
+        <figcaption class="tag new">Vorschlag</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><h4>Profil</h4><span class="sp"></span><span class="ib" title="Hilfe"><svg class="i"><use href="#i-help"/></svg></span></div>
+          <div class="body">
+            <div class="row" style="gap:10px;flex-wrap:nowrap"><span class="av" style="width:42px;height:42px;font-size:15px">MK</span><div><b style="font:800 15px var(--f-head)">Mara Klein</b><div class="small mut">Trainerin · FitWerk</div></div></div>
+            <div class="offer">
+              <div class="row" style="justify-content:space-between"><b style="font:800 13px var(--f-head)">Neue Vereinbarung</b><span class="chip w">Angebot</span></div>
+              <div class="small" style="margin-top:3px">Studio Kraftwerk · Freelancer · 30,00 € pro Kurs · ab 01.01.2027</div>
+              <div class="row" style="margin-top:9px;flex-wrap:nowrap"><span class="btn p" style="flex:1"><svg class="i"><use href="#i-check"/></svg>Ansehen und annehmen</span><span class="ib bd" title="Ablehnen"><svg class="i"><use href="#i-x"/></svg></span></div>
+            </div>
+            <div class="sec" style="margin-top:6px">Meine Daten</div>
+            <div class="list">
+              <button type="button" class="set setb" data-open="pd-master"><span class="ic"><svg class="i"><use href="#i-user"/></svg></span><span class="tx"><b>Stammdaten</b><span>0171 2345678 · Lindenstraße 12, Berlin</span></span><svg class="i chev"><use href="#i-cr"/></svg></button>
+              <button type="button" class="set setb" data-open="pd-bill"><span class="ic"><svg class="i"><use href="#i-bank"/></svg></span><span class="tx"><b>Abrechnungsdaten</b><span>IBAN •••• 4821 · Kleinunternehmer</span></span><svg class="i chev"><use href="#i-cr"/></svg></button>
+              <button type="button" class="set setb" data-open="pd-ctr"><span class="ic"><svg class="i"><use href="#i-file"/></svg></span><span class="tx"><b>Vereinbarungen</b><span>FitWerk aktiv · 1 Angebot</span></span><svg class="i chev"><use href="#i-cr"/></svg></button>
+            </div>
+            <div class="sec">Benachrichtigungen</div>
+            <div class="list">
+              <button type="button" class="set" id="s-open" style="width:100%;border:0;background:none;text-align:left;color:inherit;font:inherit;cursor:pointer"><span class="tx"><b>Offene Vertretungen</b><span id="s-sum">Aus 2 von 3 Studios · Rest ausgeblendet</span></span><svg class="i chev"><use href="#i-cr"/></svg></button>
+              <div class="set"><span class="tx"><b>Push nach Kursende</b><span>15 Min. nach Kursende, auf diesem Gerät</span></span><span class="sw on"></span></div>
+              <div class="set"><span class="tx"><b>Neue Gutschrift</b><span>Mail an mara@example.de</span></span><span class="sw on"></span></div>
+              <div class="set"><span class="tx"><b>Erinnerung am letzten Prüftag</b><span>Mail, wenn ein Beleg noch offen ist</span></span><span class="sw on"></span></div>
+            </div>
+            <div class="sec">App</div>
+            <div class="list">
+              <div class="set"><span class="ic"><svg class="i"><use href="#i-moon"/></svg></span><span class="tx"><b>Darstellung und Sprache</b><span>Automatisch · Deutsch</span></span><svg class="i chev"><use href="#i-cr"/></svg></div>
+              <div class="set"><span class="ic" style="background:var(--bad-bg);color:var(--bad)"><svg class="i"><use href="#i-out"/></svg></span><span class="tx"><b>Abmelden</b></span></div>
+            </div>
+          </div>
+          <div id="pd-master" class="ovl pd" hidden>
+            <div class="dim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="sh"><h5>Stammdaten</h5><span class="row" style="gap:2px"><button type="button" class="ib sm" id="md-edit" title="Bearbeiten" aria-label="Bearbeiten"><svg class="i"><use href="#i-pen"/></svg></button><button type="button" class="ib sm pdx" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></span></div>
+              <div class="sb" id="md-view" style="gap:0;padding-inline:4px">
+                <div class="kv"><span>Name</span><b>Mara Klein</b></div><div class="kv"><span>Telefon</span><b>0171 2345678</b></div><div class="kv"><span>E-Mail</span><b>mara@example.de</b></div>
+                <div class="kv"><span>Straße, Nr.</span><b>Lindenstraße 12</b></div><div class="kv"><span>PLZ und Ort</span><b>10969 Berlin</b></div><div class="kv"><span>Land</span><b>Deutschland</b></div>
+                <p class="small mut" style="margin:8px 12px 0">Die E-Mail änderst du über den Login.</p>
+              </div>
+              <div class="sb" id="md-form" hidden>
+                <div class="two"><div><label class="lbl" for="md-fn">Vorname</label><input id="md-fn" class="inp tin" value="Mara"></div><div><label class="lbl" for="md-ln">Nachname</label><input id="md-ln" class="inp tin" value="Klein"></div></div>
+                <div><label class="lbl" for="md-ph">Telefon</label><input id="md-ph" class="inp tin" type="tel" inputmode="tel" value="0171 2345678"></div>
+                <div><div class="lbl">E-Mail</div><div class="inp" style="background:var(--mutbg);color:var(--mut)"><svg class="i"><use href="#i-lock"/></svg>mara@example.de</div><div class="small mut" style="margin-top:3px">Änderst du über den Login.</div></div>
+                <div style="display:grid;grid-template-columns:1fr 70px;gap:7px"><div><label class="lbl" for="md-st">Straße</label><input id="md-st" class="inp tin" value="Lindenstraße"></div><div><label class="lbl" for="md-hn">Nr.</label><input id="md-hn" class="inp tin" value="12"></div></div>
+                <div style="display:grid;grid-template-columns:80px 1fr;gap:7px"><div><label class="lbl" for="md-pc">PLZ</label><input id="md-pc" class="inp tin" inputmode="numeric" value="10969"></div><div><label class="lbl" for="md-ci">Ort</label><input id="md-ci" class="inp tin" value="Berlin"></div></div>
+                <div><div class="lbl">Land</div><div class="pills" id="md-co"><button type="button" class="pl on">Deutschland</button><button type="button" class="pl">Österreich</button><button type="button" class="pl">Schweiz</button></div></div>
+              </div>
+              <div class="sf" id="md-foot" hidden><button type="button" class="btn ghost" id="md-cancel" style="height:40px">Abbrechen</button><button type="button" class="btn full p" id="md-save" style="flex:1"><svg class="i"><use href="#i-check"/></svg>Speichern</button></div>
+            </div>
+          </div>
+          <div id="pd-bill" class="ovl pd" hidden>
+            <div class="dim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="sh"><h5>Abrechnungsdaten</h5><button type="button" class="ib sm pdx" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sb">
+                <p class="small mut" style="margin:0">Nur für dich und die Abrechnung deiner Firmen sichtbar.</p>
+                <div><div class="lbl">§ 19 UStG</div><div class="seg" id="tax-seg" style="display:grid;grid-template-columns:1fr 1fr"><span class="on" style="justify-content:center" data-v="ku">Kleinunternehmer</span><span style="justify-content:center" data-v="reg">Regelbesteuert</span></div></div>
+                <div><label class="lbl" for="pd-iban">IBAN</label><input id="pd-iban" class="inp tin" value="DE12 1001 0010 0123 4548 21"></div>
+                <div><label class="lbl" for="pd-tax">Steuernummer</label><input id="pd-tax" class="inp tin" placeholder="z. B. 21/815/08150"></div>
+                <div id="vat-row" hidden><label class="lbl" for="pd-vat">USt-IdNr.</label><input id="pd-vat" class="inp tin" placeholder="DE123456789"></div>
+              </div>
+              <div class="sf"><button type="button" class="btn full p pdx"><svg class="i"><use href="#i-check"/></svg>Speichern</button></div>
+            </div>
+          </div>
+          <div id="pd-ctr" class="ovl pd" hidden>
+            <div class="dim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="sh"><h5>Vereinbarungen</h5><button type="button" class="ib sm pdx" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sb">
+                <div class="offer">
+                  <div class="row" style="justify-content:space-between"><b style="font:800 13px var(--f-head)">Studio Kraftwerk</b><span class="chip w">Angebot</span></div>
+                  <div class="kv" style="padding:6px 0 0"><span>Art</span><b>Freelancer</b></div><div class="kv" style="padding:2px 0"><span>Vergütung</span><b>30,00 € pro Kurs</b></div><div class="kv" style="padding:2px 0"><span>Ab</span><b>01.01.2027</b></div>
+                  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><button type="button" class="btn p" style="flex:1"><svg class="i"><use href="#i-check"/></svg>Annehmen</button><button type="button" class="ib bd" title="Ablehnen" aria-label="Ablehnen"><svg class="i"><use href="#i-x"/></svg></button></div>
+                </div>
+                <div class="card" style="padding:10px 0 8px">
+                  <div class="row" style="padding:0 12px 4px;justify-content:space-between"><b style="font:800 13px var(--f-head)">FitWerk</b><span class="chip ok">Aktiv</span></div>
+                  <div class="kv"><span>Art</span><b>Freelancer</b></div><div class="kv"><span>Vergütung</span><b>27,50 € pro Kurs</b></div><div class="kv"><span>Seit</span><b>01.03.2026</b></div>
+                  <div class="check"><svg class="i"><use href="#i-check"/></svg>Beschäftigungsart festgelegt</div>
+                  <div class="check no"><svg class="i"><use href="#i-clock"/></svg>Steuernummer fehlt für die Gutschrift</div>
+                  <div class="check"><svg class="i"><use href="#i-check"/></svg>Bestätigt am 02.03.2026</div>
+                </div>
+                <button type="button" class="acc-row card colh"><svg class="i mut"><use href="#i-cr"/></svg>1 frühere Vereinbarung</button>
+              </div>
+            </div>
+          </div>
+          <div id="s-sheet" class="ovl" hidden>
+            <div class="dim" id="s-dim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="sh"><h5>Offene Vertretungen</h5><button type="button" class="ib sm" id="s-close" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="sb">
+                <p class="small mut" style="margin:0">Zeig mir Ausschreibungen nur aus diesen Studios. Alle anderen werden automatisch ausgeblendet und bleiben über „ausgeblendete zeigen“ erreichbar.</p>
+                <div class="seg" style="display:grid;grid-template-columns:1fr 1fr"><span style="justify-content:center" id="s-all">Alle Studios</span><span class="on" style="justify-content:center" id="s-some">Nur ausgewählte</span></div>
+                <div id="s-list">
+                  <div class="sec" style="margin-top:2px">FitWerk</div>
+                  <div class="list">
+                    <label class="set"><span class="tx"><b>Studio Mitte</b><span>Kreuzberg</span></span><input type="checkbox" class="s-cb" checked></label>
+                    <label class="set"><span class="tx"><b>Studio Nord</b><span>Wedding</span></span><input type="checkbox" class="s-cb" checked></label>
+                  </div>
+                  <div class="sec">Studio Kraftwerk</div>
+                  <div class="list">
+                    <label class="set"><span class="tx"><b>Kraftwerk Ost</b><span>Friedrichshain</span></span><input type="checkbox" class="s-cb"></label>
+                  </div>
+                </div>
+                <label class="set card" style="padding:9px 11px"><span class="tx"><b>Push bei neuer Ausschreibung</b><span>Nur für die gewählten Studios</span></span><span class="sw on"></span></label>
+              </div>
+              <div class="sf"><button type="button" class="btn full p" id="s-save"><svg class="i"><use href="#i-check"/></svg>Speichern</button></div>
+            </div>
+          </div>
+          <div class="bbar v2"><span><span class="pill"><svg class="i"><use href="#i-calc"/></svg></span>Kurse</span><span><span class="pill"><svg class="i"><use href="#i-calr"/></svg></span>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span><span class="pill"><svg class="i"><use href="#i-rec"/></svg></span>Abrechnung<b class="cnt">1</b></span><span class="on"><span class="pill"><svg class="i"><use href="#i-user"/></svg></span>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <aside class="why">
+        <h3>Warum so</h3>
+        <ul>
+          <li><b>Was den Zähler auslöst, steht oben.</b> Die „1“ am Profil-Tab meint ein offenes Angebot. Heute steht es unter der langen Stammdaten-Karte, gut einen Bildschirm tiefer.</li>
+          <li><b>Zusammenfassung statt zehn Zeilen.</b> Stammdaten und Abrechnungsdaten sind je eine Zeile mit dem Wichtigsten. Tippen öffnet das Sheet zum Ansehen und Bearbeiten, wie auf dem Desktop über den Stift. In den Abrechnungsdaten ist § 19 UStG eine Pill-Wahl „Kleinunternehmer | Regelbesteuert“ statt Schalter; bei Regelbesteuert erscheint die USt-IdNr. Ausprobierbar.</li>
+          <li><b>Fehlendes fällt auf.</b> Fehlen Stammdaten, die eine Vereinbarung braucht, bekommt die Zeile einen orangen Hinweis statt eines Strichs in einer langen Liste.</li>
+          <li><b>Vertretungen nur aus meinen Studios.</b> Unter Benachrichtigungen legt man fest, aus welchen Studios (gruppiert nach Firma) Ausschreibungen erscheinen. Alle anderen werden automatisch ausgeblendet und sind unter „Kurse“ über „ausgeblendete zeigen“ erreichbar. Der Push bei neuer Ausschreibung folgt derselben Auswahl. Im Prototyp ausprobierbar.</li>
+          <li><b>Schalter direkt in der Liste.</b> Benachrichtigungen bleiben so direkt wie heute, nur kürzer beschriftet. Die Mailadresse steht einmal im Untertitel statt als eigene Zeile.</li>
+          <li><b>Ein Ort für alles Persönliche.</b> Darstellung, Sprache und Abmelden liegen heute im Avatar-Menü oben, das es auf dem Handy zusätzlich zum Profil-Tab gibt. Hierher verschoben, bleibt oben mehr Platz für den Seitentitel.</li>
+        </ul>
+        <p class="src">Heute: <code>app/profile/page.tsx</code>, <code>components/profile/*</code></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= HILFE ================= -->
+  <section class="view" id="v-hilfe" hidden>
+    <div class="vhead"><h2>Hilfe &amp; Support</h2><p>Erreichbar über das ? oben rechts.</p></div>
+    <div class="compare">
+      <figure>
+        <figcaption class="tag">Heute</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><span class="logo">class<span>-y</span></span><span class="sp"></span><span class="ib" style="background:var(--mutbg)"><svg class="i"><use href="#i-help"/></svg></span><span class="av">MK</span></div>
+          <div class="body">
+            <div><div class="ph1">Hilfe &amp; Support</div><div class="sub">Rundgang, Anleitungen und direkter Draht zu uns.</div></div>
+            <div class="card pad" style="display:grid;gap:8px">
+              <div><b style="font:800 15px var(--f-head)">Handbuch</b><div class="small mut">Kurze Anleitungen mit Bildschirmfotos, passend zu deiner Rolle.</div></div>
+              <div class="list" style="border-radius:10px">
+                <div class="acc-row"><span class="n">1</span>Vereinbarung annehmen<span class="sp"></span><svg class="i mut"><use href="#i-cd"/></svg></div>
+                <div class="acc-row"><span class="n">2</span>Kurse erfassen<span class="sp"></span><svg class="i mut"><use href="#i-cd"/></svg></div>
+                <div class="acc-row"><span class="n">3</span>Vertretung anfragen<span class="sp"></span><svg class="i mut"><use href="#i-cd"/></svg></div>
+                <div class="acc-row"><span class="n">4</span>Stundenplan ansehen<span class="sp"></span><svg class="i mut"><use href="#i-cd"/></svg></div>
+                <div class="acc-row"><span class="n">5</span>Abrechnung herunterladen<span class="sp"></span><svg class="i mut"><use href="#i-cd"/></svg></div>
+                <div class="acc-row"><span class="n">6</span>Passwort vergessen<span class="sp"></span><svg class="i mut"><use href="#i-cd"/></svg></div>
+              </div>
+            </div>
+            <div class="tour"><b><svg class="i"><use href="#i-play"/></svg>Rundgang für Trainer:innen</b><div class="small" style="opacity:.8;margin:3px 0 8px">4 kurze Schritte, ca. 1 Minute.</div><div class="pills"><span class="pl">Meine Kurse</span><span class="pl">Kurs eintragen</span><span class="pl">Abrechnung</span><span class="pl">Profil</span></div><span class="btn" style="margin-top:9px;background:rgba(255,255,255,.16);border-color:transparent;color:inherit"><svg class="i"><use href="#i-play"/></svg>Rundgang starten</span></div>
+            <div class="card pad"><b style="font:800 15px var(--f-head)">Schreib uns</b><div class="small mut">Frage, Fehler oder Idee? Wir antworten an mara@example.de.</div></div>
+          </div>
+          <div class="bbar"><span><svg class="i"><use href="#i-calc"/></svg>Woche</span><span><svg class="i"><use href="#i-calr"/></svg>Plan</span><span><span class="plus"><svg class="i"><use href="#i-plus"/></svg></span></span><span><svg class="i"><use href="#i-rec"/></svg>Abrechnung</span><span><svg class="i"><use href="#i-user"/></svg>Profil<b class="cnt">1</b></span></div>
+        </div></div>
+      </figure>
+
+      <figure>
+        <figcaption class="tag new">Vorschlag</figcaption>
+        <div class="phone"><div class="scr">
+          <div class="status"><span>12:40</span><span>●●● 5G</span></div>
+          <div class="appbar"><span class="ib" title="Zurück"><svg class="i"><use href="#i-cl"/></svg></span><h4>Hilfe</h4><span class="sp"></span></div>
+          <div class="body">
+            <div class="inp" style="height:38px;border-radius:11px"><svg class="i mut"><use href="#i-search"/></svg><span class="mut">Wonach suchst du?</span></div>
+            <div class="tiles">
+              <button type="button" class="tile" id="hc-open" style="text-align:left;font:inherit;color:inherit;cursor:pointer"><span class="ic"><svg class="i"><use href="#i-msg"/></svg></span><b>Schreib uns</b><span>Antwort per Mail, meist am selben Tag</span></button>
+              <div class="tile"><span class="ic"><svg class="i"><use href="#i-play"/></svg></span><b>Rundgang</b><span>4 Schritte, ca. 1 Minute</span></div>
+            </div>
+            <div class="sec">Anleitungen</div>
+            <div class="list">
+              <div class="set"><span class="ic"><svg class="i"><use href="#i-calc"/></svg></span><span class="tx"><b>Kurse erfassen</b><span>Bestätigen, nachtragen, ohne Plan</span></span><svg class="i chev"><use href="#i-cr"/></svg></div>
+              <div class="set"><span class="ic"><svg class="i"><use href="#i-rep"/></svg></span><span class="tx"><b>Vertretung anfragen</b><span>Bestimmte Person oder an alle</span></span><svg class="i chev"><use href="#i-cr"/></svg></div>
+              <div class="set"><span class="ic"><svg class="i"><use href="#i-rec"/></svg></span><span class="tx"><b>Gutschrift prüfen</b><span>Freigeben oder Korrektur anfordern</span></span><svg class="i chev"><use href="#i-cr"/></svg></div>
+              <div class="set"><span class="ic"><svg class="i"><use href="#i-file"/></svg></span><span class="tx"><b>Vereinbarung annehmen</b><span>Angebot prüfen, Stammdaten ergänzen</span></span><svg class="i chev"><use href="#i-cr"/></svg></div>
+              <div class="set"><span class="ic"><svg class="i"><use href="#i-calr"/></svg></span><span class="tx"><b>Stundenplan ansehen</b></span><svg class="i chev"><use href="#i-cr"/></svg></div>
+              <div class="set"><span class="ic"><svg class="i"><use href="#i-lock"/></svg></span><span class="tx"><b>Passwort vergessen</b></span><svg class="i chev"><use href="#i-cr"/></svg></div>
+            </div>
+          </div>
+          <div id="hc" class="ovl">
+            <div class="dim" id="hc-dim"></div>
+          <div class="sheet" style="height:88%;max-height:88%">
+            <div class="grab"></div>
+            <div class="sh"><h5>Schreib uns</h5><button type="button" class="ib sm" id="hc-x" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <div class="sb" style="flex:1">
+              <div class="pills"><span class="pl on">Frage</span><span class="pl">Funktioniert nicht</span><span class="pl">Idee</span><span class="pl">Sonstiges</span></div>
+              <textarea id="hc-msg" class="inp tin" style="flex:1;min-height:180px;height:auto;padding:10px;resize:none;line-height:1.4" placeholder="Beschreib kurz, was du machen wolltest und was passiert ist."></textarea>
+              <div class="small mut">Antwort an mara@example.de · Seite und Gerät schicken wir mit.</div>
+            </div>
+            <div class="sf"><span class="btn full p"><svg class="i"><use href="#i-send"/></svg>Senden</span></div>
+          </div>
+          </div>
+        </div></div>
+      </figure>
+
+      <aside class="why">
+        <h3>Warum so</h3>
+        <ul>
+          <li><b>Kontakt in einem Tap.</b> Das Formular steht heute ganz unten, nach Handbuch und Rundgang, also etwa zwei Bildschirme tief. Im Vorschlag ist es eine Kachel oben und öffnet als fast bildschirmhohes Sheet mit großem Textfeld (rechts geöffnet gezeigt; X schließt, Kachel öffnet wieder).</li>
+          <li><b>Suche vor der Liste.</b> Wer in die Hilfe geht, hat meist eine konkrete Frage. Die Suche filtert die Anleitungen beim Tippen.</li>
+          <li><b>Anleitungen als Liste mit Untertitel.</b> Statt nummerierter Akkordeons, die auf dem Handy lange aufklappen, öffnet jede Anleitung als eigene Seite mit Bildschirmfotos. Der Untertitel sagt, was drinsteht.</li>
+          <li><b>Rundgang klein.</b> Die gefüllte Petrol-Karte ist heute das Auffälligste auf der Seite, wird aber meist einmal genutzt. Als Kachel neben dem Kontakt bleibt er auffindbar.</li>
+          <li><b>Zurück statt Logo.</b> Hilfe ist kein Tab unten. Ein Zurück-Pfeil bringt dorthin, wo man herkam.</li>
+          <li><b>Fehlt noch:</b> „Gutschrift prüfen“ als Anleitung für Trainer:innen gibt es im Handbuch heute nicht, obwohl es der Monatsabschluss ist.</li>
+        </ul>
+        <p class="src">Heute: <code>app/help/page.tsx</code>, <code>components/help/*</code></p>
+      </aside>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var names=["kurse","plan","eintragen","abrechnung","profil","hilfe"];
+  function show(){
+    var h=(location.hash||"").slice(1); if(names.indexOf(h)<0) h="kurse";
+    names.forEach(function(n){
+      var v=document.getElementById("v-"+n); if(v) v.hidden=(n!==h);
+    });
+    document.querySelectorAll(".tabs a").forEach(function(a){a.setAttribute("aria-current",a.dataset.v===h?"true":"false")});
+  }
+  window.addEventListener("hashchange",show); show();
+
+  // Monatsauswahl im Vorschlag „Kurse“: Pfeile blättern, Tipp auf den Monat öffnet das Raster.
+  var M=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  var MS=["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sep.","Okt.","Nov.","Dez."];
+  var NOW={y:2026,m:10}, sel={y:2026,m:10}, gridY=2026;
+  var $=function(id){return document.getElementById(id)};
+  function label(){$("m-label").textContent=M[sel.m]+" "+sel.y}
+  function grid(){
+    $("y-label").textContent=gridY; var g=$("m-grid"); g.innerHTML="";
+    MS.forEach(function(n,i){var b=document.createElement("button");b.type="button";b.textContent=n;
+      if(gridY===sel.y&&i===sel.m)b.className="on"; if(gridY===NOW.y&&i===NOW.m)b.className+=" now";
+      b.onclick=function(){sel={y:gridY,m:i};label();close()}; g.appendChild(b)});
+  }
+  function open(){gridY=sel.y;grid();$("m-sheet").hidden=false}
+  function close(){$("m-sheet").hidden=true}
+  function step(d){var t=sel.y*12+sel.m+d;sel={y:Math.floor(t/12),m:t%12};label()}
+  $("m-open").onclick=open; $("m-dim").onclick=close;
+  $("m-prev").onclick=function(){step(-1)}; $("m-next").onclick=function(){step(1)};
+  $("y-prev").onclick=function(){gridY--;grid()}; $("y-next").onclick=function(){gridY++;grid()};
+  $("m-today").onclick=function(){sel={y:NOW.y,m:NOW.m};label();close()};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){close();$("s-sheet").hidden=true}});
+
+  // Kurse: Liste | Kalender
+  var PLAN={1:[["09:00","10:00","Pilates","pil","Studio Mitte"],["18:30","19:30","Yoga Flow","yog","Studio Mitte"]],3:[["17:00","18:00","Body Pump","pump","Studio Mitte"]],4:[["09:00","10:00","Pilates","pil","Studio Mitte"]],6:[["10:00","10:45","Spinning","spin","Studio Nord"],["17:00","18:00","Body Pump","pump","Studio Mitte"]],7:[["10:30","11:30","Yoga Flow","yog","Studio Nord"]]};
+  var TODAY=new Date(2026,10,30,12,40), calSel=null, calMode=false;
+  function items(d){
+    var wd=d.getDay()||7, list=PLAN[wd]||[];
+    return list.map(function(c,i){
+      var start=new Date(d.getFullYear(),d.getMonth(),d.getDate(),+c[0].slice(0,2),+c[0].slice(3));
+      var st= start>TODAY?"planned": (d.getTime()>=new Date(2026,10,29).getTime()? "open" : ((d.getDate()+i)%9===0?"cancelled":"done"));
+      return {s:c[0],e:c[1],n:c[2],k:c[3],w:c[4],st:st};
+    });
+  }
+  function calRender(){
+    var g=$("cal-grid"); g.innerHTML="";
+    ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(function(w){var s=document.createElement("span");s.className="wd";s.textContent=w;g.appendChild(s)});
+    var first=new Date(sel.y,sel.m,1), lead=(first.getDay()||7)-1, days=new Date(sel.y,sel.m+1,0).getDate();
+    for(var i=0;i<lead;i++){var p=document.createElement("span");p.className="pad0";g.appendChild(p)}
+    if(!calSel||calSel.getMonth()!==sel.m||calSel.getFullYear()!==sel.y) calSel=(sel.y===2026&&sel.m===10)?new Date(2026,10,30):new Date(sel.y,sel.m,1);
+    for(var d=1;d<=days;d++){(function(d){
+      var dt=new Date(sel.y,sel.m,d), its=items(dt), b=document.createElement("button"); b.type="button";
+      var cls=[]; if(dt.toDateString()===TODAY.toDateString())cls.push("today"); if(dt.toDateString()===calSel.toDateString())cls.push("sel"); b.className=cls.join(" ");
+      b.innerHTML="<span>"+d+"</span><span class='ds'>"+its.map(function(x){return "<i class='d-"+x.k+(x.st==="open"?" w":"")+"'></i>"}).join("")+"</span>";
+      b.setAttribute("aria-label",d+". · "+its.length+" Kurse");
+      b.onclick=function(){calSel=dt;calRender()}; g.appendChild(b);
+    })(d)}
+    var its=items(calSel), lab={planned:'<span class="chip a">Geplant</span>',open:'<span class="chip w">Bestätigen</span>',cancelled:'<span class="chip">Ausgefallen</span>',done:'<svg class="i" style="color:var(--ok);font-size:16px"><use href="#i-check"/></svg>'};
+    var wdn=["So","Mo","Di","Mi","Do","Fr","Sa"][calSel.getDay()];
+    var h='<div class="dhead'+(calSel.toDateString()===TODAY.toDateString()?' today':'')+'">'+wdn+' '+calSel.getDate()+'.'+(calSel.getMonth()+1)+'. <em>'+(its.length?its.length+(its.length===1?" Kurs":" Kurse"):"keine Kurse")+'</em></div>';
+    if(its.length) h+='<div class="list">'+its.map(function(x){return '<div class="krow"><span class="bar d-'+x.k+'"></span><span class="t">'+x.s+'<small>'+x.e+'</small></span><span><span class="n'+(x.st==="cancelled"?" strike":"")+'">'+x.n+'</span><br><span class="w">'+x.w+'</span></span>'+lab[x.st]+'</div>'}).join("")+'</div>';
+    $("cal-day").innerHTML=h;
+  }
+  function setView(cal){calMode=cal;$("v-cal").className=cal?"on":"";$("v-list").className=cal?"":"on";$("k-cal").hidden=!cal;$("k-confirm").hidden=cal;$("k-subs").hidden=cal;$("k-list").hidden=cal;if(cal)calRender()}
+  $("v-list").onclick=function(){setView(false)}; $("v-cal").onclick=function(){setView(true)};
+  var _label=label; label=function(){_label();if(calMode)calRender()};
+
+  // Kurse: Filter-Pills Status und Studio
+  var F={
+    status:{title:"Status",opts:[["Alle",18],["Zu bestätigen",2],["Geplant",4],["Gegeben",11],["Ausgefallen",1]],sel:0},
+    studio:{title:"Studio",opts:[["Alle Studios",18],["Studio Mitte",12],["Studio Nord",6]],sel:0}
+  };
+  var fKey=null;
+  function fRender(){
+    ["status","studio"].forEach(function(k){
+      var b=$("f-"+k), f=F[k];
+      b.className="pl"+(f.sel?" on":""); b.firstChild.textContent=f.sel?f.opts[f.sel][0]:f.title;
+    });
+    var n=Math.min(F.status.opts[F.status.sel][1],F.studio.opts[F.studio.sel][1]);
+    if(F.status.sel&&F.studio.sel) n=Math.max(1,Math.round(F.status.opts[F.status.sel][1]*F.studio.opts[F.studio.sel][1]/18));
+    $("f-count").textContent=n+(n===1?" Kurs":" Kurse");
+  }
+  function fOpen(k){
+    fKey=k; var f=F[k]; $("f-title").textContent=f.title; var box=$("f-opts"); box.innerHTML="";
+    f.opts.forEach(function(o,i){var b=document.createElement("button");b.type="button";b.className="opt"+(i===f.sel?" on":"");
+      b.innerHTML='<svg class="i"><use href="#i-check"/></svg><span></span><small></small>';
+      b.children[1].textContent=o[0]; b.children[2].textContent=o[1];
+      b.onclick=function(){f.sel=i;fRender();$("f-sheet").hidden=true}; box.appendChild(b)});
+    $("f-sheet").hidden=false;
+  }
+  $("f-status").onclick=function(){fOpen("status")}; $("f-studio").onclick=function(){fOpen("studio")};
+  $("f-dim").onclick=$("f-close").onclick=function(){$("f-sheet").hidden=true};
+  fRender();
+
+  // Profil: Studios für offene Vertretungen wählen
+  var allMode=false;
+  function sOpen(){$("s-sheet").hidden=false}
+  function sClose(){$("s-sheet").hidden=true}
+  function sMode(a){allMode=a;$("s-all").className=a?"on":"";$("s-some").className=a?"":"on";$("s-list").classList.toggle("fold",a)}
+  $("s-open").onclick=sOpen; $("s-dim").onclick=sClose; $("s-close").onclick=sClose;
+  $("s-all").onclick=function(){sMode(true)}; $("s-some").onclick=function(){sMode(false)};
+  $("s-save").onclick=function(){
+    var cbs=document.querySelectorAll(".s-cb"), n=0; cbs.forEach(function(c){if(c.checked)n++});
+    $("s-sum").textContent=allMode||n===cbs.length?"Aus allen Studios":"Aus "+n+" von "+cbs.length+" Studios · Rest ausgeblendet";
+    sClose();
+  };
+
+  // Plan: Studio-Filter
+  var P={opts:[["Alle Studios",7],["Studio Mitte",5],["Studio Nord",2]],sel:0};
+  function pRender(){var b=$("p-studio");b.className="pl"+(P.sel?" on":"");b.firstChild.textContent=P.sel?P.opts[P.sel][0]:"Studio";$("p-count").textContent=P.opts[P.sel][1]+(P.opts[P.sel][1]===1?" Kurs":" Kurse")+" pro Woche"}
+  $("p-studio").onclick=function(){var box=$("p-opts");box.innerHTML="";
+    P.opts.forEach(function(o,i){var b=document.createElement("button");b.type="button";b.className="opt"+(i===P.sel?" on":"");
+      b.innerHTML='<svg class="i"><use href="#i-check"/></svg><span></span><small></small>';b.children[1].textContent=o[0];b.children[2].textContent=o[1];
+      b.onclick=function(){P.sel=i;pRender();$("p-sheet").hidden=true};box.appendChild(b)});
+    $("p-sheet").hidden=false};
+  $("p-dim").onclick=$("p-close").onclick=function(){$("p-sheet").hidden=true};
+  pRender();
+
+  // Plan: Liste | Woche (Zeitraster)
+  var STUD={"Studio Mitte":1,"Studio Nord":2};
+  function wkRender(){
+    var g=$("wk"),H0=8,H1=21,PX=24,h=(H1-H0)*PX,days=["Mo","Di","Mi","Do","Fr","Sa","So"],html='<span></span>';
+    days.forEach(function(d,i){html+='<span class="hd'+(i===0?' today':'')+'">'+d+'</span>'});
+    html+='<div style="height:'+h+'px;position:relative">';
+    for(var t=H0;t<H1;t+=2)html+='<div class="hr" style="position:absolute;right:0;top:'+((t-H0)*PX)+'px">'+t+'</div>';
+    html+='</div>';
+    for(var wd=1;wd<=7;wd++){
+      html+='<div class="col'+(wd===1?' today':'')+'" style="height:'+h+'px">';
+      for(var t2=H0;t2<H1;t2+=2)html+='<div class="ln" style="top:'+((t2-H0)*PX)+'px"></div>';
+      (PLAN[wd]||[]).forEach(function(c){
+        if(P.sel&&STUD[c[4]]!==P.sel)return;
+        var s0=+c[0].slice(0,2)+(+c[0].slice(3))/60, s1=+c[1].slice(0,2)+(+c[1].slice(3))/60;
+        html+='<div class="blk p-'+c[3]+'" style="top:'+((s0-H0)*PX)+'px;height:'+Math.max(20,(s1-s0)*PX-2)+'px" title="'+c[0]+'–'+c[1]+' '+c[2]+' · '+c[4]+'" aria-label="'+c[0]+' '+c[2]+'"><svg class="i ct"><use href="#ct-'+c[3]+'"/></svg></div>';
+      });
+      html+='</div>';
+    }
+    g.innerHTML=html;
+  }
+  var pCal=false;
+  function pView(cal){pCal=cal;$("pv-cal").className=cal?"on":"";$("pv-list").className=cal?"":"on";$("pl-cal").hidden=!cal;$("pl-list").hidden=cal;if(cal)wkRender()}
+  $("pv-list").onclick=function(){pView(false)}; $("pv-cal").onclick=function(){pView(true)};
+  var _pRender=pRender; pRender=function(){_pRender();if(pCal)wkRender()};
+
+  // + Sheet: Datum
+  var dSel=30, dY=2026, dM=10;
+  var WDN=["So","Mo","Di","Mi","Do","Fr","Sa"];
+  function dHead(d){var dt=new Date(dY,dM,d);$("d-head").textContent=(d===30&&dM===10?"Deine Kurse heute":"Deine Kurse am "+WDN[dt.getDay()]+" "+d+"."+(dM+1)+".")}
+  function dPills(){document.querySelectorAll("#d-pills .pl").forEach(function(b){b.classList.toggle("on",dM===10&&b.dataset.d==String(dSel))});
+    var quick=dM===10&&dSel>=29; $("d-pick").classList.toggle("on",!quick);
+    $("d-pick").lastChild.textContent=quick?"Datum":WDN[new Date(dY,dM,dSel).getDay()]+" "+dSel+"."+(dM+1)+".";}
+  function dCal(){
+    var first=new Date(dY,dM,1),lead=(first.getDay()||7)-1,n=new Date(dY,dM+1,0).getDate();
+    var h='<div class="top"><button type="button" class="ib sm" id="dc-p" aria-label="Vorheriger Monat"><svg class="i"><use href="#i-cl"/></svg></button>'+M[dM]+' '+dY+'<button type="button" class="ib sm" id="dc-n" aria-label="Nächster Monat"><svg class="i"><use href="#i-cr"/></svg></button></div><div class="g">';
+    ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(function(w){h+='<span>'+w+'</span>'});
+    for(var i=0;i<lead;i++)h+='<i></i>';
+    for(var d=1;d<=n;d++){var dt=new Date(dY,dM,d),c=[];if((PLAN[dt.getDay()||7]||[]).length)c.push("has");if(dY===2026&&dM===10&&d===30)c.push("today");if(dt>TODAY)c.push("fut");if(d===dSel)c.push("on");h+='<button type="button" class="'+c.join(" ")+'" data-day="'+d+'">'+d+'</button>'}
+    $("d-cal").innerHTML=h+'</div>';
+    $("dc-p").onclick=function(){dM--;if(dM<0){dM=11;dY--}dCal()}; $("dc-n").onclick=function(){dM++;if(dM>11){dM=0;dY++}dCal()};
+    $("d-cal").querySelectorAll("button[data-day]").forEach(function(b){b.onclick=function(){dSel=+b.dataset.day;dHead(dSel);dPills();$("d-modal").hidden=true}});
+  }
+  document.querySelectorAll("#d-pills .pl[data-d]").forEach(function(b){b.onclick=function(){dY=2026;dM=10;dSel=+b.dataset.d;dHead(dSel);dPills();$("d-modal").hidden=true}});
+  $("d-pick").onclick=function(){dCal();$("d-modal").hidden=false}; $("d-dim").onclick=$("d-x").onclick=function(){$("d-modal").hidden=true};
+
+  // + Sheet: Status ergibt sich aus der Zeit
+  document.querySelectorAll(".lslot").forEach(function(b){b.onclick=function(){
+    document.querySelectorAll(".lslot").forEach(function(x){x.classList.toggle("on",x===b)});
+    var past=b.dataset.past==="1";
+    $("l-st").innerHTML=past?'<span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Gegeben</span><span class="small mut">Kurs ist vorbei, wird als gegeben erfasst.</span>'
+      :'<span class="chip a"><svg class="i"><use href="#i-clock"/></svg>Geplant</span><span class="small mut">Kurs liegt in der Zukunft, wird als geplant erfasst.</span>';
+    $("l-tn").hidden=!past;
+    $("l-save").lastChild.textContent=b.dataset.n+(past?" als gegeben speichern":" als geplant speichern");
+    if(b.dataset.sub) $("l-st").insertAdjacentHTML("beforeend",'<span class="chip l" style="margin-left:auto"><svg class="i"><use href="#i-rep"/></svg>für '+b.dataset.sub+'</span>');
+  }});
+
+  // TN: Feld mit Zahlentastatur + Plus/Minus
+  function tnSet(v){v=Math.max(0,Math.min(999,v|0));$("tn-v").value=v}
+  $("tn-m").onclick=function(){tnSet((+$("tn-v").value||0)-1)}; $("tn-p").onclick=function(){tnSet((+$("tn-v").value||0)+1)};
+  $("tn-v").addEventListener("input",function(){this.value=this.value.replace(/[^0-9]/g,"").slice(0,3)});
+  $("tn-v").addEventListener("focus",function(){this.select()});
+
+  $("col-t").onclick=function(){var l=$("col-l"),o=l.hidden;l.hidden=!o;this.setAttribute("aria-expanded",o?"true":"false")};
+
+  $("ah-t").onclick=function(){var f=$("ah-f"),o=f.hidden;f.hidden=!o;this.setAttribute("aria-expanded",o?"true":"false");
+    if(o){document.querySelectorAll(".lslot").forEach(function(x){x.classList.remove("on")});
+      $("l-st").innerHTML='<span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Gegeben</span><span class="small mut">13:00 ist vorbei, wird als gegeben erfasst.</span>';
+      $("l-tn").hidden=false; $("l-save").lastChild.textContent="Kurs ohne Plan speichern";}};
+  document.querySelectorAll(".lslot").forEach(function(b){b.addEventListener("click",function(){$("ah-f").hidden=true;$("ah-t").setAttribute("aria-expanded","false")})});
+
+  // Ohne Plan: Studio (bis 3) als Pills, Kursart (mehr als 3) als Pill mit Auswahl
+  document.querySelectorAll("#ah-st .pl").forEach(function(b){b.onclick=function(){document.querySelectorAll("#ah-st .pl").forEach(function(x){x.classList.toggle("on",x===b)})}});
+  var KT=[["Pilates","pil"],["Yoga Flow","yog"],["Spinning","spin"],["Body Pump","pump"],["Rücken Fit","pil"],["Zumba","pump"],["Functional","spin"]], ktSel=-1;
+  $("ah-kt").onclick=function(){var box=$("kt-opts");box.innerHTML="";
+    KT.forEach(function(k,i){var b=document.createElement("button");b.type="button";b.className="opt"+(i===ktSel?" on":"");
+      b.innerHTML='<svg class="i"><use href="#i-check"/></svg><span class="dot d-'+k[1]+'"></span><span></span>';b.children[2].textContent=k[0];
+      b.onclick=function(){ktSel=i;var p=$("ah-kt");p.classList.add("on");p.firstChild.textContent=k[0];$("kt-sheet").hidden=true};box.appendChild(b)});
+    $("kt-sheet").hidden=false};
+  $("kt-dim").onclick=$("kt-close").onclick=function(){$("kt-sheet").hidden=true};
+
+  // Profil: Zeilen öffnen Sheets
+  document.querySelectorAll(".setb[data-open]").forEach(function(b){b.onclick=function(){$(b.dataset.open).hidden=false}});
+  document.querySelectorAll(".pd").forEach(function(o){o.querySelector(".dim").onclick=function(){o.hidden=true};o.querySelectorAll(".pdx").forEach(function(x){x.onclick=function(){o.hidden=true}})});
+  document.querySelectorAll("#tax-seg span").forEach(function(t){t.onclick=function(){document.querySelectorAll("#tax-seg span").forEach(function(x){x.classList.toggle("on",x===t)});$("vat-row").hidden=t.dataset.v!=="reg"}});
+
+  // Hilfe: Kontakt-Sheet
+  $("hc-open").onclick=function(){$("hc").hidden=false}; $("hc-x").onclick=$("hc-dim").onclick=function(){$("hc").hidden=true};
+
+  // Stammdaten: Bearbeiten-Modus
+  function mdMode(e){$("md-view").hidden=e;$("md-form").hidden=!e;$("md-foot").hidden=!e;$("md-edit").hidden=e}
+  $("md-edit").onclick=function(){mdMode(true)}; $("md-cancel").onclick=function(){mdMode(false)};
+  $("md-save").onclick=function(){
+    var kv=$("md-view").querySelectorAll(".kv b");
+    kv[0].textContent=$("md-fn").value+" "+$("md-ln").value; kv[1].textContent=$("md-ph").value;
+    kv[3].textContent=$("md-st").value+" "+$("md-hn").value; kv[4].textContent=$("md-pc").value+" "+$("md-ci").value;
+    kv[5].textContent=document.querySelector("#md-co .pl.on").textContent; mdMode(false);
+  };
+  document.querySelectorAll("#md-co .pl").forEach(function(b){b.onclick=function(){document.querySelectorAll("#md-co .pl").forEach(function(x){x.classList.toggle("on",x===b)})}});
+  document.querySelectorAll(".pd .dim, .pd .pdx").forEach(function(x){x.addEventListener("click",function(){mdMode(false)})});
+
+  // Kursliste: Demnächst | Vorbei im aktuellen Monat (lokal gemerkt), sonst Sortier-Button
+  var LS_KEY="classy-proto-direction", dir="next", sortAsc={};
+  try{var v=localStorage.getItem(LS_KEY);if(v==="past"||v==="next")dir=v}catch(e){}
+  var STAT={1:"open",2:"planned",3:"done",4:"cancelled"};
+  function monthItems(){
+    var n=new Date(sel.y,sel.m+1,0).getDate(),out=[];
+    for(var d=1;d<=n;d++){var dt=new Date(sel.y,sel.m,d);items(dt).forEach(function(x){x.d=dt;out.push(x)})}
+    var st=F.status.sel?STAT[F.status.sel]:null, sn=F.studio.sel?F.studio.opts[F.studio.sel][0]:null;
+    return out.filter(function(x){return (!st||x.st===st)&&(!sn||x.w===sn)&&(st==="open"||x.st!=="open")});
+  }
+  function rowHtml(x){var lab={planned:'<span class="chip a">Geplant</span>',open:'<span class="chip w">Bestätigen</span>',cancelled:'<span class="chip">Ausgefallen</span>',done:'<svg class="i" style="color:var(--ok);font-size:16px"><use href="#i-check"/></svg>'};
+    return '<div class="krow"><span class="bar d-'+x.k+'"></span><span class="t">'+x.s+'<small>'+x.e+'</small></span><span><span class="n'+(x.st==="cancelled"?" strike":"")+'">'+x.n+'</span><br><span class="w">'+x.w+'</span></span>'+lab[x.st]+'</div>'}
+  function listRender(){
+    var cur=sel.y===2026&&sel.m===10, all=monthItems(), list, asc, ctrl="";
+    if(cur){
+      ctrl='<span class="seg"><span data-dir="next" class="'+(dir==="next"?"on":"")+'">Demnächst</span><span data-dir="past" class="'+(dir==="past"?"on":"")+'">Vorbei</span></span><span class="sp"></span><span class="small mut">ab heute</span>';
+      list=all.filter(function(x){var start=new Date(x.d.getFullYear(),x.d.getMonth(),x.d.getDate(),+x.s.slice(0,2),+x.s.slice(3));return dir==="next"?start>TODAY:start<=TODAY});
+      asc=dir==="next";
+    }else{
+      var past=new Date(sel.y,sel.m+1,1)<=TODAY, key=sel.y+"-"+sel.m;
+      asc=key in sortAsc?sortAsc[key]:!past;
+      ctrl='<span class="small mut">'+(past?"Vergangener Monat":"Kommender Monat")+'</span><span class="sp"></span><button type="button" class="btn xs" id="k-sort" title="Sortierung umkehren"><svg class="i"><use href="#i-sort"/></svg>'+(asc?"1. → "+new Date(sel.y,sel.m+1,0).getDate()+".":new Date(sel.y,sel.m+1,0).getDate()+". → 1.")+'</button>';
+      list=all;
+    }
+    list.sort(function(a,b){var c=(a.d-b.d)||a.s.localeCompare(b.s);return asc?c:-c});
+    $("k-ctrl").innerHTML=ctrl;
+    var h="",last=null,WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
+    list.forEach(function(x){var k=x.d.toDateString();
+      if(k!==last){if(last)h+='</div>';var isT=k===TODAY.toDateString(),cnt=list.filter(function(y){return y.d.toDateString()===k}).length;
+        h+='<div class="dhead'+(isT?' today':'')+'">'+(isT?'Heute ':'')+WD[x.d.getDay()]+' '+x.d.getDate()+'.'+(x.d.getMonth()+1)+'. <em>'+cnt+(cnt===1?' Kurs':' Kurse')+'</em></div><div class="list">';last=k}
+      h+=rowHtml(x)});
+    if(last)h+='</div>'; else h='<p class="small mut" style="text-align:center;padding:20px 0">Keine Kurse für diese Auswahl.</p>';
+    $("k-items").innerHTML=h;
+    if(cur)$("k-ctrl").querySelectorAll("[data-dir]").forEach(function(t){t.onclick=function(){dir=t.dataset.dir;try{localStorage.setItem(LS_KEY,dir)}catch(e){}listRender()}});
+    else $("k-sort").onclick=function(){sortAsc[sel.y+"-"+sel.m]=!asc;listRender()};
+  }
+  var _label2=label; label=function(){_label2();listRender()};
+  var _fRender=fRender; fRender=function(){_fRender();listRender()};
+  listRender();
+})();
+</script>
