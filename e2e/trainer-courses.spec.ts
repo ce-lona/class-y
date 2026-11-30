@@ -141,7 +141,8 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await expect(periodLabel).toHaveText(thisMonthLabel ?? "");
 
   // 4. Ad-hoc-Vertretungskurs über /courses/log erfassen
-  await page.getByRole("link", { name: "Kurs eintragen" }).click();
+  // Seit den Sidebar-Abschnitten steht „Kurs eintragen“ auch in der Navigation: auf den Seiteninhalt eingrenzen.
+  await page.getByRole("main").getByRole("link", { name: "Kurs eintragen" }).click();
   await expect(page.getByRole("heading", { name: "Kurs eintragen" })).toBeVisible();
   await page.getByRole("tab", { name: "Ad-hoc" }).click();
 
