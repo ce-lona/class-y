@@ -161,3 +161,60 @@ export function substitutionErrorCode(error: unknown): string {
     ? String((error as { message: unknown }).message)
     : "";
 }
+
+/** Eigene Anzeige-Wünsche zu offenen Vertretungen: einzeln ausgeblendet und gewählte Studios. */
+export interface OpenSubstitutionPrefs {
+  hiddenIds: string[];
+  /** Leer = alle Studios. */
+  studioIds: string[];
+}
+
+export async function getOpenSubstitutionPrefs(): Promise<OpenSubstitutionPrefs> {
+  const supabase = createClient();
+  const [hidden, studios] = await Promise.all([
+    supabase.from("open_substitution_hidden").select("assignment_id"),
+    supabase.from("open_substitution_studios").select("studio_id"),
+  ]);
+  if (hidden.error) throw hidden.error;
+  if (studios.error) throw studios.error;
+  return {
+    hiddenIds: (hidden.data ?? []).map((r) => r.assignment_id as string),
+    studioIds: (studios.data ?? []).map((r) => r.studio_id as string),
+  };
+}
+
+export async function setOpenSubstitutionHidden(userId: string, assignmentId: string, hidden: boolean) {
+  const supabase = createClient();
+  const { error } = hidden
+    ? await supabase.from("open_substitution_hidden").insert({ user_id: userId, assignment_id: assignmentId })
+    : await supabase.from("open_substitution_hidden").delete().eq("assignment_id", assignmentId);
+  if (error) throw error;
+}
+
+/** Studios für offene Vertretungen festlegen; leere Liste = alle Studios. */
+export async function setOpenSubstitutionStudios(userId: string, studioIds: string[]) {
+  const supabase = createClient();
+  const { error: delError } = await supabase.from("open_substitution_studios").delete().eq("user_id", userId);
+  if (delError) throw delError;
+  if (studioIds.length === 0) return;
+  const { error } = await supabase
+    .from("open_substitution_studios")
+    .insert(studioIds.map((studio_id) => ({ user_id: userId, studio_id })));
+  if (error) throw error;
+}
+
+/** Teilt offene Vertretungen in sichtbare und ausgeblendete (einzeln oder per Studio-Auswahl). */
+export function splitOpenSubstitutions(
+  open: OpenSubstitution[] | undefined,
+  prefs: OpenSubstitutionPrefs | undefined,
+): { visible: OpenSubstitution[]; hidden: OpenSubstitution[] } {
+  const hiddenIds = new Set(prefs?.hiddenIds ?? []);
+  const studios = new Set(prefs?.studioIds ?? []);
+  const visible: OpenSubstitution[] = [];
+  const hidden: OpenSubstitution[] = [];
+  for (const o of open ?? []) {
+    if (hiddenIds.has(o.id) || (studios.size > 0 && !studios.has(o.studio_id))) hidden.push(o);
+    else visible.push(o);
+  }
+  return { visible, hidden };
+}

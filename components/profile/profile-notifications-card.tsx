@@ -1,5 +1,6 @@
 "use client";
 
+import { OpenSubstitutionStudiosRow } from "@/components/profile/open-substitution-studios";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCircle2 } from "lucide-react";
@@ -148,6 +149,7 @@ export function ProfileNotificationsCard({ userEmail, showPush }: { userEmail: s
             onChange={(next) => toggleMail(m.key, next)}
           />
         ))}
+        {showPush && <OpenSubstitutionStudiosRow />}
         {showPush && (
           <OptionRow
             label={P.push}

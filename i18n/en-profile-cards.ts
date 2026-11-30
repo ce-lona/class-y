@@ -32,6 +32,13 @@ export const profileCardsEn: Messages["profileCards"] = {
 
   appTitle: "App",
   myData: "My details",
+  openSubsTitle: "Open covers",
+  openSubsAll: "From all studios",
+  openSubsSome: "From {count} of {total} studios · rest hidden",
+  openSubsHint: "Only show me cover requests from these studios. All others are hidden automatically and stay reachable in “My classes” via “show hidden”.",
+  openSubsAllStudios: "All studios",
+  openSubsOnlyPicked: "Only selected",
+  openSubsPickOne: "Pick at least one studio.",
   newOffer: "New agreement",
   offersCount: "{count} offer open",
   checkMissing: "Details missing",

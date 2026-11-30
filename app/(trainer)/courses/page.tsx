@@ -10,6 +10,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Eye,
+  EyeOff,
   CalendarCheck,
   CalendarDays,
   List,
@@ -72,8 +74,9 @@ import {
   useMySubstitutions,
   useRequestSubstitution,
   useOpenSubstitution,
-  useOpenSubstitutions,
+  useSetOpenSubstitutionHidden,
   useTakeOpenSubstitution,
+  useVisibleOpenSubstitutions,
   useRespondSubstitution,
 } from "@/hooks/useSubstitutions";
 import {
@@ -1594,9 +1597,9 @@ export default function TrainerCoursesPage() {
     </div>
   );
 
-  const { data: openSubsForBadge } = useOpenSubstitutions();
+  const { visible: openSubsForBadge } = useVisibleOpenSubstitutions();
   // Badge am Listen-Icon in der Kalenderansicht: was in der Liste oben wartet.
-  const waitingCount = toConfirm.length + incomingPendingRequests.length + (teamTeachInvites?.length ?? 0) + (openSubsForBadge?.length ?? 0);
+  const waitingCount = toConfirm.length + incomingPendingRequests.length + (teamTeachInvites?.length ?? 0) + openSubsForBadge.length;
 
   const openItem = openKey ? (occurrences.find((item) => item.key === openKey) ?? null) : null;
 
@@ -2396,11 +2399,17 @@ function TrainerCalendar({
   );
 }
 
-/** Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. */
+/**
+ * Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. Zähler oben
+ * rechts; je Ausschreibung „Ausblenden“; ausgeblendete (einzeln oder per Studio-Auswahl im Profil)
+ * stehen eingeklappt unter „N ausgeblendete zeigen“.
+ */
 function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null) => void }) {
-  const { data: open } = useOpenSubstitutions();
+  const { visible, hidden } = useVisibleOpenSubstitutions();
   const take = useTakeOpenSubstitution();
-  if (!open || open.length === 0) return null;
+  const setHidden = useSetOpenSubstitutionHidden();
+  const [showHidden, setShowHidden] = useState(false);
+  if (visible.length === 0 && hidden.length === 0) return null;
 
   async function handleTake(id: string) {
     onError(null);
@@ -2414,44 +2423,85 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
     }
   }
 
+  const row = (o: (typeof visible)[number], isHidden: boolean) => (
+    <li
+      key={o.id}
+      className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 max-md:px-3", isHidden && "opacity-70")}
+      data-testid="open-substitution"
+    >
+      <div>
+        <div className="font-heading text-base font-extrabold tabular-nums max-md:text-sm">{formatTimeShort(o.start_time)}</div>
+        <div className="text-xs text-muted-foreground">{formatShortDayMonth(o.date)}</div>
+      </div>
+      <div className="min-w-0">
+        <p className="truncate font-bold max-md:text-sm">
+          {o.course_type_name} · {o.studio_name}
+        </p>
+        <p className="truncate text-[13px] text-muted-foreground max-md:text-xs">
+          {fillTemplate(t.openSubs.from, { name: o.original_trainer_name, company: o.company_name })}
+          {o.notes ? ` · ${o.notes}` : ""}
+        </p>
+      </div>
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={setHidden.isPending}
+          onClick={() => setHidden.mutate({ id: o.id, hidden: !isHidden })}
+          aria-label={isHidden ? t.openSubs.unhide : t.openSubs.hide}
+          title={isHidden ? t.openSubs.unhide : t.openSubs.hide}
+          className="text-muted-foreground"
+        >
+          {isHidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          disabled={take.isPending}
+          onClick={() => handleTake(o.id)}
+          aria-label={t.openSubs.take}
+          className="gap-1.5 max-md:size-8 max-md:px-0"
+        >
+          <Check className="size-3.5" />
+          <span className="max-md:sr-only">{t.openSubs.take}</span>
+        </Button>
+      </div>
+    </li>
+  );
+
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="open-substitutions">
-      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
-        <h2 className="font-heading text-base font-bold">{t.openSubs.panelTitle}</h2>
-        <span className="rounded-md bg-link-500/12 px-2 text-[12.5px] font-bold text-link-600 dark:text-link-400">
-          {open.length}
-        </span>
-      </div>
-      <ul className="divide-y divide-border/60">
-        {open.map((o) => (
-          <li key={o.id} className="grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
-            <div>
-              <div className="font-heading text-base font-extrabold tabular-nums">{formatTimeShort(o.start_time)}</div>
-              <div className="text-xs text-muted-foreground">{formatShortDayMonth(o.date)}</div>
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold">
-                {o.course_type_name} · {o.studio_name}
-              </p>
-              <p className="text-[13px] text-muted-foreground">
-                {fillTemplate(t.openSubs.from, { name: o.original_trainer_name, company: o.company_name })}
-                {o.notes ? ` · ${o.notes}` : ""}
-              </p>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              disabled={take.isPending}
-              onClick={() => handleTake(o.id)}
-              className="gap-1.5"
-            >
-              <Check className="size-3.5" />
-              {t.openSubs.take}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground">{t.openSubs.panelHint}</p>
+      {visible.length > 0 && (
+        <>
+          <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3 max-md:px-3 max-md:py-2.5">
+            <h2 className="font-heading text-base font-bold max-md:text-sm">{t.openSubs.panelTitle}</h2>
+            <span className="rounded-md bg-link-500/12 px-2 text-[12.5px] font-bold text-link-600 dark:text-link-400">
+              {visible.length}
+            </span>
+          </div>
+          <ul className="divide-y divide-border/60">{visible.map((o) => row(o, false))}</ul>
+          <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground max-md:hidden">{t.openSubs.panelHint}</p>
+        </>
+      )}
+      {hidden.length > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={showHidden}
+            onClick={() => setShowHidden((v) => !v)}
+            className={cn(
+              "flex w-full items-center justify-center gap-1 px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground",
+              visible.length > 0 && "border-t border-border/60"
+            )}
+            data-testid="open-substitutions-hidden-toggle"
+          >
+            {fillTemplate(showHidden ? t.openSubs.hideHidden : t.openSubs.showHidden, { count: hidden.length })}
+            <ChevronDown className={cn("size-3.5 transition-transform", showHidden && "rotate-180")} />
+          </button>
+          {showHidden && <ul className="divide-y divide-border/60 border-t border-border/60">{hidden.map((o) => row(o, true))}</ul>}
+        </>
+      )}
     </section>
   );
 }
