@@ -37,6 +37,7 @@ import {
 import { cn } from "@/lib/utils";
 import { SearchInput, matchesSearch } from "@/components/list-toolbar";
 import { t } from "@/i18n";
+import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 type MonitoringTab = "courses" | "review";
 
@@ -253,7 +254,7 @@ function CoursesView() {
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
                   active
-                    ? "border-foreground bg-foreground text-background"
+                    ? PILL_ACTIVE
                     : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
                 )}
               >
@@ -264,7 +265,7 @@ function CoursesView() {
                 <span
                   className={cn(
                     "font-bold tabular-nums",
-                    active ? "text-background/75" : "text-muted-foreground"
+                    active ? PILL_ACTIVE_COUNT : "text-muted-foreground"
                   )}
                 >
                   {counts[id]}

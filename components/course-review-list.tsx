@@ -12,6 +12,7 @@ import { fillTemplate, formatShortDayMonth, formatTimeShort, getIsoWeekday } fro
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 import { isMonthInvoicedError } from "@/lib/platformInvoices";
+import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 const R = t.reviews;
 
@@ -135,13 +136,13 @@ export function CourseReviewList({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
                 status === chip.key
-                  ? "border-foreground bg-foreground text-background"
+                  ? PILL_ACTIVE
                   : "border-border bg-card text-foreground/80 hover:border-muted-foreground",
               )}
             >
               <span>{chip.label}</span>
               {chip.key === "pending" && (
-                <span className={cn("font-bold tabular-nums", status === chip.key ? "text-background/75" : "text-muted-foreground")}>
+                <span className={cn("font-bold tabular-nums", status === chip.key ? PILL_ACTIVE_COUNT : "text-muted-foreground")}>
                   {pendingCount}
                 </span>
               )}

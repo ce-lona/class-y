@@ -24,6 +24,7 @@ import {
 import { fillTemplate, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 export const SUPPORT_STATES: SupportInboxState[] = ["open", "answered", "all"];
 const FILTERS: SupportInboxFilter[] = ["all", "question", "problem", "idea", "other", "undelivered"];
@@ -194,13 +195,13 @@ export function SupportInbox({
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
                   selectedFilter
-                    ? "border-primary/40 bg-accent text-accent-foreground"
+                    ? PILL_ACTIVE
                     : "border-border bg-card text-foreground/80 hover:border-muted-foreground",
                 )}
               >
                 {t.help.inbox.filters[f]}
                 {n !== undefined && (
-                  <span className={cn("font-bold tabular-nums", selectedFilter ? "text-accent-foreground/70" : "text-muted-foreground")}>
+                  <span className={cn("font-bold tabular-nums", selectedFilter ? PILL_ACTIVE_COUNT : "text-muted-foreground")}>
                     {n}
                   </span>
                 )}

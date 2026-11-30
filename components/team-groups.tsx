@@ -23,6 +23,7 @@ import type { CompanyContract } from "@/lib/contracts";
 import { fillTemplate, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 const G = t.teamGroups;
 const B = t.contractBoard;
@@ -451,12 +452,12 @@ export function TeamGroups({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
                   selected
-                    ? "border-foreground bg-foreground text-background"
+                    ? PILL_ACTIVE
                     : "border-border bg-card text-foreground/80 hover:border-muted-foreground",
                 )}
               >
                 <span>{r === "all" ? G.roleAll : G.rolePills[r]}</span>
-                <span className={cn("font-bold tabular-nums", selected ? "text-background/75" : "text-muted-foreground")}>
+                <span className={cn("font-bold tabular-nums", selected ? PILL_ACTIVE_COUNT : "text-muted-foreground")}>
                   {r === "all" ? inScope.length : roleCount(r)}
                 </span>
               </button>

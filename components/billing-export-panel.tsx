@@ -41,6 +41,7 @@ import {
 import { formatShortDayMonth, formatTimeShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 const ALL = "all";
 
@@ -318,12 +319,12 @@ export function BillingExportPanel({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
                   selected
-                    ? "border-primary/40 bg-accent text-accent-foreground"
+                    ? PILL_ACTIVE
                     : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
                 )}
               >
                 <span>{p.key ? t.billing.cols[CATEGORY_COL[p.key]] : t.billing.filterAllCategories}</span>
-                <span className={cn("tabular-nums", selected ? "text-accent-foreground/70" : "text-muted-foreground")}>
+                <span className={cn("tabular-nums", selected ? PILL_ACTIVE_COUNT : "text-muted-foreground")}>
                   {p.count}
                 </span>
               </button>

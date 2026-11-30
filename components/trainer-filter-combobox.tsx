@@ -6,6 +6,7 @@ import { Check, ChevronDown, Search, X } from "lucide-react";
 import { matchesSearch } from "@/components/list-toolbar";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import { PILL_ACTIVE } from "@/lib/pillStyles";
 
 export interface TrainerOption {
   id: string;
@@ -83,7 +84,7 @@ export function TrainerFilterCombobox({
           className={cn(
             "inline-flex h-8 max-w-64 items-center gap-1.5 rounded-full border px-3 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
             selected
-              ? "border-foreground bg-foreground text-background"
+              ? PILL_ACTIVE
               : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
           )}
         >

@@ -12,6 +12,7 @@ import { downloadCsv } from "@/lib/csv";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
+import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 const AREAS: AuditArea[] = ["contract", "plan", "course_type", "permissions", "team", "billing", "studio", "platform"];
 
@@ -64,7 +65,7 @@ const pillClass = (selected: boolean) =>
   cn(
     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold",
     selected
-      ? "border-foreground bg-foreground text-background"
+      ? PILL_ACTIVE
       : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
   );
 
@@ -189,7 +190,7 @@ export function AuditLogSection({ companyId, companyName }: { companyId: string;
             <button key={a} type="button" aria-pressed={selected} onClick={() => setArea(a)} className={pillClass(selected)}>
               {a === "all" ? t.auditLog.all : t.auditLog.areas[a]}
               {counts && (
-                <span className={cn("font-bold tabular-nums", selected ? "text-background/75" : "text-muted-foreground")}>
+                <span className={cn("font-bold tabular-nums", selected ? PILL_ACTIVE_COUNT : "text-muted-foreground")}>
                   {count}
                 </span>
               )}

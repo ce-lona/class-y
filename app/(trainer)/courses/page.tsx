@@ -89,6 +89,7 @@ import { PeriodControl } from "@/components/period-control";
 import { DEFAULT_PERIOD, getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { t } from "@/i18n";
+import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 
 interface WeekSlotOccurrence {
@@ -1749,7 +1750,7 @@ export default function TrainerCoursesPage() {
     cn(
       "rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
       selected
-        ? "border-primary/40 bg-accent text-accent-foreground"
+        ? PILL_ACTIVE
         : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
     );
 
@@ -1965,7 +1966,7 @@ export default function TrainerCoursesPage() {
               <span
                 className={cn(
                   "tabular-nums",
-                  stateFilter === p.key ? "text-accent-foreground/70" : "text-muted-foreground"
+                  stateFilter === p.key ? PILL_ACTIVE_COUNT : "text-muted-foreground"
                 )}
               >
                 {loading ? "–" : p.count}
