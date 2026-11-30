@@ -793,7 +793,6 @@ function PlannedCourseCard({
 
 /** Zustand eines Termins in der Zeitleiste „Meine Kurse“. */
 type OccurrenceState = "open" | "planned" | "done" | "cancelled" | "away";
-type StateFilter = Exclude<OccurrenceState, "away">;
 
 function occurrenceState(item: WeekSlotOccurrence): OccurrenceState {
   const s = item.session;
@@ -888,9 +887,23 @@ function occurrenceBadges(item: WeekSlotOccurrence): { key: string; label: strin
   return out;
 }
 
-/** Eine Zeile der Liste: Uhrzeit | Kurs + Kennzeichen | Status. Klick öffnet die Details. */
-function CourseRow({ item, onOpen }: { item: WeekSlotOccurrence; onOpen: (key: string) => void }) {
+/** Aktionen der Zeilen: Details öffnen, Vertretung anfragen, als ausgefallen markieren. */
+type RowActions = {
+  onOpen: (key: string) => void;
+  onSubstitute: (item: WeekSlotOccurrence) => void;
+  onCancel: (item: WeekSlotOccurrence) => void;
+  busy: boolean;
+};
+
+/**
+ * Eine Zeile der Liste: Uhrzeit | Kurs + Kennzeichen | Status + Schnellaktionen.
+ * Klick auf die Zeile öffnet die Details. „Vertreten“ und „Ausgefallen“ gehen auch vor
+ * Kursbeginn, „Gegeben“ erst ab Beginn (DB-Trigger course_not_started).
+ */
+function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowActions }) {
   const state = occurrenceState(item);
+  const canAct = state === "open" || state === "planned";
+  const canSubstitute = canAct && !item.session && !item.incomingAcceptedSubstitution;
   const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
   const outgoing = item.outgoingSubstitution;
   const where = [item.slot.studio_name, item.slot.company_name];
@@ -904,13 +917,17 @@ function CourseRow({ item, onOpen }: { item: WeekSlotOccurrence; onOpen: (key: s
     );
   }
   return (
-    <li>
+    <li
+      data-testid="course-row"
+      className="relative grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/50 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:px-4"
+    >
+      {/* Ganze Zeile klickbar; die Schnellaktionen liegen darüber (z-10). */}
       <button
         type="button"
-        onClick={() => onOpen(item.key)}
-        data-testid="course-row"
-        className="grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/50 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:px-4"
-      >
+        onClick={() => actions.onOpen(item.key)}
+        aria-label={`${slotName(item.slot) || t.trainer.adHocBadge}, ${formatTimeShort(item.slot.start_time)}`}
+        className="absolute inset-0 rounded-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      />
         <span className="flex items-center gap-2 text-sm leading-5 font-bold tabular-nums">
           <span className={cn("size-2.5 shrink-0 rounded-[3px]", accent.dot)} aria-hidden="true" />
           <span>
@@ -939,15 +956,40 @@ function CourseRow({ item, onOpen }: { item: WeekSlotOccurrence; onOpen: (key: s
             {item.session?.notes ? ` · „${item.session.notes}“` : ""}
           </span>
         </span>
-        <span className="col-start-2 flex items-center gap-2 sm:col-start-3 sm:justify-end">
+        <span className="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-3 sm:justify-end">
           <StatePill state={state} />
+          {canSubstitute && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={actions.busy}
+              onClick={() => actions.onSubstitute(item)}
+              className="relative z-10 h-7 gap-1 px-2 text-xs"
+            >
+              <Repeat className="size-3.5 text-link-600 dark:text-link-400" />
+              <span>{t.trainer.markSubstituted}</span>
+            </Button>
+          )}
+          {canAct && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={actions.busy}
+              onClick={() => actions.onCancel(item)}
+              className="relative z-10 h-7 gap-1 px-2 text-xs"
+            >
+              <XCircle className="size-3.5 text-muted-foreground" />
+              <span>{t.trainer.markCancelled}</span>
+            </Button>
+          )}
           {state === "open" && (
-            <span className={cn(buttonVariants({ size: "sm" }), "h-7 px-2.5 text-xs")}>
+            <span className={cn(buttonVariants({ size: "sm" }), "pointer-events-none h-7 px-2.5 text-xs")}>
               {t.trainer.confirmShort}
             </span>
           )}
         </span>
-      </button>
     </li>
   );
 }
@@ -956,11 +998,11 @@ function CourseRow({ item, onOpen }: { item: WeekSlotOccurrence; onOpen: (key: s
 function DayBlocks({
   items,
   todayIso,
-  onOpen,
+  actions,
 }: {
   items: WeekSlotOccurrence[];
   todayIso: string;
-  onOpen: (key: string) => void;
+  actions: RowActions;
 }) {
   const days = Array.from(new Set(items.map((i) => i.isoDate))).sort();
   return (
@@ -987,7 +1029,7 @@ function DayBlocks({
               {items
                 .filter((i) => i.isoDate === iso)
                 .map((item) => (
-                  <CourseRow key={item.key} item={item} onOpen={onOpen} />
+                  <CourseRow key={item.key} item={item} actions={actions} />
                 ))}
             </ul>
           </div>
@@ -1009,13 +1051,13 @@ export default function TrainerCoursesPage() {
   const { data: teamTeachInvites } = useMyTeamTeachInvites();
   const deleteSession = useDeleteCourseSession();
   const logAll = useLogCourseSession();
+  const updateSessionStatus = useUpdateCourseSessionStatus();
   const respondSub = useRespondSubstitution();
   const respondTeamTeach = useRespondTeamTeach();
   const cancelTeamTeach = useCancelTeamTeach();
 
   const [companyFilter, setCompanyFilter] = useState<string>("all");
   const [studioFilter, setStudioFilter] = useState<string>("all");
-  const [stateFilter, setStateFilter] = useState<StateFilter | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [subDrawerItem, setSubDrawerItem] = useState<WeekSlotOccurrence | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -1208,17 +1250,9 @@ export default function TrainerCoursesPage() {
     return formatTimeShort(a.slot.start_time).localeCompare(formatTimeShort(b.slot.start_time));
   });
 
-  const counts: Record<StateFilter, number> = { open: 0, planned: 0, done: 0, cancelled: 0 };
-  for (const item of occurrences) {
-    const st = occurrenceState(item);
-    if (st !== "away") counts[st] += 1;
-  }
-
-  const visible = stateFilter
-    ? occurrences.filter((item) => occurrenceState(item) === stateFilter)
-    : occurrences;
+  const visible = occurrences;
   const toConfirm = occurrences.filter((item) => occurrenceState(item) === "open");
-  const listRest = stateFilter ? visible : visible.filter((item) => occurrenceState(item) !== "open");
+  const listRest = occurrences.filter((item) => occurrenceState(item) !== "open");
 
   const openItem = openKey ? (occurrences.find((item) => item.key === openKey) ?? null) : null;
 
@@ -1254,6 +1288,40 @@ export default function TrainerCoursesPage() {
       setActionError(t.trainer.saveError);
     }
   }
+
+  /** Schnellaktion „Ausgefallen“ aus der Liste (ohne Notiz; die geht im Detail). */
+  async function quickCancel(item: WeekSlotOccurrence) {
+    setActionError(null);
+    try {
+      if (item.session?.status === "planned") {
+        await updateSessionStatus.mutateAsync({ sessionId: item.session.id, status: "cancelled" });
+      } else {
+        await logAll.mutateAsync({
+          studio_id: item.slot.studio_id,
+          course_plan_slot_id: item.slot.slot_id,
+          course_type_id: item.slot.course_type_id,
+          date: item.isoDate,
+          start_time: formatTimeShort(item.slot.start_time),
+          end_time: formatTimeShort(item.slot.end_time),
+          is_substitution: Boolean(item.incomingAcceptedSubstitution),
+          status: "cancelled",
+          notes: null,
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      setActionError(
+        courseSessionErrorCode(error) === "month_invoiced" ? t.platformInvoices.lockErrorTrainer : t.trainer.saveError
+      );
+    }
+  }
+
+  const rowActions: RowActions = {
+    onOpen: setOpenKey,
+    onSubstitute: setSubDrawerItem,
+    onCancel: quickCancel,
+    busy: logAll.isPending || updateSessionStatus.isPending,
+  };
 
   async function handleRemove(sessionId: string) {
     setActionError(null);
@@ -1332,13 +1400,6 @@ export default function TrainerCoursesPage() {
         : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
     );
 
-  const tiles: { key: StateFilter; label: string; tone: string }[] = [
-    { key: "open", label: t.trainer.statOpen, tone: "text-warning" },
-    { key: "planned", label: t.trainer.statusPlanned, tone: "text-primary" },
-    { key: "done", label: t.trainer.statusCompleted, tone: "text-success" },
-    { key: "cancelled", label: t.trainer.statusCancelled, tone: "text-muted-foreground" },
-  ];
-
   const loading = slotsLoading || sessionsLoading;
   const groupByWeek = period.unit !== "day" && period.unit !== "week";
 
@@ -1348,7 +1409,7 @@ export default function TrainerCoursesPage() {
       return (
         <section className="space-y-2">
           <h2 className="font-heading text-sm font-extrabold">{heading}</h2>
-          <DayBlocks items={items} todayIso={todayIso} onOpen={setOpenKey} />
+          <DayBlocks items={items} todayIso={todayIso} actions={rowActions} />
         </section>
       );
     }
@@ -1372,14 +1433,14 @@ export default function TrainerCoursesPage() {
               })}
             </span>
           </h2>
-          <DayBlocks items={list} todayIso={todayIso} onOpen={setOpenKey} />
+          <DayBlocks items={list} todayIso={todayIso} actions={rowActions} />
         </section>
       );
     });
   }
 
   return (
-    <div className="space-y-5">
+    <div className={cn("mx-auto space-y-5", view === "list" ? "max-w-3xl" : "max-w-6xl")}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.trainer.title}</h1>
@@ -1527,27 +1588,6 @@ export default function TrainerCoursesPage() {
         </section>
       )}
 
-      {/* Status-Kacheln: Überblick über den Zeitraum und zugleich Filter */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-testid="my-courses-stats">
-        {tiles.map((tile) => (
-          <button
-            key={tile.key}
-            type="button"
-            aria-pressed={stateFilter === tile.key}
-            onClick={() => setStateFilter(stateFilter === tile.key ? null : tile.key)}
-            className={cn(
-              "flex items-baseline gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-left transition-colors",
-              stateFilter === tile.key ? "border-foreground" : "border-border hover:border-muted-foreground"
-            )}
-          >
-            <span className={cn("font-heading text-2xl leading-none font-extrabold tabular-nums", tile.tone)}>
-              {loading ? "–" : counts[tile.key]}
-            </span>
-            <span className="text-[13px] font-semibold text-muted-foreground">{tile.label}</span>
-          </button>
-        ))}
-      </div>
-
       {/* Firma/Studio als Filter-Chips, Umschalter Liste | Kalender */}
       <div className="flex flex-wrap items-center justify-between gap-2.5" data-testid="my-courses-toolbar">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -1626,7 +1666,7 @@ export default function TrainerCoursesPage() {
           </div>
           <div className="space-y-1">
             <p className="font-heading text-base font-bold">
-              {stateFilter ? t.trainer.emptyFilter : t.trainer.emptyPeriod}
+              {t.trainer.emptyPeriod}
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">{t.trainer.emptyWeekHint}</p>
           </div>
@@ -1637,7 +1677,7 @@ export default function TrainerCoursesPage() {
         </div>
       ) : (
         <div className="space-y-6" data-testid="my-courses-list">
-          {!stateFilter && toConfirm.length > 0 && (
+          {toConfirm.length > 0 && (
             <section className="space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="flex flex-wrap items-baseline gap-x-2.5 font-heading text-sm font-extrabold text-warning">
@@ -1660,12 +1700,12 @@ export default function TrainerCoursesPage() {
                   </Button>
                 )}
               </div>
-              <DayBlocks items={toConfirm} todayIso={todayIso} onOpen={setOpenKey} />
+              <DayBlocks items={toConfirm} todayIso={todayIso} actions={rowActions} />
             </section>
           )}
           {renderTimeline(
             listRest,
-            stateFilter ? stateLabel[stateFilter] : t.trainer.allCoursesInPeriod
+            t.trainer.allCoursesInPeriod
           )}
         </div>
       )}

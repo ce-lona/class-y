@@ -44,6 +44,15 @@ import { t } from "@/i18n";
 
 const ALL = "all";
 
+/** Kategorien, nach denen die Pills filtern; Beschriftung wie die Tabellenspalten. */
+type CategoryFilter = "given" | "substitution" | "cancelled" | "not_logged";
+const CATEGORY_COL = {
+  given: "given",
+  substitution: "substitution",
+  cancelled: "cancelled",
+  not_logged: "notLogged",
+} as const satisfies Record<CategoryFilter, keyof typeof t.billing.cols>;
+
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 }
@@ -70,6 +79,7 @@ export function BillingExportPanel({
   const pdfPreview = usePdfPreview();
   const [studioFilter, setStudioFilter] = useState<string>(ALL);
   const [trainerFilter, setTrainerFilter] = useState<string>(ALL);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter | null>(null);
 
   const { data, isLoading, isError, error } = useBillingExport({ companyId, month, scope });
   const allRows = useMemo(() => data ?? [], [data]);
@@ -94,7 +104,8 @@ export function BillingExportPanel({
   const activeStudio = studioOptions.some((s) => s.id === studioFilter) ? studioFilter : ALL;
   const activeTrainer = trainerOptions.some((tr) => tr.id === trainerFilter) ? trainerFilter : ALL;
 
-  const filteredRows = useMemo(
+  // Studio/Trainer-gefiltert: Grundlage für die Zahlen an den Pills und die Warnungen.
+  const baseRows = useMemo(
     () =>
       allRows.filter(
         (r) =>
@@ -103,29 +114,38 @@ export function BillingExportPanel({
       ),
     [allRows, activeStudio, activeTrainer]
   );
+  const baseSummary = useMemo(() => summarizeBilling(baseRows), [baseRows]);
 
-  const summary = useMemo(() => summarizeBilling(filteredRows), [filteredRows]);
+  // Pill-Filter (Gegeben/Vertretungen/Ausgefallen/Nicht erfasst) wirkt auf Tabelle und Export.
+  const filteredRows = useMemo(
+    () => (categoryFilter ? baseRows.filter((r) => r.category === categoryFilter) : baseRows),
+    [baseRows, categoryFilter]
+  );
+  const summary = useMemo(
+    () => (categoryFilter ? summarizeBilling(filteredRows) : baseSummary),
+    [baseSummary, categoryFilter, filteredRows]
+  );
 
   // Warnungen nennen, wen es betrifft, statt nur zu zählen.
   const notLoggedNames = useMemo(
-    () => affectedNames(filteredRows.filter((r) => r.category === "not_logged")),
-    [filteredRows]
+    () => affectedNames(baseRows.filter((r) => r.category === "not_logged")),
+    [baseRows]
   );
   const missingRateNames = useMemo(
     () =>
       affectedNames(
-        filteredRows.filter((r) => (r.category === "given" || r.category === "substitution") && !r.rate_model)
+        baseRows.filter((r) => (r.category === "given" || r.category === "substitution") && !r.rate_model)
       ),
-    [filteredRows]
+    [baseRows]
   );
 
   // Ungeprüfte Kurse einzeln benennen: welcher Kurs, warum, und wo man ihn prüft.
   const pendingRows = useMemo(
     () =>
-      filteredRows
+      baseRows
         .filter((r) => r.category === "review_pending")
         .sort((a, b) => (a.course_date + a.start_time).localeCompare(b.course_date + b.start_time)),
-    [filteredRows]
+    [baseRows]
   );
   const { data: pendingReviews } = useCourseReviews(
     scope === "company" && pendingRows.length > 0 ? companyId : undefined,
@@ -146,7 +166,7 @@ export function BillingExportPanel({
     return t.billing.reviewDeviation;
   }
   const monthOpen = isMonthOpen(month);
-  const hasFixed = summary.trainers.some((tr) => tr.fixedAmount != null);
+  const hasFixed = baseSummary.trainers.some((tr) => tr.fixedAmount != null);
 
   const filterLabel = useMemo(() => {
     const parts: string[] = [];
@@ -162,16 +182,18 @@ export function BillingExportPanel({
           : trainerOptions.find((tr) => tr.id === activeTrainer)?.name ?? ""
       );
     }
+    if (categoryFilter) parts.push(t.billing.cols[CATEGORY_COL[categoryFilter]]);
     return parts.filter(Boolean).join(" · ");
-  }, [activeStudio, activeTrainer, scope, studioOptions, trainerOptions]);
+  }, [activeStudio, activeTrainer, categoryFilter, scope, studioOptions, trainerOptions]);
 
   const fileLabel = useMemo(() => {
     const parts = [companyName];
     if (scope === "mine" && summary.trainers[0]) parts.push(summary.trainers[0].trainer_name);
     if (activeTrainer !== ALL) parts.push(trainerOptions.find((tr) => tr.id === activeTrainer)?.name ?? "");
     if (activeStudio !== ALL) parts.push(studioOptions.find((s) => s.id === activeStudio)?.name ?? "");
+    if (categoryFilter) parts.push(t.billing.cols[CATEGORY_COL[categoryFilter]]);
     return parts.filter(Boolean).join("-");
-  }, [activeStudio, activeTrainer, companyName, scope, studioOptions, summary.trainers, trainerOptions]);
+  }, [activeStudio, activeTrainer, categoryFilter, companyName, scope, studioOptions, summary.trainers, trainerOptions]);
 
   const canExport = !isLoading && !isError && filteredRows.length > 0;
   const exportBlockedReason = isLoading ? t.hints.loading : isError ? t.hints.loadError : t.hints.exportNoRows;
@@ -214,12 +236,14 @@ export function BillingExportPanel({
     ]);
   }
 
-  const kpis = [
-    { label: t.billing.kpiGiven, value: String(summary.given), className: "text-success" },
-    { label: t.billing.kpiSubstitution, value: String(summary.substitution), className: "text-foreground" },
-    { label: t.billing.kpiCancelled, value: String(summary.cancelled), className: "text-destructive" },
-    { label: t.billing.kpiFee, value: formatEuro(summary.total), className: "text-foreground" },
-  ];
+  const pills: { key: CategoryFilter; count: number }[] = (
+    [
+      { key: "given", count: baseSummary.given },
+      { key: "substitution", count: baseSummary.substitution },
+      { key: "cancelled", count: baseSummary.cancelled },
+      { key: "not_logged", count: baseSummary.not_logged },
+    ] as const
+  ).filter((p) => p.count > 0 || p.key !== "not_logged" || categoryFilter === p.key);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -293,18 +317,34 @@ export function BillingExportPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="flex flex-col rounded-xl border border-border bg-card p-4">
-            <span className="text-xs font-semibold text-muted-foreground">{kpi.label}</span>
-            <span className={cn("mt-2 font-heading text-2xl font-extrabold tabular-nums sm:text-3xl", kpi.className)}>
-              {isLoading ? "–" : kpi.value}
-            </span>
-          </div>
-        ))}
-      </div>
+      {!isLoading && !isError && baseRows.length > 0 && (
+        <div role="group" aria-label={t.billing.categoryFilterLabel} className="flex flex-wrap gap-1.5" data-testid="billing-category-pills">
+          {[{ key: null, count: baseRows.length } as const, ...pills].map((p) => {
+            const selected = categoryFilter === p.key;
+            return (
+              <button
+                key={p.key ?? ALL}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setCategoryFilter(p.key)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
+                  selected
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
+                )}
+              >
+                <span>{p.key ? t.billing.cols[CATEGORY_COL[p.key]] : t.billing.filterAllCategories}</span>
+                <span className={cn("tabular-nums", selected ? "text-background/70" : "text-muted-foreground")}>
+                  {p.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      {(monthOpen || summary.not_logged > 0 || summary.missingRate > 0 || summary.review_pending > 0) &&
+      {(monthOpen || baseSummary.not_logged > 0 || baseSummary.missingRate > 0 || baseSummary.review_pending > 0) &&
         !isLoading &&
         !isError && (
         <div className="space-y-2">
@@ -314,20 +354,20 @@ export function BillingExportPanel({
               {t.billing.warnMonthOpen}
             </p>
           )}
-          {summary.not_logged > 0 && (
+          {baseSummary.not_logged > 0 && (
             <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               <span>
-                {fill(t.billing.warnNotLogged, { count: summary.not_logged })}{" "}
+                {fill(t.billing.warnNotLogged, { count: baseSummary.not_logged })}{" "}
                 {fill(t.hints.affects, { names: notLoggedNames })}
               </span>
             </p>
           )}
-          {summary.review_pending > 0 && (
+          {baseSummary.review_pending > 0 && (
             <div className="space-y-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning" data-testid="billing-review-pending">
               <p className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>{fill(t.billing.warnReviewPending, { count: summary.review_pending })}</span>
+                <span>{fill(t.billing.warnReviewPending, { count: baseSummary.review_pending })}</span>
               </p>
               <ul className="space-y-1 pl-6 text-foreground">
                 {pendingRows.map((r) => (
@@ -358,11 +398,11 @@ export function BillingExportPanel({
               )}
             </div>
           )}
-          {summary.missingRate > 0 && (
+          {baseSummary.missingRate > 0 && (
             <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               <span>
-                {fill(t.billing.warnMissingRate, { count: summary.missingRate })}{" "}
+                {fill(t.billing.warnMissingRate, { count: baseSummary.missingRate })}{" "}
                 {fill(t.hints.affects, { names: missingRateNames })}{" "}
                 {scope === "company" && (
                   <Link href="/trainers" className="font-semibold underline">
