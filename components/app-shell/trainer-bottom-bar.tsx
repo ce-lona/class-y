@@ -62,13 +62,14 @@ export function TrainerBottomBar() {
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center border-t border-border bg-card px-1.5 pt-1.5 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
     >
       {left.map(link)}
+      {/* Sitzt in der Leiste statt darüber; gesperrt deckend grau statt durchscheinend. */}
       <button
         type="button"
         onClick={() => openLogCourse(true)}
         aria-label={t.shell.trainerLogCourse}
         disabled={viewingPerson}
         title={viewingPerson ? t.viewAs.blockedPerson : undefined}
-        className="mx-auto -mt-6 grid size-[52px] place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_16px_rgba(31,95,92,0.35)] disabled:opacity-40"
+        className="mx-auto grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
       >
         <Plus className="size-6" />
       </button>
