@@ -67,23 +67,30 @@ test("Personal: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person",
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Stammdaten" })).toBeVisible();
 });
 
-test("Personal: eine Liste ohne Tabs, Rollen als Pills, Verträge gruppiert; Übersicht öffnet Person", async ({ page }) => {
+test("Personal: Listen-Schema mit Prüf-Card, Shortcut-Pills und Spaltenfiltern; Übersicht öffnet Person", async ({ page }) => {
   await loginAsPlatformAdmin(page);
   await page.goto("/team");
   await expect(page.getByRole("heading", { name: "Personal", level: 1 })).toBeVisible();
   await expect(page.getByRole("tablist")).toHaveCount(0);
 
-  // Rollenfilter als Pills mit Anzahl, Suche daneben
-  const pills = page.getByRole("group", { name: "Nach Rolle filtern" });
+  // Shortcut-Pills mit Anzahl; „Verwaltung“ setzt den Rollenfilter, „Alle“ setzt zurück
+  const pills = page.getByRole("group", { name: "Schnellfilter" });
   await expect(pills.getByRole("button", { name: /^Alle/ })).toHaveAttribute("aria-pressed", "true");
-  await pills.getByRole("button", { name: /^Admins/ }).click();
-  const rows = page.getByTestId("team-row");
-  await expect(rows.first()).toBeVisible();
-  for (const row of await rows.all()) await expect(row).toContainText("Admin");
+  await pills.getByRole("button", { name: /^Verwaltung/ }).click();
+  await expect(pills.getByRole("button", { name: /^Verwaltung/ })).toHaveAttribute("aria-pressed", "true");
+  const chips = page.getByTestId("filter-chips");
+  await expect(chips).toContainText("Rolle:");
+  const list = page.getByTestId("team-list");
+  await expect(list.getByTestId("team-row").first().or(list.locator("[data-empty]"))).toBeVisible();
   await pills.getByRole("button", { name: /^Alle/ }).click();
+  await expect(chips).toHaveCount(0);
 
-  // Abschnitte: mindestens eine Gruppe (je nach Daten „Zu prüfen“, „Warten auf andere“ oder „Alle weiteren“)
-  await expect(page.locator('[data-testid^="team-group-"]').first()).toBeVisible();
+  // Spaltenfilter Rolle: Popover mit Werten und Anzahl, „Fertig“ schließt
+  await page.getByTestId("column-filter-role").click();
+  const popup = page.getByTestId("column-filter-popup-role");
+  await expect(popup.getByRole("checkbox").first()).toBeVisible();
+  await popup.getByRole("button", { name: "Fertig" }).click();
+  await expect(popup).toHaveCount(0);
 
   // Übersicht: Karte „Zu prüfen“; Personen stehen mit Grund in einer Karte, Klick öffnet das Personen-Panel
   await page.goto("/overview");

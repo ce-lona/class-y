@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import {
   addSupportNote,
   addSupportRecipient,
+  getAllSupportMessages,
   getSupportInboxCounts,
   getSupportInboxPage,
   getSupportNotes,
@@ -59,6 +60,15 @@ export function useSupportInbox(query: SupportInboxQuery, enabled = true) {
     getNextPageParam: (lastPage, pages) =>
       lastPage.length < SUPPORT_INBOX_PAGE_SIZE ? undefined : pages.length * SUPPORT_INBOX_PAGE_SIZE,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Alle Support-Nachrichten für die Liste (Filter und Suche im Client). */
+export function useAllSupportMessages(enabled = true) {
+  return useQuery({
+    queryKey: ["support-messages", "all"],
+    enabled,
+    queryFn: getAllSupportMessages,
   });
 }
 

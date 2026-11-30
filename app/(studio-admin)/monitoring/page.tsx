@@ -2,31 +2,34 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCheck, Download, LayoutGrid, MapPin, Sparkles, Users } from "lucide-react";
-import { TrainerFilterCombobox, type TrainerOption } from "@/components/trainer-filter-combobox";
+import { ArrowLeft, CheckCheck, Download, MessageSquare, Sparkles, Users } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { CourseReviewList } from "@/components/course-review-list";
 import { CourseReviewPanel } from "@/components/course-review-panel";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { Button } from "@/components/ui/button";
 import { PeriodControl } from "@/components/period-control";
+import {
+  ColumnFilter,
+  FilterBar,
+  ListAvatar,
+  ListCell,
+  ListEmptyRow,
+  ListHeader,
+  ListPage,
+  ListRow,
+  ListTable,
+  ListTh,
+  useListFilters,
+} from "@/components/list-page";
+import { StatusTag } from "@/components/status-tag";
 import { DEFAULT_PERIOD, getRange, type Period } from "@/lib/period";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
-import {
-  type MonitoringRow,
-  type MonitoringStatus,
-} from "@/lib/monitoring";
+import { type MonitoringRow, type MonitoringStatus } from "@/lib/monitoring";
+import type { FilterColumn, FilterPreset, FilterState, TagColor } from "@/lib/listFilters";
 import {
   fillTemplate,
   formatShortDayMonth,
@@ -34,42 +37,31 @@ import {
   getInitials,
   getIsoWeekday,
 } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { SearchInput, matchesSearch } from "@/components/list-toolbar";
+import { matchesSearch } from "@/components/list-toolbar";
 import { t } from "@/i18n";
-import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 type MonitoringTab = "courses" | "review";
 
+/** Status-Werte der Liste; „Vertretung“ kommt zusätzlich zum eigentlichen Status vor. */
+type StatusValue = MonitoringStatus | "substitution";
 
-const statusStyles: Record<MonitoringStatus, { badge: string; dot: string }> = {
-  completed: {
-    badge: "bg-success-bg text-success",
-    dot: "bg-success",
-  },
-  overdue: {
-    badge: "bg-warning-bg text-warning",
-    dot: "bg-warning",
-  },
-  planned: {
-    badge: "bg-muted text-muted-foreground",
-    dot: "bg-muted-foreground/70",
-  },
-  cancelled: {
-    badge: "bg-destructive-bg text-destructive",
-    dot: "bg-destructive",
-  },
+const STATUS_COLOR: Record<StatusValue, TagColor> = {
+  completed: "sage",
+  overdue: "sand",
+  planned: "gray",
+  cancelled: "coral",
+  substitution: "lavender",
 };
 
-function MonitoringStatusBadge({ status }: { status: MonitoringStatus }) {
-  const style = statusStyles[status];
-  return (
-    <Badge className={cn("gap-1.5", style.badge)}>
-      <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />
-      <span>{t.monitoring.status[status]}</span>
-    </Badge>
-  );
-}
+const STATUS_VALUES: StatusValue[] = ["completed", "overdue", "planned", "cancelled", "substitution"];
+
+const statusLabel: Record<StatusValue, string> = {
+  completed: t.courses.chipCompleted,
+  overdue: t.courses.chipOverdue,
+  planned: t.courses.chipPlanned,
+  cancelled: t.courses.chipCancelled,
+  substitution: t.courses.chipSubstitutions,
+};
 
 function formatCourseDateCell(row: MonitoringRow): string {
   const wd =
@@ -77,29 +69,16 @@ function formatCourseDateCell(row: MonitoringRow): string {
   return `${wd} ${formatShortDayMonth(row.course_date)} · ${formatTimeShort(row.start_time)}`;
 }
 
-type StatusFilter = "all" | MonitoringStatus | "substitutions";
-const STATUS_FILTERS: StatusFilter[] = ["all", "completed", "overdue", "planned", "cancelled", "substitutions"];
+const courseName = (row: MonitoringRow) => row.course_type_name ?? row.slot_title ?? t.plans.specialDefaultTitle;
 
-function isStatusFilter(value: string | null): value is StatusFilter {
-  return !!value && (STATUS_FILTERS as string[]).includes(value);
+/** Alte Links (Übersicht: ?status=overdue|substitutions …) setzen den Statusfilter. */
+function initialFilters(status: string | null, trainer: string | null): FilterState {
+  const state: Record<string, string[]> = {};
+  const value = status === "substitutions" ? "substitution" : status;
+  if (value && (STATUS_VALUES as string[]).includes(value)) state.status = [value];
+  if (trainer) state.trainer = [trainer];
+  return state;
 }
-
-const chipLabel: Record<StatusFilter, string> = {
-  all: t.courses.chipAll,
-  completed: t.courses.chipCompleted,
-  overdue: t.courses.chipOverdue,
-  planned: t.courses.chipPlanned,
-  cancelled: t.courses.chipCancelled,
-  substitutions: t.courses.chipSubstitutions,
-};
-
-const chipDot: Partial<Record<StatusFilter, string>> = {
-  completed: "bg-success",
-  overdue: "bg-warning",
-  planned: "bg-muted-foreground",
-  cancelled: "bg-destructive",
-  substitutions: "bg-link-500",
-};
 
 export default function MonitoringPage() {
   return (
@@ -109,37 +88,20 @@ export default function MonitoringPage() {
   );
 }
 
-/** „Kurse“ (bisher Monitoring): Status-Chips mit Zahlen, Zeitraum-Steuerung, Trainer-Filter (in der URL), Kurse | Zu prüfen. */
+/**
+ * „Kurse“ (bisher Monitoring) im Listen-Schema: Kopf mit Zeitraum, Prüf-Card (Abweichungen vom
+ * Kursplan), Status-Pills als Shortcuts, Spaltenfilter für Kurs, Studio, Trainer:in und Status.
+ * `?view=review` zeigt den Prüf-Verlauf.
+ */
 function CoursesView() {
   const searchParams = useSearchParams();
-  const { companyId, queryStudioId, scopeLabel } = useStudioFilter();
+  const { companyId, queryStudioId, scopeLabel, studios } = useStudioFilter();
 
-  const statusParam = searchParams.get("status");
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
-  const [kpiFilter, setKpiFilter] = useState<StatusFilter>(
-    isStatusFilter(statusParam) ? statusParam : "all"
-  );
-  const viewParam = searchParams.get("view");
-  const [tab, setTab] = useState<MonitoringTab>(viewParam === "review" ? "review" : "courses");
-  const [trainerFilter, setTrainerFilter] = useState<string | null>(searchParams.get("trainer"));
   const router = useRouter();
   const pathname = usePathname();
-
-  /** Filter in der URL halten, damit sich die gefilterte Liste teilen und neu laden lässt. */
-  function syncUrl(next: { status?: StatusFilter; trainer?: string | null; view?: MonitoringTab }) {
-    const params = new URLSearchParams(searchParams.toString());
-    const status = next.status ?? kpiFilter;
-    const trainer = next.trainer !== undefined ? next.trainer : trainerFilter;
-    const view = next.view ?? tab;
-    if (status === "all") params.delete("status");
-    else params.set("status", status);
-    if (trainer) params.set("trainer", trainer);
-    else params.delete("trainer");
-    if (view === "review") params.set("view", "review");
-    else params.delete("view");
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }
+  // Prüf-Verlauf über ?view=review (Link aus der Prüf-Card), zurück zur Liste ohne Parameter.
+  const tab: MonitoringTab = searchParams.get("view") === "review" ? "review" : "courses";
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
@@ -152,156 +114,80 @@ function CoursesView() {
     studioId: queryStudioId,
   });
 
-  const periodRows = useMemo(() => rows ?? [], [rows]);
-
-  // Trainer:innen im Zeitraum (gibt oder sollte geben), mit Zahl überfälliger Kurse
-  const trainerOptions = useMemo<TrainerOption[]>(() => {
-    const map = new Map<string, TrainerOption & { overdue: number }>();
-    for (const r of periodRows) {
-      if (!r.trainer_id) continue;
-      const entry =
-        map.get(r.trainer_id) ??
-        { id: r.trainer_id, name: r.trainer_name || r.trainer_email || "", email: r.trainer_email, overdue: 0 };
-      if (r.status === "overdue") entry.overdue += 1;
-      map.set(r.trainer_id, entry);
-    }
-    if (trainerFilter && !map.has(trainerFilter)) {
-      map.set(trainerFilter, { id: trainerFilter, name: t.courses.trainerFilterUnknown, email: null, overdue: 0 });
-    }
-    return Array.from(map.values())
-      .sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }))
-      .map(({ overdue, ...o }) => ({
-        ...o,
-        hint: overdue > 0 ? fillTemplate(t.courses.trainerFilterOverdue, { count: overdue }) : null,
-      }));
-  }, [periodRows, trainerFilter]);
-
-  const allRows = useMemo(
-    () => (trainerFilter ? periodRows.filter((r) => r.trainer_id === trainerFilter) : periodRows),
-    [periodRows, trainerFilter]
+  const searched = useMemo(
+    () =>
+      (rows ?? []).filter((r) =>
+        matchesSearch(
+          search,
+          r.course_type_name,
+          r.trainer_name,
+          r.trainer_email,
+          r.studio_name,
+          r.scheduled_trainer_name,
+          r.team_teach_partner_name,
+          r.notes,
+        ),
+      ),
+    [rows, search],
   );
 
-  const counts = useMemo(() => {
-    const c: Record<StatusFilter, number> = {
-      all: allRows.length,
-      completed: 0,
-      overdue: 0,
-      planned: 0,
-      cancelled: 0,
-      substitutions: 0,
-    };
-    for (const r of allRows) {
-      c[r.status] += 1;
-      if (r.is_substitution) c.substitutions += 1;
+  // Trainer:innen im Zeitraum als Filterwerte (ID → Name); offene Slots unter „offen“.
+  const trainerOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of rows ?? []) {
+      map.set(r.trainer_id ?? "open", r.trainer_id ? r.trainer_name || r.trainer_email || "" : t.courses.openTrainer);
     }
-    return c;
-  }, [allRows]);
+    const trainerParam = searchParams.get("trainer");
+    if (trainerParam && !map.has(trainerParam)) map.set(trainerParam, t.courses.trainerFilterUnknown);
+    return [...map.entries()]
+      .sort((a, b) => a[1].localeCompare(b[1], "de", { sensitivity: "base" }))
+      .map(([value, label]) => ({ value, label }));
+  }, [rows, searchParams]);
 
-  const filteredRows = useMemo(() => {
-    let result = allRows;
-    if (kpiFilter === "substitutions") result = result.filter((r) => r.is_substitution);
-    else if (kpiFilter !== "all") result = result.filter((r) => r.status === kpiFilter);
-    result = result.filter((r) =>
-      matchesSearch(
-        search,
-        r.course_type_name,
-        r.trainer_name,
-        r.trainer_email,
-        r.studio_name,
-        r.scheduled_trainer_name,
-        r.team_teach_partner_name,
-        r.notes
-      )
-    );
-    // Noch nicht bestätigte (überfällige) Kurse zuerst, damit sie geprüft werden.
-    return [...result].sort((a, b) => {
-      const aOver = a.status === "overdue" ? 0 : 1;
-      const bOver = b.status === "overdue" ? 0 : 1;
-      return aOver - bOver;
-    });
-  }, [allRows, kpiFilter, search]);
+  const multiStudio = studios.length > 1;
+  const columns: FilterColumn<MonitoringRow>[] = [
+    { key: "course", label: t.monitoring.colCourse, values: (r) => [courseName(r)] },
+    ...(multiStudio ? [{ key: "studio", label: t.monitoring.colStudio, values: (r: MonitoringRow) => [r.studio_name] }] : []),
+    { key: "trainer", label: t.monitoring.colTrainer, values: (r) => [r.trainer_id ?? "open"], options: trainerOptions },
+    {
+      key: "status",
+      label: t.monitoring.colStatus,
+      values: (r) => (r.is_substitution ? [r.status, "substitution"] : [r.status]),
+      options: STATUS_VALUES.map((v) => ({ value: v, label: statusLabel[v], color: STATUS_COLOR[v] })),
+    },
+  ];
+  const presets: FilterPreset[] = STATUS_VALUES.map((v) => ({
+    id: v,
+    label: statusLabel[v],
+    color: STATUS_COLOR[v],
+    set: { status: [v] },
+  }));
+  const list = useListFilters({
+    rows: searched,
+    columns,
+    presets,
+    initial: () => initialFilters(searchParams.get("status"), searchParams.get("trainer")),
+  });
+
+  // Noch nicht bestätigte (überfällige) Kurse zuerst, damit sie geprüft werden.
+  const filteredRows = [...list.filtered].sort(
+    (a, b) => (a.status === "overdue" ? 0 : 1) - (b.status === "overdue" ? 0 : 1),
+  );
+  const colCount = multiStudio ? 6 : 5;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
-        <div className="min-w-64 flex-1">
-          <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.courses.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {fillTemplate(t.courses.subtitle, { scope: scopeLabel })}
-          </p>
-        </div>
-        <PeriodControl value={period} onChange={setPeriod} />
-      </div>
+    <ListPage width={1200}>
+      <ListHeader
+        title={t.courses.title}
+        subtitle={fillTemplate(t.courses.subtitle, { scope: scopeLabel })}
+        actions={<PeriodControl value={period} onChange={setPeriod} />}
+      />
 
-      {tab === "courses" && (
-        <CourseReviewPanel companyId={companyId} studioId={queryStudioId} />
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div role="group" aria-label={t.monitoring.colStatus} className="flex flex-wrap gap-1.5">
-          {STATUS_FILTERS.map((id) => {
-            const active = kpiFilter === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setTab("courses");
-                  setKpiFilter(id);
-                  syncUrl({ status: id, view: "courses" });
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
-                  active
-                    ? PILL_ACTIVE
-                    : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
-                )}
-              >
-                {chipDot[id] && (
-                  <span className={cn("size-2 rounded-full", chipDot[id])} aria-hidden="true" />
-                )}
-                <span>{chipLabel[id]}</span>
-                <span
-                  className={cn(
-                    "font-bold tabular-nums",
-                    active ? PILL_ACTIVE_COUNT : "text-muted-foreground"
-                  )}
-                >
-                  {counts[id]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <TrainerFilterCombobox
-            options={trainerOptions}
-            value={trainerFilter}
-            onChange={(id) => {
-              setTrainerFilter(id);
-              setSelected([]);
-              syncUrl({ trainer: id });
-            }}
-          />
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t.monitoring.searchPlaceholder}
-          />
-        </div>
-      </div>
-
-      {/* Main Content Card */}
       {tab === "review" ? (
         <div className="space-y-3">
           <button
             type="button"
-            onClick={() => {
-              setTab("courses");
-              syncUrl({ view: "courses" });
-            }}
+            onClick={() => router.replace(pathname, { scroll: false })}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
@@ -310,163 +196,83 @@ function CoursesView() {
           <CourseReviewList companyId={companyId} studioId={queryStudioId} />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <>
+          <CourseReviewPanel companyId={companyId} studioId={queryStudioId} />
+
+          <FilterBar
+            list={list}
+            pillsLabel={t.monitoring.colStatus}
+            search={search}
+            onSearch={setSearch}
+            searchPlaceholder={t.monitoring.searchPlaceholder}
+          />
+
           {isLoading ? (
-            <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
+            <p className="text-sm text-muted-foreground">{t.common.loading}</p>
           ) : isError ? (
-            <p className="p-6 text-sm text-destructive">{t.common.error}</p>
-          ) : filteredRows.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-9">
+            <p className="text-sm text-destructive">{t.common.error}</p>
+          ) : (
+            <ListTable minWidth={multiStudio ? 940 : 800} testId="monitoring-list">
+              <colgroup>
+                <col className="w-[52px]" />
+                <col className="w-[150px]" />
+                <col />
+                {multiStudio && <col className="w-[16%]" />}
+                <col className="w-[22%]" />
+                <col className="w-[210px]" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th className="h-11 border-b border-border pl-4 text-left">
                     <input
                       type="checkbox"
                       data-ro-allow
                       aria-label={t.bulk.selectAll}
-                      className="size-[18px] cursor-pointer accent-primary"
+                      className="size-[18px] cursor-pointer align-middle accent-primary"
                       checked={filteredRows.length > 0 && filteredRows.every((r) => selected.includes(r.row_key))}
                       onChange={(e) => setSelected(e.target.checked ? filteredRows.map((r) => r.row_key) : [])}
                     />
-                  </TableHead>
-                  <TableHead>{t.monitoring.colDate}</TableHead>
-                  <TableHead>{t.monitoring.colCourse}</TableHead>
-                  <TableHead>{t.monitoring.colStudio}</TableHead>
-                  <TableHead>{t.monitoring.colTrainer}</TableHead>
-                  <TableHead>{t.monitoring.colStatus}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredRows.map((row) => (
-                  <TableRow key={row.row_key} className={cn(selected.includes(row.row_key) && "bg-accent/70")}>
-                    <TableCell>
-                      <input
-                        type="checkbox"
-                      data-ro-allow
-                        aria-label={`${t.bulk.select}: ${row.course_type_name} ${formatCourseDateCell(row)}`}
-                        className="size-[18px] cursor-pointer accent-primary"
-                        checked={selected.includes(row.row_key)}
-                        onChange={(e) =>
-                          setSelected((prev) =>
-                            e.target.checked ? [...prev, row.row_key] : prev.filter((k) => k !== row.row_key)
-                          )
-                        }
-                      />
-                    </TableCell>
-                    <TableCell className="text-muted-foreground tabular-nums">
-                      {formatCourseDateCell(row)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {row.is_special && <Sparkles className="size-3.5 text-primary" />}
-                          <span className="font-semibold text-foreground">
-                            {row.course_type_name ?? row.slot_title ?? t.plans.specialDefaultTitle}
-                          </span>
-                          {row.is_ad_hoc && (
-                            <Badge variant="outline" className="text-[11px]">
-                              {t.trainer.adHocBadge}
-                            </Badge>
-                          )}
-                          {row.participant_count != null && (
-                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                              <Users className="size-3" />
-                              {fillTemplate(t.courses.participantsShort, { count: row.participant_count })}
-                            </span>
-                          )}
-                          {row.review_status === "pending" && (
-                            <Badge className="bg-warning-bg text-[11px] text-warning">
-                              {t.courses.reviewPendingBadge}
-                            </Badge>
-                          )}
-                          {row.review_status === "rejected" && (
-                            <Badge className="bg-destructive-bg text-[11px] text-destructive">
-                              {t.courses.reviewRejectedBadge}
-                            </Badge>
-                          )}
-                        </div>
-                        {row.notes && (
-                          <p className="max-w-xs truncate text-xs text-muted-foreground">
-                            {row.notes}
-                          </p>
-                        )}
-                        {row.logged_by_name && (
-                          <p className="text-xs text-muted-foreground">
-                            {fillTemplate(t.resolveOverdue.loggedBy, { name: row.logged_by_name })}
-                          </p>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      <span className="inline-flex items-center gap-1.5">
-                        <MapPin className="size-3.5 shrink-0 text-muted-foreground/70" />
-                        <span>{row.studio_name}</span>
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[11px] font-bold text-primary-700 dark:bg-primary-900/60 dark:text-primary-200">
-                          {row.trainer_id ? getInitials(row.trainer_name, row.trainer_email) : "?"}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="font-medium text-foreground">
-                            {row.trainer_name || row.trainer_email || t.courses.openTrainer}
-                            {row.team_teach_partner_name ? ` + ${row.team_teach_partner_name}` : ""}
-                          </span>
-                          {row.team_teach_lead_name && (
-                            <span className="ml-1.5 text-xs font-semibold text-primary">
-                              ({fillTemplate(t.trainer.teamTeachLead, { name: row.team_teach_lead_name })})
-                            </span>
-                          )}
-                          {row.is_substitution && (
-                            <span className="ml-1.5 text-xs font-semibold text-link-600 dark:text-link-400">
-                              (
-                              {row.scheduled_trainer_name
-                                ? `${t.trainer.substitutionFor} ${row.scheduled_trainer_name}`
-                                : t.trainer.substitutionBadge}
-                              )
-                            </span>
-                          )}
-                          {row.pending_substitute_name && (
-                            <span className="mt-0.5 block text-xs font-semibold text-warning">
-                              {t.monitoring.pendingSubstitutionBadge}: {row.pending_substitute_name}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <MonitoringStatusBadge status={row.status} />
-                        {row.status === "overdue" && row.course_plan_slot_id && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 gap-1 px-2.5 text-xs"
-                            onClick={() => setResolveRow(row)}
-                          >
-                            <CheckCheck className="size-3.5" />
-                            <span>{t.resolveOverdue.action}</span>
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="flex flex-col items-center gap-2 p-10 text-center" data-empty>
-              <LayoutGrid className="size-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">
-                {kpiFilter === "all" && !search.trim()
-                  ? t.monitoring.emptyCourses
-                  : t.monitoring.emptyFilter}
-              </p>
-            </div>
+                  </th>
+                  <ListTh>{t.monitoring.colDate}</ListTh>
+                  <ListTh filter={<ColumnFilter list={list} column="course" />}>{t.monitoring.colCourse}</ListTh>
+                  {multiStudio && (
+                    <ListTh filter={<ColumnFilter list={list} column="studio" />}>{t.monitoring.colStudio}</ListTh>
+                  )}
+                  <ListTh filter={<ColumnFilter list={list} column="trainer" />}>{t.monitoring.colTrainer}</ListTh>
+                  <ListTh filter={<ColumnFilter list={list} column="status" />}>{t.monitoring.colStatus}</ListTh>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.length === 0 ? (
+                  list.active || search.trim() ? (
+                    <ListEmptyRow
+                      colSpan={colCount}
+                      onReset={() => {
+                        list.clear();
+                        setSearch("");
+                      }}
+                    />
+                  ) : (
+                    <ListEmptyRow colSpan={colCount}>{t.monitoring.emptyCourses}</ListEmptyRow>
+                  )
+                ) : (
+                  filteredRows.map((row) => (
+                    <CourseRow
+                      key={row.row_key}
+                      row={row}
+                      multiStudio={multiStudio}
+                      selected={selected.includes(row.row_key)}
+                      onSelect={(on) =>
+                        setSelected((prev) => (on ? [...prev, row.row_key] : prev.filter((k) => k !== row.row_key)))
+                      }
+                      onResolve={() => setResolveRow(row)}
+                    />
+                  ))
+                )}
+              </tbody>
+            </ListTable>
           )}
-        </div>
+        </>
       )}
       <ResolveOverdueDrawer companyId={companyId} row={resolveRow} onClose={() => setResolveRow(null)} />
       {tab === "courses" && (
@@ -474,7 +280,7 @@ function CoursesView() {
           <BulkButton
             primary
             onClick={() => {
-              const chosen = allRows.filter((r) => selected.includes(r.row_key));
+              const chosen = (rows ?? []).filter((r) => selected.includes(r.row_key));
               downloadCsv(
                 `kurse-${range.from}-${range.to}`,
                 [t.monitoring.colDate, t.monitoring.colCourse, t.monitoring.colStudio, t.monitoring.colTrainer, t.monitoring.colStatus],
@@ -484,7 +290,7 @@ function CoursesView() {
                   r.studio_name,
                   r.trainer_name || r.trainer_email,
                   t.monitoring.status[r.status],
-                ])
+                ]),
               );
             }}
           >
@@ -493,6 +299,122 @@ function CoursesView() {
           </BulkButton>
         </BulkBar>
       )}
-    </div>
+    </ListPage>
+  );
+}
+
+/** Eine Kurszeile, 53px hoch; Notizen und „eingetragen von“ stehen im Tooltip des Kursnamens. */
+function CourseRow({
+  row,
+  multiStudio,
+  selected,
+  onSelect,
+  onResolve,
+}: {
+  row: MonitoringRow;
+  multiStudio: boolean;
+  selected: boolean;
+  onSelect: (on: boolean) => void;
+  onResolve: () => void;
+}) {
+  const details = [
+    row.notes,
+    row.logged_by_name ? fillTemplate(t.resolveOverdue.loggedBy, { name: row.logged_by_name }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const trainerExtra = [
+    row.team_teach_lead_name ? `(${fillTemplate(t.trainer.teamTeachLead, { name: row.team_teach_lead_name })})` : null,
+    row.is_substitution
+      ? `(${row.scheduled_trainer_name ? `${t.trainer.substitutionFor} ${row.scheduled_trainer_name}` : t.trainer.substitutionBadge})`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const trainerName = `${row.trainer_name || row.trainer_email || t.courses.openTrainer}${
+    row.team_teach_partner_name ? ` + ${row.team_teach_partner_name}` : ""
+  }`;
+
+  return (
+    <ListRow selected={selected}>
+      <ListCell className="pr-0">
+        <input
+          type="checkbox"
+          data-ro-allow
+          aria-label={`${t.bulk.select}: ${row.course_type_name} ${formatCourseDateCell(row)}`}
+          className="size-[18px] cursor-pointer align-middle accent-primary"
+          checked={selected}
+          onChange={(e) => onSelect(e.target.checked)}
+        />
+      </ListCell>
+      <ListCell className="text-muted-foreground tabular-nums">{formatCourseDateCell(row)}</ListCell>
+      <ListCell title={details || undefined}>
+        <span className="flex min-w-0 items-center gap-1.5">
+          {row.is_special && <Sparkles className="size-3.5 shrink-0 text-primary" />}
+          <span className="truncate font-semibold text-foreground">{courseName(row)}</span>
+          {row.is_ad_hoc && (
+            <Badge variant="outline" className="shrink-0 text-[11px]">
+              {t.trainer.adHocBadge}
+            </Badge>
+          )}
+          {row.participant_count != null && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">
+              <Users className="size-3" />
+              {fillTemplate(t.courses.participantsShort, { count: row.participant_count })}
+            </span>
+          )}
+          {row.review_status === "pending" && (
+            <Badge className="shrink-0 bg-warning-bg text-[11px] text-warning">{t.courses.reviewPendingBadge}</Badge>
+          )}
+          {row.review_status === "rejected" && (
+            <Badge className="shrink-0 bg-destructive-bg text-[11px] text-destructive">
+              {t.courses.reviewRejectedBadge}
+            </Badge>
+          )}
+          {details && (
+            <MessageSquare
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-label={t.listSchema.courses.notesHint}
+            />
+          )}
+        </span>
+      </ListCell>
+      {multiStudio && <ListCell className="text-muted-foreground">{row.studio_name}</ListCell>}
+      <ListCell title={[trainerName, trainerExtra].filter(Boolean).join(" ")}>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <ListAvatar
+            initials={row.trainer_id ? getInitials(row.trainer_name, row.trainer_email) : "?"}
+            className="bg-accent text-accent-foreground"
+          />
+          <span className="min-w-0 truncate">
+            <span className="font-medium text-foreground">{trainerName}</span>
+            {trainerExtra && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">{trainerExtra}</span>}
+            {row.pending_substitute_name && (
+              <span className="ml-1.5 text-xs font-semibold text-warning">
+                {t.monitoring.pendingSubstitutionBadge}: {row.pending_substitute_name}
+              </span>
+            )}
+          </span>
+        </span>
+      </ListCell>
+      <ListCell>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <StatusTag color={STATUS_COLOR[row.status]}>{t.monitoring.status[row.status]}</StatusTag>
+          {row.is_substitution && <StatusTag color={STATUS_COLOR.substitution}>{t.trainer.substitutionBadge}</StatusTag>}
+          {row.status === "overdue" && row.course_plan_slot_id && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs"
+              onClick={onResolve}
+            >
+              <CheckCheck className="size-3.5" />
+              <span>{t.resolveOverdue.action}</span>
+            </Button>
+          )}
+        </span>
+      </ListCell>
+    </ListRow>
   );
 }

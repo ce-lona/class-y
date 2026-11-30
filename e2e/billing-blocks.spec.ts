@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  findTeamRow,
   fillNewPassword,
   acceptContractOffer,
   endTrainerContract,
@@ -180,7 +181,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
 
     // 4. Personal › Person › Vereinbarung: Gutschrift als eine Summenzeile (Nummer wird automatisch vergeben)
     await page.goto("/team");
-    await page.getByTestId("team-row").filter({ hasText: trainerName }).click();
+    await (await findTeamRow(page, trainerName)).click();
     await expect(page.getByTestId("panel-billing-number")).toContainText("Nr.");
     const agreement = page.getByTestId("panel-agreement");
     await agreement.getByRole("button", { name: "Vereinbarung bearbeiten" }).click();
@@ -193,7 +194,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     // 5. Gutschrift: 60,00 − 2,50 = 57,50 netto + 19 % = 68,43
     await page.goto("/billing");
     await showPreviousBillingMonth(page);
-    const freshRow = page.getByTestId("billing-fresh").getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    const freshRow = page.getByTestId("billing-review").getByTestId("billing-preview-row").filter({ hasText: trainerName });
     await expect(freshRow).toContainText("68,43");
     await page.getByTestId("issue-billing-documents").click();
     await page.getByTestId("confirm-issue").click();

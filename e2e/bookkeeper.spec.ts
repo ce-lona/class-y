@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  findTeamRow,
   fillNewPassword,
   createActiveTrainer,
   endTrainerContract,
@@ -106,7 +107,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   await page.getByRole("dialog").getByRole("button", { name: "Schließen", exact: true }).first().click();
 
   // Personal-Liste zeigt die Rolle; „In Buchhaltung bearbeiten“ öffnet die Verwaltung mit der Einladung
-  const teamRow = page.getByTestId("team-row").filter({ hasText: bookkeeperName });
+  const teamRow = await findTeamRow(page, bookkeeperName);
   await expect(teamRow).toContainText("Buchhaltung");
   await teamRow.click();
   await page.getByRole("button", { name: "Rolle und Rechte bearbeiten" }).click();
@@ -172,7 +173,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
 
   // 4. Aufräumen: Buchhaltung entfernen, Vertrag beenden
   await page.goto("/team");
-  await page.getByTestId("team-row").filter({ hasText: bookkeeperName }).click();
+  await (await findTeamRow(page, bookkeeperName)).click();
   await page.getByRole("button", { name: "Rolle und Rechte bearbeiten" }).click();
   await page.getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
   page.once("dialog", (dialog) => dialog.accept());

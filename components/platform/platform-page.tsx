@@ -2,18 +2,25 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { ListHeader, ListPage, type ListWidth } from "@/components/list-page";
 import { useAuthStore } from "@/store/authStore";
 import { useIsPlatformAdmin } from "@/hooks/useRoles";
 import { t } from "@/i18n";
 
-/** Rahmen für Plattform-Seiten: nur Plattform-Admins, sonst zurück zur Startseite. */
+/**
+ * Rahmen für Plattform-Seiten: nur Plattform-Admins, sonst zurück zur Startseite. Mit `listWidth`
+ * im Listen-Schema (zentrierter Container, Kopf mit Hauptaktion rechts über der Liste).
+ */
 export function PlatformPage({
   title,
   subtitle,
   titleExtra,
   actions,
+  listWidth,
   children,
 }: {
+  /** Listenseite: Breite des zentrierten Containers. */
+  listWidth?: ListWidth;
   title: string;
   subtitle?: string;
   /** Direkt neben dem Titel, z.B. ein Segment-Schalter. */
@@ -35,6 +42,17 @@ export function PlatformPage({
     return (
       <div className="flex flex-1 items-center justify-center p-8">
         <p className="text-muted-foreground">{t.common.loading}</p>
+      </div>
+    );
+  }
+
+  if (listWidth) {
+    return (
+      <div className="w-full min-w-0 flex-1 px-4 py-6 sm:px-8">
+        <ListPage width={listWidth}>
+          <ListHeader title={title} subtitle={subtitle} titleExtra={titleExtra} actions={actions} />
+          {children}
+        </ListPage>
       </div>
     );
   }

@@ -80,14 +80,19 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   await expect(courseRow).toContainText("Vertretung");
   await expect(courseRow).toContainText("Ad-hoc");
 
-  // Trainer-Filter (Dropdown mit Suche) steht in der URL und lässt sich zurücksetzen
-  await page.getByTestId("trainer-filter").click();
-  await page.locator("#trainer-filter-search").fill(adminEmail);
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/[?&]trainer=/);
+  // Spaltenfilter Trainer:in (Mehrfachauswahl): im neuen Studio gibt es nur diese eine Person
+  await page.getByTestId("column-filter-trainer").click();
+  await page.getByTestId("column-filter-popup-trainer").getByRole("checkbox").first().check();
+  await page.keyboard.press("Escape");
+  const chips = page.getByTestId("filter-chips");
+  await expect(chips).toContainText("Trainer:in");
   await expect(courseRow).toBeVisible();
-  await page.getByRole("button", { name: "Trainer-Filter entfernen" }).click();
-  await expect(page).not.toHaveURL(/[?&]trainer=/);
+  // Status-Pill „Abgesagt“ blendet die Zeile aus, „Alle Filter entfernen“ setzt zurück
+  await page.getByRole("group", { name: "Status" }).getByRole("button", { name: /^Abgesagt/ }).click();
+  await expect(courseRow).toHaveCount(0);
+  await chips.getByRole("button", { name: "Alle Filter entfernen" }).click();
+  await expect(chips).toHaveCount(0);
+  await expect(courseRow).toBeVisible();
   // Filter zurücksetzen, damit folgende Tests alle Studios sehen
   await page.getByLabel("Studio-Filter").selectOption({ label: "Alle Studios" });
 });

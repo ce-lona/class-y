@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronDown,
   CircleHelp,
+  Building2,
   FileText,
   Home,
   Inbox,
@@ -48,6 +49,8 @@ export interface NavItem {
   /** Weitere Pfade, bei denen der Eintrag aktiv ist. */
   also?: string[];
   exact?: boolean;
+  /** Pfad-Präfixe, unter denen der Eintrag ebenfalls aktiv ist (z. B. Detailseiten). */
+  prefixes?: string[];
   count?: number;
   /** Farbe des Zählers: rot (Standard) oder amber für „zu prüfen“. */
   countTone?: "warning";
@@ -55,10 +58,11 @@ export interface NavItem {
   bookkeeper?: boolean;
 }
 
-export function isActive(pathname: string, item: Pick<NavItem, "href" | "also" | "exact">) {
+export function isActive(pathname: string, item: Pick<NavItem, "href" | "also" | "exact" | "prefixes">) {
   const paths = [item.href, ...(item.also ?? [])];
-  return paths.some((p) =>
-    item.exact ? pathname === p : pathname === p || pathname.startsWith(`${p}/`),
+  return (
+    paths.some((p) => (item.exact ? pathname === p : pathname === p || pathname.startsWith(`${p}/`))) ||
+    (item.prefixes ?? []).some((p) => pathname.startsWith(p))
   );
 }
 
@@ -252,7 +256,9 @@ function usePlatformNavItems(enabled: boolean): NavItem[] {
   const openCorrections = (corrections ?? []).filter((r) => r.status === "open").length;
   const warn = (n: number | undefined) => (n ? { count: n, countTone: "warning" as const } : {});
   return [
-    { href: "/companies", label: t.shell.platformOverview, icon: Layers },
+    { href: "/companies", label: t.shell.platformOverview, icon: Layers, exact: true },
+    // Firmenliste (Listen-Schema); Firmen-Detailseiten gehören dazu.
+    { href: "/companies/list", label: t.listSchema.companies.title, icon: Building2, prefixes: ["/companies/"] },
     { href: "/support", label: t.shell.support, icon: Inbox, ...warn(supportCounts?.open) },
     { href: "/platform-invoices", label: t.platformInvoices.navPlatform, icon: FileText, ...warn(openCorrections) },
     {

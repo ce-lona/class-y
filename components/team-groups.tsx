@@ -1,14 +1,29 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ChevronRight, Clock, Download, Users } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Download, Mail, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ContractStatusBadge } from "@/components/contract-status-badge";
-import { Chip, formatRateAmount, rateModelLabel } from "@/components/contract-chips";
+import { formatRateAmount, rateModelLabel } from "@/components/contract-chips";
 import { waitingLabel } from "@/components/contract-board";
-import { matchesSearch, NoSearchResults, SearchInput } from "@/components/list-toolbar";
-import { PersonPanel, roleAvatar, roleBadge, roleLabel } from "@/components/person-panel";
-import { StickyPageHeader } from "@/components/sticky-page-header";
+import { matchesSearch } from "@/components/list-toolbar";
+import {
+  ColumnFilter,
+  FilterBar,
+  ListAvatar,
+  ListCell,
+  ListEmptyRow,
+  ListPage,
+  ListRow,
+  ListTable,
+  ListTh,
+  ReviewButton,
+  ReviewCard,
+  ReviewRow,
+  reviewLinkClass,
+  useListFilters,
+} from "@/components/list-page";
+import { HintBadge, StatusTag } from "@/components/status-tag";
+import { PersonPanel, roleAvatar, roleLabel } from "@/components/person-panel";
 import { useCompanyTeam } from "@/hooks/useTeam";
 import { useCompanyContractMeta, useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
 import { useConfirmContract } from "@/hooks/useCreditNotes";
@@ -16,21 +31,30 @@ import { useContractBillingOptions } from "@/hooks/useBillingRules";
 import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { downloadCsv } from "@/lib/csv";
-import { employmentTypeLabel } from "@/lib/employmentType";
-import { latestContracts, nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
+import { EMPLOYMENT_TYPES, employmentTypeLabel } from "@/lib/employmentType";
+import { gapChecks, latestContracts, nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
+import type { FilterColumn, FilterOption, FilterPreset, TagColor } from "@/lib/listFilters";
 import { sortTeam, type TeamMember, type TeamRole } from "@/lib/team";
 import type { CompanyContract } from "@/lib/contracts";
 import { fillTemplate, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
-import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
 const G = t.teamGroups;
 const B = t.contractBoard;
+const L = t.listSchema.personal;
 
 export type TeamGroup = "todo" | "wait" | "team" | "archive";
 
 const ROLES: TeamRole[] = ["company_admin", "coordinator", "bookkeeper", "trainer"];
+
+/** Rollenfarben (Punkt auf grauem Tag), gleich in Pill, Spaltenfilter und Zeile. */
+export const ROLE_COLOR: Record<TeamRole, TagColor> = {
+  company_admin: "petrol",
+  coordinator: "sky",
+  bookkeeper: "rose",
+  trainer: "lavender",
+};
 
 /** Eine Person mit allen ihren Rollen in dieser Firma (die RPC liefert eine Zeile je Rolle). */
 interface Person {
@@ -44,11 +68,14 @@ interface Person {
   group: TeamGroup;
 }
 
+/** Gründe, bei denen die Person selbst etwas tun muss (Angebot annehmen, Stammdaten ergänzen). */
+const REMINDABLE = new Set(["offerOpen", "gaps"]);
+
 /**
- * Team (Company-Admins) als eine Liste ohne Tabs: oben „Zu prüfen“ und „Warten auf andere“
- * (Vertragsstatus aus lib/contractWorkflow), darunter alle übrigen, beendete Verträge eingeklappt.
- * Admins, Kurskoordination und Buchhaltung findet man über den Rollenfilter. Vertragsdaten stehen
- * als zweite Zeile; Klick öffnet das Personen-Panel, der Button rechts den nächsten Schritt.
+ * Personal (Company-Admins) im Listen-Schema: oben die gelbe Prüf-Card mit allen Personen, bei denen
+ * etwas offen ist (Freigaben, Bestätigungen, Angebote, fehlende Stammdaten; Vertragsstatus aus
+ * lib/contractWorkflow), darunter Filterleiste und Liste aller übrigen. Beendete Vereinbarungen lassen
+ * sich unter der Liste einblenden. Klick öffnet das Personen-Panel.
  */
 export function TeamGroups({
   header,
@@ -62,11 +89,11 @@ export function TeamGroups({
   onManageBookkeepers,
   onMessage,
 }: {
-  /** Seitenkopf (Titel, Button, Meldungen); steht mit Filter und Suche fest oben. */
+  /** Seitenkopf (Titel, Button, Meldungen). */
   header: ReactNode;
   companyId: string;
   companyName: string;
-  /** Deep-Link aus der Übersicht (?group=todo|wait): Abschnitt nach oben scrollen. */
+  /** Deep-Link aus der Übersicht (?group=todo|wait): zur Prüf-Card scrollen. */
   initialGroup?: "todo" | "wait" | null;
   /** Deep-Link aus Übersicht/Abrechnung (?person=user_id oder E-Mail): Personen-Panel direkt öffnen. */
   initialPerson?: string | null;
@@ -86,7 +113,6 @@ export function TeamGroups({
   const confirm = useConfirmContract(companyId);
   const { studios, studioId, isAll } = useStudioFilter();
 
-  const [role, setRole] = useState<TeamRole | "all">("all");
   const [search, setSearch] = useState("");
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [panel, setPanel] = useState<{ key: string } | null>(null);
@@ -143,42 +169,10 @@ export function TeamGroups({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [team, contracts, requestByContract, optionsByContract]);
 
-  const sectionRefs = useRef<Partial<Record<TeamGroup, HTMLElement | null>>>({});
-  const scrolled = useRef(false);
-  const stickyRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!initialGroup || scrolled.current || isLoading) return;
-    const el = sectionRefs.current[initialGroup];
-    if (el) {
-      // Unter den festen Seitenkopf scrollen, damit Titel und Filter sichtbar bleiben.
-      const offset = (stickyRef.current?.offsetHeight ?? 0) + 12;
-      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset });
-      scrolled.current = true;
-    }
-  }, [initialGroup, isLoading, people]);
-
-  const personOpened = useRef(false);
-  useEffect(() => {
-    if (!initialPerson || personOpened.current || isLoading) return;
-    const wanted = initialPerson.toLowerCase();
-    const match = people.find((p) => p.key.toLowerCase() === wanted || p.email.toLowerCase() === wanted);
-    if (match) {
-      personOpened.current = true;
-      // Panel aus dem Deep-Link einmalig öffnen, sobald die Personen geladen sind.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPanel({ key: match.key });
-    }
-  }, [initialPerson, isLoading, people]);
-
-  if (isLoading || isError)
-    return (
-      <div className="space-y-4">
-        {header}
-        <p className={cn("text-sm", isError ? "text-destructive" : "text-muted-foreground")}>
-          {isError ? t.team.loadError : t.common.loading}
-        </p>
-      </div>
-    );
+  // Vertragsdaten nur zeigen, wenn die Vereinbarung zur Gruppe der Person passt (beendete nur im Archiv).
+  const showsContract = (p: Person) => !!p.contract && !(p.step?.group === "archive" && p.group !== "archive");
+  const rateText = (p: Person) =>
+    showsContract(p) ? `${formatRateAmount(p.contract!.rate_amount)} ${rateModelLabel(p.contract!.rate_model)}` : null;
 
   const studioIdsOf = (p: Person): string[] | null => {
     if (p.roles.includes("company_admin")) return null;
@@ -200,9 +194,89 @@ export function TeamGroups({
       matchesSearch(search, p.name, p.email, studiosText(p), ...p.roles.map((r) => roleLabel[r]))
     );
   });
-  const visible = inScope.filter((p) => role === "all" || p.roles.includes(role));
-  const byGroup = (g: TeamGroup) => visible.filter((p) => p.group === g);
-  const roleCount = (r: TeamRole) => inScope.filter((p) => p.roles.includes(r)).length;
+  const reviewPeople = [
+    ...inScope.filter((p) => p.group === "todo"),
+    ...inScope.filter((p) => p.group === "wait"),
+  ];
+  const listPeople = inScope.filter((p) => p.group === "team" || (archiveOpen && p.group === "archive"));
+  const archivedCount = inScope.filter((p) => p.group === "archive").length;
+
+  // Spaltenfilter: Rolle, Art, Satz. Personen ohne Vereinbarung stehen unter „Ohne …“.
+  const rateValues = new Map<string, number>();
+  for (const p of people) {
+    if (showsContract(p)) rateValues.set(rateText(p)!, Number(p.contract!.rate_amount));
+  }
+  const rateOptions: FilterOption[] = [
+    ...[...rateValues.entries()]
+      .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+      .map(([v]) => ({ value: v, label: v })),
+    { value: "none", label: L.noRate },
+  ];
+  const columns: FilterColumn<Person>[] = [
+    {
+      key: "role",
+      label: G.cols.role,
+      values: (p) => p.roles,
+      options: ROLES.map((r) => ({ value: r, label: roleLabel[r], color: ROLE_COLOR[r] })),
+    },
+    {
+      key: "employment",
+      label: G.cols.employment,
+      values: (p) => [showsContract(p) ? (p.contract!.employment_type ?? "unresolved") : "none"],
+      options: [
+        ...EMPLOYMENT_TYPES.map((e) => ({ value: e, label: employmentTypeLabel(e) })),
+        { value: "unresolved", label: t.contracts.employmentTypeUnresolved },
+        { value: "none", label: L.noAgreement },
+      ],
+    },
+    { key: "rate", label: G.cols.rate, values: (p) => [rateText(p) ?? "none"], options: rateOptions },
+  ];
+  const presets: FilterPreset[] = [
+    { id: "admin", label: L.presets.admin, color: "petrol", set: { role: ["company_admin", "coordinator", "bookkeeper"] } },
+    {
+      id: "employees",
+      label: L.presets.employees,
+      color: "lavender",
+      set: { role: ["trainer"], employment: ["minijob", "festangestellt"] },
+    },
+    { id: "freelancers", label: L.presets.freelancers, color: "sky", set: { role: ["trainer"], employment: ["freelancer"] } },
+  ];
+  const list = useListFilters({ rows: listPeople, columns, presets });
+  const visible = list.filtered;
+
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (!initialGroup || scrolled.current || isLoading) return;
+    const el = reviewRef.current?.querySelector("section");
+    if (el) {
+      el.scrollIntoView({ block: "start" });
+      scrolled.current = true;
+    }
+  }, [initialGroup, isLoading, people]);
+
+  const personOpened = useRef(false);
+  useEffect(() => {
+    if (!initialPerson || personOpened.current || isLoading) return;
+    const wanted = initialPerson.toLowerCase();
+    const match = people.find((p) => p.key.toLowerCase() === wanted || p.email.toLowerCase() === wanted);
+    if (match) {
+      personOpened.current = true;
+      // Panel aus dem Deep-Link einmalig öffnen, sobald die Personen geladen sind.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPanel({ key: match.key });
+    }
+  }, [initialPerson, isLoading, people]);
+
+  if (isLoading || isError)
+    return (
+      <ListPage width={1040}>
+        {header}
+        <p className={cn("text-sm", isError ? "text-destructive" : "text-muted-foreground")}>
+          {isError ? t.team.loadError : t.common.loading}
+        </p>
+      </ListPage>
+    );
 
   const panelPerson = panel ? people.find((p) => p.key === panel.key) ?? null : null;
   const multiStudio = studios.length > 1;
@@ -216,7 +290,7 @@ export function TeamGroups({
     downloadCsv(
       `team-${companyName}`,
       [t.team.colPerson, t.team.panelEmail, t.team.colRole, t.team.colStudios, t.team.colContract, t.team.colStatus],
-      visible.map((p) => [
+      [...reviewPeople, ...visible].map((p) => [
         p.name ?? "",
         p.email,
         p.roles.map((r) => roleLabel[r]).join(", "),
@@ -231,310 +305,278 @@ export function TeamGroups({
 
   if (people.length === 0) {
     return (
-      <div className="space-y-4">
+      <ListPage width={1040}>
         {header}
         <div className="flex flex-col items-center gap-2.5 rounded-xl border border-border bg-card p-10 text-center">
           <Users className="size-8 text-muted-foreground/40" />
           <p className="text-sm text-muted-foreground">{t.team.empty}</p>
         </div>
-      </div>
+      </ListPage>
     );
   }
 
-  const groupRow = (g: Exclude<TeamGroup, "archive">, Icon: typeof Users, count: number) => (
-    <tr
-      key={`group-${g}`}
-      ref={(el) => {
-        sectionRefs.current[g] = el;
-      }}
-      data-testid={`team-group-${g}`}
-    >
-      <td colSpan={multiStudio ? 6 : 5} className="border-b border-border bg-background px-3.5 py-1.5">
-        <h2 className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-          <Icon className="size-3.5" />
-          {G.groups[g].title}
-          <span
-            className={cn(
-              "rounded-full px-1.5 text-[11px] leading-[17px]",
-              g === "todo" ? "bg-warning-bg text-warning" : "bg-muted text-muted-foreground",
-            )}
-          >
-            {count}
-          </span>
-        </h2>
-      </td>
-    </tr>
-  );
+  const busy = review.isPending || confirm.isPending;
 
-  const groupRows = (g: Exclude<TeamGroup, "archive">, Icon: typeof Users, list: Person[]) =>
-    list.length === 0 ? [] : [groupRow(g, Icon, list.length), ...list.map((p) => row(p, g === "todo"))];
+  const remindHref = (emails: string[]) => {
+    const params = new URLSearchParams({
+      subject: L.remindSubject,
+      body: fillTemplate(L.remindBody, { company: companyName }),
+    });
+    // URLSearchParams kodiert Leerzeichen als „+“; Mailprogramme erwarten %20.
+    const query = params.toString().replace(/\+/g, "%20");
+    return emails.length === 1
+      ? `mailto:${encodeURIComponent(emails[0])}?${query}`
+      : `mailto:?bcc=${emails.map(encodeURIComponent).join(",")}&${query}`;
+  };
+  const remindable = reviewPeople.filter((p) => p.step && REMINDABLE.has(p.step.reason));
 
-  const row = (p: Person, highlight: boolean) => {
-    const c = p.contract;
-    const step = p.step;
-    const archived = p.group === "archive";
+  const roleCell = (p: Person) => {
     const primary = p.roles[0];
-    const showContract = !!c && !(step?.group === "archive" && !archived);
-    const sub = (() => {
-      if (!c || !step) return null;
-      switch (step.reason) {
-        case "approval":
-          return c.created_by_name ? fillTemplate(B.sub.approval, { name: c.created_by_name }) : B.sub.approvalNoName;
-        case "offerOpen":
-          return waitingLabel(metaById.get(c.id)?.created_at ?? null) ?? G.reasons.offerOpen;
-        case "ready":
-        case "ended":
-        case "declined":
-          return null;
-        default:
-          return G.reasons[step.reason];
-      }
-    })();
-
-    const stop = (fn: () => void) => (e: React.MouseEvent) => {
-      e.stopPropagation();
-      fn();
-    };
-    const busy = review.isPending || confirm.isPending;
-    const action = (() => {
-      if (!c || !step?.action) return null;
-      switch (step.action) {
-        case "approve":
-          return (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={stop(() =>
-                review.mutate({ contractId: c.id, approve: true }, { onSuccess: () => onMessage(B.drawer.approved) }),
-              )}
-              data-testid={`approve-contract-${c.id}`}
-            >
-              {B.actions.approve}
-            </Button>
-          );
-        case "confirm":
-        case "reconfirm":
-          return (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={stop(() => confirm.mutate(c.id))}
-              data-testid={`confirm-contract-${c.id}`}
-            >
-              {B.actions[step.action]}
-            </Button>
-          );
-        default:
-          return (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={stop(() => openPerson(p))}
-              data-testid={`contract-${step.action}-${c.id}`}
-            >
-              {B.actions[step.action!]}
-            </Button>
-          );
-      }
-    })();
-
-    const status = (() => {
-      if (action) return null;
-      if (c && step && step.group !== "ready" && !(step.group === "archive" && !archived)) {
-        if (step.group === "archive") return <ContractStatusBadge status={c.status} />;
-        return (
-          <Chip tone="neutral">
-            <Clock className="size-3" />
-            {G.reasons[step.reason]}
-          </Chip>
-        );
-      }
-      return null;
-    })();
-
-    const td = "overflow-hidden border-b border-border px-2.5 py-0 text-ellipsis whitespace-nowrap";
     return (
-      <tr
-        key={p.key}
-        tabIndex={0}
-        onClick={() => openPerson(p)}
-        onKeyDown={(e) => {
-          if (e.target !== e.currentTarget) return;
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openPerson(p);
-          }
-        }}
-        className={cn(
-          "h-[42px] cursor-pointer outline-none hover:bg-muted/40 focus-visible:bg-muted/40",
-          highlight && "bg-warning-bg/40 hover:bg-warning-bg/60",
-          archived && "text-muted-foreground",
-        )}
-        data-testid="team-row"
-      >
-        <td className={cn(td, "pl-3.5")} title={p.email}>
-          <span className="flex min-w-0 items-center gap-2">
-            <span
-              className={cn(
-                "grid size-6 shrink-0 place-items-center rounded-full font-heading text-[10px] font-extrabold",
-                roleAvatar[primary],
-              )}
-            >
-              {getInitials(p.name, p.email)}
-            </span>
-            <span className={cn("truncate font-semibold", !archived && "text-foreground")}>{p.name || p.email}</span>
+      <span className="flex min-w-0 items-center gap-1">
+        <StatusTag color={ROLE_COLOR[primary]}>{roleLabel[primary]}</StatusTag>
+        {p.roles.length > 1 && (
+          <span
+            className="shrink-0 rounded-md bg-muted px-1.5 text-[12px] leading-5 font-semibold text-foreground/80"
+            title={p.roles.slice(1).map((r) => roleLabel[r]).join(", ")}
+          >
+            +{p.roles.length - 1}
           </span>
-        </td>
-        <td className={td}>
-          <span className="flex min-w-0 gap-1">
-            <span className={cn("truncate rounded-md px-1.5 text-[12px] leading-5 font-bold", roleBadge[primary])}>
-              {roleLabel[primary]}
-            </span>
-            {p.roles.length > 1 && (
-              <span
-                className="shrink-0 rounded-md bg-muted px-1.5 text-[12px] leading-5 font-bold text-foreground/80"
-                title={p.roles.slice(1).map((r) => roleLabel[r]).join(", ")}
-              >
-                +{p.roles.length - 1}
-              </span>
-            )}
-          </span>
-        </td>
-        <td className={td}>
-          {!showContract ? (
-            <span className="text-muted-foreground">—</span>
-          ) : c!.employment_type == null ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-warning">
-              <AlertTriangle className="size-3" />
-              {t.contracts.employmentTypeUnresolved}
-            </span>
-          ) : (
-            employmentTypeLabel(c!.employment_type)
-          )}
-        </td>
-        <td className={cn(td, "text-right tabular-nums")}>
-          {showContract ? (
-            `${formatRateAmount(c!.rate_amount)} ${rateModelLabel(c!.rate_model)}`
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          )}
-        </td>
-        {multiStudio && (
-          <td className={cn(td, "text-foreground/80")} title={studiosText(p)}>
-            {studiosText(p)}
-          </td>
         )}
-        <td className={cn(td, "pr-3 text-right")} title={sub ?? undefined}>
-          {action ?? status}
-        </td>
-      </tr>
+      </span>
     );
   };
 
-  const archived = byGroup("archive");
+  const nameCell = (p: Person, small?: boolean) => (
+    <span className="flex min-w-0 items-center gap-2.5" title={p.email}>
+      <ListAvatar
+        small={small}
+        initials={getInitials(p.name, p.email)}
+        className={cn(p.roles[0] !== "trainer" && roleAvatar[p.roles[0]])}
+      />
+      <span className="truncate font-semibold text-foreground">{p.name || p.email}</span>
+    </span>
+  );
+
+  const reviewSub = (p: Person): string | null => {
+    const c = p.contract;
+    if (!c || !p.step) return null;
+    switch (p.step.reason) {
+      case "approval":
+        return c.created_by_name ? fillTemplate(B.sub.approval, { name: c.created_by_name }) : null;
+      case "offerOpen":
+        return waitingLabel(metaById.get(c.id)?.created_at ?? null);
+      case "gaps":
+        return gapChecks(c.master_data_gaps)
+          .map((k) => B.drawer.checkLabels[k])
+          .join(", ");
+      default:
+        return null;
+    }
+  };
+
+  const stepAction = (p: Person) => {
+    const c = p.contract;
+    const step = p.step;
+    if (!c || !step?.action) return null;
+    switch (step.action) {
+      case "approve":
+        return (
+          <ReviewButton
+            primary
+            disabled={busy}
+            onClick={() => review.mutate({ contractId: c.id, approve: true }, { onSuccess: () => onMessage(B.drawer.approved) })}
+            data-testid={`approve-contract-${c.id}`}
+          >
+            {B.actions.approve}
+          </ReviewButton>
+        );
+      case "confirm":
+      case "reconfirm":
+        return (
+          <ReviewButton
+            primary
+            disabled={busy}
+            onClick={() => confirm.mutate(c.id)}
+            data-testid={`confirm-contract-${c.id}`}
+          >
+            {B.actions[step.action]}
+          </ReviewButton>
+        );
+      default:
+        return (
+          <ReviewButton primary onClick={() => openPerson(p)} data-testid={`contract-${step.action}-${c.id}`}>
+            {B.actions[step.action!]}
+          </ReviewButton>
+        );
+    }
+  };
+
+  const colCount = multiStudio ? 5 : 4;
 
   return (
-    <div className="space-y-4">
-      <StickyPageHeader ref={stickyRef}>
+    <ListPage width={1040}>
       {header}
-      <div className="flex max-w-[1000px] flex-wrap items-center gap-2">
-        <div role="group" aria-label={G.roleFilterLabel} className="flex flex-wrap gap-1.5">
-          {(["all", ...ROLES] as const).map((r) => {
-            const selected = role === r;
-            return (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setRole(r)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
-                  selected
-                    ? PILL_ACTIVE
-                    : "border-border bg-card text-foreground/80 hover:border-muted-foreground",
-                )}
-              >
-                <span>{r === "all" ? G.roleAll : G.rolePills[r]}</span>
-                <span className={cn("font-bold tabular-nums", selected ? PILL_ACTIVE_COUNT : "text-muted-foreground")}>
-                  {r === "all" ? inScope.length : roleCount(r)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <span className="flex-1" />
-        <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1.5">
-          <Download className="size-3.5" />
-          {G.export}
-        </Button>
-        <SearchInput value={search} onChange={setSearch} placeholder={t.team.searchPlaceholder} />
-      </div>
-      </StickyPageHeader>
       {roleMessage && (
         <div className="rounded-xl border border-success/20 bg-success-bg px-4 py-3 text-sm font-medium text-success">
           {roleMessage}
         </div>
       )}
 
-      {visible.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card">
-          <NoSearchResults
-            onReset={() => {
-              setSearch("");
-              setRole("all");
-            }}
-          />
+      <div ref={reviewRef}>
+        <ReviewCard
+          testId="team-review"
+          title={
+            reviewPeople.length === 1 ? L.reviewTitleOne : fillTemplate(L.reviewTitle, { count: reviewPeople.length })
+          }
+          reason={L.reviewReason}
+          expanded={search.trim() !== ""}
+          actions={
+            remindable.length > 0 ? (
+              <a
+                href={remindHref(remindable.map((p) => p.email))}
+                title={L.remindAllHint}
+                className={reviewLinkClass(true)}
+              >
+                <Mail />
+                {L.remindAll}
+              </a>
+            ) : undefined
+          }
+        >
+          {reviewPeople.map((p) => {
+            const sub = reviewSub(p);
+            const canRemind = !!p.step && REMINDABLE.has(p.step.reason);
+            return (
+              <ReviewRow
+                key={p.key}
+                testId="team-row"
+                onOpen={() => openPerson(p)}
+                what={nameCell(p, true)}
+                who={roleCell(p)}
+                hint={
+                  <>
+                    {p.step && (
+                      <HintBadge tone="warn">
+                        {p.step.reason === "unresolved" && <AlertTriangle className="size-3" />}
+                        {G.reasons[p.step.reason]}
+                      </HintBadge>
+                    )}
+                    {sub && <span className="truncate text-[13px] text-muted-foreground">{sub}</span>}
+                  </>
+                }
+                actions={
+                  <>
+                    {canRemind && (
+                      <a href={remindHref([p.email])} title={L.remindHint} className={reviewLinkClass()}>
+                        {L.remind}
+                      </a>
+                    )}
+                    {stepAction(p) ?? (
+                      <ReviewButton primary onClick={() => openPerson(p)}>
+                        {L.open}
+                      </ReviewButton>
+                    )}
+                  </>
+                }
+              />
+            );
+          })}
+        </ReviewCard>
+      </div>
+
+      <FilterBar
+        list={list}
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder={t.team.searchPlaceholder}
+        extras={
+          <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1.5">
+            <Download className="size-3.5" />
+            {G.export}
+          </Button>
+        }
+      />
+
+      <ListTable minWidth={multiStudio ? 820 : 640} testId="team-list">
+        <colgroup>
+          <col className="w-[32%]" />
+          <col className="w-[19%]" />
+          <col className="w-[17%]" />
+          <col className={multiStudio ? "w-[16%]" : undefined} />
+          {multiStudio ? <col /> : null}
+        </colgroup>
+        <thead>
+          <tr>
+            <ListTh>{G.cols.name}</ListTh>
+            <ListTh filter={<ColumnFilter list={list} column="role" />}>{G.cols.role}</ListTh>
+            <ListTh filter={<ColumnFilter list={list} column="employment" />}>{G.cols.employment}</ListTh>
+            <ListTh align="right" filter={<ColumnFilter list={list} column="rate" />}>
+              {G.cols.rate}
+            </ListTh>
+            {multiStudio && <ListTh>{G.cols.studios}</ListTh>}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.length === 0 ? (
+            <ListEmptyRow
+              colSpan={colCount}
+              onReset={() => {
+                list.clear();
+                setSearch("");
+              }}
+            />
+          ) : (
+            visible.map((p) => {
+              const archived = p.group === "archive";
+              const c = showsContract(p) ? p.contract : null;
+              return (
+                <ListRow key={p.key} testId="team-row" onOpen={() => openPerson(p)} muted={archived}>
+                  <ListCell>
+                    <span className="flex min-w-0 items-center gap-2">
+                      {nameCell(p)}
+                      {archived && <StatusTag className="shrink-0">{L.ended}</StatusTag>}
+                    </span>
+                  </ListCell>
+                  <ListCell>{roleCell(p)}</ListCell>
+                  <ListCell>
+                    {!c ? (
+                      <span className="text-muted-foreground">{t.listSchema.none}</span>
+                    ) : c.employment_type == null ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-warning">
+                        <AlertTriangle className="size-3" />
+                        {t.contracts.employmentTypeUnresolved}
+                      </span>
+                    ) : (
+                      employmentTypeLabel(c.employment_type)
+                    )}
+                  </ListCell>
+                  <ListCell align="right">
+                    {c ? rateText(p) : <span className="text-muted-foreground">{t.listSchema.none}</span>}
+                  </ListCell>
+                  {multiStudio && (
+                    <ListCell className="text-foreground/80" title={studiosText(p)}>
+                      {studiosText(p)}
+                    </ListCell>
+                  )}
+                </ListRow>
+              );
+            })
+          )}
+        </tbody>
+      </ListTable>
+
+      {archivedCount > 0 && (
+        <div className="flex justify-center" data-testid="team-group-archive">
+          <ReviewButton aria-expanded={archiveOpen} onClick={() => setArchiveOpen((v) => !v)}>
+            {archiveOpen ? <ChevronUp /> : <ChevronDown />}
+            {archiveOpen
+              ? L.hideArchived
+              : fillTemplate(L.showArchived, {
+                  label: archivedCount === 1 ? G.archiveOne : fillTemplate(G.archive, { count: archivedCount }),
+                })}
+          </ReviewButton>
         </div>
-      ) : (
-        <>
-          <div className="max-w-[1000px] overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full min-w-[760px] table-fixed border-collapse text-[13.5px]">
-              <colgroup>
-                <col className="w-[23%]" />
-                <col className="w-[14%]" />
-                <col className="w-[13%]" />
-                <col className="w-[16%]" />
-                {multiStudio ? <col /> : null}
-                <col className={multiStudio ? "w-[170px]" : undefined} />
-              </colgroup>
-              <thead>
-                <tr className="text-left text-xs font-bold text-muted-foreground">
-                  <th className="border-b border-border py-2.5 pr-2.5 pl-3.5">{G.cols.name}</th>
-                  <th className="border-b border-border px-2.5 py-2.5">{G.cols.role}</th>
-                  <th className="border-b border-border px-2.5 py-2.5">{G.cols.employment}</th>
-                  <th className="border-b border-border px-2.5 py-2.5 text-right">{G.cols.rate}</th>
-                  {multiStudio && <th className="border-b border-border px-2.5 py-2.5">{G.cols.studios}</th>}
-                  <th className="border-b border-border px-2.5 py-2.5">
-                    <span className="sr-only">{G.cols.action}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="[&>tr:last-child>td]:border-b-0">
-                {groupRows("todo", AlertTriangle, byGroup("todo"))}
-                {groupRows("wait", Clock, byGroup("wait"))}
-                {groupRows("team", Users, byGroup("team"))}
-                {archived.length > 0 && (
-                  <tr data-testid="team-group-archive">
-                    <td colSpan={multiStudio ? 6 : 5} className="border-b border-border bg-background px-3.5 py-1.5">
-                      <button
-                        type="button"
-                        aria-expanded={archiveOpen}
-                        onClick={() => setArchiveOpen((v) => !v)}
-                        className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"
-                      >
-                        <ChevronRight className={cn("size-3.5 transition-transform", archiveOpen && "rotate-90")} />
-                        {archived.length === 1 ? G.archiveOne : fillTemplate(G.archive, { count: archived.length })}
-                      </button>
-                    </td>
-                  </tr>
-                )}
-                {archiveOpen && archived.map((p) => row(p, false))}
-              </tbody>
-            </table>
-          </div>
-        </>
       )}
 
       {review.isError && <p className="text-sm text-destructive">{t.roleModel.approveError}</p>}
@@ -583,6 +625,6 @@ export function TeamGroups({
           }
         />
       )}
-    </div>
+    </ListPage>
   );
 }

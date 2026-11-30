@@ -149,7 +149,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     // 6. Admin erstellt die Gutschriften für den Vormonat
     await page.goto("/billing");
     await showPreviousBillingMonth(page);
-    const freshRow = page.getByTestId("billing-fresh").getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    const freshRow = page.getByTestId("billing-review").getByTestId("billing-preview-row").filter({ hasText: trainerName });
     await expect(freshRow).toContainText("44,03"); // 37,00 + 19 % USt
     await page.getByTestId("issue-billing-documents").click();
     await page.getByTestId("confirm-issue").click();
@@ -180,12 +180,13 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
       .filter({ hasText: "Der Kurs am 17. fehlt." });
     await expect(comment).toBeVisible();
     const changedRow = page
-      .getByTestId("billing-changed")
+      .getByTestId("billing-review")
       .getByTestId("billing-preview-row")
       .filter({ hasText: trainerName });
     await expect(changedRow).toContainText("Storno");
     await expect(changedRow).toContainText("88,06");
-    await page.getByTestId("issue-billing-corrections").click();
+    // Eine Sammelaktion erstellt neue Belege und Korrekturen zusammen.
+    await page.getByTestId("issue-billing-documents").click();
     await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
     await expect(

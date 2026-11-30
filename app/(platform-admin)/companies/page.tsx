@@ -99,7 +99,8 @@ const pill =
 
 /**
  * Plattform-Übersicht, aufgebaut wie die Firmen-Übersicht: Begrüßung, darunter drei Spalten
- * „Zu prüfen“, „Support“ und „Firmen“.
+ * „Zu prüfen“, „Support“ und „Firmen“. „Alle“ in der Firmen-Spalte führt zur Firmenliste
+ * (/companies/list, Listen-Schema).
  */
 export default function CompaniesPage() {
   const router = useRouter();
@@ -426,6 +427,10 @@ export default function CompaniesPage() {
         {/* Firmen */}
         <div className="min-w-0 scroll-mt-4" data-testid="overview-companies">
           <SectionHeading icon={Layers} title={P.companies} meta={<HeadingCount value={all.length} />}>
+            <Link href="/companies/list" className="mr-1.5 inline-flex items-center gap-0.5 hover:text-foreground">
+              {P.all}
+              <ChevronRight className="size-3.5" aria-hidden="true" />
+            </Link>
             <Button size="sm" onClick={() => setDrawerOpen(true)}>
               <Plus />
               {t.companies.newTitle}

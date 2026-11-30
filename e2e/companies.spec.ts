@@ -15,6 +15,13 @@ test("Firma anlegen, Studio anlegen, Admin hinzufügen", async ({ page }) => {
   await page.getByRole("button", { name: "Firma anlegen" }).click();
   await expect(page.getByRole("link", { name: new RegExp(companyName) })).toBeVisible();
 
+  // Firmenliste (Listen-Schema) über „Alle“ in der Firmen-Spalte der Übersicht; Suche findet die neue Firma
+  await page.getByTestId("overview-companies").getByRole("link", { name: "Alle" }).click();
+  await expect(page).toHaveURL(/\/companies\/list$/);
+  await expect(page.getByRole("heading", { name: "Firmen", level: 1 })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Firma suchen" }).fill(companyName);
+  await expect(page.getByTestId("companies-list").getByRole("link", { name: new RegExp(companyName) })).toBeVisible();
+
   // In die Company-Detailseite wechseln
   await page.getByRole("link", { name: new RegExp(companyName) }).click();
   await expect(page.getByRole("heading", { name: companyName })).toBeVisible();
