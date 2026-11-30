@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Eye, FileSpreadsheet, FileText, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MonthPicker } from "@/components/month-picker";
 import { usePdfPreview } from "@/components/pdf-viewer";
 import {
   Select,
@@ -33,7 +34,6 @@ import {
   formatHours,
   formatMonth,
   getDefaultBillingMonth,
-  getRecentMonths,
   isMonthOpen,
   summarizeBilling,
   type BillingScope,
@@ -74,7 +74,6 @@ export function BillingExportPanel({
   /** Zusätzliche Auswahl links neben den Filtern, z.B. Company-Wahl für Trainer:innen. */
   extraControls?: ReactNode;
 }) {
-  const months = useMemo(() => getRecentMonths(13), []);
   const [month, setMonth] = useState<string>(() => getDefaultBillingMonth());
   const pdfPreview = usePdfPreview();
   const [studioFilter, setStudioFilter] = useState<string>(ALL);
@@ -258,18 +257,7 @@ export function BillingExportPanel({
         <div className="flex flex-wrap items-center gap-2.5">
           {extraControls}
 
-          <Select value={month} onValueChange={(v) => v && setMonth(v)}>
-            <SelectTrigger aria-label={t.billing.monthLabel} className="min-w-40">
-              <SelectValue>{(value: string) => formatMonth(value)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {months.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {formatMonth(m)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <MonthPicker value={month} onChange={setMonth} />
 
           {studioOptions.length > 1 && (
             <Select value={activeStudio} onValueChange={(v) => v && setStudioFilter(v)}>
