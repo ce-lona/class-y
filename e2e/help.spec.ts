@@ -49,7 +49,7 @@ test("Support: Empfänger pflegen, Nachricht senden, im Posteingang beantworten"
   await page.getByRole("button", { name: "Nachricht senden" }).click();
   await expect(page.getByText("Danke, deine Nachricht ist angekommen.")).toBeVisible();
 
-  // Posteingang zeigt die Nachricht unter „Offen“; links wählen, rechts als beantwortet markieren
+  // Support-Liste zeigt die Nachricht unter „Offen“; Klick öffnet sie im Seitenpanel
   await page.goto("/support");
   await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
   const item = page.getByTestId("support-message").filter({ hasText: text });
@@ -65,8 +65,10 @@ test("Support: Empfänger pflegen, Nachricht senden, im Posteingang beantworten"
   await expect(detail.getByTestId("support-note").filter({ hasText: note })).toBeVisible();
 
   await detail.getByRole("button", { name: "Als beantwortet markieren" }).click();
+  await page.keyboard.press("Escape");
+  // Liste startet bei „Offen“; die Status-Pill „Beantwortet“ zeigt die erledigte Nachricht
   await expect(item).toHaveCount(0);
-  await page.getByRole("button", { name: /^Beantwortet/ }).click();
+  await page.getByRole("group", { name: "Bearbeitungsstand" }).getByRole("button", { name: /^Beantwortet/ }).click();
   await item.click();
   await expect(detail.getByRole("button", { name: "Wieder als offen markieren" })).toBeVisible();
 

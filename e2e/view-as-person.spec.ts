@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { createActiveTrainer, endTrainerContract, ensureAdminHasCompany, loginAsPlatformAdmin, uniqueName } from "./helpers";
+import {
+  createActiveTrainer,
+  endTrainerContract,
+  ensureAdminHasCompany,
+  findTeamRow,
+  loginAsPlatformAdmin,
+  uniqueName,
+} from "./helpers";
 
 // Plattform: „Als Person ansehen“ aus dem Personen-Panel. Trainer-Bereich der Person nur lesend,
 // gelbe Leiste mit Namen, kein „Kurs eintragen“, Start und Ende im Verlauf der Firma.
@@ -15,7 +22,7 @@ test("Plattform: Als Person ansehen zeigt die Trainer-Sicht nur lesend und steht
 
   try {
     await page.goto("/team");
-    await page.getByTestId("team-row").filter({ hasText: name }).click();
+    await (await findTeamRow(page, name)).click();
     await page.getByTestId("person-panel").getByTestId("view-as-person").click();
 
     await expect(page).toHaveURL(/\/courses$/);

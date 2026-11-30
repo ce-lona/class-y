@@ -65,6 +65,15 @@ export async function ensureAdminHasCompany(page: Page) {
   await expect(offerButton).toBeVisible();
 }
 
+/**
+ * Personal: Person über die Suche finden. Offene Personen stehen in der Prüf-Card, die sonst nur drei
+ * Zeilen zeigt; mit Suche sind alle Treffer sichtbar.
+ */
+export async function findTeamRow(page: Page, text: string): Promise<Locator> {
+  await page.getByRole("searchbox", { name: "Name, E-Mail oder Studio suchen…" }).fill(text);
+  return page.getByTestId("team-row").filter({ hasText: text });
+}
+
 export function uniqueEmail(prefix: string) {
   return `${prefix}-${Date.now()}@example.test`;
 }

@@ -160,6 +160,29 @@ export async function getSupportInboxPage(
   return (data ?? []) as SupportMessage[];
 }
 
+/**
+ * Alle Nachrichten (offen und beantwortet) für die Support-Liste; Filter, Suche und Zähler laufen
+ * im Client. Lädt seitenweise mit der größten erlaubten Seite (100), bis nichts mehr kommt.
+ */
+export async function getAllSupportMessages(): Promise<SupportMessage[]> {
+  const supabase = createClient();
+  const pageSize = 100;
+  const all: SupportMessage[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.rpc("support_inbox", {
+      p_state: "all",
+      p_filter: "all",
+      p_search: null,
+      p_limit: pageSize,
+      p_offset: offset,
+    });
+    if (error) throw error;
+    const page = (data ?? []) as SupportMessage[];
+    all.push(...page);
+    if (page.length < pageSize) return all;
+  }
+}
+
 export async function getSupportInboxCounts(
   query: Pick<SupportInboxQuery, "state" | "search">,
 ): Promise<SupportInboxCounts> {

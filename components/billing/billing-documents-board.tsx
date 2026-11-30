@@ -2,23 +2,28 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  CircleCheck,
-  Download,
-  Info,
-  MessageSquare,
-  PauseCircle,
-  Plus,
-  RefreshCw,
-  Send,
-} from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Download, Info, MessageSquare, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
-import { BillingBlock, BillingRow, BlockEmpty, IconAction, Modal, PdfIcon, Tag } from "@/components/billing/billing-ui";
+import { IconAction, Modal, PdfIcon } from "@/components/billing/billing-ui";
+import {
+  ColumnFilter,
+  FilterBar,
+  ListCell,
+  ListEmptyRow,
+  ListRow,
+  ListTable,
+  ListTh,
+  ReviewButton,
+  ReviewCard,
+  ReviewMeta,
+  ReviewRow,
+  reviewLinkClass,
+  useListFilters,
+} from "@/components/list-page";
+import { matchesSearch } from "@/components/list-toolbar";
+import { HintBadge, StatusTag } from "@/components/status-tag";
 import {
   buildBillingDocumentPdfFile,
   buildBillingDraftPdfFile,
@@ -47,6 +52,7 @@ import {
   type IssueResult,
 } from "@/lib/creditNotes";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
+import type { TagColor } from "@/lib/listFilters";
 import { activeInvoiceForMonth } from "@/lib/platformInvoices";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
@@ -54,19 +60,13 @@ import { t } from "@/i18n";
 const B = t.billingPage;
 const C = t.creditNotes;
 const S = t.hints.billingSkip;
+const LS = t.listSchema.billing;
 
 type DocKind = "credit_note" | "statement";
-type IssueSource = "fresh" | "changed";
 type AdminReason = keyof typeof S.admin;
 const ADMIN_REASONS = Object.keys(S.admin) as AdminReason[];
 const isAdminReason = (reason: string): reason is AdminReason => (ADMIN_REASONS as string[]).includes(reason);
 const skipLabel = (reason: string) => C.skipReasons[reason as keyof typeof C.skipReasons] ?? reason;
-
-/** Grid der drei Spalten je Tab (wie im Prototyp). */
-export const BOARD_COLUMNS: Record<DocKind, string> = {
-  credit_note: "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.75fr)]",
-  statement: "xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.35fr)]",
-};
 
 /** Teile wie „2 neu, 1 Korrektur“. */
 function issueParts(fresh: number, changed: number): string {
@@ -82,36 +82,56 @@ function issueParts(fresh: number, changed: number): string {
     .join(", ");
 }
 
-/** Status-Tag eines erstellten Belegs. */
-export function DocumentTag({ doc }: { doc: BillingDocumentListItem }) {
-  if (doc.kind === "cancellation") return <Tag tone="muted">{B.status.cancellation}</Tag>;
-  if (doc.paid_at) return <Tag tone="paid">{B.status.paid}</Tag>;
+type DocStatus = "open" | "correction_requested" | "approved" | "paid" | "cancelled";
+const DOC_STATUSES: DocStatus[] = ["open", "correction_requested", "approved", "paid", "cancelled"];
+/** Abrechnung: Offen=grau, Korrekturwunsch=sand, Freigegeben=salbei, Bezahlt=petrol; Storno ohne Farbe. */
+const DOC_STATUS_COLOR: Record<DocStatus, TagColor | undefined> = {
+  open: "gray",
+  correction_requested: "sand",
+  approved: "sage",
+  paid: "petrol",
+  cancelled: undefined,
+};
+const docStatusLabel: Record<DocStatus, string> = {
+  open: B.status.open,
+  correction_requested: B.status.correction_requested,
+  approved: B.status.approved,
+  paid: B.status.paid,
+  cancelled: LS.tagCancelled,
+};
+
+/** Status-Tag eines erstellten Belegs (Punkt auf grauem Tag, Text wie bisher). */
+export function DocumentTag({ doc, color }: { doc: BillingDocumentListItem; color?: TagColor }) {
+  const tag = (label: string, title?: string) => (
+    <StatusTag color={color} title={title}>
+      {label}
+    </StatusTag>
+  );
+  if (doc.kind === "cancellation") return tag(B.status.cancellation);
+  if (doc.paid_at) return tag(B.status.paid);
   switch (doc.status) {
     case "open":
-      return <Tag tone="open">{B.status.open}</Tag>;
+      return tag(B.status.open);
     case "correction_requested":
-      return <Tag tone="warn">{B.status.correction_requested}</Tag>;
+      return tag(B.status.correction_requested);
     case "approved":
-      return <Tag tone="ok">{B.status.approved}</Tag>;
+      return tag(B.status.approved);
     case "auto_approved":
-      return (
-        <Tag tone="ok" title={B.status.autoApprovedHint}>
-          {B.status.auto_approved}
-        </Tag>
-      );
+      return tag(B.status.auto_approved, B.status.autoApprovedHint);
     case "issued":
-      return <Tag tone="ok">{B.status.issued}</Tag>;
+      return tag(B.status.issued);
     case "cancelled":
-      return <Tag tone="muted">{B.status.cancelled}</Tag>;
+      return tag(B.status.cancelled);
     case "superseded":
-      return <Tag tone="muted">{B.status.superseded}</Tag>;
+      return tag(B.status.superseded);
   }
 }
 
 /**
- * Abrechnung › Freelancer bzw. › Angestellte (mit Tätigkeitsnachweisen): Kopf mit Status und
- * Prüfliste, darunter drei Spalten: Blockiert / Geändert → Korrekturen / Neu zu erstellen (die beiden
- * mit eigenem Erstellen-Knopf im Kartenkopf), die erstellten Belege und rechts `aside` (Überweisung bzw. Lohnliste).
+ * Abrechnung › Freelancer bzw. › Angestellte (mit Tätigkeitsnachweisen) im Listen-Schema: eine Zeile
+ * zum Stand des Monats, die gelbe Prüf-Card (Korrekturen, neu zu erstellen, bekommt noch nichts) mit
+ * der Sammelaktion „Gutschriften erstellen“, darunter Filter und die Liste der erstellten Belege, und
+ * `aside` (Überweisung bzw. Lohnliste) als eigene Card unter der Liste.
  *
  * Erstellen dürfen Company-Admins und Koordinator:innen mit dem Recht „Abrechnungen ausstellen“;
  * die Buchhaltung sieht Belege mit Beträgen und lädt PDFs, ohne Aktionen.
@@ -150,9 +170,8 @@ export function BillingDocumentsBoard({
   );
   const invoicedBy = activeInvoiceForMonth(platformInvoices, month);
   const pdfPreview = usePdfPreview();
-  // Welcher Karten-Knopf den Bestätigungsdialog geöffnet hat (für die Ladeanzeige am Knopf).
-  const [confirming, setConfirming] = useState<IssueSource | null>(null);
-  const [issuingFrom, setIssuingFrom] = useState<IssueSource | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [search, setSearch] = useState("");
   const [result, setResult] = useState<IssueResult | null>(null);
   const [actionError, setActionError] = useState(false);
 
@@ -222,16 +241,15 @@ export function BillingDocumentsBoard({
     .filter(Boolean)
     .join(" · ");
 
-  // Der Dialog nennt nur den Teil, den der gedrückte Knopf erstellt.
-  const parts = confirming === "changed" ? issueParts(0, changed.length) : issueParts(fresh.length, 0);
+  // Eine Sammelaktion erstellt neue Belege und Korrekturen zusammen (wie der Lauf am Stichtag).
+  const parts = issueParts(fresh.length, changed.length);
+  const onlyCorrections = fresh.length === 0 && changed.length > 0;
 
   async function onIssue() {
-    const source = confirming;
-    setIssuingFrom(source);
-    setConfirming(null);
+    setConfirming(false);
     setResult(null);
     try {
-      setResult(await issue.mutateAsync({ month, kind, change: source === "changed" ? "changed" : "new" }));
+      setResult(await issue.mutateAsync({ month, kind }));
     } catch {
       // Fehler unten
     }
@@ -316,267 +334,139 @@ export function BillingDocumentsBoard({
       .filter(Boolean)
       .join(" · ");
 
-  /**
-   * Erstellen-Knopf im Kopf von „Neu zu erstellen“ bzw. „Geändert → Korrekturen“: erstellt nur die
-   * Belege seiner Karte (p_change). Der automatische Lauf am Stichtag erstellt weiter beides.
-   */
-  const issueButton = (source: IssueSource) => {
-    const count = source === "fresh" ? fresh.length : changed.length;
-    const label = source === "fresh" ? (isCredit ? B.issueCredit : B.issueStatements) : B.issueCorrections;
-    const none = source === "fresh" ? B.freshNone : isCredit ? B.changedNoneCredit : B.changedNoneStatement;
-    return (
-      <Button
-        size="sm"
-        className="gap-1.5"
-        disabled={monthOpen || issue.isPending || !settings?.billing_address_complete || count === 0}
+  const issueButton =
+    fresh.length + changed.length > 0 ? (
+      <ReviewButton
+        primary
+        disabled={monthOpen || issue.isPending || !settings?.billing_address_complete}
         disabledReason={
-          issue.isPending
-            ? null
-            : monthOpen
-              ? B.monthOpen
-              : !settings?.billing_address_complete
-                ? t.hints.issueNoAddress
-                : rows.length === 0
-                  ? t.hints.issueNothing
-                  : none
+          issue.isPending ? null : monthOpen ? B.monthOpen : !settings?.billing_address_complete ? t.hints.issueNoAddress : null
         }
-        onClick={() => setConfirming(source)}
-        data-testid={source === "fresh" ? "issue-billing-documents" : "issue-billing-corrections"}
+        onClick={() => setConfirming(true)}
+        data-testid="issue-billing-documents"
       >
-        <Send className="size-3.5" />
-        <span>{issue.isPending && issuingFrom === source ? C.issuing : label}</span>
-      </Button>
-    );
+        <Send />
+        <span>
+          {issue.isPending ? C.issuing : fill(isCredit ? LS.issueAllCredit : LS.issueAllStatements, { parts })}
+        </span>
+      </ReviewButton>
+    ) : null;
+
+  const nameWithMark = (r: BillingPreviewRow) => (
+    <span className="font-semibold">
+      {r.trainer_name}
+      {kuMark(r)}
+    </span>
+  );
+
+  // Prüf-Card: Korrekturen, neu zu erstellen, bekommt noch nichts (blockiert). Die Suche filtert mit,
+  // die Sammelaktion erstellt trotzdem alles.
+  const found = (r: BillingPreviewRow) => matchesSearch(search, r.trainer_name);
+  const reviewRows = [
+    ...changed.filter(found).map((r) => (
+      <ReviewRow
+        key={`changed-${r.trainer_id}-${r.purpose}`}
+        testId="billing-preview-row"
+        what={
+          <>
+            {nameWithMark(r)}
+            {r.changed_lines > 0 && (
+              <ReviewMeta>
+                {r.changed_lines === 1 ? B.changedLinesOne : fill(B.changedLines, { count: r.changed_lines })}
+              </ReviewMeta>
+            )}
+          </>
+        }
+        who={<HintBadge tone="warn">{LS.tagCorrection}</HintBadge>}
+        hint={
+          <span className="truncate text-[13px] text-muted-foreground tabular-nums">
+            {r.current_gross != null && <>{formatEuro(Number(r.current_gross))} → </>}
+            <span className="font-semibold text-foreground">{formatEuro(Number(r.gross))}</span>
+            {r.current_number && (
+              <> · {fill(isCredit ? B.replacesStorno : B.replaces, { number: r.current_number })}</>
+            )}
+          </span>
+        }
+        actions={draftButton(r)}
+      />
+    )),
+    ...fresh.filter(found).map((r) => (
+      <ReviewRow
+        key={`fresh-${r.trainer_id}-${r.purpose}`}
+        testId="billing-preview-row"
+        what={
+          <>
+            {nameWithMark(r)}
+            <ReviewMeta>{contentLine(r)}</ReviewMeta>
+          </>
+        }
+        who={<HintBadge tone="info">{LS.tagFresh}</HintBadge>}
+        hint={
+          <span className="truncate text-[13px] font-semibold tabular-nums">{formatEuro(Number(r.gross))}</span>
+        }
+        actions={draftButton(r)}
+      />
+    )),
+    ...skipped.filter(found).map((r) => {
+      const href = fixLink(r, r.skip_reasons.find(isAdminReason));
+      return (
+        <ReviewRow
+          key={`skipped-${r.trainer_id}-${r.purpose}`}
+          testId="billing-preview-row"
+          what={<span className="font-semibold">{r.trainer_name}</span>}
+          who={<HintBadge tone="warn">{skipLabel(r.skip_reasons[0])}</HintBadge>}
+          hint={
+            r.skip_reasons.length > 1 ? (
+              <span className="truncate text-[13px] text-muted-foreground">
+                {r.skip_reasons.slice(1).map(skipLabel).join(", ")}
+              </span>
+            ) : null
+          }
+          actions={
+            href ? (
+              <Link href={href} className={reviewLinkClass(true)}>
+                {B.fix} ›
+              </Link>
+            ) : (
+              <span className="px-2 text-xs text-muted-foreground">{B.fixProfile}</span>
+            )
+          }
+        />
+      );
+    }),
+  ];
+  const reviewCount = reviewRows.length;
+
+  const docStatusValue = (d: BillingDocumentListItem): DocStatus => {
+    if (d.kind === "cancellation") return "cancelled";
+    if (d.paid_at) return "paid";
+    switch (d.status) {
+      case "open":
+        return "open";
+      case "correction_requested":
+        return "correction_requested";
+      case "approved":
+      case "auto_approved":
+      case "issued":
+        return "approved";
+      default:
+        return "cancelled";
+    }
   };
 
-  const blockedBlock = (
-    <BillingBlock icon={<PauseCircle />} title={B.blocked} count={skipped.length} testId="billing-blocked">
-      {skipped.length === 0 ? (
-        <BlockEmpty>{isCredit ? B.blockedNoneCredit : B.blockedNone}</BlockEmpty>
-      ) : (
-        skipped.map((r) => {
-          const href = fixLink(r, r.skip_reasons.find(isAdminReason));
-          return (
-            <BillingRow
-              key={`${r.trainer_id}-${r.purpose}`}
-              testId="billing-preview-row"
-              name={r.trainer_name}
-              sub={<span className="text-warning">{r.skip_reasons.map(skipLabel).join(", ")}</span>}
-              actions={
-                href ? (
-                  <Link
-                    href={href}
-                    className="text-xs font-semibold whitespace-nowrap text-primary hover:underline"
-                  >
-                    {B.fix} ›
-                  </Link>
-                ) : (
-                  <span className="text-xs text-muted-foreground">{B.fixProfile}</span>
-                )
-              }
-            />
-          );
-        })
-      )}
-    </BillingBlock>
-  );
-
-  const changedBlock = (
-    <BillingBlock
-      icon={<RefreshCw />}
-      title={B.changed}
-      count={changed.length}
-      action={issueButton("changed")}
-      testId="billing-changed"
-    >
-      {changed.length === 0 ? (
-        <BlockEmpty>{isCredit ? B.changedNoneCredit : B.changedNoneStatement}</BlockEmpty>
-      ) : (
-        changed.map((r) => (
-          <BillingRow
-            key={`${r.trainer_id}-${r.purpose}`}
-            testId="billing-preview-row"
-            name={
-              <>
-                {r.trainer_name}
-                {kuMark(r)}
-              </>
-            }
-            sub={
-              <>
-                {r.changed_lines > 0 && (
-                  <span className="block text-foreground">
-                    • {r.changed_lines === 1 ? B.changedLinesOne : fill(B.changedLines, { count: r.changed_lines })}
-                  </span>
-                )}
-                {r.current_number && (
-                  <span className="block">
-                    {fill(isCredit ? B.replacesStorno : B.replaces, {
-                      number: r.current_number,
-                    })}
-                  </span>
-                )}
-              </>
-            }
-            amount={
-              <>
-                <span>{formatEuro(Number(r.gross))}</span>
-                {r.current_gross != null && (
-                  <s className="text-xs font-normal text-muted-foreground">{formatEuro(Number(r.current_gross))}</s>
-                )}
-              </>
-            }
-            actions={draftButton(r)}
-          />
-        ))
-      )}
-    </BillingBlock>
-  );
-
-  const freshBlock = (
-    <BillingBlock
-      icon={<Plus />}
-      title={B.fresh}
-      count={fresh.length}
-      action={issueButton("fresh")}
-      testId="billing-fresh"
-    >
-      {fresh.length === 0 ? (
-        <BlockEmpty>{B.freshNone}</BlockEmpty>
-      ) : (
-        fresh.map((r) => (
-          <BillingRow
-            key={`${r.trainer_id}-${r.purpose}`}
-            testId="billing-preview-row"
-            name={
-              <>
-                {r.trainer_name}
-                {kuMark(r)}
-              </>
-            }
-            sub={contentLine(r)}
-            amount={formatEuro(Number(r.gross))}
-            actions={draftButton(r)}
-          />
-        ))
-      )}
-    </BillingBlock>
-  );
-
-  const createdBlock = (
-    <BillingBlock
-      icon={<CircleCheck />}
-      title={isCredit ? B.created : B.createdStatements}
-      count={docs.length}
-      testId="billing-created"
-    >
-      {documents.isLoading ? (
-        <BlockEmpty>{t.common.loading}</BlockEmpty>
-      ) : documents.isError ? (
-        <BlockEmpty>
-          <span className="text-destructive">{t.common.error}</span>
-        </BlockEmpty>
-      ) : docs.length === 0 ? (
-        <BlockEmpty>{isCredit ? B.createdNone : B.createdNoneStatements}</BlockEmpty>
-      ) : (
-        docs.map((d) => {
-          const open = openComments.get(d.id) ?? [];
-          return (
-            <BillingRow
-              key={d.id}
-              testId="billing-document-row"
-              muted={d.status === "cancelled" || d.status === "superseded"}
-              name={
-                <>
-                  {d.trainer_name}
-                  {d.purpose === "coordination" && (
-                    <small className="ml-1 font-normal text-muted-foreground">{B.coordination}</small>
-                  )}
-                </>
-              }
-              sub={
-                <>
-                  <span className="tabular-nums">{d.number ?? fill(C.version, { version: d.version })}</span>
-                  {d.status === "open" && d.review_due && (
-                    <span>
-                      {" "}
-                      ·{" "}
-                      {fill(B.reviewUntil, {
-                        date: formatDateDE(d.review_due),
-                      })}
-                    </span>
-                  )}
-                  {open.map((c) => (
-                    <span
-                      key={c.id}
-                      className="mt-0.5 flex items-start gap-1.5 text-warning"
-                      data-testid="billing-comment"
-                    >
-                      <MessageSquare className="mt-0.5 size-3.5 shrink-0" />
-                      <span className="min-w-0 flex-1 whitespace-pre-line">„{c.body}“</span>
-                      {!readOnly && (
-                        <button
-                          type="button"
-                          title={B.resolve}
-                          aria-label={B.resolve}
-                          disabled={resolve.isPending}
-                          onClick={() => run(() => resolve.mutateAsync(c.id))}
-                          className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                          <Check className="size-3.5" />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                </>
-              }
-              tag={<DocumentTag doc={d} />}
-              amount={
-                d.can_view_amounts && d.gross != null ? (
-                  formatEuro(Number(d.gross))
-                ) : (
-                  <span className="text-xs font-normal text-muted-foreground">{C.amountsHidden}</span>
-                )
-              }
-              actions={
-                d.can_view_amounts && (
-                  <>
-                    <IconAction
-                      label={B.pdfPreview}
-                      testId="pdf-preview"
-                      onClick={() =>
-                        pdfPreview.open(
-                          docItems,
-                          docItems.findIndex((i) => i.id === `billing-document:${d.id}`),
-                        )
-                      }
-                    >
-                      <PdfIcon />
-                    </IconAction>
-                    <IconAction
-                      label={B.pdfDownload}
-                      testId="pdf-download"
-                      onClick={() => run(() => downloadBillingDocumentPdf(d.id, d.trainer_name))}
-                    >
-                      <Download className="size-4" />
-                    </IconAction>
-                    {d.course_count > 0 && d.kind !== "statement" && (
-                      <IconAction label={B.csvCourses} onClick={() => run(() => downloadBillingDocumentCsv(d.id))}>
-                        <span className="text-[10px] font-bold">CSV</span>
-                      </IconAction>
-                    )}
-                  </>
-                )
-              }
-            />
-          );
-        })
-      )}
-      {(actionError || resolve.isError) && (
-        <p className="border-t border-border px-4 py-2 text-sm text-destructive">{C.errors.generic}</p>
-      )}
-    </BillingBlock>
-  );
+  const searchedDocs = docs.filter((d) => matchesSearch(search, d.trainer_name, d.number));
+  const statusOptions = DOC_STATUSES.map((v) => ({ value: v, label: docStatusLabel[v], color: DOC_STATUS_COLOR[v] }));
+  const list = useListFilters({
+    rows: searchedDocs,
+    columns: [{ key: "status", label: LS.colStatus, values: (d) => [docStatusValue(d)], options: statusOptions }],
+    presets: DOC_STATUSES.map((v) => ({
+      id: v,
+      label: docStatusLabel[v],
+      color: DOC_STATUS_COLOR[v],
+      set: { status: [v] },
+      hideEmpty: v === "cancelled",
+    })),
+  });
 
   const issueErrorKey = issue.isError ? (creditNoteErrorCode(issue.error) as keyof typeof C.errors) : null;
   const skippedText = isCredit
@@ -588,37 +478,26 @@ export function BillingDocumentsBoard({
       : fill(B.checkSkippedStatements, { count: skipped.length });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <InvoicedMonthNotice invoice={invoicedBy} showLink={isAdmin} />
 
-      {/* Kopf des Monats */}
-      <section className="rounded-xl border border-border bg-card" data-testid="billing-month-head">
-        <div className="flex flex-wrap items-center gap-4 px-4 py-3.5">
-          <div className="min-w-60 flex-1">
-            <h2 className="font-heading text-base font-bold">{formatMonth(month)}</h2>
-            <p className="text-sm text-muted-foreground" data-testid={monthOpen ? "billing-month-open" : undefined}>
-              {monthOpen ? B.monthOpen : statusLine}
-            </p>
-          </div>
-        </div>
+      {/* Stand des Monats: eine Zeile unter dem Kopf, Prüfpunkte nur als kurze Hinweise */}
+      <section className="space-y-1.5 text-sm" data-testid="billing-month-head">
+        <p className="text-muted-foreground" data-testid={monthOpen ? "billing-month-open" : undefined}>
+          <b className="font-semibold text-foreground">{formatMonth(month)}</b> · {monthOpen ? B.monthOpen : statusLine}
+        </p>
         {readOnly ? (
-          <p
-            className="flex items-start gap-2 border-t border-border px-4 py-2.5 text-sm text-muted-foreground"
-            data-testid="billing-read-only"
-          >
+          <p className="flex items-start gap-2 text-muted-foreground" data-testid="billing-read-only">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" />
             {C.bookkeeperReadOnly}
           </p>
         ) : !canIssue ? (
-          <p className="flex items-start gap-2 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
+          <p className="flex items-start gap-2 text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" />
             {C.coordinatorNoButton}
           </p>
         ) : (
-          <div
-            className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 text-xs"
-            data-testid="billing-checks"
-          >
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs" data-testid="billing-checks">
             {settings?.billing_address_complete ? (
               <span className="inline-flex items-center gap-1.5 text-success">
                 <CheckCircle2 className="size-3.5" />
@@ -661,55 +540,187 @@ export function BillingDocumentsBoard({
             )}
           </div>
         )}
-        {(result || issueErrorKey) && (
-          <div className="border-t border-border px-4 py-2.5">
-            {result && (
-              <p className="flex items-center gap-2 text-sm font-medium text-success">
-                <CheckCircle2 className="size-4 shrink-0" />
-                {fill(isCredit ? B.issuedCredit : B.issuedStatements, {
-                  ...result,
-                })}
-              </p>
-            )}
-            {issueErrorKey && <p className="text-sm text-destructive">{C.errors[issueErrorKey]}</p>}
-          </div>
+        {result && (
+          <p className="flex items-center gap-2 font-medium text-success">
+            <CheckCircle2 className="size-4 shrink-0" />
+            {fill(isCredit ? B.issuedCredit : B.issuedStatements, {
+              ...result,
+            })}
+          </p>
         )}
+        {issueErrorKey && <p className="text-destructive">{C.errors[issueErrorKey]}</p>}
       </section>
 
-      <div
-        className={cn(
-          "grid items-start gap-4 lg:grid-cols-2",
-          canIssue ? BOARD_COLUMNS[kind] : "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
-        )}
-      >
-        {canIssue && (
-          <div className="space-y-4">
-            {preview.isError ? (
-              <p className="text-sm text-destructive">{t.common.error}</p>
-            ) : (
-              <>
-                {blockedBlock}
-                {changedBlock}
-                {freshBlock}
-              </>
-            )}
-          </div>
-        )}
-        <div>{createdBlock}</div>
-        <div className={cn("space-y-4", canIssue && "lg:col-span-2 xl:col-span-1")}>{aside}</div>
-      </div>
+      {canIssue && preview.isError && <p className="text-sm text-destructive">{t.common.error}</p>}
+      {canIssue && (
+        <ReviewCard
+          testId="billing-review"
+          title={
+            isCredit
+              ? reviewCount === 1
+                ? LS.reviewTitleCreditOne
+                : fill(LS.reviewTitleCredit, { count: reviewCount })
+              : reviewCount === 1
+                ? LS.reviewTitleStatementsOne
+                : fill(LS.reviewTitleStatements, { count: reviewCount })
+          }
+          reason={formatMonth(month)}
+          actions={issueButton}
+          expanded={search.trim() !== ""}
+        >
+          {reviewRows}
+        </ReviewCard>
+      )}
 
-      {confirming != null && (
+      <FilterBar
+        list={list}
+        pillsLabel={LS.colStatus}
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder={LS.searchPlaceholder}
+      />
+
+      <ListTable minWidth={720} testId="billing-created">
+        <colgroup>
+          <col className="w-[38%]" />
+          <col className="w-[22%]" />
+          <col className="w-[17%]" />
+          <col className="w-[12%]" />
+          <col className="w-[130px]" />
+        </colgroup>
+        <thead>
+          <tr>
+            <ListTh>{LS.colPerson}</ListTh>
+            <ListTh>{LS.colNumber}</ListTh>
+            <ListTh filter={<ColumnFilter list={list} column="status" />}>{LS.colStatus}</ListTh>
+            <ListTh align="right">{LS.colAmount}</ListTh>
+            <ListTh srOnly>{LS.colActions}</ListTh>
+          </tr>
+        </thead>
+        <tbody>
+          {documents.isLoading ? (
+            <ListEmptyRow colSpan={5}>{t.common.loading}</ListEmptyRow>
+          ) : documents.isError ? (
+            <ListEmptyRow colSpan={5}>
+              <span className="text-destructive">{t.common.error}</span>
+            </ListEmptyRow>
+          ) : list.filtered.length === 0 ? (
+            docs.length === 0 ? (
+              <ListEmptyRow colSpan={5}>{isCredit ? B.createdNone : B.createdNoneStatements}</ListEmptyRow>
+            ) : (
+              <ListEmptyRow
+                colSpan={5}
+                onReset={() => {
+                  list.clear();
+                  setSearch("");
+                }}
+              />
+            )
+          ) : (
+            list.filtered.map((d) => {
+              const open = openComments.get(d.id) ?? [];
+              const status = docStatusValue(d);
+              return (
+                <ListRow
+                  key={d.id}
+                  testId="billing-document-row"
+                  muted={d.status === "cancelled" || d.status === "superseded"}
+                >
+                  <ListCell>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 font-semibold text-foreground">{d.trainer_name}</span>
+                      {d.purpose === "coordination" && (
+                        <span className="shrink-0 text-[13px] text-muted-foreground">{B.coordination}</span>
+                      )}
+                      {open.map((c) => (
+                        <span
+                          key={c.id}
+                          className="flex min-w-0 items-center gap-1 text-[13px] text-warning"
+                          data-testid="billing-comment"
+                          title={c.body}
+                        >
+                          <MessageSquare className="size-3.5 shrink-0" />
+                          <span className="truncate">„{c.body}“</span>
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              title={B.resolve}
+                              aria-label={B.resolve}
+                              disabled={resolve.isPending}
+                              onClick={() => run(() => resolve.mutateAsync(c.id))}
+                              className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              <Check className="size-3.5" />
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </span>
+                  </ListCell>
+                  <ListCell className="text-muted-foreground tabular-nums">
+                    {d.number ?? fill(C.version, { version: d.version })}
+                    {d.status === "open" && d.review_due && (
+                      <span className="text-[13px]"> · {fill(B.reviewUntil, { date: formatDateDE(d.review_due) })}</span>
+                    )}
+                  </ListCell>
+                  <ListCell>
+                    <DocumentTag doc={d} color={DOC_STATUS_COLOR[status]} />
+                  </ListCell>
+                  <ListCell align="right" className="font-semibold">
+                    {d.can_view_amounts && d.gross != null ? (
+                      formatEuro(Number(d.gross))
+                    ) : (
+                      <span className="text-xs font-normal text-muted-foreground">{C.amountsHidden}</span>
+                    )}
+                  </ListCell>
+                  <ListCell className="pr-2">
+                    {d.can_view_amounts && (
+                      <span className="flex items-center justify-end">
+                        <IconAction
+                          label={B.pdfPreview}
+                          testId="pdf-preview"
+                          onClick={() =>
+                            pdfPreview.open(
+                              docItems,
+                              docItems.findIndex((i) => i.id === `billing-document:${d.id}`),
+                            )
+                          }
+                        >
+                          <PdfIcon />
+                        </IconAction>
+                        <IconAction
+                          label={B.pdfDownload}
+                          testId="pdf-download"
+                          onClick={() => run(() => downloadBillingDocumentPdf(d.id, d.trainer_name))}
+                        >
+                          <Download className="size-4" />
+                        </IconAction>
+                        {d.course_count > 0 && d.kind !== "statement" && (
+                          <IconAction label={B.csvCourses} onClick={() => run(() => downloadBillingDocumentCsv(d.id))}>
+                            <span className="text-[10px] font-bold">CSV</span>
+                          </IconAction>
+                        )}
+                      </span>
+                    )}
+                  </ListCell>
+                </ListRow>
+              );
+            })
+          )}
+        </tbody>
+      </ListTable>
+      {(actionError || resolve.isError) && <p className="text-sm text-destructive">{C.errors.generic}</p>}
+
+      {/* Seitenspezifisches (Überweisung bzw. Lohnliste) als eigene Card unter der Liste */}
+      {aside && <div className="grid items-start gap-4 lg:grid-cols-2">{aside}</div>}
+
+      {confirming && (
         <Modal
           title={fill(
-            confirming === "changed"
-              ? B.confirmCorrectionsTitle
-              : isCredit
-                ? B.confirmCreditTitle
-                : B.confirmStatementsTitle,
+            onlyCorrections ? B.confirmCorrectionsTitle : isCredit ? B.confirmCreditTitle : B.confirmStatementsTitle,
             { month: formatMonth(month) },
           )}
-          onClose={() => setConfirming(null)}
+          onClose={() => setConfirming(false)}
         >
           <p className="mb-1 text-sm text-muted-foreground">
             {fill(isCredit ? B.confirmCreditText : B.confirmStatementsText, {
@@ -717,13 +728,13 @@ export function BillingDocumentsBoard({
               days: settings?.review_days ?? 0,
             })}
           </p>
-          {confirming === "changed" && (
+          {changed.length > 0 && (
             <p className="mb-3 text-xs text-muted-foreground">
               {isCredit ? B.confirmCorrectionCredit : B.confirmCorrectionStatement}
             </p>
           )}
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setConfirming(null)}>
+            <Button variant="outline" onClick={() => setConfirming(false)}>
               {t.common.cancel}
             </Button>
             <Button onClick={onIssue} data-testid="confirm-issue">

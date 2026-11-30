@@ -1,33 +1,42 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, ChevronLeft, Copy, Mail, Paperclip, Reply } from "lucide-react";
+import { AlertTriangle, Check, Copy, Mail, Paperclip, Reply } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Drawer } from "@/components/ui/drawer";
 import { CompanyBadge } from "@/components/app-shell/company-badge";
-import { NoSearchResults, SearchInput } from "@/components/list-toolbar";
+import { matchesSearch } from "@/components/list-toolbar";
+import {
+  ColumnFilter,
+  FilterBar,
+  ListAvatar,
+  ListCell,
+  ListEmptyRow,
+  ListRow,
+  ListTable,
+  ListTh,
+  ReviewButton,
+  ReviewCard,
+  ReviewMeta,
+  ReviewRow,
+  reviewLinkClass,
+  useListFilters,
+} from "@/components/list-page";
+import { HintBadge, StatusTag } from "@/components/status-tag";
 import { StatusPill } from "@/components/platform/compact";
 import {
   useAddSupportNote,
+  useAllSupportMessages,
   useSetSupportMessageAnswered,
-  useSupportInbox,
-  useSupportInboxCounts,
   useSupportNotes,
 } from "@/hooks/useSupport";
-import {
-  isUndelivered,
-  type SupportInboxCounts,
-  type SupportInboxFilter,
-  type SupportInboxState,
-  type SupportMessage,
-} from "@/lib/support";
+import type { HelpRole } from "@/hooks/useWorkspace";
+import { isUndelivered, type SupportMessage, type SupportTopic } from "@/lib/support";
+import type { FilterColumn, FilterPreset, TagColor } from "@/lib/listFilters";
 import { fillTemplate, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
-import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
-
-export const SUPPORT_STATES: SupportInboxState[] = ["open", "answered", "all"];
-const FILTERS: SupportInboxFilter[] = ["all", "question", "problem", "idea", "other", "undelivered"];
 
 type Group = "today" | "yesterday" | "week" | "month" | "older";
 
@@ -64,10 +73,6 @@ function formatFull(value: string) {
   });
 }
 
-function filterCount(counts: SupportInboxCounts | undefined, filter: SupportInboxFilter) {
-  return counts?.[filter];
-}
-
 /** Vorschau für Listen: Nachricht ohne Begrüßungszeile, Zeilenumbrüche als Leerzeichen. */
 export function firstLine(text: string) {
   const withoutGreeting = text.replace(/^\s*(hallo|hi|hey|liebe[sr]?|guten (tag|morgen|abend))\b[^\n]*\n+/i, "");
@@ -92,208 +97,231 @@ export function UndeliveredIcon({ className }: { className?: string }) {
   );
 }
 
-/** Offen / Beantwortet / Alle als Segment-Schalter (steht neben dem Seitentitel). */
-export function SupportStateToggle({
-  state,
-  onChange,
-}: {
-  state: SupportInboxState;
-  onChange: (next: SupportInboxState) => void;
-}) {
-  const { data: counts } = useSupportInboxCounts({ state, search: "" });
-  return (
-    <div
-      role="group"
-      aria-label={t.help.inbox.stateLabel}
-      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5"
-    >
-      {SUPPORT_STATES.map((s) => {
-        const active = state === s;
-        const n = s === "all" ? undefined : counts?.[s];
-        return (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(s)}
-            className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
-              active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.help.inbox.states[s]}
-            {n !== undefined && <span className="text-xs text-muted-foreground">{n}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
+const TOPIC_COLOR: Record<SupportTopic, TagColor> = {
+  question: "lavender",
+  problem: "coral",
+  idea: "sage",
+  other: "gray",
+};
+const TOPICS: SupportTopic[] = ["question", "problem", "idea", "other"];
+const ROLE_COLOR: Record<HelpRole, TagColor> = {
+  admin: "petrol",
+  coordinator: "sky",
+  bookkeeper: "rose",
+  trainer: "lavender",
+  platform: "gray",
+};
+const ROLES: HelpRole[] = ["admin", "coordinator", "bookkeeper", "trainer", "platform"];
+type SupportStatus = "open" | "answered";
+const STATUS_COLOR: Record<SupportStatus, TagColor> = { open: "sand", answered: "sage" };
+
+function replyHref(m: SupportMessage) {
+  const subject = t.help.inbox.replySubject.replace("{topic}", t.help.contact.topics[m.topic]);
+  return m.sender_email ? `mailto:${m.sender_email}?subject=${encodeURIComponent(subject)}` : null;
 }
 
 /**
- * Posteingang des Kontaktformulars: Themen-Pills und Suche über der geteilten Ansicht, links eine
- * einzeilige Liste (Seiten zu je 20, Häkchen zum Abhaken), rechts die Nachricht über die volle
- * Breite mit Absenderzeile, Verlauf (Nachricht, interne Notizen, beantwortet) und Notizfeld.
+ * Support im Listen-Schema: Prüf-Card für offene Nachrichten, die nicht per E-Mail zugestellt wurden,
+ * Status-Pills Offen/Beantwortet (ersetzen die Reiter), Spaltenfilter Von (Rolle), Kategorie und
+ * Status. Alle Nachrichten liegen im Client; Klick öffnet die Nachricht im Seitenpanel (Verlauf,
+ * interne Notizen, beantwortet markieren). `initialSelected` (?m=<id>) öffnet eine Nachricht direkt.
  */
-export function SupportInbox({
-  state,
-  initialSelected,
-}: {
-  state: SupportInboxState;
-  initialSelected?: string | null;
-}) {
-  const [filter, setFilter] = useState<SupportInboxFilter>("all");
+export function SupportInbox({ initialSelected }: { initialSelected?: string | null }) {
+  const L = t.listSchema.support;
+  const { data, isLoading, isError } = useAllSupportMessages();
+  const setAnswered = useSetSupportMessageAnswered();
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(initialSelected ?? null);
-  // Auf schmalen Bildschirmen: Liste oder Nachricht.
-  const [showDetail, setShowDetail] = useState(!!initialSelected);
-  const deferredSearch = useDeferredValue(search);
 
-  const query = useMemo(
-    () => ({ state, filter, search: deferredSearch }),
-    [state, filter, deferredSearch],
+  const messages = useMemo(() => data ?? [], [data]);
+  const searched = messages.filter((m) =>
+    matchesSearch(search, m.sender_name, m.sender_email, m.message, m.company_name),
   );
-  const inbox = useSupportInbox(query);
-  const { data: counts } = useSupportInboxCounts({ state, search: deferredSearch });
-
-  const messages = useMemo(() => inbox.data?.pages.flat() ?? [], [inbox.data]);
-  const total = filterCount(counts, filter);
-  const filtered = filter !== "all" || deferredSearch.trim() !== "";
-  const selected = messages.find((m) => m.id === selectedId) ?? messages[0] ?? null;
-
-  const groups = useMemo(() => {
-    const now = new Date();
-    const out: { group: Group; items: SupportMessage[] }[] = [];
-    for (const m of messages) {
-      const group = groupOf(m.created_at, now);
-      const last = out[out.length - 1];
-      if (last?.group === group) last.items.push(m);
-      else out.push({ group, items: [m] });
-    }
-    return out;
-  }, [messages]);
-
-  function resetFilters() {
-    setFilter("all");
-    setSearch("");
-  }
+  const statusLabel: Record<SupportStatus, string> = { open: L.open, answered: L.answered };
+  const columns: FilterColumn<SupportMessage>[] = [
+    {
+      key: "role",
+      label: L.colFrom,
+      values: (m) => [m.role],
+      options: ROLES.map((r) => ({ value: r, label: t.help.roles[r], color: ROLE_COLOR[r] })),
+    },
+    {
+      key: "topic",
+      label: L.colCategory,
+      values: (m) => [m.topic],
+      options: TOPICS.map((v) => ({ value: v, label: t.help.inbox.filters[v], color: TOPIC_COLOR[v] })),
+    },
+    {
+      key: "status",
+      label: L.colStatus,
+      values: (m) => [m.answered_at ? "answered" : "open"],
+      options: (["open", "answered"] as const).map((v) => ({ value: v, label: statusLabel[v], color: STATUS_COLOR[v] })),
+    },
+  ];
+  const presets: FilterPreset[] = (["open", "answered"] as const).map((v) => ({
+    id: v,
+    label: statusLabel[v],
+    color: STATUS_COLOR[v],
+    set: { status: [v] },
+  }));
+  // Wie bisher startet der Posteingang bei den offenen Nachrichten.
+  const list = useListFilters({ rows: searched, columns, presets, initial: { status: ["open"] } });
+  const undelivered = searched.filter((m) => !m.answered_at && isUndelivered(m.mail_status));
+  const selected = messages.find((m) => m.id === selectedId) ?? null;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div role="group" aria-label={t.help.inbox.filterLabel} className="flex flex-wrap items-center gap-1.5">
-          {FILTERS.map((f) => {
-            const n = filterCount(counts, f);
-            if (f !== "all" && f !== filter && !n) return null;
-            const selectedFilter = filter === f;
-            return (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={selectedFilter}
-                onClick={() => setFilter(selectedFilter && f !== "all" ? "all" : f)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
-                  selectedFilter
-                    ? PILL_ACTIVE
-                    : "border-border bg-card text-foreground/80 hover:border-muted-foreground",
-                )}
-              >
-                {t.help.inbox.filters[f]}
-                {n !== undefined && (
-                  <span className={cn("font-bold tabular-nums", selectedFilter ? PILL_ACTIVE_COUNT : "text-muted-foreground")}>
-                    {n}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={t.platformAdmin.supportSearch}
-          className="sm:ml-auto sm:w-64"
-        />
-      </div>
-
-      <section
-        className="grid overflow-hidden rounded-xl border border-border bg-card lg:h-[max(560px,calc(100dvh-220px))] lg:grid-cols-[minmax(320px,440px)_minmax(0,1fr)]"
-        data-testid="support-inbox"
+    <>
+      <ReviewCard
+        testId="support-review"
+        title={undelivered.length === 1 ? L.reviewTitleOne : fillTemplate(L.reviewTitle, { count: undelivered.length })}
+        reason={L.reviewReason}
+        expanded={search.trim() !== ""}
       >
-        <div
-          className={cn(
-            "flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border",
-            showDetail && selected && "max-lg:hidden",
-          )}
-        >
-          {inbox.isLoading ? (
-            <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
-          ) : inbox.isError ? (
-            <p className="p-6 text-sm text-destructive">{t.common.error}</p>
-          ) : messages.length === 0 ? (
-            filtered ? (
-              <NoSearchResults onReset={resetFilters} />
-            ) : (
-              <p className="p-10 text-center text-sm text-muted-foreground">
-                {state === "open" && (counts?.answered ?? 0) > 0 ? t.help.inbox.allOpenDone : t.help.inbox.empty}
-              </p>
-            )
-          ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto max-lg:max-h-[560px]" aria-label={t.help.inbox.title} role="list">
-              {groups.map(({ group, items }) => (
-                <div key={group} role="presentation">
-                  <h3 className="sticky top-0 z-10 bg-card px-3 pt-2 pb-1 text-[11px] font-bold tracking-[0.06em] text-muted-foreground uppercase">
-                    {t.help.inbox.groups[group]}
-                  </h3>
-                  {items.map((m) => (
-                    <MessageRow
-                      key={m.id}
-                      message={m}
-                      group={group}
-                      selected={selected?.id === m.id}
-                      onSelect={() => {
-                        setSelectedId(m.id);
-                        setShowDetail(true);
-                      }}
-                    />
-                  ))}
-                </div>
-              ))}
-              {(inbox.hasNextPage || (total ?? 0) > messages.length) && (
-                <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2.5 text-[13px]">
-                  <span className="text-muted-foreground">
-                    {t.help.inbox.shownOf
-                      .replace("{shown}", String(messages.length))
-                      .replace("{total}", String(total ?? messages.length))}
-                  </span>
-                  {inbox.hasNextPage && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={inbox.isFetchingNextPage}
-                      onClick={() => inbox.fetchNextPage()}
-                    >
-                      {t.help.inbox.loadMore}
-                    </Button>
+        {undelivered.map((m) => {
+          const href = replyHref(m);
+          return (
+            <ReviewRow
+              key={m.id}
+              testId="support-review-row"
+              onOpen={() => setSelectedId(m.id)}
+              what={
+                <>
+                  <span className="font-semibold">{senderLabel(m)}</span>
+                  <ReviewMeta>{formatSupportTime(m.created_at)}</ReviewMeta>
+                </>
+              }
+              who={
+                <HintBadge tone="danger" title={t.help.inbox.status[m.mail_status]}>
+                  {L.tagUndelivered}
+                </HintBadge>
+              }
+              hint={<span className="truncate text-[13px] text-muted-foreground">{firstLine(m.message)}</span>}
+              actions={
+                <>
+                  <ReviewButton
+                    disabled={setAnswered.isPending}
+                    onClick={() => setAnswered.mutate({ id: m.id, answered: true })}
+                  >
+                    {t.help.inbox.answered}
+                  </ReviewButton>
+                  {href && (
+                    <a href={href} title={t.platformAdmin.replyHint} className={reviewLinkClass(true)}>
+                      <Reply />
+                      {t.platformAdmin.reply}
+                    </a>
                   )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                </>
+              }
+            />
+          );
+        })}
+      </ReviewCard>
 
-        <div className={cn("min-h-0 min-w-0 overflow-y-auto", !(showDetail && selected) && "max-lg:hidden")}>
-          {selected ? (
-            <MessageDetail key={selected.id} message={selected} onBack={() => setShowDetail(false)} />
-          ) : (
-            messages.length > 0 && (
-              <p className="m-auto p-10 text-center text-sm text-muted-foreground">{t.platformAdmin.pickMessage}</p>
+      <FilterBar
+        list={list}
+        pillsLabel={t.help.inbox.stateLabel}
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder={t.platformAdmin.supportSearch}
+      />
+
+      <ListTable minWidth={820} testId="support-inbox">
+        <colgroup>
+          <col className="w-[25%]" />
+          <col className="w-[14%]" />
+          <col />
+          <col className="w-[12%]" />
+          <col className="w-[14%]" />
+          <col className="w-[52px]" />
+        </colgroup>
+        <thead>
+          <tr>
+            <ListTh filter={<ColumnFilter list={list} column="role" />}>{L.colFrom}</ListTh>
+            <ListTh filter={<ColumnFilter list={list} column="topic" />}>{L.colCategory}</ListTh>
+            <ListTh>{L.colMessage}</ListTh>
+            <ListTh>{L.colReceived}</ListTh>
+            <ListTh filter={<ColumnFilter list={list} column="status" />}>{L.colStatus}</ListTh>
+            <ListTh srOnly>{t.help.inbox.markAnswered}</ListTh>
+          </tr>
+        </thead>
+        <tbody>
+          {isLoading ? (
+            <ListEmptyRow colSpan={6}>{t.common.loading}</ListEmptyRow>
+          ) : isError ? (
+            <ListEmptyRow colSpan={6}>
+              <span className="text-destructive">{t.common.error}</span>
+            </ListEmptyRow>
+          ) : messages.length === 0 ? (
+            <ListEmptyRow colSpan={6}>{t.help.inbox.empty}</ListEmptyRow>
+          ) : list.filtered.length === 0 ? (
+            // Nur „Offen“ gewählt und nichts offen: freundlicher Hinweis statt „keine Treffer“.
+            !search.trim() &&
+            (list.state.status ?? []).join() === "open" &&
+            Object.entries(list.state).every(([k, v]) => k === "status" || v.length === 0) ? (
+              <ListEmptyRow colSpan={6}>{t.help.inbox.allOpenDone}</ListEmptyRow>
+            ) : (
+              <ListEmptyRow
+                colSpan={6}
+                onReset={() => {
+                  list.clear();
+                  setSearch("");
+                }}
+              />
             )
+          ) : (
+            list.filtered.map((m) => {
+              const answered = !!m.answered_at;
+              return (
+                <ListRow key={m.id} testId="support-message" onOpen={() => setSelectedId(m.id)}>
+                  <ListCell title={m.sender_email ?? undefined}>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <ListAvatar initials={getInitials(m.sender_name ?? "", m.sender_email ?? "?")} />
+                      <span className="min-w-0 truncate">
+                        <span className={cn(answered ? "font-medium" : "font-semibold text-foreground")}>
+                          {senderLabel(m)}
+                        </span>
+                        <span className="ml-1.5 text-[13px] text-muted-foreground">{t.help.roles[m.role]}</span>
+                      </span>
+                      {isUndelivered(m.mail_status) && <UndeliveredIcon />}
+                    </span>
+                  </ListCell>
+                  <ListCell>
+                    <StatusTag color={TOPIC_COLOR[m.topic]}>{t.help.inbox.filters[m.topic]}</StatusTag>
+                  </ListCell>
+                  <ListCell className="text-muted-foreground" title={firstLine(m.message)}>
+                    {firstLine(m.message)}
+                  </ListCell>
+                  <ListCell className="text-muted-foreground tabular-nums" title={formatFull(m.created_at)}>
+                    {formatSupportTime(m.created_at)}
+                  </ListCell>
+                  <ListCell>
+                    <StatusTag color={STATUS_COLOR[answered ? "answered" : "open"]}>
+                      {statusLabel[answered ? "answered" : "open"]}
+                    </StatusTag>
+                  </ListCell>
+                  <ListCell stop className="px-2">
+                    <AnsweredToggle message={m} />
+                  </ListCell>
+                </ListRow>
+              );
+            })
           )}
-        </div>
-      </section>
-    </div>
+        </tbody>
+      </ListTable>
+
+      <Drawer
+        open={!!selected}
+        onClose={() => setSelectedId(null)}
+        title={selected ? t.help.contact.topics[selected.topic] : ""}
+        className="max-w-2xl"
+      >
+        {selected && (
+          <div className="-mx-6 -my-5">
+            <MessageDetail key={selected.id} message={selected} />
+          </div>
+        )}
+      </Drawer>
+    </>
   );
 }
 
@@ -312,7 +340,7 @@ function AnsweredToggle({ message: m }: { message: SupportMessage }) {
       onClick={() => setAnswered.mutate({ id: m.id, answered: !answered })}
       data-testid="support-row-toggle"
       className={cn(
-        "relative z-10 grid size-[26px] shrink-0 place-items-center rounded-md border transition-colors disabled:opacity-60",
+        "grid size-[26px] shrink-0 place-items-center rounded-md border transition-colors disabled:opacity-60",
         answered
           ? "border-transparent bg-success-bg text-success hover:bg-muted hover:text-muted-foreground"
           : "border-border bg-card text-muted-foreground hover:border-success hover:bg-success-bg hover:text-success",
@@ -320,63 +348,6 @@ function AnsweredToggle({ message: m }: { message: SupportMessage }) {
     >
       <Check className="size-3.5" />
     </button>
-  );
-}
-
-function MessageRow({
-  message: m,
-  group,
-  selected,
-  onSelect,
-}: {
-  message: SupportMessage;
-  group: Group;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const answered = !!m.answered_at;
-  return (
-    <div
-      role="listitem"
-      data-testid="support-message"
-      className={cn(
-        "relative flex items-center gap-2 border-b border-l-3 border-b-border/60 border-l-transparent py-1.5 pr-3 pl-2.5 text-[13.5px] transition-colors hover:bg-muted/50",
-        selected && "border-l-primary bg-accent hover:bg-accent",
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn("size-[7px] shrink-0 rounded-full", answered ? "bg-border" : "bg-warning")}
-      />
-      {m.company_id && m.company_name ? (
-        <CompanyBadge id={m.company_id} name={m.company_name} className="size-[22px] rounded-md text-[10px]" />
-      ) : (
-        <span aria-hidden="true" className="size-[22px] shrink-0" />
-      )}
-      <button
-        type="button"
-        aria-current={selected || undefined}
-        onClick={onSelect}
-        className="flex min-w-0 flex-1 items-center gap-2 text-left after:absolute after:inset-0"
-      >
-        <span
-          className={cn(
-            "max-w-[150px] shrink-0 truncate",
-            answered ? "font-medium text-muted-foreground" : "font-bold",
-          )}
-        >
-          {senderLabel(m)}
-        </span>
-        <span className="min-w-0 truncate text-[13px] text-muted-foreground">
-          {t.help.inbox.filters[m.topic]} · {firstLine(m.message)}
-        </span>
-      </button>
-      {isUndelivered(m.mail_status) && <UndeliveredIcon className="relative z-10" />}
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={formatFull(m.created_at)}>
-        {formatSupportTime(m.created_at, group)}
-      </span>
-      <AnsweredToggle message={m} />
-    </div>
   );
 }
 
@@ -403,7 +374,7 @@ function CopyEmail({ email }: { email: string }) {
   );
 }
 
-function MessageDetail({ message: m, onBack }: { message: SupportMessage; onBack: () => void }) {
+function MessageDetail({ message: m }: { message: SupportMessage }) {
   const setAnswered = useSetSupportMessageAnswered();
   const { data: notes } = useSupportNotes(m.id);
   const answered = !!m.answered_at;
@@ -422,12 +393,7 @@ function MessageDetail({ message: m, onBack }: { message: SupportMessage; onBack
 
   return (
     <article className="flex flex-col" aria-label={t.help.contact.topics[m.topic]} data-testid="support-detail">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border/60 bg-card px-4 py-2.5 sm:px-5">
-        <Button type="button" variant="ghost" size="sm" className="lg:hidden" onClick={onBack}>
-          <ChevronLeft />
-          {D.allMessages}
-        </Button>
-        <h2 className="min-w-0 truncate font-heading text-base font-bold">{t.help.contact.topics[m.topic]}</h2>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-card px-4 py-2.5 sm:px-5">
         {answered ? (
           <StatusPill tone="ok">{t.help.inbox.answered}</StatusPill>
         ) : (

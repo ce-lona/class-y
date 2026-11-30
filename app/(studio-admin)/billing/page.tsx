@@ -7,6 +7,7 @@ import { BillingPayrollCard, BillingPayrollGroups } from "@/components/billing/b
 import { BillingTransferCard } from "@/components/billing/billing-transfer-card";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
 import { MonthPicker } from "@/components/month-picker";
+import { ListHeader, ListPage } from "@/components/list-page";
 import { CompanyInvoicesPanel } from "@/components/platform-invoices/company-invoices-panel";
 import { useBillingMonth } from "@/hooks/useBillingMonth";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
@@ -63,27 +64,27 @@ function BillingContent({ company }: { company: ManagedCompany }) {
         : t.billingPage.subtitle.freelancer;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.billing.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {tab !== "invoices" && ready && <MonthPicker {...pickerProps} />}
-          <BillingTabs
-            value={tab}
-            showInvoices={canReadAll}
-            counts={{
-              freelancer: pending("credit_note"),
-              employees: statements ? pending("statement") : 0,
-            }}
-            onChange={(next) =>
-              router.replace(next === "freelancer" ? "/billing" : `/billing?tab=${next}`, { scroll: false })
-            }
-          />
-        </div>
-      </div>
+    <ListPage width={1120}>
+      <ListHeader
+        title={t.billing.title}
+        subtitle={subtitle}
+        actions={
+          <>
+            {tab !== "invoices" && ready && <MonthPicker {...pickerProps} />}
+            <BillingTabs
+              value={tab}
+              showInvoices={canReadAll}
+              counts={{
+                freelancer: pending("credit_note"),
+                employees: statements ? pending("statement") : 0,
+              }}
+              onChange={(next) =>
+                router.replace(next === "freelancer" ? "/billing" : `/billing?tab=${next}`, { scroll: false })
+              }
+            />
+          </>
+        }
+      />
       {tab === "invoices" ? (
         <CompanyInvoicesPanel company={company} />
       ) : !ready ? null : tab === "freelancer" ? (
@@ -110,7 +111,7 @@ function BillingContent({ company }: { company: ManagedCompany }) {
       ) : (
         <p className="text-sm text-muted-foreground">{t.billingPage.payroll.empty}</p>
       )}
-    </div>
+    </ListPage>
   );
 }
 

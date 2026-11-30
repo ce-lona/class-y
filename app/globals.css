@@ -50,6 +50,14 @@
   --color-link-400: var(--link-400);
   --color-link-500: var(--link-500);
   --color-link-600: var(--link-600);
+  --color-tag-sage: var(--tag-sage);
+  --color-tag-petrol: var(--tag-petrol);
+  --color-tag-sky: var(--tag-sky);
+  --color-tag-lavender: var(--tag-lavender);
+  --color-tag-rose: var(--tag-rose);
+  --color-tag-sand: var(--tag-sand);
+  --color-tag-coral: var(--tag-coral);
+  --color-tag-gray: var(--tag-gray);
   --color-course-1: var(--course-1);
   --color-course-2: var(--course-2);
   --color-course-3: var(--course-3);
@@ -132,6 +140,17 @@
   --note: #5B4BA8;
   --note-bg: #F0EEFA;
   --destructive-bg: #FDECEC;
+
+  /* Listen-Tags (Punkt auf neutralem Tag): Status, Kategorie, Rolle. Gleiche Farbe in Pill und Zeile,
+     siehe components/status-tag.tsx und design/prototypes/listen-schema.html. */
+  --tag-sage: #7FB08A;
+  --tag-petrol: #4E9A95;
+  --tag-sky: #6FAAD8;
+  --tag-lavender: #9089DC;
+  --tag-rose: #CC8DB8;
+  --tag-sand: #E0A84E;
+  --tag-coral: #E2806F;
+  --tag-gray: #ABA59C;
 
   /* Kurstyp-Palette: 8 Töne, bewusst ohne Status-Rot/Grün/Amber */
   --course-1: #5450C4;
@@ -217,6 +236,14 @@
   --note-bg: rgba(120, 100, 220, 0.18);
   --destructive: #F38A8A;
   --destructive-bg: rgba(220, 38, 38, 0.2);
+  --tag-sage: #92C49C;
+  --tag-petrol: #66B4AE;
+  --tag-sky: #88BDE6;
+  --tag-lavender: #A9A3EE;
+  --tag-rose: #DBA4C8;
+  --tag-sand: #EBBB6A;
+  --tag-coral: #EE9887;
+  --tag-gray: #9E998F;
   --course-1: #A3A2F0;
   --course-2: #C79BD6;
   --course-3: #E58AB6;

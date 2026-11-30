@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ensureAdminHasCompany, loginAsPlatformAdmin, uniqueEmail, uniqueName } from "./helpers";
+import { ensureAdminHasCompany, findTeamRow, loginAsPlatformAdmin, uniqueEmail, uniqueName } from "./helpers";
 
 // DSGVO-Flows gegen den lokalen Stack (`supabase start`, `supabase functions serve` für
 // invite-trainer): Datenauskunft, Konto-Löschung durch Admins und Company-Offboarding.
@@ -31,7 +31,7 @@ test("Datenschutz: Firma-Export unter Firma, Datenauskunft und Konto löschen im
 
   // Personal › Person: Datenauskunft als JSON
   await page.goto("/team");
-  await page.getByTestId("team-row").filter({ hasText: personEmail }).click();
+  await (await findTeamRow(page, personEmail)).click();
   const panel = page.getByTestId("person-panel");
   const personDownload = page.waitForEvent("download");
   await panel.getByRole("button", { name: "Datenauskunft JSON" }).click();

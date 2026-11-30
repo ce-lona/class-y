@@ -2,6 +2,7 @@ import { platformAdminEn } from "./en-platform-admin";
 import { overviewHomeEn } from "./en-overview-home";
 import { profileCardsEn } from "./en-profile-cards";
 import { teamGroupsEn } from "./en-team-groups";
+import { listSchemaEn } from "./en-list-schema";
 import { personPanelEn } from "./en-person-panel";
 // English UI texts. Same structure as i18n/de.ts; TypeScript (type Messages) reports missing
 // or extra keys. New texts go into de.ts and here.
@@ -2676,6 +2677,7 @@ export const en: Messages = {
   billingPage: billingPageEn,
   profileCards: profileCardsEn,
   teamGroups: teamGroupsEn,
+  listSchema: listSchemaEn,
   personPanel: personPanelEn,
   overviewHome: overviewHomeEn,
   platformAdmin: platformAdminEn,

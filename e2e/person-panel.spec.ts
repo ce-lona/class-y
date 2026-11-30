@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { createActiveTrainer, endTrainerContract, ensureAdminHasCompany, loginAsPlatformAdmin, uniqueName } from "./helpers";
+import {
+  createActiveTrainer,
+  endTrainerContract,
+  ensureAdminHasCompany,
+  findTeamRow,
+  loginAsPlatformAdmin,
+  uniqueName,
+} from "./helpers";
 
 // Personal › Person (Seitenpanel, zweispaltig): Abrechnungsnummer im Kopf, Abschnitte einzeln
 // bearbeiten, Rückfrage mit Auswirkungen beim Speichern, Firma pflegt Stammdaten (gilt als
@@ -16,7 +23,7 @@ test("Personen-Panel: Nummer im Kopf, Stammdaten durch die Firma, Auswirkungen b
 
   try {
     await page.goto("/team");
-    await page.getByTestId("team-row").filter({ hasText: name }).click();
+    await (await findTeamRow(page, name)).click();
     const panel = page.getByTestId("person-panel");
     await expect(panel.getByRole("heading", { name })).toBeVisible();
     await expect(panel.getByTestId("panel-billing-number")).toHaveText(/^Nr\. \S+/);

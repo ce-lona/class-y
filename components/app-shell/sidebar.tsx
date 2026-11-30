@@ -252,7 +252,7 @@ function usePlatformNavItems(enabled: boolean): NavItem[] {
   const openCorrections = (corrections ?? []).filter((r) => r.status === "open").length;
   const warn = (n: number | undefined) => (n ? { count: n, countTone: "warning" as const } : {});
   return [
-    { href: "/companies", label: t.shell.platformOverview, icon: Layers },
+    { href: "/companies", label: t.listSchema.companies.title, icon: Layers },
     { href: "/support", label: t.shell.support, icon: Inbox, ...warn(supportCounts?.open) },
     { href: "/platform-invoices", label: t.platformInvoices.navPlatform, icon: FileText, ...warn(openCorrections) },
     {

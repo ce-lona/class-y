@@ -2,6 +2,7 @@ import { platformAdminDe } from "./de-platform-admin";
 import { overviewHomeDe } from "./de-overview-home";
 import { profileCardsDe } from "./de-profile-cards";
 import { teamGroupsDe } from "./de-team-groups";
+import { listSchemaDe } from "./de-list-schema";
 import { personPanelDe } from "./de-person-panel";
 import { billingSettingsDe } from "./de-billing-settings";
 import { billingPageDe } from "./de-billing-page";
@@ -2681,6 +2682,7 @@ export const de = {
   billingPage: billingPageDe,
   profileCards: profileCardsDe,
   teamGroups: teamGroupsDe,
+  listSchema: listSchemaDe,
   personPanel: personPanelDe,
   overviewHome: overviewHomeDe,
   platformAdmin: platformAdminDe,
