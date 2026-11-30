@@ -42,15 +42,6 @@ export async function getMyContracts(): Promise<MyContract[]> {
   return (data ?? []) as MyContract[];
 }
 
-/** Trainer:in bestätigt eine aus dem Altverfahren übernommene Zustimmung zum Gutschriftverfahren. */
-export async function confirmCreditNoteConsent(contractId: string): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase.rpc("confirm_credit_note_consent", {
-    target_contract_id: contractId,
-  });
-  if (error) throw error;
-}
-
 /** Trainer:in nimmt ein Angebot an; erst danach ist der Contract wirksam. */
 export async function acceptContract(contractId: string): Promise<void> {
   const supabase = createClient();

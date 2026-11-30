@@ -12,7 +12,7 @@ import {
 } from "@/components/contract-status-badge";
 import { useAuthStore } from "@/store/authStore";
 import { useViewedPerson } from "@/hooks/useViewAs";
-import { useConfirmCreditNoteConsent, useMyContracts, useRespondToContract } from "@/hooks/useContracts";
+import { useMyContracts, useRespondToContract } from "@/hooks/useContracts";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
 import { EmploymentTypeRequestSection } from "@/components/employment-type-request";
 import { useMyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
@@ -131,7 +131,6 @@ function MyContractCard({
   onDecline: () => void;
   onComplete: () => void;
 }) {
-  const confirmConsent = useConfirmCreditNoteConsent();
   const isOffer = c.status === "pending";
   const gaps = gapChecks(c.master_data_gaps).map((key) => t.contractBoard.drawer.checkLabels[key]);
   const amount = new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "EUR" }).format(
@@ -253,26 +252,6 @@ function MyContractCard({
         )}
 
         <EmploymentTypeRequestSection contract={c} requests={requests} />
-
-        {c.credit_note_consent_source === "legacy_import" && (
-          <div
-            className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-2.5 py-2 text-[13px]"
-            data-testid="legacy-consent"
-          >
-            <span>{t.billingBlocks.consent.legacyNotice}</span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={confirmConsent.isPending}
-              onClick={() => confirmConsent.mutate(c.id)}
-            >
-              {t.billingBlocks.consent.confirm}
-            </Button>
-            {confirmConsent.isError && (
-              <span className="text-destructive">{t.billingBlocks.errors.generic}</span>
-            )}
-          </div>
-        )}
 
         {isOffer && (
           <div className="flex justify-end gap-2 pt-0.5">
