@@ -471,11 +471,14 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   // Kursspecial ohne Kursart oder Team Teach: Zusatzangaben in einer Zeile darunter.
   const needsCourseType = !item.slot.course_type_id;
   const needsPanel = canConfirm && (needsCourseType || Boolean(studio?.team_teach));
-  const canEdit = Boolean(session) && !session?.locked_at && (state === "done" || state === "cancelled");
-  const canEditTn = state === "done" && tnMode !== "off" && !actions.isBilled(item);
+  // Abgerechnet (gültige Gutschrift im Monat): TN, Status und Löschen sind gesperrt (DB: course_session_billed).
+  const billed = actions.isBilled(item);
+  const canEditTn = state === "done" && tnMode !== "off" && !billed;
   const outgoing = item.outgoingSubstitution;
   const pendingInviteId =
     session?.team_teach_status === "pending" ? session.team_teach_invite_id : null;
+  const canEdit =
+    Boolean(session) && !session?.locked_at && (state === "done" || state === "cancelled") && (!billed || Boolean(pendingInviteId));
 
   const [mode, setMode] = useState<null | "confirm" | "edit">(null);
   const [tn, setTn] = useState("");
@@ -630,6 +633,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                 </Button>
               )}
               {/* Entfernen fragt in einem kleinen Popover nach (Popconfirm) */}
+              {!billed && (
               <Popover.Root>
                 <Popover.Trigger
                   render={
@@ -671,6 +675,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                   </Popover.Positioner>
                 </Popover.Portal>
               </Popover.Root>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -1201,7 +1206,9 @@ export default function TrainerCoursesPage() {
     } catch (error) {
       console.error(error);
       setActionError(
-        courseSessionErrorCode(error) === "month_invoiced" ? t.platformInvoices.lockErrorTrainer : t.trainer.saveError
+        courseSessionErrorCode(error) === "course_session_billed"
+          ? t.trainer.entryBilled
+          : courseSessionErrorCode(error) === "month_invoiced" ? t.platformInvoices.lockErrorTrainer : t.trainer.saveError
       );
     }
   }
@@ -1249,7 +1256,7 @@ export default function TrainerCoursesPage() {
       setOpenKey(null);
     } catch (error) {
       console.error(error);
-      setActionError(t.trainer.deleteError);
+      setActionError(courseSessionErrorCode(error) === "course_session_billed" ? t.trainer.entryBilled : t.trainer.deleteError);
     }
   }
 

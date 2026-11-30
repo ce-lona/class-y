@@ -821,6 +821,7 @@ export const de = {
     participantsColumn: "TN",
     editParticipants: "Bearbeiten",
     participantsBilled: "Für diesen Monat gibt es schon eine Gutschrift. Die Teilnehmerzahl lässt sich nicht mehr ändern.",
+    entryBilled: "Für diesen Monat gibt es schon eine Gutschrift. Der Eintrag lässt sich nicht mehr ändern oder entfernen.",
     participantsRequired: "Bitte die Teilnehmerzahl eintragen.",
     participantsInvalid: "Bitte eine Zahl zwischen 0 und 999 eintragen.",
     participantsLess: "Eine Person weniger",

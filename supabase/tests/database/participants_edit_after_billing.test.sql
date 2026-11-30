@@ -3,7 +3,7 @@
 -- existiert. Stornierte Belege sperren nicht, Belege eines anderen Studios auch nicht.
 -- Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email, aud, role)
 values ('00000000-0000-0000-0000-0000000014b1', 'birgit@tn.test', 'authenticated', 'authenticated');
@@ -16,9 +16,9 @@ insert into course_types (id, company_id, name, default_duration_min)
 values ('00000000-0000-0000-0000-0000000014e1', '00000000-0000-0000-0000-0000000014c0', 'Pump', 60);
 insert into company_course_settings (company_id, participants_mode)
 values ('00000000-0000-0000-0000-0000000014c0', 'optional');
-insert into contracts (company_id, trainer_id, employment_type, rate_model, rate_amount, valid_from, status)
+insert into contracts (company_id, trainer_id, employment_type, rate_model, rate_amount, valid_from, status, approval_status)
 values ('00000000-0000-0000-0000-0000000014c0', '00000000-0000-0000-0000-0000000014b1',
-        'freelancer', 'per_course', 40, current_date - 90, 'active');
+        'freelancer', 'per_course', 40, current_date - 90, 'active', 'approved');
 
 -- Je Studio ein gegebener Kurs im Vormonat.
 insert into course_sessions (id, studio_id, course_type_id, date, start_time, end_time, trainer_id, status, participant_count)
@@ -43,6 +43,8 @@ select lives_ok(
   'Ohne Beleg: TN-Zahl nachträglich änderbar'
 );
 select is((select count(*)::int from get_my_billed_months()), 0, 'Noch keine abgerechneten Monate');
+select is((select participant_count from course_sessions where id = '00000000-0000-0000-0000-0000000014f1'), 12,
+  'TN-Zahl ist geändert');
 
 -- Gutschrift für Studio A (Abrechnung je Studio).
 reset role;
