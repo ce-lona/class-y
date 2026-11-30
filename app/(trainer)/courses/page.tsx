@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Popover } from "@base-ui/react/popover";
 import {
   Building2,
   CalendarCheck,
@@ -628,18 +629,48 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                   {t.trainer.teamTeachWithdraw}
                 </Button>
               )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={actions.busy}
-                onClick={() => session && actions.onRemove(session.id)}
-                aria-label={t.trainer.removeEntry}
-                title={t.trainer.removeEntry}
-                className="text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {/* Entfernen fragt in einem kleinen Popover nach (Popconfirm) */}
+              <Popover.Root>
+                <Popover.Trigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={actions.busy}
+                      aria-label={t.trainer.removeEntry}
+                      title={t.trainer.removeEntry}
+                      className="text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
+                    />
+                  }
+                >
+                  <Trash2 className="size-4" />
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner side="top" align="end" sideOffset={6} className="isolate z-50">
+                    <Popover.Popup
+                      data-testid="remove-entry-confirm"
+                      className="w-60 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+                    >
+                      <Popover.Title className="text-sm font-semibold">{t.trainer.removeEntryConfirm}</Popover.Title>
+                      <div className="mt-3 flex justify-end gap-2">
+                        <Popover.Close render={<Button type="button" variant="outline" size="sm" />}>
+                          {t.common.cancel}
+                        </Popover.Close>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          disabled={actions.busy}
+                          onClick={() => session && actions.onRemove(session.id)}
+                        >
+                          {t.trainer.removeEntryConfirmAction}
+                        </Button>
+                      </div>
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
               <Button
                 type="button"
                 variant="ghost"

@@ -922,6 +922,8 @@ export const de = {
     coursesCountOne: "1 Kurs",
     confirmShort: "Bestätigen",
     removeEntry: "Eintrag entfernen",
+    removeEntryConfirm: "Eintrag entfernen?",
+    removeEntryConfirmAction: "Entfernen",
     emptyPeriod: "In diesem Zeitraum stehen keine Kurse an.",
     emptyFilter: "Keine Kurse mit diesem Status im Zeitraum.",
     sectionUpcoming: "Anstehend",

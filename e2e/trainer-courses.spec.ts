@@ -160,5 +160,6 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
 
   await adHocRow.getByRole("button", { name: "Bearbeiten" }).click();
   await adHocRow.getByRole("button", { name: "Eintrag entfernen" }).click();
+  await page.getByTestId("remove-entry-confirm").getByRole("button", { name: "Entfernen", exact: true }).click();
   await expect(adHocRow).toHaveCount(0);
 });

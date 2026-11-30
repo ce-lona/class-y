@@ -924,6 +924,8 @@ export const en: Messages = {
     coursesCountOne: "1 class",
     confirmShort: "Confirm",
     removeEntry: "Remove entry",
+    removeEntryConfirm: "Remove entry?",
+    removeEntryConfirmAction: "Remove",
     emptyPeriod: "No classes in this period.",
     emptyFilter: "No classes with this status in the period.",
     sectionUpcoming: "Upcoming",
