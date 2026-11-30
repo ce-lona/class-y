@@ -1,3 +1,4 @@
+import { platformAdminDe } from "./de-platform-admin";
 import { overviewHomeDe } from "./de-overview-home";
 import { profileCardsDe } from "./de-profile-cards";
 import { teamGroupsDe } from "./de-team-groups";
@@ -2640,4 +2641,5 @@ export const de = {
   profileCards: profileCardsDe,
   teamGroups: teamGroupsDe,
   overviewHome: overviewHomeDe,
+  platformAdmin: platformAdminDe,
 } as const;

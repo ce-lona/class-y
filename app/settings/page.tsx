@@ -68,7 +68,7 @@ function SettingsContent() {
   const active = sections.find((s) => s.key === mappedRequested)?.key ?? sections[0].key;
 
   useEffect(() => {
-    if (tabParam === "platform") router.replace("/platform-admins");
+    if (tabParam === "platform") router.replace("/platform-settings");
   }, [tabParam, router]);
 
   useEffect(() => {

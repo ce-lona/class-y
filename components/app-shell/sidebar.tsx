@@ -14,7 +14,6 @@ import {
   PanelLeft,
   Plus,
   Receipt,
-  Shield,
   SlidersHorizontal,
   User,
   Users,
@@ -32,6 +31,8 @@ import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyContracts, useMyContracts } from "@/hooks/useContracts";
 import { countContractsNeedingAction } from "@/components/profile/profile-parts";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
+import { useSupportInboxCounts } from "@/hooks/useSupport";
+import { useCorrectionRequests } from "@/hooks/usePlatformInvoices";
 import { ALL_STUDIOS } from "@/store/studioFilterStore";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
@@ -180,12 +181,24 @@ export function useTrainerNavItems(): NavItem[] {
   );
 }
 
-const platformItems: NavItem[] = [
-  { href: "/companies", label: t.shell.platformOverview, icon: Layers },
-  { href: "/platform-admins", label: t.shell.platformAdmins, icon: Shield },
-  { href: "/support", label: t.shell.support, icon: Inbox },
-  { href: "/platform-invoices", label: t.platformInvoices.navPlatform, icon: FileText },
-];
+/** Plattform-Navigation; Support und Rechnungen zeigen offene Punkte als amber Zähler. */
+function usePlatformNavItems(enabled: boolean): NavItem[] {
+  const { data: supportCounts } = useSupportInboxCounts({ state: "open", search: "" }, enabled);
+  const { data: corrections } = useCorrectionRequests(undefined, enabled);
+  const openCorrections = (corrections ?? []).filter((r) => r.status === "open").length;
+  const warn = (n: number | undefined) => (n ? { count: n, countTone: "warning" as const } : {});
+  return [
+    { href: "/companies", label: t.shell.platformOverview, icon: Layers },
+    { href: "/support", label: t.shell.support, icon: Inbox, ...warn(supportCounts?.open) },
+    { href: "/platform-invoices", label: t.platformInvoices.navPlatform, icon: FileText, ...warn(openCorrections) },
+    {
+      href: "/platform-settings",
+      label: t.platformAdmin.settingsNav,
+      icon: SlidersHorizontal,
+      also: ["/platform-admins"],
+    },
+  ];
+}
 
 export function Sidebar({
   collapsed,
@@ -209,6 +222,7 @@ export function Sidebar({
     myCompanies,
   } = useWorkspace();
   const adminItems = useAdminNavItems();
+  const platformItems = usePlatformNavItems(hasPlatformRole);
   const trainerItems = useTrainerNavItems();
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
 

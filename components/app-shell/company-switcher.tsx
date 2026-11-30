@@ -25,7 +25,7 @@ export function companyTier(count: number): 1 | 2 | 3 {
 }
 
 /** Plattform-Seiten, auf denen keine Company gewählt ist (für Plattform-Admins ab 20 Companies). */
-export const PLATFORM_PATHS = ["/companies", "/platform-admins", "/support"];
+export const PLATFORM_PATHS = ["/companies", "/platform-admins", "/platform-settings", "/support"];
 
 export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();

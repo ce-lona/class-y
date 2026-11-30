@@ -1,6 +1,28 @@
-import { redirect } from "next/navigation";
+"use client";
 
-// Plattform-Einstellungen sind jetzt eigene Bereiche in der Sidebar (Plattform-Admins, Support).
+import { PlatformAdminsCard } from "@/components/platform-admins-card";
+import { SupportRecipientsCard } from "@/components/help/support-recipients-card";
+import { PlatformPage } from "@/components/platform/platform-page";
+import { PlatformInvoiceIssuerSettingsCard } from "@/components/platform-invoices/issuer-bar";
+import { SepaMandatesPanel } from "@/components/platform-invoices/sepa-mandates-panel";
+import { t } from "@/i18n";
+
+/** Plattform-Einstellungen: Admins und Support-Empfänger | SEPA-Mandate | Rechnungsaussteller. */
 export default function PlatformSettingsPage() {
-  redirect("/platform-admins");
+  return (
+    <PlatformPage title={t.platformAdmin.settingsTitle} subtitle={t.platformAdmin.settingsSubtitle}>
+      <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-3">
+          <PlatformAdminsCard />
+          <SupportRecipientsCard />
+        </div>
+        <div className="min-w-0">
+          <SepaMandatesPanel />
+        </div>
+        <div className="min-w-0">
+          <PlatformInvoiceIssuerSettingsCard />
+        </div>
+      </div>
+    </PlatformPage>
+  );
 }

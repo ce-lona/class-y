@@ -15,8 +15,9 @@ test("Support: Empfänger pflegen, Nachricht senden, im Posteingang beantworten"
   const text = `E2E-Supportnachricht ${Date.now()}`;
 
   await loginAsPlatformAdmin(page);
-  await page.goto("/support");
-  await expect(page.getByRole("heading", { name: "Posteingang" })).toBeVisible();
+  // Empfänger stehen in den Plattform-Einstellungen
+  await page.goto("/platform-settings");
+  await expect(page.getByRole("heading", { name: "Plattform-Einstellungen", level: 1 })).toBeVisible();
 
   // Empfänger hinzufügen (ungültige Adresse wird abgelehnt). Eine feste Basisadresse sorgt dafür,
   // dass die Testadresse am Ende entfernt werden kann (die letzte Adresse ist nicht löschbar).
@@ -48,16 +49,22 @@ test("Support: Empfänger pflegen, Nachricht senden, im Posteingang beantworten"
   await page.getByRole("button", { name: "Nachricht senden" }).click();
   await expect(page.getByText("Danke, deine Nachricht ist angekommen.")).toBeVisible();
 
-  // Posteingang zeigt die Nachricht unter „Offen“; als beantwortet markieren
+  // Posteingang zeigt die Nachricht unter „Offen“; links wählen, rechts als beantwortet markieren
   await page.goto("/support");
-  const item = page.getByRole("listitem").filter({ hasText: text });
+  await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  const item = page.getByTestId("support-message").filter({ hasText: text });
+  const detail = page.getByTestId("support-detail");
   await expect(item).toBeVisible();
-  await item.getByRole("button", { name: "Als beantwortet markieren" }).click();
-  await expect(page.getByText(text)).toHaveCount(0);
+  await item.click();
+  await expect(detail.getByText(text)).toBeVisible();
+  await detail.getByRole("button", { name: "Als beantwortet markieren" }).click();
+  await expect(item).toHaveCount(0);
   await page.getByRole("button", { name: /^Beantwortet/ }).click();
-  await expect(item.getByRole("button", { name: "Wieder als offen markieren" })).toBeVisible();
+  await item.click();
+  await expect(detail.getByRole("button", { name: "Wieder als offen markieren" })).toBeVisible();
 
   // Testadresse wieder entfernen (mit Rückfrage)
+  await page.goto("/platform-settings");
   await recipients.getByRole("button", { name: `${extra} entfernen` }).click();
   await recipients.getByRole("button", { name: "Ja" }).click();
   await expect(recipients.getByText(extra)).toHaveCount(0);

@@ -54,12 +54,15 @@ test("Offboarding: Löschung einplanen und zurücknehmen", async ({ page }) => {
   await page.getByRole("link", { name: new RegExp(companyName) }).click();
   await expect(page.getByRole("heading", { name: companyName })).toBeVisible();
 
-  await page.getByRole("button", { name: "Löschung in 30 Tagen einplanen" }).click();
+  // Datenschutz-Karte › Verwalten öffnet Export, Konten und Offboarding in der Seitenleiste
+  await page.getByRole("button", { name: "Verwalten" }).click();
+  const panel = page.getByRole("dialog", { name: "Datenschutz" });
+  await panel.getByRole("button", { name: "Löschung in 30 Tagen einplanen" }).click();
   // Bestätigung
-  await page.getByRole("button", { name: "Löschung in 30 Tagen einplanen" }).click();
-  await expect(page.getByText("Löschung geplant")).toBeVisible();
-  await expect(page.getByText("Endgültige Löschung am")).toBeVisible();
+  await panel.getByRole("button", { name: "Löschung in 30 Tagen einplanen" }).click();
+  await expect(panel.getByText("Löschung geplant")).toBeVisible();
+  await expect(panel.getByText("Endgültige Löschung am")).toBeVisible();
 
-  await page.getByRole("button", { name: "Löschung zurücknehmen" }).click();
-  await expect(page.getByText("Löschung geplant")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Löschung zurücknehmen" }).click();
+  await expect(panel.getByText("Löschung geplant")).toHaveCount(0);
 });

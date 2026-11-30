@@ -57,6 +57,7 @@ export async function ensureAdminHasCompany(page: Page) {
   await page.getByLabel("Name").fill(companyName);
   await page.getByRole("button", { name: "Firma anlegen" }).click();
   await page.getByRole("link", { name: new RegExp(companyName) }).click();
+  await page.getByRole("button", { name: "Einladen" }).click();
   await page.locator("#admin-email").fill(process.env.E2E_PLATFORM_ADMIN_EMAIL!);
   await page.getByRole("button", { name: "Admin hinzufügen" }).click();
   await expect(page.getByText(process.env.E2E_PLATFORM_ADMIN_EMAIL!)).toBeVisible();

@@ -12,12 +12,11 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   await loginAsPlatformAdmin(page);
   await ensureAdminHasCompany(page);
 
-  // 1. Plattform: Gläubiger-ID in den Absenderdaten
-  await page.goto("/platform-invoices");
+  // 1. Plattform-Einstellungen: Gläubiger-ID beim Rechnungsaussteller (Formular in der Seitenleiste)
+  await page.goto("/platform-settings");
   const name = page.locator("#issuer-name");
-  // Absenderformular ist eingeklappt, sobald die Pflichtangaben vollständig sind.
-  await expect(page.getByTestId("issuer-bar")).toBeVisible();
-  if (!(await name.isVisible())) await page.getByTestId("issuer-edit").click();
+  await expect(page.getByTestId("issuer-summary")).toBeVisible();
+  await page.getByTestId("issuer-edit").click();
   await expect(name).toBeVisible();
   if (!(await name.inputValue()).trim()) await name.fill("E2E Betreiberin");
   await page.locator("#issuer-creditor_id").fill("DE98ZZZ09999999999");
@@ -51,8 +50,8 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   const ref = (await reference.textContent())!.trim();
   await expect(card.getByText("Lastschrift aktiv.", { exact: false })).toBeVisible();
 
-  // 3. Plattform sieht das Mandat
-  await page.goto("/platform-invoices");
+  // 3. Plattform sieht das Mandat in den Einstellungen
+  await page.goto("/platform-settings");
   const panel = page.getByTestId("sepa-mandates-panel");
   await expect(panel.getByText(ref)).toBeVisible();
   await expect(panel.getByTestId("sepa-mandates-csv")).toBeEnabled();

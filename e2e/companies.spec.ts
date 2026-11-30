@@ -19,12 +19,14 @@ test("Firma anlegen, Studio anlegen, Admin hinzufügen", async ({ page }) => {
   await page.getByRole("link", { name: new RegExp(companyName) }).click();
   await expect(page.getByRole("heading", { name: companyName })).toBeVisible();
 
-  // Studio anlegen
+  // Studio anlegen (Formular öffnet sich in der Seitenleiste)
+  await page.getByRole("button", { name: "Studio", exact: true }).click();
   await page.getByLabel("Name").fill(studioName);
   await page.getByRole("button", { name: "Studio anlegen" }).click();
   await expect(page.getByRole("main").getByText(studioName)).toBeVisible();
 
   // Admin hinzufügen (eigener Account, da einziger bekannter existierender Nutzer)
+  await page.getByRole("button", { name: "Einladen" }).click();
   await page.locator("#admin-email").fill(adminEmail);
   await page.getByRole("button", { name: "Admin hinzufügen" }).click();
   await expect(page.getByText(adminEmail)).toBeVisible();

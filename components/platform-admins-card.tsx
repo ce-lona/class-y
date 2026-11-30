@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Shield, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { HeadingCount, MiniCard, StatusPill, rowClass } from "@/components/platform/compact";
 import {
   useAddPlatformAdmin,
   usePlatformAdmins,
   useRemovePlatformAdmin,
 } from "@/hooks/usePlatformAdmins";
 import { useAuthStore } from "@/store/authStore";
+import { formatDateDE } from "@/lib/format";
 import { t } from "@/i18n";
 
 /** Plattform-Einstellungen: weitere Plattform-Admins (z. B. Mitarbeiter:innen) verwalten. */
@@ -19,8 +21,10 @@ export function PlatformAdminsCard() {
   const { data: admins, isLoading } = usePlatformAdmins();
   const add = useAddPlatformAdmin();
   const remove = useRemovePlatformAdmin();
+  const [adding, setAdding] = useState(false);
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const list = admins ?? [];
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -29,6 +33,7 @@ export function PlatformAdminsCard() {
     try {
       const result = await add.mutateAsync(email);
       setEmail("");
+      setAdding(false);
       setMessage({
         text: result.invited ? t.roleModel.platformAdminInvited : t.roleModel.platformAdminAdded,
         error: false,
@@ -50,57 +55,58 @@ export function PlatformAdminsCard() {
   }
 
   return (
-    <section
-      className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6"
-      data-testid="platform-admins"
+    <MiniCard
+      icon={Shield}
+      title={t.roleModel.platformAdminsTitle}
+      meta={list.length > 0 ? <HeadingCount value={list.length} /> : undefined}
+      testId="platform-admins"
+      action={
+        !adding && (
+          <Button type="button" size="sm" variant="ghost" className="text-primary" onClick={() => setAdding(true)}>
+            <UserPlus />
+            {t.platformAdmin.invite}
+          </Button>
+        )
+      }
     >
-      <div>
-        <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-          <ShieldCheck className="size-5 text-primary" />
-          <span>{t.roleModel.platformAdminsTitle}</span>
-        </h2>
-        <p className="text-sm text-muted-foreground">{t.roleModel.platformAdminsHint}</p>
-      </div>
-
+      <p className="mb-1 text-[12.5px] text-muted-foreground">{t.roleModel.platformAdminsHint}</p>
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">{t.common.loading}</p>
+        <p className="py-2 text-muted-foreground">{t.common.loading}</p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border">
-          {(admins ?? []).map((admin) => (
-            <li key={admin.user_id} className="flex items-center justify-between gap-3 p-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
-                  {admin.full_name || admin.email}
-                  {admin.user_id === userId && (
-                    <span className="ml-2 text-xs font-medium text-muted-foreground">
-                      ({t.roleModel.platformAdminYou})
-                    </span>
-                  )}
-                </p>
-                {admin.full_name && (
-                  <p className="truncate text-xs text-muted-foreground">{admin.email}</p>
-                )}
-              </div>
-              {(admins ?? []).length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={remove.isPending}
-                  onClick={() => handleRemove(admin.user_id)}
-                  className="gap-1 text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2 className="size-3.5" />
-                  <span>{t.roleModel.platformAdminRemove}</span>
-                </Button>
+        <ul>
+          {list.map((admin) => (
+            <li key={admin.user_id} className={rowClass}>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{admin.full_name || admin.email}</span>
+                <span className="block truncate text-[12.5px] text-muted-foreground">
+                  {[admin.full_name ? admin.email : null, `${t.platformAdmin.since} ${formatDateDE(admin.created_at.slice(0, 10))}`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              {admin.user_id === userId ? (
+                <StatusPill tone="muted">{t.roleModel.platformAdminYou}</StatusPill>
+              ) : (
+                list.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={remove.isPending}
+                    onClick={() => handleRemove(admin.user_id)}
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    {t.roleModel.platformAdminRemove}
+                  </Button>
+                )
               )}
             </li>
           ))}
         </ul>
       )}
 
-      <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <div className="flex-1 space-y-1.5">
+      {adding && (
+        <form onSubmit={handleAdd} className="mt-2 flex flex-col gap-2 border-t border-border/60 pt-3">
           <Label htmlFor="platform-admin-email">{t.roleModel.platformAdminEmail}</Label>
           <Input
             id="platform-admin-email"
@@ -108,19 +114,37 @@ export function PlatformAdminsCard() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="off"
+            autoFocus
           />
-        </div>
-        <Button type="submit" disabled={add.isPending || !email.trim()} disabledReason={!email.trim() ? t.hints.emailEmpty : null} className="gap-1.5">
-          <UserPlus className="size-4" />
-          <span>{t.roleModel.platformAdminAdd}</span>
-        </Button>
-      </form>
+          <div className="flex gap-2">
+            <Button
+              type="submit"
+              size="sm"
+              disabled={add.isPending || !email.trim()}
+              disabledReason={!email.trim() ? t.hints.emailEmpty : null}
+            >
+              {t.roleModel.platformAdminAdd}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setAdding(false);
+                setEmail("");
+              }}
+            >
+              {t.common.cancel}
+            </Button>
+          </div>
+        </form>
+      )}
 
       {message && (
-        <p className={message.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+        <p className={message.error ? "mt-2 text-sm text-destructive" : "mt-2 text-sm text-muted-foreground"}>
           {message.text}
         </p>
       )}
-    </section>
+    </MiniCard>
   );
 }

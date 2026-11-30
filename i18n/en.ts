@@ -1,3 +1,4 @@
+import { platformAdminEn } from "./en-platform-admin";
 import { overviewHomeEn } from "./en-overview-home";
 import { profileCardsEn } from "./en-profile-cards";
 import { teamGroupsEn } from "./en-team-groups";
@@ -2635,4 +2636,5 @@ export const en: Messages = {
   profileCards: profileCardsEn,
   teamGroups: teamGroupsEn,
   overviewHome: overviewHomeEn,
+  platformAdmin: platformAdminEn,
 };

@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { PlatformPage } from "@/components/platform/platform-page";
 import { PlatformInvoiceBilledCard } from "@/components/platform-invoices/billed-card";
-import { PlatformInvoiceIssuerBar } from "@/components/platform-invoices/issuer-bar";
+import { PlatformInvoiceIssuerBar, SepaSummaryBar } from "@/components/platform-invoices/issuer-bar";
 import { PlatformInvoicePendingCard, previousMonthInput } from "@/components/platform-invoices/pending-card";
-import { SepaMandatesPanel } from "@/components/platform-invoices/sepa-mandates-panel";
 import { t } from "@/i18n";
 
 export default function PlatformInvoicesPage() {
@@ -20,10 +19,12 @@ export default function PlatformInvoicesPage() {
   return (
     <PlatformPage title={L.platformTitle} subtitle={L.platformSubtitle}>
       <div className="flex flex-col gap-6">
-        <PlatformInvoiceIssuerBar />
+        <div className="grid gap-2.5 lg:grid-cols-2">
+          <PlatformInvoiceIssuerBar />
+          <SepaSummaryBar />
+        </div>
         <PlatformInvoicePendingCard monthInput={monthInput} onMonthChange={setMonthInput} />
         <PlatformInvoiceBilledCard onCorrected={onCorrected} />
-        <SepaMandatesPanel />
       </div>
     </PlatformPage>
   );

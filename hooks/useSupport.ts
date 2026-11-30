@@ -48,9 +48,10 @@ export function useRemoveSupportRecipient() {
   });
 }
 
-export function useSupportInbox(query: SupportInboxQuery) {
+export function useSupportInbox(query: SupportInboxQuery, enabled = true) {
   return useInfiniteQuery({
     queryKey: ["support-messages", "inbox", query],
+    enabled,
     queryFn: ({ pageParam }) => getSupportInboxPage(query, pageParam),
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) =>
@@ -59,9 +60,10 @@ export function useSupportInbox(query: SupportInboxQuery) {
   });
 }
 
-export function useSupportInboxCounts(query: Pick<SupportInboxQuery, "state" | "search">) {
+export function useSupportInboxCounts(query: Pick<SupportInboxQuery, "state" | "search">, enabled = true) {
   return useQuery({
     queryKey: ["support-messages", "counts", query],
+    enabled,
     queryFn: () => getSupportInboxCounts(query),
     placeholderData: keepPreviousData,
   });
