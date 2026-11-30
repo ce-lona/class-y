@@ -19,6 +19,7 @@ export function BottomSheet({
   children,
   footer,
   tall = false,
+  centered = false,
   className,
   testId,
 }: {
@@ -30,6 +31,8 @@ export function BottomSheet({
   children: ReactNode;
   footer?: ReactNode;
   tall?: boolean;
+  /** Immer als Modal in der Mitte (z. B. Datumsauswahl über einem Sheet). */
+  centered?: boolean;
   className?: string;
   testId?: string;
 }) {
@@ -48,13 +51,17 @@ export function BottomSheet({
       <div
         className={cn(
           "fixed flex flex-col bg-card shadow-xl motion-safe:animate-in",
-          "inset-x-0 bottom-0 rounded-t-[22px] motion-safe:slide-in-from-bottom-8",
-          "md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl",
+          centered
+            ? "top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl"
+            : [
+                "inset-x-0 bottom-0 rounded-t-[22px] motion-safe:slide-in-from-bottom-8",
+                "md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl",
+              ],
           tall ? "h-[88dvh] md:h-[70dvh]" : "max-h-[88dvh]",
           className,
         )}
       >
-        <div className="mx-auto mt-2 mb-1 h-[5px] w-10 rounded-full bg-border md:hidden" aria-hidden="true" />
+        {!centered && <div className="mx-auto mt-2 mb-1 h-[5px] w-10 rounded-full bg-border md:hidden" aria-hidden="true" />}
         <div className="flex items-center justify-between gap-3 border-b border-border py-2.5 pr-3 pl-5">
           <h2 className="min-w-0 truncate font-heading text-lg font-bold">{title}</h2>
           <div className="flex shrink-0 items-center gap-1">

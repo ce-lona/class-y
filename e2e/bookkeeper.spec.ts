@@ -8,8 +8,7 @@ import {
   loginAsPlatformAdmin,
   uniqueEmail,
   uniqueName,
-  openEmailLink,
-} from "./helpers";
+  openEmailLink, logAdHocCourse as logAdHocViaForm } from "./helpers";
 
 // Rolle „Buchhaltung“ gegen den lokalen Stack (supabase start inkl. Edge Functions, Mailpit):
 // Admin legt die Buchhaltung OHNE Mail an und bekommt einen Einladungslink → Buchhaltung setzt ihr
@@ -32,15 +31,7 @@ async function mailCount(email: string): Promise<number> {
 
 async function logAdHocCourse(page: Page, studioName: string, courseTypeName: string, date: string) {
   await page.goto("/courses/log");
-  await page.getByRole("tab", { name: "Ad-hoc" }).click();
-  await page.locator("#adhoc-studio").click();
-  await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await page.locator("#adhoc-date").fill(date);
-  await page.locator("#adhoc-start").fill("00:00");
-  await page.locator("#adhoc-end").fill("00:45");
-  await page.locator("#adhoc-course-type").click();
-  await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await page.getByRole("button", { name: "Kurs speichern" }).click();
+  await logAdHocViaForm(page, { studio: studioName, courseType: courseTypeName, date, start: "00:00", end: "00:45" });
   await page.waitForURL("/courses");
 }
 

@@ -237,3 +237,50 @@ export async function acceptContractOffer(
   await dialog.getByRole("button", { name: "Vereinbarung annehmen" }).click();
   await expect(dialog).toHaveCount(0);
 }
+
+/**
+ * „Kurs eintragen“ ohne Plan (auf /courses/log oder im Sheet): Datum (optional, ISO), „Kurs ohne
+ * Plan erfassen“ aufklappen, Studio und Kursart wählen (Pills bis drei Optionen, sonst Pill mit
+ * Auswahl), Zeiten, optional TN und Notiz, speichern. Status ergibt sich aus der Zeit.
+ */
+export async function logAdHocCourse(
+  page: Page,
+  o: {
+    studio: string;
+    courseType: string;
+    start: string;
+    end: string;
+    date?: string;
+    participants?: string;
+    note?: string;
+  },
+) {
+  if (o.date) {
+    await page.getByTestId("log-date-pick").click();
+    await page.getByTestId("log-date-modal").locator("#log-date").fill(o.date);
+    await expect(page.getByTestId("log-date-modal")).toHaveCount(0);
+  }
+  const adhoc = page.getByTestId("log-adhoc");
+  await adhoc.getByRole("button", { name: "Kurs ohne Plan erfassen" }).click();
+  await pickChoice(page, adhoc, "adhoc-studio", o.studio);
+  await page.locator("#adhoc-start").fill(o.start);
+  await page.locator("#adhoc-end").fill(o.end);
+  await pickChoice(page, adhoc, "adhoc-course-type", o.courseType);
+  if (o.participants) await page.locator("#log-participants").fill(o.participants);
+  if (o.note) {
+    await page.getByRole("button", { name: "Notiz hinzufügen" }).click();
+    await page.locator("#log-notes").fill(o.note);
+  }
+  await page.getByTestId("log-save").click();
+}
+
+/** Auswahl in einer ChoicePills-Gruppe (Radio) oder einer SelectPill (Sheet mit Optionen). */
+async function pickChoice(page: Page, scope: Locator, selectTestId: string, name: string) {
+  const select = scope.getByTestId(selectTestId);
+  if (await select.count()) {
+    await select.click();
+    await page.getByRole("listbox").getByRole("option", { name: new RegExp(name) }).click();
+  } else {
+    await scope.getByRole("radio", { name: new RegExp(name) }).click();
+  }
+}

@@ -4,6 +4,7 @@ import {
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
+  logAdHocCourse,
   uniqueName,
 } from "./helpers";
 
@@ -18,16 +19,7 @@ async function logAdHoc(
   o: { studio: string; courseType: string; date: string; start: string; end: string; note: string },
 ) {
   await trainer.goto("/courses/log");
-  await trainer.getByRole("tab", { name: "Ad-hoc" }).click();
-  await trainer.locator("#adhoc-studio").click();
-  await trainer.getByRole("listbox").getByRole("option", { name: new RegExp(o.studio) }).click();
-  await trainer.locator("#adhoc-date").fill(o.date);
-  await trainer.locator("#adhoc-start").fill(o.start);
-  await trainer.locator("#adhoc-end").fill(o.end);
-  await trainer.locator("#adhoc-course-type").click();
-  await trainer.getByRole("option", { name: new RegExp(o.courseType) }).click();
-  await trainer.getByLabel("Notizen (optional)").fill(o.note);
-  await trainer.getByRole("button", { name: "Kurs speichern" }).click();
+  await logAdHocCourse(trainer, { studio: o.studio, courseType: o.courseType, date: o.date, start: o.start, end: o.end, note: o.note });
   await trainer.waitForURL("/courses");
 }
 

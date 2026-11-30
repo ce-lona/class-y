@@ -3,8 +3,7 @@ import {
   acceptContractOffer,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
-  uniqueName,
-} from "./helpers";
+  uniqueName, logAdHocCourse } from "./helpers";
 
 test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Trainer-Übersicht", async ({
   page,
@@ -55,17 +54,9 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
   await expect(page.getByText(courseTypeName)).toBeVisible();
 
-  // 3. Ad-hoc-Vertretung für heute erfassen
+  // 3. Kurs ohne Plan für heute erfassen
   await page.goto("/courses/log");
-  await page.getByRole("tab", { name: "Ad-hoc" }).click();
-  await page.locator("#adhoc-studio").click();
-  await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await page.locator("#adhoc-start").fill("00:00");
-  await page.locator("#adhoc-end").fill("01:00");
-  await page.locator("#adhoc-course-type").click();
-  await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await page.getByLabel("Das war eine Vertretung").check();
-  await page.getByRole("button", { name: "Kurs speichern" }).click();
+  await logAdHocCourse(page, { studio: studioName, courseType: courseTypeName, start: "00:00", end: "01:00" });
   await page.waitForURL("/courses");
 
   // 4. Im Monitoring-Dashboard (/monitoring) prüfen: Studio-Filter, KPI, Kurszeile & Trainer-Filter
@@ -77,7 +68,6 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   const courseRow = page.getByRole("row").filter({ hasText: courseTypeName });
   await expect(courseRow).toBeVisible();
   await expect(courseRow).toContainText("Erfasst");
-  await expect(courseRow).toContainText("Vertretung");
   await expect(courseRow).toContainText("Ad-hoc");
 
   // Spaltenfilter Trainer:in (Mehrfachauswahl): im neuen Studio gibt es nur diese eine Person

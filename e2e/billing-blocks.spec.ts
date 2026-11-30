@@ -9,8 +9,7 @@ import {
   loginAsPlatformAdmin,
   uniqueEmail,
   uniqueName,
-  openEmailLink,
-} from "./helpers";
+  openEmailLink, logAdHocCourse as logAdHocViaForm } from "./helpers";
 
 /** Wählt in Abrechnung › Gutschriften den Vormonat (Standard ist der nächste nicht abgerechnete Monat). */
 async function showPreviousBillingMonth(page: Page) {
@@ -43,15 +42,7 @@ const courseDay = isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 12));
 
 async function logAdHocCourse(page: Page, studioName: string, courseTypeName: string, date: string) {
   await page.goto("/courses/log");
-  await page.getByRole("tab", { name: "Ad-hoc" }).click();
-  await page.locator("#adhoc-studio").click();
-  await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await page.locator("#adhoc-date").fill(date);
-  await page.locator("#adhoc-start").fill("18:00");
-  await page.locator("#adhoc-end").fill("19:00");
-  await page.locator("#adhoc-course-type").click();
-  await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await page.getByRole("button", { name: "Kurs speichern" }).click();
+  await logAdHocViaForm(page, { studio: studioName, courseType: courseTypeName, date, start: "18:00", end: "19:00" });
   await page.waitForURL("/courses");
 }
 

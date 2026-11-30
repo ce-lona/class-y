@@ -149,16 +149,35 @@ function MonthGrid({
   );
 }
 
-function DayGrid({
+/** Monatskalender (auch einzeln nutzbar, z. B. im Modal „Datum“). `marked` = Punkt unter dem Tag. */
+export function CalendarGrid({
   value,
   min,
   max,
   onPick,
+  marked,
 }: {
   value: string;
   min?: string;
   max?: string;
   onPick: (iso: string) => void;
+  marked?: (iso: string) => boolean;
+}) {
+  return <DayGrid value={value} min={min} max={max} onPick={onPick} marked={marked} />;
+}
+
+function DayGrid({
+  value,
+  min,
+  max,
+  onPick,
+  marked,
+}: {
+  value: string;
+  min?: string;
+  max?: string;
+  onPick: (iso: string) => void;
+  marked?: (iso: string) => boolean;
 }) {
   const selected = isoToDate(value);
   const start = selected ?? isoToDate(min ?? "") ?? new Date();
@@ -224,9 +243,19 @@ function DayGrid({
                 active ? cellSelected : "hover:bg-muted",
                 !active && day.getMonth() !== cursor.getMonth() && "text-muted-foreground/60",
                 !active && iso === todayIso && "ring-1 ring-primary ring-inset",
+                marked && "relative",
               )}
             >
               {day.getDate()}
+              {marked?.(iso) && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full",
+                    active ? "bg-primary-foreground" : "bg-primary",
+                  )}
+                />
+              )}
             </button>
           );
         })}

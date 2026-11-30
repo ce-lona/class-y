@@ -4,8 +4,7 @@ import {
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
-  uniqueName,
-} from "./helpers";
+  uniqueName, logAdHocCourse } from "./helpers";
 
 const WEEKDAYS_DE: Record<number, string> = {
   1: "Montag",
@@ -125,14 +124,14 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     // 4. Lena trägt ihren Kurs ein: Teilnehmerzahl ist Pflicht, Marco gibt im Team Teach mit
     const lenaPage = lena.trainer;
     await lenaPage.goto("/courses/log");
-    await lenaPage.getByRole("button", { name: new RegExp(courseTypeName) }).click();
+    await lenaPage.getByTestId("log-slot").filter({ hasText: courseTypeName }).click();
     await expect(lenaPage.locator("#log-participants")).toBeVisible();
-    await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await lenaPage.getByTestId("log-save").click();
     await expect(lenaPage.getByText("Bitte die Teilnehmerzahl eintragen.")).toBeVisible();
     await lenaPage.locator("#log-participants").fill("18");
     await lenaPage.locator("#log-team-teach").click();
     await lenaPage.getByRole("option", { name: marcoName }).click();
-    await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await lenaPage.getByTestId("log-save").click();
     await lenaPage.waitForURL("/courses");
 
     const lenaRow = lenaPage.getByTestId("course-row").filter({ hasText: "18 TN" });
@@ -154,7 +153,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     await marcoPage.locator("#special-course-type").click();
     await marcoPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
     await marcoPage.locator("#log-participants").fill("25");
-    await marcoPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await marcoPage.getByTestId("log-save").click();
     await marcoPage.waitForURL("/courses");
     await expect(marcoPage.getByTestId("course-row").filter({ hasText: "25 TN" })).toBeVisible();
     await expect(
@@ -163,16 +162,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
 
     // 6. Lena gibt spontan einen Zusatzkurs ohne Plan
     await lenaPage.goto("/courses/log");
-    await lenaPage.getByRole("tab", { name: "Ad-hoc" }).click();
-    await lenaPage.locator("#adhoc-studio").click();
-    await lenaPage.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-    await lenaPage.locator("#adhoc-start").fill("00:00");
-    await lenaPage.locator("#adhoc-end").fill("00:50");
-    await lenaPage.locator("#adhoc-course-type").click();
-    await lenaPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-    await lenaPage.locator("#log-participants").fill("9");
-    await lenaPage.getByLabel("Notizen (optional)").fill("E2E Zusatzkurs");
-    await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await logAdHocCourse(lenaPage, { studio: studioName, courseType: courseTypeName, start: "00:00", end: "00:50", participants: "9", note: "E2E Zusatzkurs" });
     await lenaPage.waitForURL("/courses");
 
     // 7. Prüfliste: Team Teach und Zusatzkurs stehen an, das befüllte Special nicht

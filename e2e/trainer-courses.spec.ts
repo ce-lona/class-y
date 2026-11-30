@@ -3,8 +3,7 @@ import {
   acceptContractOffer,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
-  uniqueName,
-} from "./helpers";
+  uniqueName, logAdHocCourse } from "./helpers";
 
 const WEEKDAYS_DE: Record<number, string> = {
   1: "Montag",
@@ -142,29 +141,18 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await page.getByRole("button", { name: "Heute", exact: true }).click();
   await expect(periodLabel).toHaveText(thisMonthLabel ?? "");
 
-  // 4. Ad-hoc-Vertretungskurs über /courses/log erfassen
+  // 4. Kurs ohne Plan über /courses/log erfassen (Status ergibt sich aus der Zeit)
   // Seit den Sidebar-Abschnitten steht „Kurs eintragen“ auch in der Navigation: auf den Seiteninhalt eingrenzen.
   await page.getByRole("main").getByRole("link", { name: "Kurs eintragen" }).click();
   await expect(page.getByRole("heading", { name: "Kurs eintragen" })).toBeVisible();
-  await page.getByRole("tab", { name: "Ad-hoc" }).click();
-
-  await page.locator("#adhoc-studio").click();
-  await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await page.locator("#adhoc-start").fill("00:00");
-  await page.locator("#adhoc-end").fill("00:50");
-  await page.locator("#adhoc-course-type").click();
-  await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await page.getByLabel("Das war eine Vertretung").check();
-  await page.getByLabel("Notizen (optional)").fill("Spontane Vertretung E2E");
-  await page.getByRole("button", { name: "Kurs speichern" }).click();
+  await logAdHocCourse(page, { studio: studioName, courseType: courseTypeName, start: "00:00", end: "00:50", note: "Ohne Plan E2E" });
 
   await page.waitForURL("/courses");
 
   // 5. Die Ad-hoc-Session steht direkt in der Zeitleiste und lässt sich wieder entfernen
-  const adHocRow = page.getByTestId("course-row").filter({ hasText: "Spontane Vertretung E2E" });
+  const adHocRow = page.getByTestId("course-row").filter({ hasText: "Ohne Plan E2E" });
   await expect(adHocRow).toBeVisible();
   await expect(adHocRow).toContainText("Ad-hoc");
-  await expect(adHocRow).toContainText("Vertretung");
   await expect(adHocRow).toContainText("Gegeben");
 
   await adHocRow.getByRole("button", { name: "Bearbeiten" }).click();

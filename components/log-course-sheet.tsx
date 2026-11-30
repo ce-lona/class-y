@@ -44,7 +44,7 @@ export function LogCourseSheet() {
             <X className="size-4" />
           </Button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4 pb-[max(env(safe-area-inset-bottom),16px)]">
+        <div className="flex-1 overflow-y-auto px-5 pt-4">
           <LogCourseForm embedded onDone={close} onCancel={close} />
         </div>
       </div>
