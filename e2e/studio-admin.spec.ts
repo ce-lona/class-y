@@ -12,7 +12,8 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   for (const name of ["Kurse", "Kurspläne", "Personal", "Abrechnung"]) {
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}(\\s+\\d+)?$`) })).toBeVisible();
   }
-  await expect(page.getByRole("link", { name: "Einstellungen", exact: true })).toBeVisible();
+  // Plattform-Admins haben zusätzlich „Einstellungen“ der Plattform (/platform-settings).
+  await expect(page.locator('a[href="/settings"]')).toBeVisible();
   await expect(page.getByRole("heading", { name: "Studios" })).toBeVisible();
 
   const studioName = uniqueName("E2E Shell Studio");

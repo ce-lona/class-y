@@ -24,6 +24,8 @@ export function useDeleteUser(companyId: string) {
     mutationFn: (userId: string) => deleteUser(userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["company-people", companyId] });
+      // Personal-Liste: gelöschte Person verschwindet sofort.
+      queryClient.invalidateQueries({ queryKey: ["company-team", companyId] });
       queryClient.invalidateQueries({ queryKey: ["company-admins", companyId] });
       queryClient.invalidateQueries({ queryKey: ["company-contracts", companyId] });
       queryClient.invalidateQueries({ queryKey: ["company-coordinators", companyId] });
