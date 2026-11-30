@@ -19,17 +19,37 @@ export interface TrainerOption {
  * Trainer:in-Filter als Dropdown mit Suche. `value` = Trainer-ID oder null (alle).
  * Tastatur: Tippen filtert, Pfeiltasten wählen, Enter übernimmt, Escape schließt.
  */
+export interface FilterComboboxLabels {
+  label: string;
+  all: string;
+  search: string;
+  empty: string;
+  clear: string;
+}
+
 export function TrainerFilterCombobox({
   options,
   value,
   onChange,
   className,
+  labels,
+  testId = "trainer-filter",
 }: {
   options: TrainerOption[];
   value: string | null;
   onChange: (id: string | null) => void;
   className?: string;
+  /** Andere Texte, z. B. für den Personen-Filter im Verlauf. */
+  labels?: FilterComboboxLabels;
+  testId?: string;
 }) {
+  const L: FilterComboboxLabels = labels ?? {
+    label: t.courses.trainerFilterLabel,
+    all: t.courses.trainerFilterAll,
+    search: t.courses.trainerFilterSearch,
+    empty: t.courses.trainerFilterEmpty,
+    clear: t.courses.trainerFilterClear,
+  };
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -58,8 +78,8 @@ export function TrainerFilterCombobox({
         }}
       >
         <Popover.Trigger
-          data-testid="trainer-filter"
-          aria-label={t.courses.trainerFilterLabel}
+          data-testid={testId}
+          aria-label={L.label}
           className={cn(
             "inline-flex h-8 max-w-64 items-center gap-1.5 rounded-full border px-3 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
             selected
@@ -67,7 +87,7 @@ export function TrainerFilterCombobox({
               : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
           )}
         >
-          <span className="truncate">{selected ? selected.name : t.courses.trainerFilterAll}</span>
+          <span className="truncate">{selected ? selected.name : L.all}</span>
           <ChevronDown className="size-3.5 shrink-0 opacity-70" />
         </Popover.Trigger>
         <Popover.Portal>
@@ -80,7 +100,7 @@ export function TrainerFilterCombobox({
                 <Search className="size-4 shrink-0 text-muted-foreground" />
                 <input
                   ref={inputRef}
-                  id="trainer-filter-search"
+                  id={`${testId}-search`}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
@@ -98,12 +118,12 @@ export function TrainerFilterCombobox({
                       if (filtered[active]) pick(filtered[active].id);
                     }
                   }}
-                  placeholder={t.courses.trainerFilterSearch}
-                  aria-label={t.courses.trainerFilterSearch}
+                  placeholder={L.search}
+                  aria-label={L.search}
                   className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                 />
               </div>
-              <ul role="listbox" aria-label={t.courses.trainerFilterLabel} className="mt-1.5 max-h-72 overflow-y-auto">
+              <ul role="listbox" aria-label={L.label} className="mt-1.5 max-h-72 overflow-y-auto">
                 {!query && (
                   <li>
                     <button
@@ -114,7 +134,7 @@ export function TrainerFilterCombobox({
                       className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-muted"
                     >
                       <Check className={cn("size-4", value === null ? "opacity-100" : "opacity-0")} />
-                      {t.courses.trainerFilterAll}
+                      {L.all}
                     </button>
                   </li>
                 )}
@@ -144,7 +164,7 @@ export function TrainerFilterCombobox({
                 ))}
                 {filtered.length === 0 && (
                   <li className="px-2.5 py-3 text-center text-sm text-muted-foreground">
-                    {t.courses.trainerFilterEmpty}
+                    {L.empty}
                   </li>
                 )}
               </ul>
@@ -156,7 +176,7 @@ export function TrainerFilterCombobox({
         <button
           type="button"
           onClick={() => pick(null)}
-          aria-label={t.courses.trainerFilterClear}
+          aria-label={L.clear}
           className="ml-1 grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="size-3.5" />

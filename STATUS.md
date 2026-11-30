@@ -157,6 +157,8 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   UI: „An alle ausschreiben“, Panel „Offene Vertretungen“ mit Übernehmen, Übersicht-Aufgabe für Admins.
 - [x] Änderungsverlauf: Migration `20261129110000_audit_log.sql` (audit_log, Trigger, get_audit_log,
   pg_cron „audit-log-purge“ 24 Monate), pgTAP 10. Einstellungen › Verlauf mit Filter und CSV.
+  Seitenweise (Migration `20261201000000_audit_log_paging.sql`): je 50 Einträge mit „Ältere laden“
+  (Cursor), Filter nach Bereich, Person, Zeitraum und Suche serverseitig, CSV mit allen Treffern.
 - [x] „Als Company-Admin ansehen“: Migration `20261129120000_platform_view_as.sql` (max. 2 Std., Schreibsperre
   per Trigger, Einträge im Verlauf), pgTAP 9, E2E.
 - [x] Push nach Kursende: Migration `20261129130000_course_end_push.sql` (push_subscriptions, profiles.push_course_end,

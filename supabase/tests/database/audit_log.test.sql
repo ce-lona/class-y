@@ -1,6 +1,6 @@
 -- pgTAP-Test für den Änderungsverlauf (Migration 20261129110000_audit_log).
 begin;
-select plan(10);
+select plan(17);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -38,6 +38,27 @@ select is((select actor_name from get_audit_log('00000000-0000-0000-0000-0000000
   'Person wird mit Namen angezeigt');
 select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', 'studio')), 1,
   'Filter nach Bereich');
+
+-- Seitenweise laden (Migration 20261201000000_audit_log_paging)
+select is(
+  (select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', null, 1000,
+     (select created_at from get_audit_log('00000000-0000-0000-0000-00000000a401', null, 1)),
+     (select id from get_audit_log('00000000-0000-0000-0000-00000000a401', null, 1)))),
+  (select count(*)::int - 1 from get_audit_log('00000000-0000-0000-0000-00000000a401')),
+  'Cursor: nächste Seite beginnt nach dem letzten Eintrag, ohne Doppelte');
+select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_actor => 'system')), 0,
+  'Filter nach Person: System');
+select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_actor => '00000000-0000-0000-0000-0000000004a1')),
+  (select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401')),
+  'Filter nach Person: Anna Admin');
+select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_search => 'mitte')), 1,
+  'Suche in der Änderung');
+select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_from => now() + interval '1 day')), 0,
+  'Filter nach Zeitraum');
+select is((select n from get_audit_log_area_counts('00000000-0000-0000-0000-00000000a401') where area = 'studio'), 1,
+  'Zähler pro Bereich');
+select is((select actor_name from get_audit_log_actors('00000000-0000-0000-0000-00000000a401') limit 1), 'Anna Admin',
+  'Personen im Verlauf');
 select throws_ok($$ insert into audit_log (company_id, area, action, summary) values ('00000000-0000-0000-0000-00000000a401', 'team', 'x', 'gefälscht') $$,
   '42501', null, 'Niemand schreibt direkt in den Verlauf');
 reset role;

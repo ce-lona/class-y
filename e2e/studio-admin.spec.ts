@@ -35,6 +35,14 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   await expect(log.getByText(`Studio „${studioName}“ angelegt`)).toBeVisible();
   await log.getByRole("button", { name: /^Studio/ }).click();
   await expect(log.getByRole("row").filter({ hasText: studioName })).toBeVisible();
+
+  // Suche und Zeitraum laufen auf dem Server, Zähler darunter („x von y Einträgen“)
+  await log.getByRole("searchbox", { name: "Änderung oder Person suchen…" }).fill(studioName);
+  await expect(log.getByRole("row")).toHaveCount(2); // Kopfzeile + Treffer
+  await expect(log.getByTestId("audit-log-count")).toHaveText("1 von 1 Einträgen");
+  await log.getByRole("button", { name: "7 Tage" }).click();
+  await expect(log.getByRole("row").filter({ hasText: studioName })).toBeVisible();
+  await expect(log.getByTestId("audit-person-filter")).toBeVisible();
 });
 
 test("Personal: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person", async ({ page }) => {
