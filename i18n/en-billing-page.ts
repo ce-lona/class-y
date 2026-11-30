@@ -39,6 +39,7 @@ export const billingPageEn: Messages["billingPage"] = {
   checkSkippedStatementsOne: "1 person without an activity record",
   confirmCreditTitle: "Create credit notes for {month}?",
   confirmStatementsTitle: "Create activity records for {month}?",
+  confirmCorrectionsTitle: "Create corrections for {month}?",
   confirmCreditText: "{parts}. Trainers have {days} days to review.",
   confirmStatementsText: "{parts}. Employees have {days} days to review.",
   confirmCorrectionCredit: "Correction = cancellation + new credit note",

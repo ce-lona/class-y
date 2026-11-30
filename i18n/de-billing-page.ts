@@ -40,6 +40,7 @@ export const billingPageDe = {
   checkSkippedStatementsOne: "1 Person ohne Nachweis",
   confirmCreditTitle: "Gutschriften für {month} erstellen?",
   confirmStatementsTitle: "Nachweise für {month} erstellen?",
+  confirmCorrectionsTitle: "Korrekturen für {month} erstellen?",
   confirmCreditText: "{parts}. Die Trainer:innen haben {days} Tage zum Prüfen.",
   confirmStatementsText: "{parts}. Die Angestellten haben {days} Tage zum Prüfen.",
   confirmCorrectionCredit: "Korrektur = Storno + neue Gutschrift",

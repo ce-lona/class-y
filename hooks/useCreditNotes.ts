@@ -98,7 +98,7 @@ function invalidateBilling(queryClient: ReturnType<typeof useQueryClient>, compa
 export function useIssueBillingDocuments(companyId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (params: { month: string; kind?: "credit_note" | "statement" }) =>
+    mutationFn: (params: { month: string; kind?: "credit_note" | "statement"; change?: "new" | "changed" }) =>
       issueBillingDocuments({ companyId, ...params }),
     onSuccess: () => invalidateBilling(queryClient, companyId),
   });

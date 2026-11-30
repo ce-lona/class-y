@@ -222,14 +222,16 @@ export function BillingDocumentsBoard({
     .filter(Boolean)
     .join(" · ");
 
-  const parts = issueParts(fresh.length, changed.length);
+  // Der Dialog nennt nur den Teil, den der gedrückte Knopf erstellt.
+  const parts = confirming === "changed" ? issueParts(0, changed.length) : issueParts(fresh.length, 0);
 
   async function onIssue() {
-    setIssuingFrom(confirming);
+    const source = confirming;
+    setIssuingFrom(source);
     setConfirming(null);
     setResult(null);
     try {
-      setResult(await issue.mutateAsync({ month, kind }));
+      setResult(await issue.mutateAsync({ month, kind, change: source === "changed" ? "changed" : "new" }));
     } catch {
       // Fehler unten
     }
@@ -312,8 +314,8 @@ export function BillingDocumentsBoard({
       .join(" · ");
 
   /**
-   * Erstellen-Knopf im Kopf von „Neu zu erstellen“ bzw. „Geändert → Korrekturen“. Der Server erstellt
-   * in einem Lauf alles Offene des Monats (neue und Korrekturen); der Bestätigungsdialog nennt beide Teile.
+   * Erstellen-Knopf im Kopf von „Neu zu erstellen“ bzw. „Geändert → Korrekturen“: erstellt nur die
+   * Belege seiner Karte (p_change). Der automatische Lauf am Stichtag erstellt weiter beides.
    */
   const issueButton = (source: IssueSource) => {
     const count = source === "fresh" ? fresh.length : changed.length;
@@ -696,7 +698,14 @@ export function BillingDocumentsBoard({
 
       {confirming != null && (
         <Modal
-          title={fill(isCredit ? B.confirmCreditTitle : B.confirmStatementsTitle, { month: formatMonth(month) })}
+          title={fill(
+            confirming === "changed"
+              ? B.confirmCorrectionsTitle
+              : isCredit
+                ? B.confirmCreditTitle
+                : B.confirmStatementsTitle,
+            { month: formatMonth(month) },
+          )}
           onClose={() => setConfirming(null)}
         >
           <p className="mb-1 text-sm text-muted-foreground">
@@ -705,7 +714,7 @@ export function BillingDocumentsBoard({
               days: settings?.review_days ?? 0,
             })}
           </p>
-          {changed.length > 0 && (
+          {confirming === "changed" && (
             <p className="mb-3 text-xs text-muted-foreground">
               {isCredit ? B.confirmCorrectionCredit : B.confirmCorrectionStatement}
             </p>

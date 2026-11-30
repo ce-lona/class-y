@@ -410,6 +410,8 @@ export async function issueBillingDocuments(params: {
   month: string;
   /** Nur Gutschriften (Tab Freelancer) bzw. nur Nachweise (Tab Angestellte); ohne = beides. */
   kind?: "credit_note" | "statement";
+  /** Nur neue Belege bzw. nur Korrekturen (Storno + neu / neue Version); ohne = beides. */
+  change?: "new" | "changed";
 }): Promise<IssueResult> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("issue_billing_documents", {
@@ -418,6 +420,7 @@ export async function issueBillingDocuments(params: {
     // Belege gelten immer für die ganze Company.
     p_studio_id: null,
     p_kind: params.kind ?? null,
+    p_change: params.change ?? null,
   });
   if (error) throw error;
   return data as IssueResult;
