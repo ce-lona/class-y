@@ -4,7 +4,7 @@
 begin;
 -- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
 set local class_y.allow_future_completed = 'on';
-select plan(37);
+select plan(40);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -132,6 +132,15 @@ where company_id = '00000000-0000-0000-0000-00000000f090';
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
              (pg_temp.m() - interval '1 month')::date)->'problems') ? 'before_billing_start',
   'Vor Abrechnungsbeginn wird nichts ausgestellt');
+select is((select count(*)::int from get_platform_invoice_overview((pg_temp.m() - interval '1 month')::date)
+           where company_id = '00000000-0000-0000-0000-00000000f090'),
+  0, 'Übersicht führt Monate vor Abrechnungsbeginn nicht als ausstehend');
+select is((select count(*)::int from get_platform_invoice_overview(pg_temp.m())
+           where company_id = '00000000-0000-0000-0000-00000000f090'),
+  1, 'Ab Abrechnungsbeginn steht die Company in der Übersicht');
+select is((select count(*)::int from get_platform_invoice_overview((pg_temp.m() - interval '1 month')::date)
+           where company_id = '00000000-0000-0000-0000-00000000f091'),
+  1, 'Company ohne Preise bleibt in der Übersicht (Preise fehlen)');
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f091', pg_temp.m())->'problems')
           ? 'recipient_address_incomplete', 'Fehlende Rechnungsanschrift wird gemeldet');
 
