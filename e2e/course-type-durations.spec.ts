@@ -37,5 +37,6 @@ test("Kurstyp mit mehreren Zeitformaten anlegen, Standard wählen und ändern", 
   await expect(chip45).toHaveAttribute("aria-pressed", "false");
   await edit.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("button", { name: `${name} Bearbeiten` })).toContainText("60 Min.");
-  await expect(page.getByRole("button", { name: `${name} Bearbeiten` })).not.toContainText("45");
+  // Nicht nur "45" prüfen: der Zeitstempel im Namen kann "45" enthalten.
+  await expect(page.getByRole("button", { name: `${name} Bearbeiten` })).not.toContainText("45 ·");
 });
