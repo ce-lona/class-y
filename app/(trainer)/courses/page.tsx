@@ -16,7 +16,6 @@ import {
   MapPin,
   Plus,
   Repeat,
-  RotateCcw,
   Trash2,
   Users,
   X,
@@ -718,7 +717,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                     />
                   }
                 >
-                  {isAdHoc ? <Trash2 className="size-4" /> : <RotateCcw className="size-4" />}
+                  <Trash2 className="size-4" />
                 </RowConfirm>
               )}
               <Button
@@ -1184,7 +1183,7 @@ function CourseDetail({ item, actions }: { item: WeekSlotOccurrence; actions: Ro
                 disabledReason={t.trainer.entryBilled}
                 className="gap-1.5 text-destructive"
               >
-                {isAdHoc ? <Trash2 className="size-4" /> : <RotateCcw className="size-4" />}
+                <Trash2 className="size-4" />
                 {isAdHoc ? t.trainer.removeEntry : t.trainer.resetEntry}
               </Button>
             ) : (
@@ -1205,7 +1204,7 @@ function CourseDetail({ item, actions }: { item: WeekSlotOccurrence; actions: Ro
                   />
                 }
               >
-                {isAdHoc ? <Trash2 className="size-4" /> : <RotateCcw className="size-4" />}
+                <Trash2 className="size-4" />
                 {isAdHoc ? t.trainer.removeEntry : t.trainer.resetEntry}
               </RowConfirm>
             ))}
