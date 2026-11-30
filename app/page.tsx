@@ -56,7 +56,8 @@ export default function Home() {
     } else if (company) {
       router.replace(company.role === "bookkeeper" ? "/billing" : "/overview");
     } else if (hasActiveTrainerContract) {
-      router.replace("/courses");
+      // Trainer:innen starten am Desktop in der Übersicht, auf dem Handy in „Meine Kurse“.
+      router.replace(window.matchMedia("(max-width: 767px)").matches ? "/courses" : "/home");
     }
   }, [roleLoading, isPlatformAdmin, company, companies, hasActiveTrainerContract, router]);
 

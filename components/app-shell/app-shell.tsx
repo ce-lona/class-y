@@ -21,7 +21,7 @@ import { t } from "@/i18n";
 
 const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
 /** Seiten, die auch auf dem Handy für Admins mit Vereinbarung gedacht sind (kein Desktop-Hinweis). */
-const TRAINER_PATHS = ["/courses", "/profile", "/help"];
+const TRAINER_PATHS = ["/home", "/courses", "/profile", "/help"];
 
 /** Kontextleiste für Plattform-Admins ab 20 Companies: „Du bist in X · Zur Plattform“. */
 function ContextBar() {

@@ -214,6 +214,7 @@ export function useAdminNavItems(): NavItem[] {
 }
 
 export const trainerNavItems: NavItem[] = [
+  { href: "/home", label: t.shell.overview, icon: Home },
   {
     href: "/courses",
     label: t.shell.trainerMyCourses,
