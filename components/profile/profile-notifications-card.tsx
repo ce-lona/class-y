@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCircle2 } from "lucide-react";
 import { SectionHeading, Switch } from "@/components/profile/profile-parts";
-import { useMyProfile, useUpdateMyMailPreferences } from "@/hooks/useProfile";
+import { useActingProfile, useUpdateMyMailPreferences } from "@/hooks/useProfile";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { MailPreferences } from "@/lib/profiles";
 import {
@@ -51,7 +51,7 @@ function OptionRow({
  */
 export function ProfileNotificationsCard({ userEmail, showPush }: { userEmail: string | undefined; showPush: boolean }) {
   const P = t.profileCards;
-  const { data: profile } = useMyProfile();
+  const { data: profile } = useActingProfile();
   const { hasAdminRole } = useWorkspace();
   const update = useUpdateMyMailPreferences();
   const queryClient = useQueryClient();

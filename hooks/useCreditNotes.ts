@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useActingUserId } from "@/hooks/useViewAs";
 import {
   acceptContractWithMasterData,
   approveBillingDocument,
@@ -18,7 +19,6 @@ import {
   type BillingSettingsInput,
   type MyBillingDetails,
 } from "@/lib/creditNotes";
-import { useAuthStore } from "@/store/authStore";
 
 export function useBillingSettings(companyId: string | undefined) {
   return useQuery({
@@ -113,7 +113,7 @@ export function useResolveBillingComment(companyId: string) {
 }
 
 export function useMyBillingDocuments() {
-  const userId = useAuthStore((state) => state.session?.user.id);
+  const userId = useActingUserId();
   return useQuery({
     queryKey: ["my-billing-documents", userId],
     queryFn: getMyBillingDocuments,
@@ -138,7 +138,7 @@ export function useCommentBillingDocument() {
 }
 
 export function useMyBillingDetails() {
-  const userId = useAuthStore((state) => state.session?.user.id);
+  const userId = useActingUserId();
   return useQuery({
     queryKey: ["my-billing-details", userId],
     queryFn: getMyBillingDetails,

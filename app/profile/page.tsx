@@ -11,6 +11,7 @@ import {
   formatContractValidity,
 } from "@/components/contract-status-badge";
 import { useAuthStore } from "@/store/authStore";
+import { useViewedPerson } from "@/hooks/useViewAs";
 import { useConfirmCreditNoteConsent, useMyContracts, useRespondToContract } from "@/hooks/useContracts";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
 import { EmploymentTypeRequestSection } from "@/components/employment-type-request";
@@ -296,6 +297,9 @@ function ProfileContent() {
   const { session, isLoading: sessionLoading } = useAuthStore();
   const { data: myContracts, isLoading: contractsLoading, isError: contractsError } = useMyContracts();
   const hasContracts = (myContracts?.length ?? 0) > 0;
+  // „Als Person ansehen“: E-Mail der Person, Push gilt nur fürs eigene Gerät und entfällt.
+  const viewed = useViewedPerson();
+  const email = viewed ? (viewed.viewed_email ?? undefined) : session?.user.email;
   // Alte Links auf den früheren Tab „Verträge“ springen zur Verträge-Spalte.
   const wantsContracts = searchParams.get("tab") === "contracts";
 
@@ -327,9 +331,9 @@ function ProfileContent() {
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
-        <ProfileMasterDataCard userEmail={session.user.email} showBilling={hasContracts} />
+        <ProfileMasterDataCard userEmail={email} showBilling={hasContracts} />
         <MyContractsColumn contracts={myContracts} isLoading={contractsLoading} isError={contractsError} />
-        <ProfileNotificationsCard userEmail={session.user.email} showPush={hasContracts} />
+        <ProfileNotificationsCard userEmail={email} showPush={hasContracts && !viewed} />
       </div>
     </div>
   );

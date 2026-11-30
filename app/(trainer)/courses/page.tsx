@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuthStore } from "@/store/authStore";
+import { useActingUserId } from "@/hooks/useViewAs";
 import { useMyContracts } from "@/hooks/useContracts";
 import {
   useCancelTeamTeach,
@@ -998,7 +998,8 @@ function DayBlocks({
 }
 
 export default function TrainerCoursesPage() {
-  const session = useAuthStore((s) => s.session);
+  // Bei „Als Person ansehen“ die angesehene Person (für „mein Slot“-Vergleiche).
+  const actingUserId = useActingUserId();
   const { showTrainerArea } = useWorkspace();
   const { data: myContracts, isLoading: contractsLoading } = useMyContracts();
   const { data: studioSlots, isLoading: slotsLoading } = useTrainerStudioSlots();
@@ -1035,8 +1036,8 @@ export default function TrainerCoursesPage() {
   // Eigene Slots, auch als zweite Trainer:in (Team Teach im Plan).
   const ownSlots = (studioSlots ?? []).filter(
     (sl) =>
-      sl.scheduled_trainer_id === session?.user.id ||
-      (!!session?.user.id && sl.team_teach_trainer_id === session.user.id)
+      sl.scheduled_trainer_id === actingUserId ||
+      (!!actingUserId && sl.team_teach_trainer_id === actingUserId)
   );
 
   // Filter-Optionen aus eigenen Slots, Vertretungen & erfassten Kursen sammeln
@@ -1104,7 +1105,7 @@ export default function TrainerCoursesPage() {
         outgoingSubstitution: outgoing,
         incomingAcceptedSubstitution: null,
         planPartnerName: slot.team_teach_trainer_id
-          ? slot.scheduled_trainer_id === session?.user.id
+          ? slot.scheduled_trainer_id === actingUserId
             ? slot.team_teach_trainer_name
             : slot.scheduled_trainer_name
           : null,
@@ -1684,7 +1685,7 @@ export default function TrainerCoursesPage() {
             <PlannedCourseCard
               item={openItem}
               studio={trainerStudios?.find((st) => st.studio_id === openItem.slot.studio_id)}
-              currentUserId={session?.user.id}
+              currentUserId={actingUserId}
               onLogged={setActionError}
               onRequestSubstitute={(item) => {
                 setOpenKey(null);
@@ -1726,7 +1727,7 @@ export default function TrainerCoursesPage() {
 
       <SubstitutionRequestDrawer
         item={subDrawerItem}
-        currentUserId={session?.user.id ?? ""}
+        currentUserId={actingUserId ?? ""}
         onClose={() => setSubDrawerItem(null)}
       />
     </div>

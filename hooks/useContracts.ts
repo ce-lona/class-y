@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useActingUserId } from "@/hooks/useViewAs";
 import {
   confirmCreditNoteConsent,
   acceptContract,
@@ -11,10 +12,9 @@ import {
   reviewContract,
   setContractStudios,
 } from "@/lib/contracts";
-import { useAuthStore } from "@/store/authStore";
 
 export function useMyContracts() {
-  const userId = useAuthStore((state) => state.session?.user.id);
+  const userId = useActingUserId();
   return useQuery({
     queryKey: ["my-contracts", userId],
     queryFn: getMyContracts,

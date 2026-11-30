@@ -1,18 +1,26 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { useEndViewAs, useStartViewAs, useViewSession } from "@/hooks/useViewAs";
+import { useEndViewAs, useStartViewAs, useStartViewAsPerson, useViewSession } from "@/hooks/useViewAs";
 import { fillTemplate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
 
-/** Leiste „Ansicht als Company-Admin · nur lesend · Beenden“, solange die Ansicht aktiv ist. */
+/**
+ * Leiste „Ansicht als Firmen-Admin bzw. als Person · nur lesend · Beenden“, solange die Ansicht
+ * aktiv ist. Nach dem Ende einer Personen-Ansicht geht es zur Startseite (leitet je Rolle weiter).
+ */
 export function ViewAsBar() {
+  const router = useRouter();
   const { hasPlatformRole, myCompanies } = useWorkspace();
   const { data: session } = useViewSession(hasPlatformRole);
   const end = useEndViewAs();
   if (!session) return null;
+  const person = session.viewed_user_id ? (session.viewed_name ?? "") : null;
   const name = myCompanies.find((c) => c.id === session.company_id)?.name ?? "";
   const until = new Date(session.expires_at).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
   return (
@@ -23,9 +31,21 @@ export function ViewAsBar() {
     >
       <Eye className="size-4 text-warning" />
       <span className="flex-1">
-        <b>{fillTemplate(t.viewAs.active, { company: name })}</b> · {fillTemplate(t.viewAs.until, { time: until })}
+        <b>
+          {person !== null
+            ? fillTemplate(t.viewAs.activePerson, { name: person })
+            : fillTemplate(t.viewAs.active, { company: name })}
+        </b>{" "}
+        · {fillTemplate(t.viewAs.until, { time: until })}
       </span>
-      <Button size="sm" variant="outline" data-ro-allow onClick={() => end.mutate()} disabled={end.isPending}>
+      <Button
+        size="sm"
+        variant="outline"
+        data-ro-allow
+        data-testid="view-as-end"
+        onClick={() => end.mutate(undefined, { onSuccess: () => person !== null && router.push("/") })}
+        disabled={end.isPending}
+      >
         {t.viewAs.end}
       </Button>
     </div>
@@ -50,5 +70,55 @@ export function ViewAsButton() {
       <Eye className="size-3.5" />
       {t.viewAs.start}
     </Button>
+  );
+}
+
+/**
+ * Knopf für Plattform-Admins an einer Person (Personal): deren Trainer-Sicht nur lesend ansehen.
+ * Startet die Ansicht und öffnet „Meine Kurse“; eine laufende Firmen-Ansicht wird ersetzt.
+ */
+export function ViewAsPersonButton({
+  userId,
+  companyId,
+  className,
+}: {
+  userId: string;
+  companyId: string;
+  className?: string;
+}) {
+  const router = useRouter();
+  const { hasPlatformRole } = useWorkspace();
+  const start = useStartViewAsPerson();
+  const [failed, setFailed] = useState(false);
+  if (!hasPlatformRole) return null;
+  return (
+    <span className={cn("flex flex-col items-start gap-1", className)}>
+      <Button
+        size="sm"
+        variant="outline"
+        data-ro-allow
+        data-testid="view-as-person"
+        onClick={() => {
+          setFailed(false);
+          start.mutate(
+            { userId, companyId },
+            {
+              onSuccess: () => router.push("/courses"),
+              onError: (e) => {
+                console.error(e);
+                setFailed(true);
+              },
+            },
+          );
+        }}
+        disabled={start.isPending}
+        className="gap-1.5"
+        title={t.viewAs.hintPerson}
+      >
+        <Eye className="size-3.5" />
+        {t.viewAs.startPerson}
+      </Button>
+      {failed && <span className="text-[13px] text-destructive">{t.viewAs.startPersonError}</span>}
+    </span>
   );
 }

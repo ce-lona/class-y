@@ -5,13 +5,13 @@ import Link from "next/link";
 import { Building2, CalendarRange, MapPin, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { WeeklyTimetable, type TimetableSlot } from "@/components/weekly-timetable";
-import { useAuthStore } from "@/store/authStore";
+import { useActingUserId } from "@/hooks/useViewAs";
 import { useTrainerStudioSlots } from "@/hooks/useCourseSessions";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
 export default function TrainerSchedulePage() {
-  const session = useAuthStore((s) => s.session);
+  const actingUserId = useActingUserId();
   const { data: studioSlots, isLoading } = useTrainerStudioSlots();
 
   const [companyFilter, setCompanyFilter] = useState<string>("all");
@@ -19,8 +19,8 @@ export default function TrainerSchedulePage() {
 
   const ownSlots = (studioSlots ?? []).filter(
     (sl) =>
-      sl.scheduled_trainer_id === session?.user.id ||
-      (!!session?.user.id && sl.team_teach_trainer_id === session.user.id)
+      sl.scheduled_trainer_id === actingUserId ||
+      (!!actingUserId && sl.team_teach_trainer_id === actingUserId)
   );
 
   const companies = Array.from(

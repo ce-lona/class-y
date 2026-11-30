@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useActingUserId } from "@/hooks/useViewAs";
 import {
   decideEmploymentTypeChange,
   getCompanyEmploymentTypeRequests,
@@ -7,7 +8,6 @@ import {
   setContractEmploymentType,
   withdrawEmploymentTypeChange,
 } from "@/lib/employmentType";
-import { useAuthStore } from "@/store/authStore";
 
 export function useCompanyEmploymentTypeRequests(companyId: string | undefined) {
   return useQuery({
@@ -18,7 +18,7 @@ export function useCompanyEmploymentTypeRequests(companyId: string | undefined) 
 }
 
 export function useMyEmploymentTypeRequests() {
-  const userId = useAuthStore((state) => state.session?.user.id);
+  const userId = useActingUserId();
   return useQuery({
     queryKey: ["my-employment-type-requests", userId],
     queryFn: () => getMyEmploymentTypeRequests(userId!),

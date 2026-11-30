@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuthStore } from "@/store/authStore";
+import { useActingUserId } from "@/hooks/useViewAs";
 import {
   useInviteTeamTeach,
   useLogCourseSession,
@@ -70,7 +70,8 @@ export function LogCourseForm({
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const session = useAuthStore((s) => s.session);
+  // Bei „Als Person ansehen“ die angesehene Person (für „mein Slot“-Vergleiche).
+  const actingUserId = useActingUserId();
   const { data: studios, isLoading: studiosLoading } = useTrainerStudios();
   const { data: studioSlots, isLoading: slotsLoading } =
     useTrainerStudioSlots();
@@ -120,7 +121,7 @@ export function LogCourseForm({
 
   // Team Teach im Plan: Wer von den beiden einträgt, bekommt die andere Person als
   // „Team Teach mit“ vorgeschlagen. Sie bestätigt die Anfrage wie beim normalen Team Teach.
-  const selfId = session?.user.id;
+  const selfId = actingUserId;
   const planPartnerId =
     mode === "planned" && activeSlot?.team_teach_trainer_id && selfId
       ? activeSlot.scheduled_trainer_id === selfId
@@ -203,8 +204,8 @@ export function LogCourseForm({
         }
         const sub =
           activeSlot.scheduled_trainer_id !== null &&
-          activeSlot.scheduled_trainer_id !== session?.user.id &&
-          activeSlot.team_teach_trainer_id !== session?.user.id;
+          activeSlot.scheduled_trainer_id !== actingUserId &&
+          activeSlot.team_teach_trainer_id !== actingUserId;
         sessionId = await logSession.mutateAsync({
           studio_id: activeSlot.studio_id,
           course_plan_slot_id: activeSlot.slot_id,
@@ -717,7 +718,7 @@ export function LogCourseForm({
                 id="log-team-teach"
                 companyId={contextStudio.company_id}
                 studioId={contextStudio.studio_id}
-                selfId={session?.user.id}
+                selfId={actingUserId}
                 value={partnerId}
                 onChange={setPartnerId}
                 hint={

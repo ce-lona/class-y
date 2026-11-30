@@ -41,7 +41,7 @@ function WelcomeDialog() {
   const startTour = useTourStore((s) => s.start);
   const notify = useTourStore((s) => s.notify);
   const { data: profile } = useMyProfile();
-  const { helpRole, isLoading } = useWorkspace();
+  const { helpRole, isLoading, viewingPerson } = useWorkspace();
   const markSeen = useMarkOnboardingSeen();
   const startRef = useRef<HTMLButtonElement>(null);
 
@@ -51,6 +51,7 @@ function WelcomeDialog() {
     !quiet &&
     !onboardingSkipped() &&
     !isLoading &&
+    !viewingPerson &&
     !!profile &&
     !!helpRole &&
     !tourRole &&

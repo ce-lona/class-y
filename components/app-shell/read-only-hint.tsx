@@ -9,11 +9,11 @@ const BLOCKED =
   '[data-slot="button"]:is([data-variant="default"], [data-variant="destructive"]):not([data-ro-allow]), form button[type="submit"]:not([data-ro-allow])';
 
 /**
- * „Als Firmen-Admin ansehen“: gesperrte Aktions-Buttons zeigen beim Überfahren, Fokus oder Antippen,
+ * „Als Firmen-Admin ansehen“ / „Als Person ansehen“: gesperrte Aktions-Buttons zeigen beim Überfahren, Fokus oder Antippen,
  * warum sie nicht gehen, und der Klick wird abgefangen.
  */
-export function ReadOnlyHint() {
-  const { bubble, open, close } = useDisabledHint(t.viewAs.blocked);
+export function ReadOnlyHint({ message = t.viewAs.blocked }: { message?: string }) {
+  const { bubble, open, close } = useDisabledHint(message);
 
   useEffect(() => {
     const main = document.querySelector<HTMLElement>("main[data-readonly]");

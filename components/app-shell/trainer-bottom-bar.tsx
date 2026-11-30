@@ -6,6 +6,7 @@ import { CalendarCheck, CalendarRange, Plus, Receipt, User } from "lucide-react"
 import { isActive, type NavItem } from "@/components/app-shell/sidebar";
 import { countContractsNeedingAction } from "@/components/profile/profile-parts";
 import { useMyContracts } from "@/hooks/useContracts";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
@@ -25,6 +26,8 @@ export function TrainerBottomBar() {
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
   const { data: myContracts } = useMyContracts();
   const openContracts = countContractsNeedingAction(myContracts);
+  // „Als Person ansehen“ ist nur lesend: kein Kurs eintragen.
+  const { viewingPerson } = useWorkspace();
 
   const link = (item: NavItem) => {
     const active = isActive(pathname, item);
@@ -63,7 +66,9 @@ export function TrainerBottomBar() {
         type="button"
         onClick={() => openLogCourse(true)}
         aria-label={t.shell.trainerLogCourse}
-        className="mx-auto -mt-6 grid size-[52px] place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_16px_rgba(31,95,92,0.35)]"
+        disabled={viewingPerson}
+        title={viewingPerson ? t.viewAs.blockedPerson : undefined}
+        className="mx-auto -mt-6 grid size-[52px] place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_16px_rgba(31,95,92,0.35)] disabled:opacity-40"
       >
         <Plus className="size-6" />
       </button>

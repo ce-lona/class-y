@@ -64,6 +64,10 @@ ausschließlich von Company-Admins gepflegt, Trainer sehen sie nur lesend.
   mitliefert.
 - Neue Funktionen in `public` sind nur für `postgres` ausführbar. Benötigte Rechte (`grant execute ... to authenticated`)
   vergibt die Migration explizit; `anon` bekommt keine. `supabase test db` muss grün bleiben.
+- „Als Person ansehen“ (Plattform-Admins, nur lesend): DB-Lesefunktionen für „meine“ Trainer-Daten
+  fragen `effective_user_id()` statt `auth.uid()`, im Client `useActingUserId()`/`useActingProfile()`
+  statt der Session-ID. Schreibfunktionen bleiben bei `auth.uid()`. Liste der Funktionen und
+  Regressionstest: `supabase/tests/database/platform_view_as_person.test.sql`.
 - Kursplan-Änderungen laufen immer über Archivieren + Neuanlage, nie Update der Slots eines
   aktiven Plans.
 - Contracts sind pro Company, nicht pro Studio — ein Trainer mit Contract kann an allen Studios

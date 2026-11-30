@@ -4,6 +4,7 @@ import { useIsPlatformAdmin } from "@/hooks/useRoles";
 import { useMyCompanies, useMyCompany } from "@/hooks/useCompanyAdmins";
 import { useCompanyStore } from "@/store/companyStore";
 import { useMyContracts } from "@/hooks/useContracts";
+import { useViewSession } from "@/hooks/useViewAs";
 
 export type WorkspaceRole = "trainer" | "admin" | "platform";
 /** Rolle für Rundgang und Handbuch: Admin-Bereich unterscheidet Admin, Koordination und Buchhaltung. */
@@ -22,21 +23,27 @@ export function useWorkspace() {
   const { data: myCompanies } = useMyCompanies();
   const selectCompany = useCompanyStore((state) => state.selectCompany);
   const { data: myContracts, isLoading: contractsLoading } = useMyContracts();
+  const { data: viewSession } = useViewSession(Boolean(isPlatformAdmin));
 
   const hasActiveContract = (myContracts ?? []).some((c) => c.status === "active");
-  const hasAdminRole = Boolean(myCompany);
   const hasPlatformRole = Boolean(isPlatformAdmin);
+  // „Als Person ansehen“: Plattform-Admins sehen den Trainer-Bereich der Person (nur lesend),
+  // Firmen-Bereich und Firmenwahl treten so lange zurück.
+  const viewingPerson = hasPlatformRole && Boolean(viewSession?.viewed_user_id);
+  const hasAdminRole = Boolean(myCompany) && !viewingPerson;
   const isCoordinator = myCompany?.role === "coordinator";
   // Buchhaltung: im Admin-Bereich nur „Abrechnung“, rein lesend (Rechte prüft die Datenbank).
   const isBookkeeper = myCompany?.role === "bookkeeper";
-  const showTrainerArea = !hasAdminRole && !hasPlatformRole && hasActiveContract;
-  const hasNoRole = !hasAdminRole && !hasPlatformRole && !hasActiveContract;
+  const showTrainerArea = viewingPerson || (!hasAdminRole && !hasPlatformRole && hasActiveContract);
+  const hasNoRole = !viewingPerson && !hasAdminRole && !hasPlatformRole && !hasActiveContract;
 
-  const activeRole: WorkspaceRole = hasPlatformRole
-    ? "platform"
-    : hasAdminRole
-      ? "admin"
-      : "trainer";
+  const activeRole: WorkspaceRole = viewingPerson
+    ? "trainer"
+    : hasPlatformRole
+      ? "platform"
+      : hasAdminRole
+        ? "admin"
+        : "trainer";
 
   const helpRole: HelpRole | null = hasNoRole
     ? null
@@ -54,6 +61,7 @@ export function useWorkspace() {
     hasPlatformRole,
     hasNoRole,
     showTrainerArea,
+    viewingPerson,
     isCoordinator,
     isBookkeeper,
     myCompany,

@@ -216,6 +216,7 @@ export function Sidebar({
     hasAdminRole,
     hasPlatformRole,
     showTrainerArea,
+    viewingPerson,
     hasNoRole,
     isCoordinator,
     isBookkeeper,
@@ -276,20 +277,22 @@ export function Sidebar({
       <nav aria-label={t.shell.mainNav} className="flex flex-col gap-0.5">
         {showTrainerArea && (
           <>
-            <button
-              type="button"
-              onClick={() => openLogCourse(true)}
-              data-tour="/courses/log"
-              title={collapsed ? t.shell.trainerLogCourse : undefined}
-              className={cn(
-                "mb-2 flex w-full items-center justify-center gap-2 rounded-[10px] bg-primary p-2.5 font-bold text-primary-foreground hover:bg-primary/90",
-                collapsed && "px-0",
-              )}
-            >
-              <Plus className="size-[18px]" />
-              {!collapsed && <span>{t.shell.trainerLogCourse}</span>}
-              {collapsed && <span className="sr-only">{t.shell.trainerLogCourse}</span>}
-            </button>
+            {!viewingPerson && (
+              <button
+                type="button"
+                onClick={() => openLogCourse(true)}
+                data-tour="/courses/log"
+                title={collapsed ? t.shell.trainerLogCourse : undefined}
+                className={cn(
+                  "mb-2 flex w-full items-center justify-center gap-2 rounded-[10px] bg-primary p-2.5 font-bold text-primary-foreground hover:bg-primary/90",
+                  collapsed && "px-0",
+                )}
+              >
+                <Plus className="size-[18px]" />
+                {!collapsed && <span>{t.shell.trainerLogCourse}</span>}
+                {collapsed && <span className="sr-only">{t.shell.trainerLogCourse}</span>}
+              </button>
+            )}
             {trainerItems.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
             ))}

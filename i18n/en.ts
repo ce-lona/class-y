@@ -129,6 +129,11 @@ export const en: Messages = {
     until: "ends at {time} at the latest",
     end: "End view",
     blocked: "Changes are locked while “View as company admin” is active.",
+    startPerson: "View as this person",
+    hintPerson: "Shows “My courses”, billing and profile the way this person sees them, read-only. Start and end are recorded in the log.",
+    activePerson: "Viewing as {name}, read-only",
+    blockedPerson: "Changes are locked while “View as this person” is active.",
+    startPersonError: "The view could not be started.",
   },
   auditLog: {
     title: "Log",

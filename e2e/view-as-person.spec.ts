@@ -1,0 +1,44 @@
+import { test, expect } from "@playwright/test";
+import { createActiveTrainer, endTrainerContract, ensureAdminHasCompany, loginAsPlatformAdmin, uniqueName } from "./helpers";
+
+// Plattform: „Als Person ansehen“ aus dem Personen-Panel. Trainer-Bereich der Person nur lesend,
+// gelbe Leiste mit Namen, kein „Kurs eintragen“, Start und Ende im Verlauf der Firma.
+test("Plattform: Als Person ansehen zeigt die Trainer-Sicht nur lesend und steht im Verlauf", async ({
+  page,
+  browser,
+}, testInfo) => {
+  const name = uniqueName("E2E Ansicht");
+
+  await loginAsPlatformAdmin(page);
+  await ensureAdminHasCompany(page);
+  const { context, email } = await createActiveTrainer(page, browser, testInfo, { name });
+
+  try {
+    await page.goto("/team");
+    await page.getByTestId("team-row").filter({ hasText: name }).click();
+    await page.getByTestId("person-panel").getByTestId("view-as-person").click();
+
+    await expect(page).toHaveURL(/\/courses$/);
+    const bar = page.getByTestId("view-as-bar");
+    await expect(bar).toContainText(`Ansicht als ${name}, nur lesend`);
+    await expect(page.getByRole("main")).toHaveAttribute("data-readonly", "");
+    // Nur lesend: kein „Kurs eintragen“ in der Navigation
+    await expect(page.getByRole("button", { name: "Kurs eintragen" })).toHaveCount(0);
+
+    // Profil zeigt die Person, nicht die Plattform-Admin
+    await page.goto("/profile");
+    await expect(page.getByRole("main")).toContainText(email);
+
+    await bar.getByTestId("view-as-end").click();
+    await expect(bar).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toHaveAttribute("data-readonly");
+
+    await page.goto("/settings?section=log");
+    const log = page.getByTestId("audit-log");
+    await expect(log.getByText(`Als ${name} angesehen (nur lesend)`).first()).toBeVisible();
+    await expect(log.getByText(`Ansicht als ${name} beendet`).first()).toBeVisible();
+  } finally {
+    await endTrainerContract(page, email);
+    await context.close();
+  }
+});

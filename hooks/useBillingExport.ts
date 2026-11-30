@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useAuthStore } from "@/store/authStore";
+import { useActingUserId } from "@/hooks/useViewAs";
 import {
   getBillingExport,
   getMyBillingCompanies,
@@ -15,7 +15,7 @@ export function useBillingExport(params: { companyId: string; month: string; sco
 }
 
 export function useMyBillingCompanies() {
-  const userId = useAuthStore((state) => state.session?.user.id);
+  const userId = useActingUserId();
   return useQuery({
     queryKey: ["my-billing-companies", userId],
     queryFn: getMyBillingCompanies,

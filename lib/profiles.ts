@@ -67,6 +67,14 @@ export async function getMyProfile(): Promise<Profile> {
   return data as Profile;
 }
 
+/** Profil einer bestimmten Person (RLS: eigene Zeile, Firmen-Admins ihre Leute, Plattform-Admins alle). */
+export async function getProfileById(id: string): Promise<Profile> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", id).single();
+  if (error) throw error;
+  return data as Profile;
+}
+
 export async function updateMyProfile(input: UpdateProfileInput): Promise<Profile> {
   const supabase = createClient();
   const {

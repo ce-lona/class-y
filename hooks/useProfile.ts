@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useActingUserId } from "@/hooks/useViewAs";
+import { useAuthStore } from "@/store/authStore";
 import {
   getMyProfile,
+  getProfileById,
   updateMyLocale,
   updateMyMailPreferences,
   updateMyProfile,
@@ -12,6 +15,22 @@ export function useMyProfile() {
     queryKey: ["profile", "me"],
     queryFn: getMyProfile,
   });
+}
+
+/**
+ * Profil für die Trainer-Seiten: das eigene, bei „Als Person ansehen“ das der angesehenen Person.
+ * Benutzermenü, Sprache und Rundgang bleiben bei useMyProfile (immer die eingeloggte Person).
+ */
+export function useActingProfile() {
+  const ownId = useAuthStore((state) => state.session?.user.id);
+  const actingId = useActingUserId();
+  const own = useMyProfile();
+  const other = useQuery({
+    queryKey: ["acting-profile", actingId],
+    queryFn: () => getProfileById(actingId!),
+    enabled: !!actingId && actingId !== ownId,
+  });
+  return actingId && actingId !== ownId ? other : own;
 }
 
 export function useUpdateMyProfile() {

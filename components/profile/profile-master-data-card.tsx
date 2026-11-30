@@ -15,7 +15,7 @@ import {
   Switch,
   Value,
 } from "@/components/profile/profile-parts";
-import { useMyProfile, useUpdateMyProfile } from "@/hooks/useProfile";
+import { useActingProfile, useUpdateMyProfile } from "@/hooks/useProfile";
 import { useMyBillingDetails, useSaveMyBillingDetails } from "@/hooks/useCreditNotes";
 import { formatIbanInput } from "@/lib/bankCodes";
 import { creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
@@ -62,7 +62,7 @@ export function ProfileMasterDataCard({
   showBilling: boolean;
 }) {
   const P = t.profileCards;
-  const { data: profile, isLoading, isError } = useMyProfile();
+  const { data: profile, isLoading, isError } = useActingProfile();
   const { data: details } = useMyBillingDetails();
   const updateProfile = useUpdateMyProfile();
   const saveBilling = useSaveMyBillingDetails();

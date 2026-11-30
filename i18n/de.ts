@@ -126,6 +126,11 @@ export const de = {
     until: "endet spätestens um {time}",
     end: "Ansicht beenden",
     blocked: "Während „Als Firmen-Admin ansehen“ sind Änderungen gesperrt.",
+    startPerson: "Als Person ansehen",
+    hintPerson: "Zeigt „Meine Kurse“, Abrechnung und Profil so, wie diese Person sie sieht, nur lesend. Start und Ende stehen im Verlauf.",
+    activePerson: "Ansicht als {name}, nur lesend",
+    blockedPerson: "Während „Als Person ansehen“ sind Änderungen gesperrt.",
+    startPersonError: "Die Ansicht konnte nicht gestartet werden.",
   },
   auditLog: {
     title: "Verlauf",

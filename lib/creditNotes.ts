@@ -314,14 +314,12 @@ export async function confirmContract(contractId: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Eigene Steuer-/Bankdaten; bei „Als Person ansehen“ die der Person (IBAN dann gekürzt). */
 export async function getMyBillingDetails(): Promise<MyBillingDetails> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("trainer_billing_details")
-    .select("tax_number, vat_id, iban")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("get_my_billing_details");
   if (error) throw error;
-  return (data as MyBillingDetails | null) ?? { tax_number: null, vat_id: null, iban: null };
+  return ((data ?? []) as MyBillingDetails[])[0] ?? { tax_number: null, vat_id: null, iban: null };
 }
 
 export async function saveMyBillingDetails(input: MyBillingDetails): Promise<void> {

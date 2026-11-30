@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddressFields } from "@/components/address-fields";
 import { IbanField } from "@/components/forms/iban-field";
-import { useMyProfile } from "@/hooks/useProfile";
+import { useActingProfile } from "@/hooks/useProfile";
 import { useAcceptContractWithMasterData, useMyBillingDetails } from "@/hooks/useCreditNotes";
 import { creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
 import type { MyContract } from "@/lib/contracts";
@@ -31,7 +31,7 @@ export function ContractAcceptanceDrawer({
   contract: MyContract | null;
   onClose: () => void;
 }) {
-  const { data: profile } = useMyProfile();
+  const { data: profile } = useActingProfile();
   const { data: details } = useMyBillingDetails();
   const accept = useAcceptContractWithMasterData();
   const isFreelancer = contract?.employment_type === "freelancer";

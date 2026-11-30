@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ViewAsPersonButton } from "@/components/app-shell/view-as-bar";
 import { Input } from "@/components/ui/input";
 import { Chip, formatRateAmount, rateModelLabel } from "@/components/contract-chips";
 import { ContractStatusBadge } from "@/components/contract-status-badge";
@@ -923,6 +924,9 @@ export function PersonPanel({
               )}
               {confirmTag}
             </div>
+            {person.roles.includes("trainer") && c && userId && (
+              <ViewAsPersonButton userId={userId} companyId={companyId} className="mt-2" />
+            )}
           </div>
           <Button type="button" variant="ghost" size="icon-sm" onClick={close} aria-label={t.common.close} className="shrink-0">
             <X className="size-4" />

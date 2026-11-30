@@ -14,7 +14,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useSidebarStore } from "@/store/sidebarStore";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useViewSession } from "@/hooks/useViewAs";
+import { useResetOnPersonSwitch, useViewSession } from "@/hooks/useViewAs";
 import { ViewAsBar } from "@/components/app-shell/view-as-bar";
 import { ReadOnlyHint } from "@/components/app-shell/read-only-hint";
 import { t } from "@/i18n";
@@ -51,12 +51,13 @@ function ContextBar() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
   const session = useAuthStore((s) => s.session);
-  const { showTrainerArea, hasNoRole } = useWorkspace();
+  const { showTrainerArea, hasNoRole, viewingPerson } = useWorkspace();
   const manualCollapsed = useSidebarStore((s) => s.collapsed);
   const toggle = useSidebarStore((s) => s.toggle);
   const narrow = useMediaQuery("(max-width: 899px)");
   const { hasPlatformRole } = useWorkspace();
   const { data: viewSession } = useViewSession(hasPlatformRole);
+  useResetOnPersonSwitch(hasPlatformRole ? viewSession?.viewed_user_id : null);
 
   if (!session || authPrefixes.some((p) => pathname.startsWith(p))) {
     return <>{children}</>;
@@ -93,12 +94,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <ContextBar />
         <ViewAsBar />
         <main className="flex min-w-0 flex-1 flex-col" data-readonly={viewSession ? "" : undefined}>
-          {viewSession && <ReadOnlyHint />}
+          {viewSession && (
+            <ReadOnlyHint message={viewSession.viewed_user_id ? t.viewAs.blockedPerson : t.viewAs.blocked} />
+          )}
           {children}
         </main>
       </div>
       {showTrainerArea && <TrainerBottomBar />}
-      {showTrainerArea && <LogCourseSheet />}
+      {showTrainerArea && !viewingPerson && <LogCourseSheet />}
     </div>
   );
 }
