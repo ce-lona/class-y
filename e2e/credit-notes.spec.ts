@@ -174,8 +174,9 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     await page.reload();
     await showPreviousBillingMonth(page);
     const comment = page
-      .getByTestId("billing-comment")
+      .getByTestId("billing-document-row")
       .filter({ hasText: trainerName })
+      .getByTestId("billing-comment")
       .filter({ hasText: "Der Kurs am 17. fehlt." });
     await expect(comment).toBeVisible();
     const changedRow = page

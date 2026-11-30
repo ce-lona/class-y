@@ -12,6 +12,12 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Lieferantennummern beneFit MS1 nachtragen (2026-11-30)
+
+- Ziel: fehlende Lieferantennummern (Spalte `contracts.supplier_number`) der Münster-Freelancer auf Prod setzen.
+- Stand: Nummern in der gsystem-Trainerliste Münster (Downloads, Spalte „Lieferant“) gefunden, Tabelle an jd. SQL liegt nur lokal (Scratchpad), Personendaten nicht im Repo.
+- Offen: OK von jd, dann Vorschau-SELECT und UPDATE (nur leere Nummern) im SQL-Editor. Supabase-CLI-Abfrage auf Prod war für den Agenten gesperrt.
+
 ## Gutschriften und Belege
 
 - Iteration 1 live in Prod (seit 2026-11-28): Gutschriften, Stornos, Nachweise, täglicher Job 5:05 Berlin.
@@ -349,7 +355,9 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
     `aria-hidden` (`components/settings/studios-section.tsx`).
   - `studio-admin.spec.ts` Personal: Gruppe „Alle weiteren“ ist nicht immer da; Test erwartet jetzt
     irgendeine Gruppe.
-- [ ] CI-Lauf nach dem zweiten Fix prüfen.
+- [x] Danach 3 Fehler übrig (billing-blocks, bookkeeper, credit-notes): Personal-Zeilen zeigen den Namen,
+  nicht die E-Mail; Korrekturwunsch steht unter der Belegzeile. Tests suchen jetzt danach.
+- [ ] CI-Lauf nach dem dritten Fix prüfen.
 
 ## Offen (Überblick, Details in HANDOFF.md, lokal)
 
@@ -357,3 +365,12 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 - Einladung Studioleitung (echte Mail, braucht OK), Gläubiger-ID, Connect GitHub.
 - Trainer-Verträge-Prototyp A/B/C und Abrechnungs-Prototyp: Entscheidung von Jennifer.
 - Monats-Export ist entfernt (`d07d2da`).
+
+## Plattform-Admin-Bereich neu strukturieren (Thread 2026-11-29)
+
+- [x] Analyse Sidebar „Plattform“ (Übersicht, Plattform-Admins, Support, Rechnungen) und Views.
+- Vorschlag an Jennifer: Plattform-Admins + Support-Empfänger + Rechnungsaussteller in
+  „Plattform-Einstellungen“; Übersicht mit gebündelter „Zu prüfen“-Zeile; Support als Liste + Detail;
+  Rechnungen in Tabs (Zu erstellen / Erstellt / SEPA); Firmen-Detail in Tabs.
+- [x] Prototyp: `design/prototypes/plattform-admin.html`, Artifact https://claude.ai/artifact/3EVcBV2VJU9djFwaW3pnZD
+- Offen: Jennifers Feedback zum Prototyp, App-Umbau erst nach Freigabe.

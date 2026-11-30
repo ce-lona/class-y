@@ -106,7 +106,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   await page.getByRole("dialog").getByRole("button", { name: "Schließen", exact: true }).first().click();
 
   // Personal-Liste zeigt die Rolle; „In Buchhaltung bearbeiten“ öffnet die Verwaltung mit der Einladung
-  const teamRow = page.getByTestId("team-row").filter({ hasText: bookkeeperEmail });
+  const teamRow = page.getByTestId("team-row").filter({ hasText: bookkeeperName });
   await expect(teamRow).toContainText("Buchhaltung");
   await teamRow.click();
   await page.getByRole("dialog").getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
@@ -171,7 +171,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
 
   // 4. Aufräumen: Buchhaltung entfernen, Vertrag beenden
   await page.goto("/team");
-  await page.getByTestId("team-row").filter({ hasText: bookkeeperEmail }).click();
+  await page.getByTestId("team-row").filter({ hasText: bookkeeperName }).click();
   await page.getByRole("dialog").getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page
