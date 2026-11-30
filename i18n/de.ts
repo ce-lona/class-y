@@ -1,5 +1,6 @@
 import { platformAdminDe } from "./de-platform-admin";
 import { overviewHomeDe } from "./de-overview-home";
+import { trainerHomeDe } from "./de-trainer-home";
 import { profileCardsDe } from "./de-profile-cards";
 import { teamGroupsDe } from "./de-team-groups";
 import { listSchemaDe } from "./de-list-schema";
@@ -2688,5 +2689,6 @@ export const de = {
   listSchema: listSchemaDe,
   personPanel: personPanelDe,
   overviewHome: overviewHomeDe,
+  trainerHome: trainerHomeDe,
   platformAdmin: platformAdminDe,
 } as const;

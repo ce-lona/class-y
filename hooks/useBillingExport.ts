@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useActingUserId } from "@/hooks/useViewAs";
 import {
   getBillingExport,
@@ -21,4 +21,20 @@ export function useMyBillingCompanies() {
     queryFn: getMyBillingCompanies,
     enabled: !!userId,
   });
+}
+
+/** Eigene Abrechnungszeilen eines Monats über alle Firmen mit Vereinbarung (Trainer-Übersicht). */
+export function useMyMonthBilling(month: string) {
+  const { data: companies, isLoading } = useMyBillingCompanies();
+  const results = useQueries({
+    queries: (companies ?? []).map((c) => ({
+      queryKey: ["billing-export", "mine", c.company_id, month],
+      queryFn: () => getBillingExport({ companyId: c.company_id, month, scope: "mine" as const }),
+    })),
+  });
+  return {
+    rows: results.flatMap((r) => r.data ?? []),
+    isLoading: isLoading || results.some((r) => r.isLoading),
+    isError: results.some((r) => r.isError),
+  };
 }
