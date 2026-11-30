@@ -53,8 +53,6 @@ export const billingPageDe = {
   blockedNone: "Niemand blockiert.",
   blockedNoneCredit: "Alle mit Kursen bekommen eine Gutschrift.",
   changed: "Geändert → Korrekturen",
-  changedHintCredit: "Storno + neu",
-  changedHintStatement: "neue Version",
   changedNoneCredit: "Keine Änderungen an erstellten Gutschriften.",
   changedNoneStatement: "Keine Änderungen an erstellten Nachweisen.",
   changedLines: "{count} Kurse geändert",

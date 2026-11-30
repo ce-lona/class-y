@@ -51,8 +51,6 @@ export const billingPageEn: Messages["billingPage"] = {
   blockedNone: "Nobody blocked.",
   blockedNoneCredit: "Everyone with classes gets a credit note.",
   changed: "Changed → corrections",
-  changedHintCredit: "cancellation + new",
-  changedHintStatement: "new version",
   changedNoneCredit: "No changes to created credit notes.",
   changedNoneStatement: "No changes to created activity records.",
   changedLines: "{count} classes changed",

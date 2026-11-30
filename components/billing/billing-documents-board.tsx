@@ -381,7 +381,6 @@ export function BillingDocumentsBoard({
       icon={<RefreshCw />}
       title={B.changed}
       count={changed.length}
-      hint={changed.length > 0 ? (isCredit ? B.changedHintCredit : B.changedHintStatement) : undefined}
       action={issueButton("changed")}
       testId="billing-changed"
     >
