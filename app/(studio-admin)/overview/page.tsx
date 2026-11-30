@@ -15,6 +15,7 @@ import {
   FileSignature,
   Hourglass,
   Moon,
+  PauseCircle,
   Receipt,
   Repeat,
   Sun,
@@ -37,12 +38,14 @@ import { useCourseTypes, useReviewCourseType } from "@/hooks/useCourseTypes";
 import { useBillingComments, useBillingDocuments } from "@/hooks/useCreditNotes";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
+import { useCompanyTeam } from "@/hooks/useTeam";
+import { useContractBillingOptions } from "@/hooks/useBillingRules";
 import { formatMonth, getDefaultBillingMonth } from "@/lib/billingExport";
 import { getRange, periodLabel, DEFAULT_PERIOD } from "@/lib/period";
 import { fillTemplate, formatShortDayMonth, formatTimeShort, getCourseTypeAccent, todayISO } from "@/lib/format";
 import type { MonitoringStatus } from "@/lib/monitoring";
 import { cn } from "@/lib/utils";
-import { nextStep } from "@/lib/contractWorkflow";
+import { latestContracts, nextStep, type NextReason } from "@/lib/contractWorkflow";
 import { masterDataGapLabels } from "@/lib/creditNotes";
 import { intlLocale, t } from "@/i18n";
 
@@ -56,7 +59,33 @@ interface Task {
   href?: string;
   /** Zusätzlicher Knopf in der Zeile, z. B. „Bestätigen“. */
   action?: ReactNode;
+  /** Personen mit Grund (Karte „N Personen zu prüfen“); jede Zeile eigener Link. */
+  people?: ReviewPerson[];
 }
+
+interface ReviewPerson {
+  key: string;
+  name: string;
+  reason: string;
+  /** Hält die Gutschrift an (keine Annahme, Beschäftigungsart offen, Stammdaten fehlen/unbestätigt). */
+  blocks: boolean;
+  /** Andere sind dran (Annahme durch die Trainer:in, Freigabe beim Firmen-Admin). */
+  waiting: boolean;
+  href?: string;
+}
+
+/** Gründe, bei denen billing_compute keine Gutschrift erstellt (vgl. creditNotes.skipReasons). */
+const BLOCKING_REASONS = new Set<NextReason>([
+  "approvalWaiting",
+  "unresolved",
+  "unresolvedWaiting",
+  "offerOpen",
+  "gaps",
+  "confirm",
+]);
+
+/** So viele Personen stehen direkt in der Karte, der Rest als „+N weitere“. */
+const PEOPLE_SHOWN = 6;
 
 const toneClass: Record<Task["tone"], string> = {
   warn: "bg-warning-bg text-warning",
@@ -114,6 +143,67 @@ function CardFoot({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
   );
 }
 
+/** Karte „N Personen zu prüfen“: Titel führt zur Personal-Liste, jede Person mit Grund zum Personen-Panel. */
+function PeopleTask({ task, people }: { task: Task; people: ReviewPerson[] }) {
+  const Icon = task.icon;
+  const shown = people.slice(0, PEOPLE_SHOWN);
+  const rest = people.length - shown.length;
+  const G = t.teamGroups.overview;
+  return (
+    <li className="flex items-start gap-3 px-4 py-3" data-testid="overview-people">
+      <span className={cn("grid size-[30px] shrink-0 place-items-center rounded-[9px]", toneClass[task.tone])}>
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link href={task.href ?? "/team"} className="group flex items-center gap-1 font-bold leading-snug hover:underline">
+          {task.title}
+          <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+        </Link>
+        <ul className="mt-1 -ml-1.5 space-y-px">
+          {shown.map((p) => {
+            const content = (
+              <>
+                <span className="shrink-0 font-semibold text-foreground">{p.name}</span>
+                <span className="min-w-0 truncate">{p.reason}</span>
+                {p.blocks && (
+                  <PauseCircle className="ml-auto size-3.5 shrink-0 text-warning" aria-label={G.blocks}>
+                    <title>{G.blocks}</title>
+                  </PauseCircle>
+                )}
+              </>
+            );
+            const cls = "flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[13px] leading-snug text-muted-foreground";
+            return (
+              <li key={p.key} data-testid="overview-person">
+                {p.href ? (
+                  <Link href={p.href} className={cn(cls, "hover:bg-muted/60")}>
+                    {content}
+                  </Link>
+                ) : (
+                  <p className={cls}>{content}</p>
+                )}
+              </li>
+            );
+          })}
+          {rest > 0 && (
+            <li>
+              <Link href={task.href ?? "/team"} className="block px-1.5 py-0.5 text-[13px] font-semibold text-primary hover:underline">
+                {fillTemplate(G.more, { count: rest })}
+              </Link>
+            </li>
+          )}
+        </ul>
+        {people.some((p) => p.blocks) && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-[12px] leading-snug text-muted-foreground">
+            <PauseCircle className="size-3 shrink-0 text-warning" aria-hidden="true" />
+            {G.blocksHint}
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
 /** Übersicht für Company- und Studio-Admins: Begrüßung, Zu prüfen, Diese Woche, Heute. */
 export default function OverviewPage() {
   const { myCompany, isCoordinator } = useWorkspace();
@@ -150,6 +240,9 @@ export default function OverviewPage() {
   );
   const { data: pendingReviews } = useCourseReviews(companyId || undefined, "pending");
   const { data: employmentRequests } = useCompanyEmploymentTypeRequests(companyId || undefined);
+  // Namen wie in der Personal-Liste (Profilname auch vor der Annahme), Abrechnungsnr. für „fehlt“.
+  const { data: team } = useCompanyTeam(companyId, !isCoordinator);
+  const { data: billingOptions } = useContractBillingOptions(!isCoordinator ? companyId || undefined : undefined);
   const reviewCount = (pendingReviews ?? []).filter((r) => matches(r.studio_id)).length;
 
   const week = useMemo(() => (rows ?? []).filter((r) => matches(r.studio_id)), [rows, matches]);
@@ -242,63 +335,49 @@ export default function OverviewPage() {
       hint: t.overview.pendingOwnOffersHint,
     });
   }
-  // Verträge nach nächstem Schritt (lib/contractWorkflow, wie die Personal-Liste): „zu prüfen“ (ohne
-  // Freigaben, die oben eigene Punkte mit Bestätigen-Button haben) und „wartet auf Trainer:innen“
-  // (Angebot nicht angenommen, Stammdaten fehlen). Je Grund die Namen.
+  // Personen nach nächstem Schritt (lib/contractWorkflow, wie die Personal-Liste) in einer Karte: je Person
+  // der konkrete Grund, Klick öffnet bei Firmen-Admins das Personen-Panel (dort lassen sich auch Stammdaten
+  // ergänzen). Freigaben haben oben eigene Punkte mit Bestätigen-Button.
   const requestContracts = new Set((employmentRequests ?? []).map((r) => r.contract_id));
-  const contractSteps = (contracts ?? [])
+  const supplierByContract = new Map((billingOptions ?? []).map((o) => [o.contract_id, o.supplier_number]));
+  const nameByEmail = new Map(
+    (team ?? []).filter((m) => m.full_name?.trim()).map((m) => [m.email.toLowerCase(), m.full_name!.trim()]),
+  );
+  const teamLink = isCoordinator ? "/trainers" : "/team";
+  const reviewPeople: ReviewPerson[] = [...latestContracts(contracts ?? []).values()]
     .map((c) => ({
       c,
       step: nextStep(c, {
         isFullAdmin: !isCoordinator,
         canEditEmployment: !isCoordinator,
         hasRequest: requestContracts.has(c.id),
-        supplierMissing: false,
+        supplierMissing: supplierByContract.has(c.id) && !supplierByContract.get(c.id)?.trim(),
       }),
     }))
-    .filter(({ step }) => step.reason !== "approval");
-  const reasonHint = (list: typeof contractSteps) => {
-    const byReason = new Map<string, string[]>();
-    for (const { c, step } of list) {
-      const gaps = step.reason === "gaps" ? ` (${masterDataGapLabels(c.master_data_gaps)})` : "";
-      const names = byReason.get(step.reason) ?? [];
-      names.push((c.trainer_name || c.trainer_email) + gaps);
-      byReason.set(step.reason, names);
-    }
-    return [...byReason]
-      .map(([reason, names]) => {
-        const shown = names.length > 4 ? `${names.slice(0, 4).join(", ")} …` : names.join(", ");
-        return `${t.teamGroups.reasons[reason as keyof typeof t.teamGroups.reasons]}: ${shown}`;
-      })
-      .join(" · ");
-  };
-  const teamLink = isCoordinator ? "/trainers" : "/team";
-  const contractsTodo = contractSteps.filter(({ step }) => step.group === "todo");
-  if (contractsTodo.length > 0) {
+    .filter(({ step }) => (step.group === "todo" || step.group === "wait") && step.reason !== "approval")
+    .sort((a, b) => (a.step.group === b.step.group ? 0 : a.step.group === "todo" ? -1 : 1))
+    .map(({ c, step }) => ({
+      key: c.id,
+      name: nameByEmail.get(c.trainer_email.toLowerCase()) || c.trainer_name?.trim() || c.trainer_email,
+      reason:
+        step.reason === "gaps" && c.master_data_gaps?.length
+          ? masterDataGapLabels(c.master_data_gaps)
+          : t.teamGroups.reasons[step.reason],
+      blocks: BLOCKING_REASONS.has(step.reason),
+      waiting: step.group === "wait" && step.reason !== "gaps",
+      href: isCoordinator ? undefined : `/team?person=${encodeURIComponent(c.trainer_email)}`,
+    }));
+  if (reviewPeople.length > 0) {
     tasks.push({
-      id: "contracts-to-review",
+      id: "people",
       tone: "warn",
       icon: FileSignature,
       title:
-        contractsTodo.length === 1
-          ? t.teamGroups.overview.todoOne
-          : fillTemplate(t.teamGroups.overview.todo, { count: contractsTodo.length }),
-      hint: reasonHint(contractsTodo),
-      href: `${teamLink}?group=todo`,
-    });
-  }
-  const contractsWait = contractSteps.filter(({ step }) => step.group === "wait");
-  if (contractsWait.length > 0) {
-    tasks.push({
-      id: "contracts-waiting",
-      tone: "link",
-      icon: Clock,
-      title:
-        contractsWait.length === 1
-          ? t.teamGroups.overview.waitOne
-          : fillTemplate(t.teamGroups.overview.wait, { count: contractsWait.length }),
-      hint: `${reasonHint(contractsWait)}. ${t.teamGroups.overview.waitHint}`,
-      href: `${teamLink}?group=wait`,
+        reviewPeople.length === 1
+          ? t.teamGroups.overview.peopleOne
+          : fillTemplate(t.teamGroups.overview.people, { count: reviewPeople.length }),
+      href: `${teamLink}?group=${reviewPeople.some((p) => !p.waiting) ? "todo" : "wait"}`,
+      people: reviewPeople,
     });
   }
   if (reviewCount > 0) {
@@ -351,8 +430,11 @@ export default function OverviewPage() {
       });
     }
   }
-  // Was wirklich auf eine Entscheidung wartet; „wartet auf Trainer:innen“ und der Abrechnungsstand zählen nicht.
-  const openTaskCount = tasks.filter((task) => task.id !== "contracts-waiting" && task.id !== "billing").length;
+  // Was wirklich auf eine Entscheidung wartet: Personen nur, wenn bei mindestens einer die Firma dran ist
+  // (nicht nur „Angebot nicht angenommen“); der Abrechnungsstand zählt nicht.
+  const openTaskCount = tasks.filter(
+    (task) => task.id !== "billing" && !(task.people && task.people.every((p) => p.waiting)),
+  ).length;
 
   // Kennzahlen der Woche und von heute
   const done = count("completed");
@@ -499,6 +581,7 @@ export default function OverviewPage() {
               <ul className="divide-y divide-border/60">
                 {tasks.map((task) => {
                   const Icon = task.icon;
+                  if (task.people) return <PeopleTask key={task.id} task={task} people={task.people} />;
                   return (
                     <li key={task.id} className="relative flex items-start gap-3 px-4 py-3 has-[a:hover]:bg-muted/40">
                       <span className={cn("grid size-[30px] shrink-0 place-items-center rounded-[9px]", toneClass[task.tone])}>

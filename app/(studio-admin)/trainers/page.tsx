@@ -100,10 +100,11 @@ function TeamPage() {
   // Team (Company-Admins, /team): eine gruppierte Liste aller Personen ohne Tabs (TeamGroups).
   // /trainers (Kurskoordination, alte Links) zeigt die Vertragsübersicht.
   const pathname = usePathname();
-  // Deep-Link aus der Übersicht: /team?group=todo|wait springt zum Abschnitt.
+  // Deep-Links: /team?group=todo|wait springt zum Abschnitt, /team?person=… öffnet das Personen-Panel.
   const searchParams = useSearchParams();
   const groupParam = searchParams.get("group");
   const initialGroup = groupParam === "todo" || groupParam === "wait" ? groupParam : null;
+  const initialPerson = searchParams.get("person");
   const section: TeamSection = isFullAdmin && pathname?.startsWith("/team") ? "all" : "contracts";
   const [bookkeepersOpen, setBookkeepersOpen] = useState(false);
   // „Person hinzufügen“ in einem Schritt: Rollenwahl oben im jeweiligen Formular-Drawer.
@@ -1023,6 +1024,7 @@ function TeamPage() {
           companyId={companyId}
           companyName={company?.name ?? ""}
           initialGroup={initialGroup}
+          initialPerson={initialPerson}
           canEndContracts={canEndContracts}
           onNewAgreement={
             canOffer

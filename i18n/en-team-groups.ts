@@ -48,10 +48,10 @@ export const teamGroupsEn: Messages["teamGroups"] = {
     ready: "Ready for billing",
   },
   overview: {
-    todo: "{count} people still to review",
-    todoOne: "1 person still to review",
-    wait: "{count} people still missing something",
-    waitOne: "1 person still missing something",
-    waitHint: "No credit note without acceptance and complete master data.",
+    people: "{count} people to review",
+    peopleOne: "1 person to review",
+    more: "+{count} more",
+    blocks: "Holds back the credit note",
+    blocksHint: "Marked people get no credit note until this is done.",
   },
 };

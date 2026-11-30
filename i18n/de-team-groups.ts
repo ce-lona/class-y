@@ -49,10 +49,11 @@ export const teamGroupsDe = {
     ready: "Abrechnungsbereit",
   },
   overview: {
-    todo: "{count} Personen sind noch zu prüfen",
-    todoOne: "1 Person ist noch zu prüfen",
-    wait: "Bei {count} Personen fehlt noch etwas",
-    waitOne: "Bei 1 Person fehlt noch etwas",
-    waitHint: "Ohne Annahme und vollständige Stammdaten gibt es keine Gutschrift.",
+    // Eine Karte in der Übersicht: jede Person mit ihrem konkreten Grund, Klick öffnet das Personen-Panel.
+    people: "{count} Personen zu prüfen",
+    peopleOne: "1 Person zu prüfen",
+    more: "+{count} weitere",
+    blocks: "Hält die Gutschrift an",
+    blocksHint: "Bei markierten Personen gibt es keine Gutschrift, bis es erledigt ist.",
   },
 };

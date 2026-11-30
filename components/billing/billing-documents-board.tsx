@@ -289,10 +289,13 @@ export function BillingDocumentsBoard({
     </IconAction>
   );
 
-  const teamLink = (reason: AdminReason) => {
+  // Firmen-Admins öffnen die Person direkt im Personen-Panel (dort auch Stammdaten ergänzen);
+  // die Kurskoordination landet in der Vertragsübersicht, fehlende Stammdaten ergänzt die Person selbst.
+  const fixLink = (r: BillingPreviewRow, reason: AdminReason | undefined) => {
+    if (isAdmin) return `/team?person=${encodeURIComponent(r.trainer_id)}`;
+    if (!reason || company.role !== "coordinator") return null;
     const todo = reason !== "course_without_contract" && reason !== "no_active_contract";
-    if (company.role === "coordinator") return todo ? "/trainers?group=todo" : "/trainers";
-    return todo ? "/team?tab=contracts&group=todo" : "/team?tab=contracts";
+    return todo ? "/trainers?group=todo" : "/trainers";
   };
 
   const kuMark = (r: BillingPreviewRow) =>
@@ -352,7 +355,7 @@ export function BillingDocumentsBoard({
         <BlockEmpty>{isCredit ? B.blockedNoneCredit : B.blockedNone}</BlockEmpty>
       ) : (
         skipped.map((r) => {
-          const adminReason = r.skip_reasons.find(isAdminReason);
+          const href = fixLink(r, r.skip_reasons.find(isAdminReason));
           return (
             <BillingRow
               key={`${r.trainer_id}-${r.purpose}`}
@@ -360,9 +363,9 @@ export function BillingDocumentsBoard({
               name={r.trainer_name}
               sub={<span className="text-warning">{r.skip_reasons.map(skipLabel).join(", ")}</span>}
               actions={
-                adminReason ? (
+                href ? (
                   <Link
-                    href={teamLink(adminReason)}
+                    href={href}
                     className="text-xs font-semibold whitespace-nowrap text-primary hover:underline"
                   >
                     {B.fix} ›

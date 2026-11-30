@@ -66,7 +66,7 @@ test("Personal: Person hinzufügen mit Rollenwahl und Seitenpanel einer Person",
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Stammdaten" })).toBeVisible();
 });
 
-test("Personal: eine Liste ohne Tabs, Rollen als Pills, Verträge gruppiert; Übersicht verlinkt", async ({ page }) => {
+test("Personal: eine Liste ohne Tabs, Rollen als Pills, Verträge gruppiert; Übersicht öffnet Person", async ({ page }) => {
   await loginAsPlatformAdmin(page);
   await page.goto("/team");
   await expect(page.getByRole("heading", { name: "Personal", level: 1 })).toBeVisible();
@@ -84,15 +84,14 @@ test("Personal: eine Liste ohne Tabs, Rollen als Pills, Verträge gruppiert; Üb
   // Abschnitte: mindestens eine Gruppe (je nach Daten „Zu prüfen“, „Warten auf andere“ oder „Alle weiteren“)
   await expect(page.locator('[data-testid^="team-group-"]').first()).toBeVisible();
 
-  // Übersicht: Karte „Zu prüfen“; Vertragspunkte verlinken auf die gruppierte Liste
+  // Übersicht: Karte „Zu prüfen“; Personen stehen mit Grund in einer Karte, Klick öffnet das Personen-Panel
   await page.goto("/overview");
   await expect(page.getByRole("heading", { name: "Zu prüfen", level: 2 })).toBeVisible();
-  const contractLink = page.locator('a[href^="/team?group="]').first();
-  if (await contractLink.count()) {
-    const href = await contractLink.getAttribute("href");
-    await contractLink.click();
-    await expect(page).toHaveURL(href!);
-    await expect(page.getByTestId(`team-group-${href!.split("=")[1]}`)).toBeVisible();
+  const personLink = page.getByTestId("overview-person").locator('a[href^="/team?person="]').first();
+  if (await personLink.count()) {
+    await personLink.click();
+    await expect(page).toHaveURL(/\/team\?person=/);
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "Stammdaten" })).toBeVisible();
   }
 });
 

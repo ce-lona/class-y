@@ -135,6 +135,24 @@ export function nextStep(c: CompanyContract, ctx: WorkflowContext): NextStep {
   return { group: "ready", reason: "ready" };
 }
 
+/** Neuester Vertrag je E-Mail (aktiv/offen vor beendet). */
+export function latestContracts(contracts: CompanyContract[]): Map<string, CompanyContract> {
+  const rank = { pending: 0, active: 0, ended: 1, declined: 2 } as const;
+  const map = new Map<string, CompanyContract>();
+  for (const c of contracts) {
+    const key = c.trainer_email.toLowerCase();
+    const prev = map.get(key);
+    if (
+      !prev ||
+      rank[c.status] < rank[prev.status] ||
+      (rank[c.status] === rank[prev.status] && c.valid_from > prev.valid_from)
+    ) {
+      map.set(key, c);
+    }
+  }
+  return map;
+}
+
 /** Ganze Tage seit einem Zeitpunkt (für „wartet seit …“). */
 export function daysSince(iso: string | null | undefined, now: Date = new Date()): number | null {
   if (!iso) return null;

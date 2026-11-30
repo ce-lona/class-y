@@ -17,7 +17,7 @@ import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { downloadCsv } from "@/lib/csv";
 import { employmentTypeLabel } from "@/lib/employmentType";
-import { nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
+import { latestContracts, nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
 import { sortTeam, type TeamMember, type TeamRole } from "@/lib/team";
 import type { CompanyContract } from "@/lib/contracts";
 import { fillTemplate, getInitials } from "@/lib/format";
@@ -43,24 +43,6 @@ interface Person {
   group: TeamGroup;
 }
 
-/** Neuester Vertrag je E-Mail (aktiv/offen vor beendet). */
-function latestContracts(contracts: CompanyContract[]): Map<string, CompanyContract> {
-  const rank = { pending: 0, active: 0, ended: 1, declined: 2 } as const;
-  const map = new Map<string, CompanyContract>();
-  for (const c of contracts) {
-    const key = c.trainer_email.toLowerCase();
-    const prev = map.get(key);
-    if (
-      !prev ||
-      rank[c.status] < rank[prev.status] ||
-      (rank[c.status] === rank[prev.status] && c.valid_from > prev.valid_from)
-    ) {
-      map.set(key, c);
-    }
-  }
-  return map;
-}
-
 /**
  * Team (Company-Admins) als eine Liste ohne Tabs: oben „Zu prüfen“ und „Warten auf andere“
  * (Vertragsstatus aus lib/contractWorkflow), darunter alle übrigen, beendete Verträge eingeklappt.
@@ -72,6 +54,7 @@ export function TeamGroups({
   companyId,
   companyName,
   initialGroup,
+  initialPerson,
   canEndContracts,
   onNewAgreement,
   onEditCoordinator,
@@ -84,6 +67,8 @@ export function TeamGroups({
   companyName: string;
   /** Deep-Link aus der Übersicht (?group=todo|wait): Abschnitt nach oben scrollen. */
   initialGroup?: "todo" | "wait" | null;
+  /** Deep-Link aus Übersicht/Abrechnung (?person=user_id oder E-Mail): Personen-Panel direkt öffnen. */
+  initialPerson?: string | null;
   canEndContracts: boolean;
   /** „Neue Vereinbarung“ im Personen-Panel: Angebotsformular mit dieser Person öffnen. */
   onNewAgreement?: (person: { email: string; name: string | null; contract: CompanyContract | null }) => void;
@@ -170,6 +155,19 @@ export function TeamGroups({
       scrolled.current = true;
     }
   }, [initialGroup, isLoading, people]);
+
+  const personOpened = useRef(false);
+  useEffect(() => {
+    if (!initialPerson || personOpened.current || isLoading) return;
+    const wanted = initialPerson.toLowerCase();
+    const match = people.find((p) => p.key.toLowerCase() === wanted || p.email.toLowerCase() === wanted);
+    if (match) {
+      personOpened.current = true;
+      // Panel aus dem Deep-Link einmalig öffnen, sobald die Personen geladen sind.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPanel({ key: match.key });
+    }
+  }, [initialPerson, isLoading, people]);
 
   if (isLoading || isError)
     return (
