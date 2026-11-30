@@ -818,6 +818,7 @@ export const de = {
   trainer: {
     participantsLabel: "Teilnehmer:innen",
     participantsShort: "{count} TN",
+    participantsColumn: "TN",
     participantsRequired: "Bitte die Teilnehmerzahl eintragen.",
     participantsInvalid: "Bitte eine Zahl zwischen 0 und 999 eintragen.",
     participantsLess: "Eine Person weniger",

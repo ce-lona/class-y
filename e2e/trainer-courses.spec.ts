@@ -107,7 +107,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   // Eine Zeitleiste: der heutige Kurs steht unter „Zu bestätigen“, Details im Drawer
   await page.goto("/courses");
   const todayRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
-  await expect(todayRow).toContainText("Zu bestätigen");
+  await expect(todayRow.getByRole("button", { name: "Bestätigen" })).toBeVisible();
   await todayRow.click();
   const detail = page.getByTestId("course-detail");
   await detail.getByRole("button", { name: "Als gegeben markieren" }).click();
@@ -123,6 +123,9 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await expect(periodLabel).not.toHaveText(thisWeekLabel ?? "");
   const nextWeekRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
   await expect(nextWeekRow).toContainText("Geplant");
+  // Schnellaktionen direkt in der Zeile, auch vor Kursbeginn
+  await expect(nextWeekRow.getByRole("button", { name: "Vertreten" })).toBeVisible();
+  await expect(nextWeekRow.getByRole("button", { name: "Ausgefallen" })).toBeVisible();
   await nextWeekRow.click();
   await expect(detail.getByRole("button", { name: "Vertreten" })).toBeVisible();
   await expect(detail.getByRole("button", { name: "Als gegeben markieren" })).toHaveCount(0);

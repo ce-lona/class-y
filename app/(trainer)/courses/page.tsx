@@ -894,6 +894,9 @@ type RowActions = {
   onOpen: (key: string) => void;
   onSubstitute: (item: WeekSlotOccurrence) => void;
   onCancel: (item: WeekSlotOccurrence) => void;
+  /** „Gegeben“ direkt aus der Zeile, mit Teilnehmerzahl, falls die Firma sie erfasst. */
+  onConfirm: (item: WeekSlotOccurrence, participants: number | null) => void;
+  participantsMode: (studioId: string) => TrainerStudio["participants_mode"];
   busy: boolean;
 };
 
@@ -906,6 +909,37 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   const state = occurrenceState(item);
   const canAct = state === "open" || state === "planned";
   const canSubstitute = canAct && !item.session && !item.incomingAcceptedSubstitution;
+  // Direkt bestätigen geht, wenn der Kurs begonnen hat und keine Kursart fehlt (Kursspecial).
+  const canQuickConfirm =
+    state === "open" && Boolean(item.slot.course_type_id) && (!item.session || item.session.status === "planned");
+  const tnMode = actions.participantsMode(item.slot.studio_id);
+  const [tn, setTn] = useState("");
+  const [tnError, setTnError] = useState<string | null>(null);
+
+  const showTnInput = canQuickConfirm && tnMode !== "off";
+  const tnInput = (className: string) => (
+    <Input
+      value={tn}
+      onChange={(e) => {
+        setTn(e.target.value);
+        setTnError(null);
+      }}
+      onKeyDown={(e) => e.key === "Enter" && confirm()}
+      inputMode="numeric"
+      placeholder={t.trainer.participantsColumn}
+      aria-label={t.trainer.participantsLabel}
+      aria-invalid={Boolean(tnError)}
+      title={tnError ?? undefined}
+      className={cn("relative z-10 h-7 w-14 px-2 text-xs tabular-nums", className)}
+    />
+  );
+
+  function confirm() {
+    const err = participantsError(tnMode, tn);
+    setTnError(err);
+    if (err) return;
+    actions.onConfirm(item, tnMode === "off" ? null : parseParticipants(tn));
+  }
   const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
   const outgoing = item.outgoingSubstitution;
   const where = [item.slot.studio_name, item.slot.company_name];
@@ -921,7 +955,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   return (
     <li
       data-testid="course-row"
-      className="relative grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/50 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:px-4"
+      className="relative grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-3.5 py-3 text-left transition-colors hover:bg-muted/50 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:px-4 lg:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,14rem)_auto] lg:items-center"
     >
       {/* Ganze Zeile klickbar; die Schnellaktionen liegen darüber (z-10). */}
       <button
@@ -948,18 +982,24 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
               {slotName(item.slot) || t.trainer.adHocBadge}
             </span>
             {occurrenceBadges(item).map((b) => (
-              <Badge key={b.key} variant="outline" className={cn("font-semibold", b.className)}>
+              <Badge
+                key={b.key}
+                variant="outline"
+                className={cn("font-semibold", b.className)}
+              >
                 {b.label}
               </Badge>
             ))}
           </span>
-          <span className="mt-0.5 block text-[13px] text-muted-foreground">
-            {where.filter(Boolean).join(" · ")}
-            {item.session?.notes ? ` · „${item.session.notes}“` : ""}
-          </span>
         </span>
-        <span className="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-3 sm:justify-end">
-          <StatePill state={state} />
+        {/* Studio · Firma: unter dem Kursnamen, ab lg in eigener Spalte */}
+        <span className="col-start-2 row-start-2 text-[13px] text-muted-foreground lg:col-start-3 lg:row-start-1 lg:truncate">
+          {where.filter(Boolean).join(" · ")}
+          {item.session?.notes ? ` · „${item.session.notes}“` : ""}
+        </span>
+        <span className="col-start-2 row-start-3 flex flex-wrap items-center gap-1.5 sm:col-start-3 sm:row-start-1 sm:row-span-2 sm:justify-end lg:col-start-4 lg:row-span-1">
+          {/* „Zu bestätigen“ zeigen Gruppe und Bestätigen-Knopf schon */}
+          {state !== "open" && <StatePill state={state} />}
           {canSubstitute && (
             <Button
               type="button"
@@ -986,11 +1026,19 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
               <span>{t.trainer.markCancelled}</span>
             </Button>
           )}
+          {showTnInput && tnInput("")}
           {state === "open" && (
-            <span className={cn(buttonVariants({ size: "sm" }), "pointer-events-none h-7 px-2.5 text-xs")}>
+            <Button
+              type="button"
+              size="sm"
+              disabled={actions.busy}
+              onClick={() => (canQuickConfirm ? confirm() : actions.onOpen(item.key))}
+              className="relative z-10 h-7 px-2.5 text-xs"
+            >
               {t.trainer.confirmShort}
-            </span>
+            </Button>
           )}
+          {tnError && <span className="w-full text-xs text-destructive sm:text-right">{tnError}</span>}
         </span>
     </li>
   );
@@ -1299,6 +1347,45 @@ export default function TrainerCoursesPage() {
     }
   }
 
+  /** Schnellaktion „Bestätigen“ aus der Liste: als gegeben erfassen, ggf. mit Teilnehmerzahl. */
+  async function quickConfirm(item: WeekSlotOccurrence, participants: number | null) {
+    setActionError(null);
+    try {
+      if (item.session?.status === "planned") {
+        await updateSessionStatus.mutateAsync({
+          sessionId: item.session.id,
+          status: "completed",
+          participant_count: participants,
+        });
+      } else {
+        await logAll.mutateAsync({
+          studio_id: item.slot.studio_id,
+          course_plan_slot_id: item.slot.slot_id,
+          course_type_id: item.slot.course_type_id,
+          date: item.isoDate,
+          start_time: formatTimeShort(item.slot.start_time),
+          end_time: formatTimeShort(item.slot.end_time),
+          is_substitution: Boolean(item.incomingAcceptedSubstitution),
+          status: "completed",
+          notes: null,
+          participant_count: participants,
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      const code = courseSessionErrorCode(error);
+      setActionError(
+        code === "participants_required"
+          ? t.trainer.participantsRequired
+          : code === "course_not_started"
+            ? t.trainer.courseNotStarted
+            : code === "month_invoiced"
+              ? t.platformInvoices.lockErrorTrainer
+              : t.trainer.saveError
+      );
+    }
+  }
+
   /** Schnellaktion „Ausgefallen“ aus der Liste (ohne Notiz; die geht im Detail). */
   async function quickCancel(item: WeekSlotOccurrence) {
     setActionError(null);
@@ -1330,6 +1417,9 @@ export default function TrainerCoursesPage() {
     onOpen: setOpenKey,
     onSubstitute: setSubDrawerItem,
     onCancel: quickCancel,
+    onConfirm: quickConfirm,
+    participantsMode: (studioId) =>
+      trainerStudios?.find((st) => st.studio_id === studioId)?.participants_mode ?? "off",
     busy: logAll.isPending || updateSessionStatus.isPending,
   };
 
@@ -1450,7 +1540,7 @@ export default function TrainerCoursesPage() {
   }
 
   return (
-    <div className={cn("mx-auto space-y-5", view === "list" ? "max-w-3xl" : "max-w-6xl")}>
+    <div className={cn("mx-auto space-y-5", view === "list" ? "max-w-5xl" : "max-w-6xl")}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.trainer.title}</h1>

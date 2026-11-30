@@ -820,6 +820,7 @@ export const en: Messages = {
   trainer: {
     participantsLabel: "Participants",
     participantsShort: "{count} part.",
+    participantsColumn: "Part.",
     participantsRequired: "Please enter the number of participants.",
     participantsInvalid: "Please enter a number between 0 and 999.",
     participantsLess: "One person less",
