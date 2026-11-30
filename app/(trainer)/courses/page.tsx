@@ -452,6 +452,65 @@ function RowCourseTypeSelect({
   );
 }
 
+/**
+ * Popconfirm: Rückfrage in einem kleinen Popover direkt am Knopf (Titel, kurze Erklärung,
+ * Abbrechen / rote Bestätigung). `trigger` ist der Knopf, der das Popover öffnet.
+ */
+function RowConfirm({
+  trigger,
+  children,
+  title,
+  hint,
+  actionLabel,
+  onConfirm,
+  disabled,
+  testId,
+}: {
+  trigger: React.ReactElement;
+  children: React.ReactNode;
+  title: string;
+  hint: string;
+  actionLabel: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger render={trigger}>{children}</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="top" align="end" sideOffset={6} className="isolate z-50">
+          <Popover.Popup
+            data-testid={testId}
+            className="w-64 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+          >
+            <Popover.Title className="text-sm font-semibold">{title}</Popover.Title>
+            <Popover.Description className="mt-1 text-xs text-muted-foreground">{hint}</Popover.Description>
+            <div className="mt-3 flex justify-end gap-2">
+              <Popover.Close render={<Button type="button" variant="outline" size="sm" />}>
+                {t.common.cancel}
+              </Popover.Close>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={disabled}
+                onClick={() => {
+                  setOpen(false);
+                  onConfirm();
+                }}
+              >
+                {actionLabel}
+              </Button>
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
 /** Gemeinsames Spaltenraster aller Zeilen: Zeit | Kurs | Studio · Firma | TN | Status/Aktionen. */
 const ROW_GRID =
   "grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-3.5 py-3 @2xl:grid-cols-[6.5rem_minmax(0,1fr)_auto] @2xl:px-4 @min-[52rem]:grid-cols-[6.5rem_minmax(0,1fr)_12rem_4rem_18.5rem] @min-[52rem]:items-center";
@@ -625,22 +684,27 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                 </Button>
               )}
               {pendingInviteId && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
+                <RowConfirm
+                  title={t.trainer.teamTeachWithdrawConfirm}
+                  hint={t.trainer.teamTeachWithdrawHint}
+                  actionLabel={t.trainer.teamTeachWithdraw}
                   disabled={actions.busy}
-                  onClick={() => actions.onWithdrawTeamTeach(pendingInviteId)}
-                  className={small}
+                  onConfirm={() => actions.onWithdrawTeamTeach(pendingInviteId)}
+                  trigger={<Button type="button" variant="outline" size="sm" disabled={actions.busy} className={small} />}
                 >
                   {t.trainer.teamTeachWithdraw}
-                </Button>
+                </RowConfirm>
               )}
-              {/* Entfernen fragt in einem kleinen Popover nach (Popconfirm) */}
+              {/* Zurücksetzen/Entfernen fragt per Popconfirm nach */}
               {!billed && (
-              <Popover.Root>
-                <Popover.Trigger
-                  render={
+                <RowConfirm
+                  testId="remove-entry-confirm"
+                  title={isAdHoc ? t.trainer.removeEntryConfirm : t.trainer.resetEntryConfirm}
+                  hint={isAdHoc ? t.trainer.removeEntryHint : t.trainer.resetEntryHint}
+                  actionLabel={isAdHoc ? t.trainer.removeEntryConfirmAction : t.trainer.resetEntry}
+                  disabled={actions.busy}
+                  onConfirm={() => session && actions.onRemove(session.id)}
+                  trigger={
                     <Button
                       type="button"
                       variant="ghost"
@@ -653,39 +717,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                   }
                 >
                   {isAdHoc ? <Trash2 className="size-4" /> : <RotateCcw className="size-4" />}
-                </Popover.Trigger>
-                <Popover.Portal>
-                  <Popover.Positioner side="top" align="end" sideOffset={6} className="isolate z-50">
-                    <Popover.Popup
-                      data-testid="remove-entry-confirm"
-                      className="w-60 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
-                    >
-                      <Popover.Title className="text-sm font-semibold">
-                        {isAdHoc ? t.trainer.removeEntryConfirm : t.trainer.resetEntryConfirm}
-                      </Popover.Title>
-                      {!isAdHoc && (
-                        <Popover.Description className="mt-1 text-xs text-muted-foreground">
-                          {t.trainer.resetEntryHint}
-                        </Popover.Description>
-                      )}
-                      <div className="mt-3 flex justify-end gap-2">
-                        <Popover.Close render={<Button type="button" variant="outline" size="sm" />}>
-                          {t.common.cancel}
-                        </Popover.Close>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          disabled={actions.busy}
-                          onClick={() => session && actions.onRemove(session.id)}
-                        >
-                          {isAdHoc ? t.trainer.removeEntryConfirmAction : t.trainer.resetEntry}
-                        </Button>
-                      </div>
-                    </Popover.Popup>
-                  </Popover.Positioner>
-                </Popover.Portal>
-              </Popover.Root>
+                </RowConfirm>
               )}
               <Button
                 type="button"
@@ -731,16 +763,16 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                 </Button>
               )}
               {state === "away" && outgoing?.status === "pending" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
+                <RowConfirm
+                  title={t.trainer.substitutionWithdrawConfirm}
+                  hint={t.trainer.substitutionWithdrawHint}
+                  actionLabel={t.trainer.substitutionWithdraw}
                   disabled={actions.busy}
-                  onClick={() => actions.onWithdrawSubstitution(outgoing.id)}
-                  className={small}
+                  onConfirm={() => actions.onWithdrawSubstitution(outgoing.id)}
+                  trigger={<Button type="button" variant="outline" size="sm" disabled={actions.busy} className={small} />}
                 >
                   {t.trainer.substitutionWithdraw}
-                </Button>
+                </RowConfirm>
               )}
               {canConfirm && tnMode !== "off" && tnInput("@min-[52rem]:hidden")}
               {canConfirm && mode !== "confirm" && (
