@@ -37,7 +37,7 @@ test("Sidebar: Admin mit aktiver Vereinbarung sieht Abschnitte Admin und Trainer
     await expect(nav.getByRole("link", { name: "Übersicht" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Meine Abrechnung" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Kurs eintragen" })).toBeVisible();
-    await expect(trainer.getByTestId("trainer-bottom-bar")).toHaveCount(0);
+    await expect(trainer.getByTestId("trainer-bottom-bar")).toBeHidden();
 
     // Abschnitt einklappen und wieder aufklappen
     await trainerSection.click();
@@ -46,6 +46,17 @@ test("Sidebar: Admin mit aktiver Vereinbarung sieht Abschnitte Admin und Trainer
     await trainerSection.click();
     await nav.getByRole("link", { name: "Meine Kurse" }).click();
     await expect(trainer).toHaveURL(/\/courses$/);
+
+    // Handy: Trainer-Leiste statt Sidebar, Admin-Seiten mit Hinweis auf den Desktop
+    await trainer.setViewportSize({ width: 390, height: 844 });
+    await trainer.goto("/overview");
+    await expect(trainer.getByTestId("trainer-bottom-bar")).toBeVisible();
+    await expect(trainer.getByTestId("admin-on-desktop")).toBeVisible();
+    await trainer.getByTestId("admin-on-desktop").getByRole("link", { name: "Zu Meine Kurse" }).click();
+    await expect(trainer).toHaveURL(/\/courses$/);
+    await expect(trainer.getByTestId("admin-on-desktop")).toHaveCount(0);
+    await trainer.getByRole("button", { name: "Konto-Menü" }).click();
+    await expect(trainer.getByTestId("admin-on-desktop-hint")).toBeVisible();
   } finally {
     await endTrainerContract(page, email);
     await context.close();

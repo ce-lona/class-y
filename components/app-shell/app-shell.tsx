@@ -20,6 +20,8 @@ import { ReadOnlyHint } from "@/components/app-shell/read-only-hint";
 import { t } from "@/i18n";
 
 const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
+/** Seiten, die auch auf dem Handy für Admins mit Vereinbarung gedacht sind (kein Desktop-Hinweis). */
+const TRAINER_PATHS = ["/courses", "/profile", "/help"];
 
 /** Kontextleiste für Plattform-Admins ab 20 Companies: „Du bist in X · Zur Plattform“. */
 function ContextBar() {
@@ -51,7 +53,7 @@ function ContextBar() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
   const session = useAuthStore((s) => s.session);
-  const { showTrainerArea, hasNoRole, viewingPerson } = useWorkspace();
+  const { showTrainerArea, showTrainerSection, hasNoRole, viewingPerson } = useWorkspace();
   const manualCollapsed = useSidebarStore((s) => s.collapsed);
   const toggle = useSidebarStore((s) => s.toggle);
   const narrow = useMediaQuery("(max-width: 899px)");
@@ -63,7 +65,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  const trainerLike = showTrainerArea || hasNoRole;
+  // Admin/Plattform mit eigener Vereinbarung: auf dem Handy wie Trainer:innen (Bottom-Bar),
+  // die Admin-Ansicht gibt es dort nur mit Hinweis auf den Desktop.
+  const mobileTrainer = showTrainerArea || showTrainerSection;
+  const trainerLike = mobileTrainer || hasNoRole;
+  const onTrainerPage = TRAINER_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const collapsed = manualCollapsed || narrow;
 
   return (
@@ -91,6 +97,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <UserMenu roleLabel={t.nav.roleTrainer} collapsed compact />
           </header>
         )}
+        {showTrainerSection && !onTrainerPage && (
+          <div
+            data-testid="admin-on-desktop"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-accent px-4 py-2 text-sm md:hidden"
+          >
+            <span className="min-w-0 flex-1">{t.shell.adminOnDesktopPage}</span>
+            <Link href="/courses" className="font-semibold text-primary hover:underline">
+              {t.shell.toMyCourses}
+            </Link>
+          </div>
+        )}
         <ContextBar />
         <ViewAsBar />
         <main className="flex min-w-0 flex-1 flex-col" data-readonly={viewSession ? "" : undefined}>
@@ -100,8 +117,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      {showTrainerArea && <TrainerBottomBar />}
-      {showTrainerArea && !viewingPerson && <LogCourseSheet />}
+      {mobileTrainer && <TrainerBottomBar />}
+      {mobileTrainer && !viewingPerson && <LogCourseSheet />}
     </div>
   );
 }

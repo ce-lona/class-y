@@ -52,5 +52,5 @@ export default function StudioAdminLayout({
     );
   }
 
-  return <div className="w-full min-w-0 max-w-[1480px] flex-1 px-4 py-6 sm:px-8">{children}</div>;
+  return <div className="w-full min-w-0 max-w-[1480px] flex-1 px-4 pt-6 pb-24 sm:px-8 md:pb-6">{children}</div>;
 }

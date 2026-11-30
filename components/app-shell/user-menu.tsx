@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { ChevronsUpDown, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useMyProfile, useUpdateMyLocale } from "@/hooks/useProfile";
 import { signOut } from "@/lib/auth";
 import { getInitials } from "@/lib/format";
@@ -36,6 +37,7 @@ export function UserMenu({
   const [localeError, setLocaleError] = useState(false);
   const updateLocale = useUpdateMyLocale();
   const currentLocale = getPreferredLocale();
+  const { showTrainerSection } = useWorkspace();
 
   async function chooseLocale(locale: Locale) {
     if (locale === currentLocale || updateLocale.isPending) return;
@@ -123,6 +125,12 @@ export function UserMenu({
               <User className="size-4" />
               {t.userMenu.profile}
             </Link>
+            {compact && showTrainerSection && (
+              <p data-testid="admin-on-desktop-hint" className="px-2 pt-1.5 pb-1 text-xs text-muted-foreground">
+                <Monitor className="mr-1 inline size-3.5 align-[-2px]" />
+                {t.shell.adminOnDesktop}
+              </p>
+            )}
             <div className="px-2 pt-2 pb-1 text-xs font-bold text-muted-foreground">
               {t.userMenu.appearance}
             </div>

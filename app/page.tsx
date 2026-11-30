@@ -50,6 +50,9 @@ export default function Home() {
     // Plattform-Admins starten ab 20 Companies (oder ohne Company) in der Plattform-Übersicht.
     if (isPlatformAdmin && (!company || (companies?.length ?? 0) >= PLATFORM_OVERVIEW_THRESHOLD)) {
       router.replace("/companies");
+    } else if (company && hasActiveTrainerContract && window.matchMedia("(max-width: 767px)").matches) {
+      // Admin mit eigener Vereinbarung startet auf dem Handy in „Meine Kurse“ (Admin-Ansicht am Desktop).
+      router.replace("/courses");
     } else if (company) {
       router.replace(company.role === "bookkeeper" ? "/billing" : "/overview");
     } else if (hasActiveTrainerContract) {
