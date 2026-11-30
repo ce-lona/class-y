@@ -803,6 +803,8 @@ function occurrenceState(item: WeekSlotOccurrence): OccurrenceState {
   return hasCourseStarted(item.isoDate, formatTimeShort(item.slot.start_time)) ? "open" : "planned";
 }
 
+type StateFilter = Exclude<OccurrenceState, "away">;
+
 const stateLabel: Record<OccurrenceState, string> = {
   open: t.trainer.statOpen,
   planned: t.trainer.statusPlanned,
@@ -1061,6 +1063,7 @@ export default function TrainerCoursesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [subDrawerItem, setSubDrawerItem] = useState<WeekSlotOccurrence | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [stateFilter, setStateFilter] = useState<StateFilter | null>(null);
   // Zeitraum-Steuerung: Tag/Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor.
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const [view, setView] = useState<"list" | "calendar">("list");
@@ -1250,9 +1253,16 @@ export default function TrainerCoursesPage() {
     return formatTimeShort(a.slot.start_time).localeCompare(formatTimeShort(b.slot.start_time));
   });
 
-  const visible = occurrences;
+  const counts: Record<StateFilter, number> = { open: 0, planned: 0, done: 0, cancelled: 0 };
+  for (const item of occurrences) {
+    const st = occurrenceState(item);
+    if (st !== "away") counts[st] += 1;
+  }
+  const visible = stateFilter
+    ? occurrences.filter((item) => occurrenceState(item) === stateFilter)
+    : occurrences;
   const toConfirm = occurrences.filter((item) => occurrenceState(item) === "open");
-  const listRest = occurrences.filter((item) => occurrenceState(item) !== "open");
+  const listRest = stateFilter ? visible : visible.filter((item) => occurrenceState(item) !== "open");
 
   const openItem = openKey ? (occurrences.find((item) => item.key === openKey) ?? null) : null;
 
@@ -1588,9 +1598,39 @@ export default function TrainerCoursesPage() {
         </section>
       )}
 
-      {/* Firma/Studio als Filter-Chips, Umschalter Liste | Kalender */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5" data-testid="my-courses-toolbar">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Status-Pills mit Anzahl, darunter Firma/Studio als Filter-Chips; rechts Liste | Kalender */}
+      <div className="flex flex-wrap items-start justify-between gap-2.5" data-testid="my-courses-toolbar">
+        <div className="flex flex-col gap-2">
+        <div role="group" aria-label={t.trainer.filterState} className="flex flex-wrap gap-1.5" data-testid="my-courses-state-pills">
+          {(
+            [
+              { key: null, label: t.trainer.filterAll, count: occurrences.length },
+              { key: "open", label: t.trainer.statOpen, count: counts.open },
+              { key: "planned", label: t.trainer.statusPlanned, count: counts.planned },
+              { key: "done", label: t.trainer.statusCompleted, count: counts.done },
+              { key: "cancelled", label: t.trainer.statusCancelled, count: counts.cancelled },
+            ] as const
+          ).map((p) => (
+            <button
+              key={p.key ?? "all"}
+              type="button"
+              aria-pressed={stateFilter === p.key}
+              onClick={() => setStateFilter(p.key)}
+              className={cn(chipClass(stateFilter === p.key), "inline-flex items-center gap-1.5")}
+            >
+              <span>{p.label}</span>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  stateFilter === p.key ? "text-background/70" : "text-muted-foreground"
+                )}
+              >
+                {loading ? "–" : p.count}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
           {companies.length > 1 && (
             <div role="group" aria-label={t.trainer.filterCompany} className="flex flex-wrap gap-1.5">
               {[["all", t.trainer.filterAll] as const, ...companies].map(([id, name]) => (
@@ -1625,6 +1665,7 @@ export default function TrainerCoursesPage() {
               ))}
             </div>
           )}
+        </div>
         </div>
         <div role="tablist" aria-label={t.trainer.viewLabel} className="inline-flex rounded-[9px] border border-border bg-card p-0.5">
           {(
@@ -1666,7 +1707,7 @@ export default function TrainerCoursesPage() {
           </div>
           <div className="space-y-1">
             <p className="font-heading text-base font-bold">
-              {t.trainer.emptyPeriod}
+              {stateFilter ? t.trainer.emptyFilter : t.trainer.emptyPeriod}
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">{t.trainer.emptyWeekHint}</p>
           </div>
@@ -1677,7 +1718,7 @@ export default function TrainerCoursesPage() {
         </div>
       ) : (
         <div className="space-y-6" data-testid="my-courses-list">
-          {toConfirm.length > 0 && (
+          {!stateFilter && toConfirm.length > 0 && (
             <section className="space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="flex flex-wrap items-baseline gap-x-2.5 font-heading text-sm font-extrabold text-warning">
@@ -1705,7 +1746,7 @@ export default function TrainerCoursesPage() {
           )}
           {renderTimeline(
             listRest,
-            t.trainer.allCoursesInPeriod
+            stateFilter ? stateLabel[stateFilter] : t.trainer.allCoursesInPeriod
           )}
         </div>
       )}

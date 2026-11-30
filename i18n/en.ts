@@ -861,6 +861,7 @@ export const en: Messages = {
     scheduleSubtitle: "All your scheduled classes across your companies and studios.",
     filterCompany: "Company",
     filterStudio: "Studio",
+    filterState: "Status",
     filterAll: "All",
     noScheduledCourses: "No regular classes found for this filter.",
     nextCourseToday: "Next class · Today",
@@ -921,6 +922,7 @@ export const en: Messages = {
     confirmShort: "Confirm",
     removeEntry: "Remove entry",
     emptyPeriod: "No classes in this period.",
+    emptyFilter: "No classes with this status in the period.",
     sectionUpcoming: "Upcoming",
     sectionDone: "Done",
     weekOverview: "Week overview",
@@ -1908,11 +1910,6 @@ export const en: Messages = {
       csvHeader: ["Date", "Start", "End", "Minutes", "Studio", "Class", "Cover", "Fee"],
       csvFile: "classes-{number}.csv",
       yes: "yes",
-    },
-    consent: {
-      legacyNotice:
-        "Your consent to self-billing was carried over from the previous process. Please confirm it once.",
-      confirm: "Confirm consent",
     },
     pdf: {
       summaryIntro: "The individual classes of this credit note can be viewed in class-y and downloaded as CSV.",

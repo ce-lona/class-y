@@ -859,6 +859,7 @@ export const de = {
     scheduleSubtitle: "Alle deine geplanten Kurse über deine Firmen und Studios hinweg.",
     filterCompany: "Firma",
     filterStudio: "Studio",
+    filterState: "Status",
     filterAll: "Alle",
     noScheduledCourses: "Keine festen Kurse für diesen Filter gefunden.",
     nextCourseToday: "Nächster Kurs · Heute",
@@ -919,6 +920,7 @@ export const de = {
     confirmShort: "Bestätigen",
     removeEntry: "Eintrag entfernen",
     emptyPeriod: "In diesem Zeitraum stehen keine Kurse an.",
+    emptyFilter: "Keine Kurse mit diesem Status im Zeitraum.",
     sectionUpcoming: "Anstehend",
     sectionDone: "Erledigt",
     weekOverview: "Wochenüberblick",
@@ -1911,11 +1913,6 @@ export const de = {
       csvHeader: ["Datum", "Beginn", "Ende", "Minuten", "Studio", "Kurs", "Vertretung", "Honorar"],
       csvFile: "kurse-{number}.csv",
       yes: "ja",
-    },
-    consent: {
-      legacyNotice:
-        "Deine Zustimmung zum Gutschriftverfahren wurde aus dem bisherigen Verfahren übernommen. Bitte bestätige sie einmal.",
-      confirm: "Zustimmung bestätigen",
     },
     pdf: {
       summaryIntro: "Die einzelnen Kurse dieser Gutschrift sind in class-y einsehbar und als CSV abrufbar.",
