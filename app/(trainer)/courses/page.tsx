@@ -596,11 +596,8 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
         <span className="col-start-2 row-start-3 flex flex-wrap items-center gap-1.5 @2xl:col-start-3 @2xl:row-span-2 @2xl:row-start-1 @2xl:justify-end @min-[52rem]:col-start-5 @min-[52rem]:row-span-1">
           {/* „Zu bestätigen“ zeigen Gruppe und Bestätigen-Knopf schon */}
           {state === "done" ? (
-            // „Gegeben“ nur als Häkchen; der Text bleibt für Screenreader
-            <span className="inline-flex items-center text-success" title={stateLabel.done}>
-              <Check className="size-4" aria-hidden="true" />
-              <span className="sr-only">{stateLabel.done}</span>
-            </span>
+            // Gegebene Kurse ohne Kennzeichen; der Status bleibt für Screenreader
+            <span className="sr-only">{stateLabel.done}</span>
           ) : (
             state !== "open" && <StatePill state={state} />
           )}
@@ -608,8 +605,15 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
             <>
               {canEditTn && tnInput("@min-[52rem]:hidden")}
               {canEditTn && (
-                <Button type="button" size="sm" disabled={actions.busy} onClick={submit} className={small}>
-                  {t.common.save}
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  disabled={actions.busy}
+                  onClick={submit}
+                  aria-label={t.common.save}
+                  title={t.common.save}
+                >
+                  <Check className="size-4" />
                 </Button>
               )}
               {pendingInviteId && (
@@ -627,25 +631,28 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 disabled={actions.busy}
                 onClick={() => session && actions.onRemove(session.id)}
-                className={cn(small, "text-muted-foreground hover:bg-destructive-bg hover:text-destructive")}
+                aria-label={t.trainer.removeEntry}
+                title={t.trainer.removeEntry}
+                className="text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
               >
-                <Trash2 className="size-3.5" />
-                <span>{t.trainer.removeEntry}</span>
+                <Trash2 className="size-4" />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={() => {
                   setMode(null);
                   setTnError(null);
                 }}
-                className={small}
+                aria-label={t.common.cancel}
+                title={t.common.cancel}
+                className="text-muted-foreground"
               >
-                {t.common.cancel}
+                <X className="size-4" />
               </Button>
             </>
           ) : (
