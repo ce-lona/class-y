@@ -109,7 +109,8 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   const teamRow = page.getByTestId("team-row").filter({ hasText: bookkeeperName });
   await expect(teamRow).toContainText("Buchhaltung");
   await teamRow.click();
-  await page.getByRole("dialog").getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
+  await page.getByRole("button", { name: "Rolle und Rechte bearbeiten" }).click();
+  await page.getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
   const card = page.getByTestId("bookkeeper-card").filter({ hasText: bookkeeperEmail });
   await expect(card).toContainText(bookkeeperName);
   await expect(card).toContainText("Einladung offen");
@@ -172,7 +173,8 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   // 4. Aufräumen: Buchhaltung entfernen, Vertrag beenden
   await page.goto("/team");
   await page.getByTestId("team-row").filter({ hasText: bookkeeperName }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
+  await page.getByRole("button", { name: "Rolle und Rechte bearbeiten" }).click();
+  await page.getByRole("button", { name: "In Buchhaltung bearbeiten" }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByTestId("bookkeeper-card")

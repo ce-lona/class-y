@@ -12,6 +12,23 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Personal › Person als Seitenpanel (2026-12-01)
+
+- [x] Neues Personen-Panel (`components/person-panel.tsx`, Prototyp `design/prototypes/person-detail.html`,
+  Variante „Panel zweispaltig“): Kopf mit Rollen, Konditionen, Abrechnungsnummer und Bestätigungs-Tag;
+  offene Punkte mit Aktion (Freigeben, Antrag, Bestätigen); Rolle und Rechte, Vereinbarung und
+  Stammdaten je mit eigenem Bearbeiten; Rückfrage mit Auswirkungen beim Speichern; Datenauskunft und
+  Konto löschen in der Fußzeile. Alte `team-member-panel.tsx`/`contract-billing-options.tsx` entfernt.
+- [x] Migration `20261201000000_member_master_data_admin.sql`: Firmen-Admins lesen/pflegen Stammdaten
+  (gilt als bestätigt), pgTAP `member_master_data_admin.test.sql`.
+- [x] Migration `20261201001000_billing_number_auto_provision_company.sql`: Abrechnungsnummer wird
+  automatisch fortlaufend je Firma vergeben (bestehende bleiben), Provision nur nach Firmenregeln.
+  pgTAP `billing_number_auto.test.sql`, `provision_employees.test.sql` angepasst.
+- [x] Einstellungen: Bereich Datenschutz entfernt, Firmenexport unter Firma.
+- [ ] Vor `supabase db push --linked`: Dry Run `scripts/oneoff/dryrun_billing_number_provision.sql`
+  (wen betrifft Provision/Nummern) und OK von Jennifer. CI (pgTAP/E2E) nach dem Push prüfen; lokal
+  ohne Supabase nicht gelaufen.
+
 ## Abrechnungsnummer vereinheitlichen (2026-11-30)
 
 - [x] Migration `20261130235000_single_billing_number.sql`: `contracts.personnel_number` entfernt

@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ContractStatusBadge } from "@/components/contract-status-badge";
 import { Chip, formatRateAmount, rateModelLabel } from "@/components/contract-chips";
 import { waitingLabel } from "@/components/contract-board";
-import { ContractDetailDrawer, type DrawerFocus } from "@/components/contract-detail-drawer";
 import { matchesSearch, NoSearchResults, SearchInput } from "@/components/list-toolbar";
-import { TeamMemberPanel } from "@/components/team-member-panel";
+import { PersonPanel, roleAvatar, roleBadge, roleLabel } from "@/components/person-panel";
 import { StickyPageHeader } from "@/components/sticky-page-header";
 import { useCompanyTeam } from "@/hooks/useTeam";
 import { useCompanyContractMeta, useCompanyContracts, useReviewContract } from "@/hooks/useContracts";
@@ -18,7 +17,7 @@ import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { downloadCsv } from "@/lib/csv";
 import { employmentTypeLabel } from "@/lib/employmentType";
-import { billingChecks, nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
+import { nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
 import { sortTeam, type TeamMember, type TeamRole } from "@/lib/team";
 import type { CompanyContract } from "@/lib/contracts";
 import { fillTemplate, getInitials } from "@/lib/format";
@@ -31,27 +30,6 @@ const B = t.contractBoard;
 export type TeamGroup = "todo" | "wait" | "team" | "archive";
 
 const ROLES: TeamRole[] = ["company_admin", "coordinator", "bookkeeper", "trainer"];
-
-const roleLabel: Record<TeamRole, string> = {
-  company_admin: t.team.roleAdmin,
-  coordinator: t.team.roleStudioAdmin,
-  bookkeeper: t.team.roleBookkeeper,
-  trainer: t.team.roleTrainer,
-};
-
-const roleBadge: Record<TeamRole, string> = {
-  company_admin: "bg-accent text-accent-foreground",
-  coordinator: "bg-link-500/12 text-link-600 dark:text-link-400",
-  bookkeeper: "bg-success-bg text-success",
-  trainer: "bg-muted text-foreground/80",
-};
-
-const roleAvatar: Record<TeamRole, string> = {
-  company_admin: "bg-primary text-primary-foreground",
-  coordinator: "bg-link-600 text-white",
-  bookkeeper: "bg-success text-white",
-  trainer: "border border-border bg-muted text-foreground",
-};
 
 /** Eine Person mit allen ihren Rollen in dieser Firma (die RPC liefert eine Zeile je Rolle). */
 interface Person {
@@ -95,7 +73,7 @@ export function TeamGroups({
   companyName,
   initialGroup,
   canEndContracts,
-  onEditStudios,
+  onNewAgreement,
   onEditCoordinator,
   onManageBookkeepers,
   onMessage,
@@ -107,9 +85,10 @@ export function TeamGroups({
   /** Deep-Link aus der Übersicht (?group=todo|wait): Abschnitt nach oben scrollen. */
   initialGroup?: "todo" | "wait" | null;
   canEndContracts: boolean;
-  onEditStudios?: (contract: CompanyContract) => void;
-  onEditCoordinator: (member: TeamMember) => void;
-  onManageBookkeepers: () => void;
+  /** „Neue Vereinbarung“ im Personen-Panel: Angebotsformular mit dieser Person öffnen. */
+  onNewAgreement?: (person: { email: string; name: string | null; contract: CompanyContract | null }) => void;
+  onEditCoordinator?: (member: TeamMember) => void;
+  onManageBookkeepers?: () => void;
   onMessage: (message: string | null) => void;
 }) {
   const { data: team, isLoading, isError } = useCompanyTeam(companyId);
@@ -124,8 +103,7 @@ export function TeamGroups({
   const [role, setRole] = useState<TeamRole | "all">("all");
   const [search, setSearch] = useState("");
   const [archiveOpen, setArchiveOpen] = useState(false);
-  const [panel, setPanel] = useState<{ key: string; role: TeamRole } | null>(null);
-  const [drawer, setDrawer] = useState<{ id: string; focus: DrawerFocus } | null>(null);
+  const [panel, setPanel] = useState<{ key: string } | null>(null);
   const [roleMessage, setRoleMessage] = useState<string | null>(null);
 
   const metaById = useMemo(() => new Map((metaRows ?? []).map((m) => [m.id, m])), [metaRows]);
@@ -228,13 +206,11 @@ export function TeamGroups({
   const roleCount = (r: TeamRole) => inScope.filter((p) => p.roles.includes(r)).length;
 
   const panelPerson = panel ? people.find((p) => p.key === panel.key) ?? null : null;
-  const panelMember = panelPerson ? (panelPerson.byRole[panel!.role] ?? null) : null;
-  const openContract = drawer ? (contracts ?? []).find((c) => c.id === drawer.id) ?? null : null;
+  const multiStudio = studios.length > 1;
 
   function openPerson(p: Person) {
     onMessage(null);
-    const role = p.group === "todo" || p.group === "wait" || p.group === "archive" ? "trainer" : p.roles[0];
-    setPanel({ key: p.key, role });
+    setPanel({ key: p.key });
   }
 
   function exportCsv() {
@@ -274,7 +250,7 @@ export function TeamGroups({
       }}
       data-testid={`team-group-${g}`}
     >
-      <td colSpan={6} className="border-b border-border bg-background px-3.5 py-1.5">
+      <td colSpan={multiStudio ? 6 : 5} className="border-b border-border bg-background px-3.5 py-1.5">
         <h2 className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
           <Icon className="size-3.5" />
           {G.groups[g].title}
@@ -356,10 +332,7 @@ export function TeamGroups({
             <Button
               size="sm"
               variant="outline"
-              onClick={stop(() => {
-                onMessage(null);
-                setDrawer({ id: c.id, focus: step.action === "supplier" ? "supplier" : "employment" });
-              })}
+              onClick={stop(() => openPerson(p))}
               data-testid={`contract-${step.action}-${c.id}`}
             >
               {B.actions[step.action!]}
@@ -449,9 +422,11 @@ export function TeamGroups({
             <span className="text-muted-foreground">—</span>
           )}
         </td>
-        <td className={cn(td, "text-foreground/80")} title={studiosText(p)}>
-          {studiosText(p)}
-        </td>
+        {multiStudio && (
+          <td className={cn(td, "text-foreground/80")} title={studiosText(p)}>
+            {studiosText(p)}
+          </td>
+        )}
         <td className={cn(td, "pr-3 text-right")} title={sub ?? undefined}>
           {action ?? status}
         </td>
@@ -522,8 +497,8 @@ export function TeamGroups({
                 <col className="w-[14%]" />
                 <col className="w-[13%]" />
                 <col className="w-[16%]" />
-                <col />
-                <col className="w-[170px]" />
+                {multiStudio ? <col /> : null}
+                <col className={multiStudio ? "w-[170px]" : undefined} />
               </colgroup>
               <thead>
                 <tr className="text-left text-xs font-bold text-muted-foreground">
@@ -531,7 +506,7 @@ export function TeamGroups({
                   <th className="border-b border-border px-2.5 py-2.5">{G.cols.role}</th>
                   <th className="border-b border-border px-2.5 py-2.5">{G.cols.employment}</th>
                   <th className="border-b border-border px-2.5 py-2.5 text-right">{G.cols.rate}</th>
-                  <th className="border-b border-border px-2.5 py-2.5">{G.cols.studios}</th>
+                  {multiStudio && <th className="border-b border-border px-2.5 py-2.5">{G.cols.studios}</th>}
                   <th className="border-b border-border px-2.5 py-2.5">
                     <span className="sr-only">{G.cols.action}</span>
                   </th>
@@ -543,7 +518,7 @@ export function TeamGroups({
                 {groupRows("team", Users, byGroup("team"))}
                 {archived.length > 0 && (
                   <tr data-testid="team-group-archive">
-                    <td colSpan={6} className="border-b border-border bg-background px-3.5 py-1.5">
+                    <td colSpan={multiStudio ? 6 : 5} className="border-b border-border bg-background px-3.5 py-1.5">
                       <button
                         type="button"
                         aria-expanded={archiveOpen}
@@ -566,55 +541,49 @@ export function TeamGroups({
       {review.isError && <p className="text-sm text-destructive">{t.roleModel.approveError}</p>}
       {confirm.isError && <p className="text-sm text-destructive">{t.creditNotes.confirmError}</p>}
 
-      {panelPerson && panelMember && (
-        <TeamMemberPanel
-          member={panelMember}
-          contract={panelMember.role === "trainer" ? panelPerson.contract : null}
+      {panelPerson && (
+        <PersonPanel
+          person={panelPerson}
+          contracts={contracts ?? []}
           companyId={companyId}
-          companyName={companyName}
           studios={studios}
-          canManage
-          heldRoles={panelPerson.roles}
+          meta={panelPerson.contract ? (metaById.get(panelPerson.contract.id) ?? null) : null}
+          request={panelPerson.contract ? (requestByContract.get(panelPerson.contract.id) ?? null) : null}
+          billingOptions={panelPerson.contract ? (optionsByContract.get(panelPerson.contract.id) ?? null) : null}
           adminCount={people.filter((p) => p.roles.includes("company_admin")).length}
+          canEndContracts={canEndContracts}
+          onClose={() => setPanel(null)}
+          onMessage={onMessage}
+          onEditCoordinator={
+            onEditCoordinator
+              ? (m) => {
+                  setPanel(null);
+                  onEditCoordinator(m);
+                }
+              : undefined
+          }
+          onManageBookkeepers={
+            onManageBookkeepers
+              ? () => {
+                  setPanel(null);
+                  onManageBookkeepers();
+                }
+              : undefined
+          }
           onRoleChanged={(message) => {
             setPanel(null);
             setRoleMessage(message);
           }}
-          onClose={() => setPanel(null)}
-          onOpenDetails={(m) => {
-            setPanel(null);
-            if (m.role === "trainer" && panelPerson.contract) setDrawer({ id: panelPerson.contract.id, focus: null });
-            else if (m.role === "coordinator") onEditCoordinator(m);
-            else if (m.role === "bookkeeper") onManageBookkeepers();
-          }}
+          onNewAgreement={
+            onNewAgreement
+              ? (p) => {
+                  setPanel(null);
+                  onNewAgreement({ email: p.email, name: p.name, contract: p.contract });
+                }
+              : undefined
+          }
         />
       )}
-
-      <ContractDetailDrawer
-        companyId={companyId}
-        contract={openContract}
-        step={openContract ? nextStep(openContract, contextFor(openContract)) : null}
-        checks={openContract ? billingChecks(openContract, contextFor(openContract)) : []}
-        meta={openContract ? (metaById.get(openContract.id) ?? null) : null}
-        request={openContract ? (requestByContract.get(openContract.id) ?? null) : null}
-        billingOptions={openContract ? (optionsByContract.get(openContract.id) ?? null) : null}
-        studios={openContract ? studioNames(openContract.studio_ids) : []}
-        isFullAdmin
-        canEditEmployment
-        canEndContracts={canEndContracts}
-        focus={drawer?.focus ?? null}
-        onClose={() => setDrawer(null)}
-        onEditStudios={
-          onEditStudios && openContract && openContract.status !== "ended" && openContract.status !== "declined"
-            ? () => {
-                const c = openContract;
-                setDrawer(null);
-                onEditStudios(c);
-              }
-            : undefined
-        }
-        onMessage={onMessage}
-      />
     </div>
   );
 }

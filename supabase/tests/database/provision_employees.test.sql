@@ -98,13 +98,14 @@ select is(
 );
 
 reset role;
-update contracts set provision_enabled = false where id = '00000000-0000-0000-0000-00000000e4c1';
+-- Provision gilt nur nach Firmenregeln (20261201001000): ausschalten nur über die Regel.
+update company_billing_rules set provision_enabled = false where company_id = '00000000-0000-0000-0000-00000000e090';
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 select is(
   (select change || ' / ' || net from get_billing_preview(
      '00000000-0000-0000-0000-00000000e090', pg_temp.m(), null) where trainer_name = 'Mia Mini'),
   'changed / 15.00',
-  'Ohne Provision im Vertrag nur der Stundenlohn'
+  'Ohne Provision in den Firmenregeln nur der Stundenlohn'
 );
 
 reset role;

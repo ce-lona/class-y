@@ -1024,12 +1024,19 @@ function TeamPage() {
           companyName={company?.name ?? ""}
           initialGroup={initialGroup}
           canEndContracts={canEndContracts}
-          onEditStudios={
-            studios && studios.length > 1
-              ? (c) => {
-                  setSuccess(null);
-                  setEditContractStudioIds(c.studio_ids ?? []);
-                  setEditingContract({ id: c.id, label: c.trainer_name || c.trainer_email });
+          onNewAgreement={
+            canOffer
+              ? (p) => {
+                  openContractDrawer();
+                  setValue("email", p.email);
+                  if (p.name) setValue("fullName", p.name);
+                  if (p.contract?.employment_type) {
+                    setValue("employmentType", p.contract.employment_type as OfferContractFormInput["employmentType"]);
+                  }
+                  if (p.contract) {
+                    setValue("rateModel", p.contract.rate_model as OfferContractFormInput["rateModel"]);
+                    setValue("rateAmount", String(p.contract.rate_amount).replace(".", ","));
+                  }
                 }
               : undefined
           }

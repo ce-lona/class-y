@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, ClipboardList, History, Info, Receipt, Shield, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardList, History, Info, Receipt, type LucideIcon } from "lucide-react";
 import { CourseSettingsCard } from "@/components/course-settings-card";
 import { AuditLogSection } from "@/components/settings/audit-log-section";
 import { CompanyBentoSection } from "@/components/settings/company-bento-section";
@@ -10,7 +10,7 @@ import { CourseTypesConfig } from "@/components/course-types-config";
 import { BillingSettingsSection } from "@/components/settings/billing-settings-section";
 import { StudioAdminPermissionsCard } from "@/components/studio-admin-permissions-card";
 import { StudiosSection } from "@/components/settings/studios-section";
-import { CompanyPrivacyPanel } from "@/components/privacy/company-privacy-panel";
+import { CompanyExportCard } from "@/components/settings/company-export-card";
 import { useIsPlatformAdmin } from "@/hooks/useRoles";
 import { useAuthStore } from "@/store/authStore";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { coordinationOffered } from "@/lib/coordinators";
 import { t } from "@/i18n";
 
-type Section = "company" | "studios" | "courses" | "billing" | "privacy" | "log";
+type Section = "company" | "studios" | "courses" | "billing" | "log";
 
 // Alte Links (?tab=… und zusammengelegte ?section=…-Ziele) weiter auflösen.
 const legacyTabs: Record<string, string> = {
@@ -51,7 +51,6 @@ function SettingsContent() {
         { key: "company", label: t.settingsNav.company, Icon: Building2 },
         { key: "courses", label: t.settingsNav.courses, Icon: ClipboardList },
         { key: "billing", label: t.settingsNav.billing, Icon: Receipt },
-        { key: "privacy", label: t.settingsNav.privacy, Icon: Shield },
         { key: "log", label: t.settingsNav.log, Icon: History },
       ];
 
@@ -60,7 +59,9 @@ function SettingsContent() {
   const mappedRequested: Section | null =
     rawRequested === "courseTypes"
       ? "courses"
-      : rawRequested === "studios" || rawRequested === "permissions"
+      : rawRequested === "privacy"
+        ? "company"
+        : rawRequested === "studios" || rawRequested === "permissions"
         ? isCoordinator
           ? "studios"
           : "company"
@@ -84,7 +85,9 @@ function SettingsContent() {
           ? "permissions"
           : rawRequested === "courseTypes"
             ? "course-types"
-            : null;
+            : rawRequested === "privacy"
+              ? "company-export"
+              : null;
     if (!anchorId) return;
     const el = document.getElementById(anchorId);
     if (el) el.scrollIntoView({ block: "start" });
@@ -163,6 +166,7 @@ function SettingsContent() {
             <div id="studios" className="scroll-mt-6">
               <StudiosSection />
             </div>
+            <CompanyExportCard companyId={company.id} companyName={company.name} />
             {showPermissions && (
               <section id="permissions" className="scroll-mt-6 rounded-xl border border-border bg-card p-5 sm:p-6">
                 <StudioAdminPermissionsCard companyId={company.id} canEdit={!isCoordinator} />
@@ -212,9 +216,6 @@ function SettingsContent() {
 
         {active === "log" && <AuditLogSection companyId={company.id} companyName={company.name} />}
 
-        {active === "privacy" && (
-          <CompanyPrivacyPanel companyId={company.id} companyName={company.name} />
-        )}
       </div>
     </div>
   );

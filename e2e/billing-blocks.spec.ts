@@ -178,15 +178,16 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
 
     await logAdHocCourse(trainer, studioName, courseTypeName, courseDay);
 
-    // 4. Personal › Person › Abrechnung: Gutschrift als eine Summenzeile
+    // 4. Personal › Person › Vereinbarung: Gutschrift als eine Summenzeile (Nummer wird automatisch vergeben)
     await page.goto("/team");
     await page.getByTestId("team-row").filter({ hasText: trainerName }).click();
-    const options = page.getByTestId("contract-billing-options");
-    await options.getByLabel("Abrechnungsnummer").fill("F-17");
-    await options.getByRole("radio", { name: "Eine Summenzeile" }).click();
-    await options.getByLabel("Bezeichnung der Zeile").fill("Kurskoordination");
-    await options.getByRole("button", { name: "Speichern" }).click();
-    await expect(options.getByText("Gespeichert.")).toBeVisible();
+    await expect(page.getByTestId("panel-billing-number")).toContainText("Nr.");
+    const agreement = page.getByTestId("panel-agreement");
+    await agreement.getByRole("button", { name: "Vereinbarung bearbeiten" }).click();
+    await agreement.getByRole("radio", { name: "Eine Summenzeile" }).click();
+    await agreement.getByLabel("Bezeichnung der Zeile").fill("Kurskoordination");
+    await agreement.getByRole("button", { name: "Speichern" }).click();
+    await expect(agreement).toContainText("Summenzeile „Kurskoordination“");
     await page.keyboard.press("Escape");
 
     // 5. Gutschrift: 60,00 − 2,50 = 57,50 netto + 19 % = 68,43
