@@ -86,7 +86,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PeriodControl } from "@/components/period-control";
-import { DEFAULT_PERIOD, getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
+import { getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { t } from "@/i18n";
 import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
@@ -1299,8 +1299,8 @@ export default function TrainerCoursesPage() {
   const [subDrawerItem, setSubDrawerItem] = useState<WeekSlotOccurrence | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState<StateFilter | null>(null);
-  // Zeitraum-Steuerung: Tag/Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor.
-  const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
+  // Zeitraum-Steuerung: Tag/Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor. Standard: aktueller Monat.
+  const [period, setPeriod] = useState<Period>({ unit: "month", offset: 0 });
   const [view, setView] = useState<"list" | "calendar">("list");
 
   const hasActiveContract = (myContracts ?? []).some((c) => c.status === "active");

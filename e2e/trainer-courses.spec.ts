@@ -110,18 +110,19 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await todayRow.getByRole("button", { name: "Bestätigen" }).click();
   await expect(todayRow).toContainText("Gegeben");
 
-  // 3b. In die nächste Woche blättern: derselbe Slot steht dort als anstehender Kurs,
+  // 3b. In den nächsten Monat blättern (Standard ist der aktuelle Monat): derselbe Slot steht dort als anstehender Kurs,
   // "Vertreten" ist möglich, "Als gegeben markieren" für zukünftige Termine nicht.
   const periodLabel = page.getByTestId("period-label");
-  const thisWeekLabel = await periodLabel.textContent();
+  await expect(page.getByRole("group", { name: "Zeitraum" }).getByRole("button", { name: "Monat", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const thisMonthLabel = await periodLabel.textContent();
   await page.getByRole("button", { name: "Nächster Zeitraum" }).click();
-  await expect(periodLabel).not.toHaveText(thisWeekLabel ?? "");
-  const nextWeekRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
-  await expect(nextWeekRow).toContainText("Geplant");
+  await expect(periodLabel).not.toHaveText(thisMonthLabel ?? "");
+  const nextMonthRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
+  await expect(nextMonthRow).toContainText("Geplant");
   // Schnellaktionen direkt in der Zeile, auch vor Kursbeginn
-  await expect(nextWeekRow.getByRole("button", { name: "Vertreten" })).toBeVisible();
-  await expect(nextWeekRow.getByRole("button", { name: "Ausgefallen" })).toBeVisible();
-  await expect(nextWeekRow.getByRole("button", { name: "Bestätigen" })).toHaveCount(0);
+  await expect(nextMonthRow.getByRole("button", { name: "Vertreten" })).toBeVisible();
+  await expect(nextMonthRow.getByRole("button", { name: "Ausgefallen" })).toBeVisible();
+  await expect(nextMonthRow.getByRole("button", { name: "Bestätigen" })).toHaveCount(0);
 
   // Kalender-Ansicht zeigt denselben Kurs, ein Klick öffnet das Detail mit denselben Aktionen
   await page.getByRole("tab", { name: "Kalender" }).click();
@@ -137,7 +138,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Liste" }).click();
   await page.getByRole("button", { name: "Heute", exact: true }).click();
-  await expect(periodLabel).toHaveText(thisWeekLabel ?? "");
+  await expect(periodLabel).toHaveText(thisMonthLabel ?? "");
 
   // 4. Ad-hoc-Vertretungskurs über /courses/log erfassen
   await page.getByRole("link", { name: "Kurs eintragen" }).click();
