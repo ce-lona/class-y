@@ -524,7 +524,8 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   );
 
   const accent = getCourseTypeAccent(item.slot.course_type_id ?? session?.id ?? "special");
-  const where = [item.slot.studio_name, item.slot.company_name];
+  // Zweite Zeile der Studio-Spalte: Firma plus ggf. Vertretungs-/Eintragungshinweis
+  const where = [item.slot.company_name];
   if (state === "away" && outgoing) {
     where.push(
       outgoing.status === "accepted"
@@ -568,10 +569,17 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
             ))}
           </span>
         </span>
-        {/* Studio · Firma: unter dem Kursnamen, ab lg in eigener Spalte */}
-        <span className="col-start-2 row-start-2 text-[13px] text-muted-foreground @min-[52rem]:col-start-3 @min-[52rem]:row-start-1 @min-[52rem]:truncate">
-          {where.filter(Boolean).join(" · ")}
-          {session?.notes ? ` · „${session.notes}“` : ""}
+        {/* Studio · Firma: unter dem Kursnamen; breit in eigener Spalte, Studio oben, Firma klein darunter */}
+        <span
+          title={[item.slot.studio_name, ...where].filter(Boolean).join(" · ")}
+          className="col-start-2 row-start-2 min-w-0 text-[13px] text-muted-foreground @min-[52rem]:col-start-3 @min-[52rem]:row-start-1"
+        >
+          <span className="@min-[52rem]:block @min-[52rem]:truncate">{item.slot.studio_name}</span>
+          <span className="@min-[52rem]:hidden"> · </span>
+          <span className="@min-[52rem]:block @min-[52rem]:truncate @min-[52rem]:text-xs">
+            {where.filter(Boolean).join(" · ")}
+            {session?.notes ? ` · „${session.notes}“` : ""}
+          </span>
         </span>
         {/* Teilnehmer:innen: eigene Spalte ab lg (Zahl, beim Bestätigen/Bearbeiten das Eingabefeld) */}
         <span className="hidden text-right text-sm tabular-nums @min-[52rem]:col-start-4 @min-[52rem]:row-start-1 @min-[52rem]:block">
