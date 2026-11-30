@@ -72,6 +72,7 @@ export function BillingBlock({
   title,
   count,
   hint,
+  action,
   children,
   testId,
   className,
@@ -80,19 +81,26 @@ export function BillingBlock({
   title: string;
   count?: number;
   hint?: ReactNode;
+  /** Knopf rechts im Kopf (z. B. „Gutschriften erstellen“). */
+  action?: ReactNode;
   children: ReactNode;
   testId?: string;
   className?: string;
 }) {
   return (
     <section className={cn("overflow-hidden rounded-xl border border-border bg-card", className)} data-testid={testId}>
-      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
         <h2 className="flex min-w-0 items-center gap-2 text-sm font-bold">
           <span className="text-muted-foreground [&>svg]:size-4">{icon}</span>
           <span className="truncate">{title}</span>
           {count != null && <span className="text-xs font-semibold text-muted-foreground tabular-nums">{count}</span>}
         </h2>
-        {hint && <span className="shrink-0 text-xs text-muted-foreground">{hint}</span>}
+        {(hint || action) && (
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+            {action}
+          </div>
+        )}
       </div>
       <div>{children}</div>
     </section>

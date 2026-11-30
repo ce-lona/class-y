@@ -56,6 +56,7 @@ const C = t.creditNotes;
 const S = t.hints.billingSkip;
 
 type DocKind = "credit_note" | "statement";
+type IssueSource = "fresh" | "changed";
 type AdminReason = keyof typeof S.admin;
 const ADMIN_REASONS = Object.keys(S.admin) as AdminReason[];
 const isAdminReason = (reason: string): reason is AdminReason => (ADMIN_REASONS as string[]).includes(reason);
@@ -108,9 +109,9 @@ export function DocumentTag({ doc }: { doc: BillingDocumentListItem }) {
 }
 
 /**
- * Abrechnung › Freelancer bzw. › Angestellte (mit Tätigkeitsnachweisen): Kopf mit Erstellen-Knopf und
- * Prüfliste, darunter drei Spalten: Blockiert / Geändert → Korrekturen / Neu zu erstellen, die
- * erstellten Belege und rechts `aside` (Überweisung bzw. Lohnliste).
+ * Abrechnung › Freelancer bzw. › Angestellte (mit Tätigkeitsnachweisen): Kopf mit Status und
+ * Prüfliste, darunter drei Spalten: Blockiert / Geändert → Korrekturen / Neu zu erstellen (die beiden
+ * mit eigenem Erstellen-Knopf im Kartenkopf), die erstellten Belege und rechts `aside` (Überweisung bzw. Lohnliste).
  *
  * Erstellen dürfen Company-Admins und Koordinator:innen mit dem Recht „Abrechnungen ausstellen“;
  * die Buchhaltung sieht Belege mit Beträgen und lädt PDFs, ohne Aktionen.
@@ -149,7 +150,9 @@ export function BillingDocumentsBoard({
   );
   const invoicedBy = activeInvoiceForMonth(platformInvoices, month);
   const pdfPreview = usePdfPreview();
-  const [confirming, setConfirming] = useState(false);
+  // Welcher Karten-Knopf den Bestätigungsdialog geöffnet hat (für die Ladeanzeige am Knopf).
+  const [confirming, setConfirming] = useState<IssueSource | null>(null);
+  const [issuingFrom, setIssuingFrom] = useState<IssueSource | null>(null);
   const [result, setResult] = useState<IssueResult | null>(null);
   const [actionError, setActionError] = useState(false);
 
@@ -158,7 +161,6 @@ export function BillingDocumentsBoard({
   const ok = rows.filter((r) => r.skip_reasons.length === 0);
   const changed = ok.filter((r) => r.change === "changed");
   const fresh = ok.filter((r) => r.change === "new");
-  const actionable = changed.length + fresh.length;
 
   const docs = useMemo(
     () =>
@@ -221,16 +223,10 @@ export function BillingDocumentsBoard({
     .join(" · ");
 
   const parts = issueParts(fresh.length, changed.length);
-  const issueLabel =
-    actionable > 0
-      ? fill(B.issueParts, {
-          label: isCredit ? B.issueCredit : B.issueStatements,
-          parts,
-        })
-      : B.upToDate;
 
   async function onIssue() {
-    setConfirming(false);
+    setIssuingFrom(confirming);
+    setConfirming(null);
     setResult(null);
     try {
       setResult(await issue.mutateAsync({ month, kind }));
@@ -315,6 +311,39 @@ export function BillingDocumentsBoard({
       .filter(Boolean)
       .join(" · ");
 
+  /**
+   * Erstellen-Knopf im Kopf von „Neu zu erstellen“ bzw. „Geändert → Korrekturen“. Der Server erstellt
+   * in einem Lauf alles Offene des Monats (neue und Korrekturen); der Bestätigungsdialog nennt beide Teile.
+   */
+  const issueButton = (source: IssueSource) => {
+    const count = source === "fresh" ? fresh.length : changed.length;
+    const label = source === "fresh" ? (isCredit ? B.issueCredit : B.issueStatements) : B.issueCorrections;
+    const none = source === "fresh" ? B.freshNone : isCredit ? B.changedNoneCredit : B.changedNoneStatement;
+    return (
+      <Button
+        size="sm"
+        className="gap-1.5"
+        disabled={monthOpen || issue.isPending || !settings?.billing_address_complete || count === 0}
+        disabledReason={
+          issue.isPending
+            ? null
+            : monthOpen
+              ? B.monthOpen
+              : !settings?.billing_address_complete
+                ? t.hints.issueNoAddress
+                : rows.length === 0
+                  ? t.hints.issueNothing
+                  : none
+        }
+        onClick={() => setConfirming(source)}
+        data-testid={source === "fresh" ? "issue-billing-documents" : "issue-billing-corrections"}
+      >
+        <Send className="size-3.5" />
+        <span>{issue.isPending && issuingFrom === source ? C.issuing : label}</span>
+      </Button>
+    );
+  };
+
   const blockedBlock = (
     <BillingBlock icon={<PauseCircle />} title={B.blocked} count={skipped.length} testId="billing-blocked">
       {skipped.length === 0 ? (
@@ -353,6 +382,7 @@ export function BillingDocumentsBoard({
       title={B.changed}
       count={changed.length}
       hint={changed.length > 0 ? (isCredit ? B.changedHintCredit : B.changedHintStatement) : undefined}
+      action={issueButton("changed")}
       testId="billing-changed"
     >
       {changed.length === 0 ? (
@@ -400,7 +430,13 @@ export function BillingDocumentsBoard({
   );
 
   const freshBlock = (
-    <BillingBlock icon={<Plus />} title={B.fresh} count={fresh.length} testId="billing-fresh">
+    <BillingBlock
+      icon={<Plus />}
+      title={B.fresh}
+      count={fresh.length}
+      action={issueButton("fresh")}
+      testId="billing-fresh"
+    >
       {fresh.length === 0 ? (
         <BlockEmpty>{B.freshNone}</BlockEmpty>
       ) : (
@@ -560,28 +596,6 @@ export function BillingDocumentsBoard({
               {monthOpen ? B.monthOpen : statusLine}
             </p>
           </div>
-          {canIssue && (
-            <Button
-              className="gap-1.5"
-              disabled={monthOpen || issue.isPending || !settings?.billing_address_complete || actionable === 0}
-              disabledReason={
-                issue.isPending
-                  ? null
-                  : monthOpen
-                    ? B.monthOpen
-                    : !settings?.billing_address_complete
-                      ? t.hints.issueNoAddress
-                      : rows.length === 0
-                        ? t.hints.issueNothing
-                        : B.upToDateHint
-              }
-              onClick={() => setConfirming(true)}
-              data-testid="issue-billing-documents"
-            >
-              <Send className="size-4" />
-              <span>{issue.isPending ? C.issuing : issueLabel}</span>
-            </Button>
-          )}
         </div>
         {readOnly ? (
           <p
@@ -681,10 +695,10 @@ export function BillingDocumentsBoard({
         <div className={cn("space-y-4", canIssue && "lg:col-span-2 xl:col-span-1")}>{aside}</div>
       </div>
 
-      {confirming && (
+      {confirming != null && (
         <Modal
           title={fill(isCredit ? B.confirmCreditTitle : B.confirmStatementsTitle, { month: formatMonth(month) })}
-          onClose={() => setConfirming(false)}
+          onClose={() => setConfirming(null)}
         >
           <p className="mb-1 text-sm text-muted-foreground">
             {fill(isCredit ? B.confirmCreditText : B.confirmStatementsText, {
@@ -698,7 +712,7 @@ export function BillingDocumentsBoard({
             </p>
           )}
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setConfirming(false)}>
+            <Button variant="outline" onClick={() => setConfirming(null)}>
               {t.common.cancel}
             </Button>
             <Button onClick={onIssue} data-testid="confirm-issue">

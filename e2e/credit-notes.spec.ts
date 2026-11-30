@@ -185,7 +185,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
       .filter({ hasText: trainerName });
     await expect(changedRow).toContainText("Storno");
     await expect(changedRow).toContainText("88,06");
-    await page.getByTestId("issue-billing-documents").click();
+    await page.getByTestId("issue-billing-corrections").click();
     await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
     await expect(
