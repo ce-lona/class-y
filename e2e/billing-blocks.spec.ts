@@ -182,7 +182,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     await page.goto("/team");
     await page.getByTestId("team-row").filter({ hasText: trainerName }).click();
     const options = page.getByTestId("contract-billing-options");
-    await options.getByLabel("Personalnummer").fill("F-17");
+    await options.getByLabel("Abrechnungsnummer").fill("F-17");
     await options.getByRole("radio", { name: "Eine Summenzeile" }).click();
     await options.getByLabel("Bezeichnung der Zeile").fill("Kurskoordination");
     await options.getByRole("button", { name: "Speichern" }).click();

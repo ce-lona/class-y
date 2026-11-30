@@ -1875,7 +1875,7 @@ export const en: Messages = {
       infoFixed: "Permanent employees without an hourly rate have no amount, the hours serve as a record. Personnel numbers are maintained by the company admin under Staff.",
       empty: "No classes by employees this month.",
       // The payroll list goes to the (German) payroll office: header and file name stay German.
-      csvHeader: ["Personalnummer", "Name", "Art", "Studio", "Kurse", "Minuten", "Stunden", "Satz", "Betrag"],
+      csvHeader: ["Abrechnungsnummer", "Name", "Art", "Studio", "Kurse", "Minuten", "Stunden", "Satz", "Betrag"],
       file: "lohnliste-{month}{suffix}.csv",
     },
     trainer: {

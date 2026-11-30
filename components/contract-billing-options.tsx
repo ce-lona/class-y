@@ -21,7 +21,7 @@ import { t } from "@/i18n";
 const T = t.billingBlocks;
 
 /**
- * Team › Person › Abrechnung (nur Company-Admins): Personalnummer, „je Kurs + Provision“ und
+ * Team › Person › Abrechnung (nur Company-Admins): Abrechnungsnummer, „je Kurs + Provision“ und
  * die Gutschrift-Form (Kursliste oder eine Summenzeile) für Freiberufler:innen.
  */
 export function ContractBillingOptionsSection({
@@ -67,7 +67,6 @@ function OptionsForm({
     (r) => r.trainer_id === trainerId && r.kind === "credit_note" && r.purpose === "courses",
   );
 
-  const [personnel, setPersonnel] = useState(current.personnel_number ?? "");
   const [supplier, setSupplier] = useState(current.supplier_number ?? "");
   const [provision, setProvision] = useState(current.provision_enabled);
   const [form, setForm] = useState<CreditNoteForm>(current.credit_note_form);
@@ -79,7 +78,6 @@ function OptionsForm({
     try {
       await set.mutateAsync({
         contractId: contract.id,
-        personnelNumber: personnel.trim() || null,
         supplierNumber: supplier.trim() || null,
         provisionEnabled: provision,
         creditNoteForm: form,
@@ -96,34 +94,18 @@ function OptionsForm({
   return (
     <div className="space-y-3" data-testid="contract-billing-options">
       <div className="space-y-1">
-        <Label htmlFor="personnel-number">{T.contract.personnelLabel}</Label>
+        <Label htmlFor="supplier-number">{T.contract.supplierLabel}</Label>
         <Input
-          id="personnel-number"
+          id="supplier-number"
           maxLength={30}
-          value={personnel}
+          value={supplier}
           onChange={(e) => {
             setSaved(false);
-            setPersonnel(e.target.value);
+            setSupplier(e.target.value);
           }}
         />
-        <p className="text-xs text-muted-foreground">{T.contract.personnelHint}</p>
+        <p className="text-xs text-muted-foreground">{T.contract.supplierHint}</p>
       </div>
-
-      {isFreelancer && (
-        <div className="space-y-1">
-          <Label htmlFor="supplier-number">{T.contract.supplierLabel}</Label>
-          <Input
-            id="supplier-number"
-            maxLength={30}
-            value={supplier}
-            onChange={(e) => {
-              setSaved(false);
-              setSupplier(e.target.value);
-            }}
-          />
-          <p className="text-xs text-muted-foreground">{T.contract.supplierHint}</p>
-        </div>
-      )}
 
       <label htmlFor="provision-enabled" className="flex cursor-pointer items-start gap-2.5">
         <input

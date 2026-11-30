@@ -10,7 +10,7 @@ export type PayrollRowType = "courses" | "provision" | "coordination";
 
 export interface PayrollRow {
   trainer_id: string;
-  personnel_number: string | null;
+  supplier_number: string | null;
   trainer_name: string;
   employment_type: "minijob" | "festangestellt";
   row_type: PayrollRowType;
@@ -44,7 +44,7 @@ export async function getPayroll(companyId: string, month: string): Promise<Payr
 const de2 = (n: number) =>
   new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(n);
 
-/** CSV-Zeilen (Personalnummer, Name, Art, Studio, Kurse, Minuten, Stunden, Satz, Betrag). */
+/** CSV-Zeilen (Abrechnungsnummer, Name, Art, Studio, Kurse, Minuten, Stunden, Satz, Betrag). */
 export function payrollCsvRows(
   rows: PayrollRow[],
   labels: {
@@ -53,7 +53,7 @@ export function payrollCsvRows(
   },
 ): (string | number)[][] {
   return rows.map((r) => [
-    r.personnel_number ?? "",
+    r.supplier_number ?? "",
     r.trainer_name,
     labels.employmentType(r.employment_type),
     labels.studio(r),

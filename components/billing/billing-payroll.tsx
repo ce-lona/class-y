@@ -39,7 +39,7 @@ interface PayrollPerson {
   trainerId: string;
   name: string;
   type: EmploymentType;
-  personnelNumber: string | null;
+  supplierNumber: string | null;
   studios: string[];
   courses: number;
   hours: number;
@@ -58,7 +58,7 @@ function groupPeople(rows: PayrollRow[]): PayrollPerson[] {
         trainerId: r.trainer_id,
         name: r.trainer_name,
         type: r.employment_type,
-        personnelNumber: r.personnel_number,
+        supplierNumber: r.supplier_number,
         studios: [],
         courses: 0,
         hours: 0,
@@ -269,7 +269,7 @@ export function BillingPayrollGroups({ company, month }: { company: ManagedCompa
                       sub={
                         <>
                           <span className="block">
-                            {[p.personnelNumber, p.studios.join(", ")].filter(Boolean).join(" · ")}
+                            {[p.supplierNumber, p.studios.join(", ")].filter(Boolean).join(" · ")}
                           </span>
                           <span className="block">{detailLine(p)}</span>
                         </>

@@ -304,7 +304,7 @@ export async function deleteCoordinationFee(id: string): Promise<void> {
 }
 
 // ─────────────────────────────────────────────────────────────────
-// Vertragsoptionen (Personal-/Lieferantennummer, Provision, Gutschrift-Form)
+// Vertragsoptionen (Abrechnungsnummer, Provision, Gutschrift-Form)
 // ─────────────────────────────────────────────────────────────────
 
 export type CreditNoteForm = "list" | "summary";
@@ -312,7 +312,6 @@ export type CreditNoteForm = "list" | "summary";
 export interface ContractBillingOptions {
   contract_id: string;
   trainer_id: string;
-  personnel_number: string | null;
   supplier_number: string | null;
   provision_enabled: boolean;
   credit_note_form: CreditNoteForm;
@@ -330,7 +329,6 @@ export async function getContractBillingOptions(companyId: string): Promise<Cont
 
 export async function setContractBillingOptions(input: {
   contractId: string;
-  personnelNumber: string | null;
   supplierNumber: string | null;
   provisionEnabled: boolean;
   creditNoteForm: CreditNoteForm;
@@ -339,11 +337,10 @@ export async function setContractBillingOptions(input: {
   const supabase = createClient();
   const { error } = await supabase.rpc("set_contract_billing_options", {
     target_contract_id: input.contractId,
-    p_personnel_number: input.personnelNumber,
+    p_supplier_number: input.supplierNumber,
     p_provision_enabled: input.provisionEnabled,
     p_credit_note_form: input.creditNoteForm,
     p_credit_note_label: input.creditNoteLabel,
-    p_supplier_number: input.supplierNumber,
   });
   if (error) throw error;
 }

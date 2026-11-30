@@ -39,7 +39,7 @@ $$;
 
 -- Angestellte wie nach dem Import: aktiv, bestätigt, Provision im Vertrag.
 insert into contracts (id, company_id, trainer_id, employment_type, rate_model, rate_amount,
-                       valid_from, status, accepted_at, confirmed_at, provision_enabled, personnel_number)
+                       valid_from, status, accepted_at, confirmed_at, provision_enabled, supplier_number)
 values
   ('00000000-0000-0000-0000-00000000e4c1', '00000000-0000-0000-0000-00000000e090',
    '00000000-0000-0000-0000-0000000009b1', 'minijob', 'hourly', 15, pg_temp.m() - 30,

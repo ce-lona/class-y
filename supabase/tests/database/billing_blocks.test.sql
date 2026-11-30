@@ -102,11 +102,11 @@ select confirm_contract(pg_temp.id('c_marco'));
 select lives_ok(
   $$ select set_contract_billing_options(pg_temp.id('c_sabine'), null, true, 'list', null);
      select set_contract_billing_options(pg_temp.id('c_marco'), 'P-7', false, 'summary', 'egal') $$,
-  'Company-Admin setzt Provision und Personalnummer'
+  'Company-Admin setzt Provision und Abrechnungsnummer'
 );
 
 select is(
-  (select personnel_number || ' / ' || credit_note_form from get_contract_billing_options('00000000-0000-0000-0000-00000000c090')
+  (select supplier_number || ' / ' || credit_note_form from get_contract_billing_options('00000000-0000-0000-0000-00000000c090')
    where contract_id = pg_temp.id('c_marco')),
   'P-7 / list',
   'Gutschrift-Form gilt nur für Freiberufler:innen'
@@ -384,7 +384,7 @@ select ok(
 
 -- ── Lohnliste ──────────────────────────────────────────────────
 select is(
-  (select personnel_number || ' / ' || studio_name || ' / ' || course_count || ' / ' || minutes || ' / ' || hours || ' / ' || rate || ' / ' || amount
+  (select supplier_number || ' / ' || studio_name || ' / ' || course_count || ' / ' || minutes || ' / ' || hours || ' / ' || rate || ' / ' || amount
    from get_payroll('00000000-0000-0000-0000-00000000c090', pg_temp.m())
    where trainer_name = 'Marco Beispiel' and row_type = 'courses'),
   'P-7 / Studio Nord / 1 / 50 / 1.00 / 15.00 / 15.00',

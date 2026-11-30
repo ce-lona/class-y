@@ -44,9 +44,9 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
   await expect(page.getByTestId("billing-credit").locator("#billing-run-day")).toHaveValue("5");
   await expect(page.getByTestId("billing-credit").locator("#billing-review-days")).toHaveValue("4");
 
-  // Nummernkreis nach Monat und Lieferantennummer: Beispiel passt sich an, danach zurück.
+  // Nummernkreis nach Monat und Abrechnungsnummer: Beispiel passt sich an, danach zurück.
   const scheme = page.getByTestId("billing-credit").getByRole("radiogroup", { name: "Nummernkreis" });
-  await scheme.getByRole("radio", { name: "Monat + Lieferantennr." }).click();
+  await scheme.getByRole("radio", { name: "Monat + Abrechnungsnr." }).click();
   await expect(page.getByTestId("billing-credit").getByText(/^G-.+-\d{4}-\d{2}-1234$/)).toBeVisible();
   await scheme.getByRole("radio", { name: "Fortlaufend" }).click();
   await expect(scheme.getByRole("radio", { name: "Fortlaufend" })).toHaveAttribute("aria-checked", "true");

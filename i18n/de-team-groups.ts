@@ -43,7 +43,7 @@ export const teamGroupsDe = {
     gaps: "Stammdaten fehlen",
     confirm: "Stammdaten noch nicht bestätigt",
     reconfirm: "Stammdaten geändert",
-    supplier: "Lieferantennr. fehlt",
+    supplier: "Abrechnungsnr. fehlt",
     ended: "Beendet",
     declined: "Abgelehnt",
     ready: "Abrechnungsbereit",

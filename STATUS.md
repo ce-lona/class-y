@@ -12,6 +12,14 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Abrechnungsnummer vereinheitlichen (2026-11-30)
+
+- [x] Migration `20261130235000_single_billing_number.sql`: `contracts.personnel_number` entfernt
+  (etwaige Werte nach `contracts.supplier_number` übernommen), `get_contract_billing_options`,
+  `set_contract_billing_options` und `get_payroll` nutzen `contracts.supplier_number`.
+- [x] UI, PDF und Lohnliste auf ein gemeinsames Feld „Abrechnungsnummer“ für alle Beschäftigungsarten
+  umgestellt, pgTAP- und E2E-Tests angepasst.
+
 ## Lieferantennummern beneFit MS1 nachtragen (2026-11-30)
 
 - Ziel: fehlende Lieferantennummern (Spalte `contracts.supplier_number`) der Münster-Freelancer auf Prod setzen.

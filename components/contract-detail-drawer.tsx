@@ -419,7 +419,7 @@ function checkText(check: BillingCheck, c: CompanyContract): string {
   }
 }
 
-/** Lieferantennummer direkt eintragen; übrige Abrechnungsoptionen bleiben unverändert. */
+/** Abrechnungsnummer direkt eintragen; übrige Abrechnungsoptionen bleiben unverändert. */
 function SupplierInlineForm({
   companyId,
   options,
@@ -446,7 +446,6 @@ function SupplierInlineForm({
     try {
       await set.mutateAsync({
         contractId: options.contract_id,
-        personnelNumber: options.personnel_number,
         supplierNumber: supplier,
         provisionEnabled: options.provision_enabled,
         creditNoteForm: options.credit_note_form,

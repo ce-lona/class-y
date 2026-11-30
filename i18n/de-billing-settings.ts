@@ -25,7 +25,7 @@ export const billingSettingsDe = {
   prefixInvalid: "1–8 Großbuchstaben oder Ziffern",
   schemeLabel: "Nummernkreis",
   schemeSequential: "Fortlaufend",
-  schemeMonthly: "Monat + Lieferantennr.",
+  schemeMonthly: "Monat + Abrechnungsnr.",
   schemeMonthlyHint: "Wie im Altsystem: B- für Tätigkeitsnachweise, -K für Kurskoordination, -S für Stornos.",
   statementsTitle: "Tätigkeitsnachweis für Angestellte",
   statementsOff: "Eigener Beleg, keine Lohnabrechnung",
