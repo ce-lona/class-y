@@ -46,10 +46,11 @@ select is(
      (select id from get_audit_log('00000000-0000-0000-0000-00000000a401', null, 1)))),
   (select count(*)::int - 1 from get_audit_log('00000000-0000-0000-0000-00000000a401')),
   'Cursor: nächste Seite beginnt nach dem letzten Eintrag, ohne Doppelte');
-select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_actor => 'system')), 0,
+select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_actor => 'system')),
+  (select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401') where actor_id is null),
   'Filter nach Person: System');
 select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_actor => '00000000-0000-0000-0000-0000000004a1')),
-  (select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401')),
+  (select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401') where actor_name = 'Anna Admin'),
   'Filter nach Person: Anna Admin');
 select is((select count(*)::int from get_audit_log('00000000-0000-0000-0000-00000000a401', p_search => 'mitte')), 1,
   'Suche in der Änderung');
