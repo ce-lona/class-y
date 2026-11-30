@@ -30,6 +30,7 @@ export const profileCardsEn: Messages["profileCards"] = {
   contractsTitle: "Agreements",
   openCount: "{count} open",
 
+  appTitle: "App",
   notifyTitle: "Notifications",
   mailsTo: "Emails go to {email}",
   mailDocumentReady: "New credit note or new record",

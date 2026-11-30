@@ -12,7 +12,34 @@ import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getPreferredLocale, LOCALES, persistLocale, t, type Locale } from "@/i18n";
 
-const themes = [
+/** Sprache wählen: in profiles.locale speichern, Cookie setzen und neu laden (auch im Profil mobil). */
+export function useLocaleChoice() {
+  const { data: profile } = useMyProfile();
+  const [localeError, setLocaleError] = useState(false);
+  const updateLocale = useUpdateMyLocale();
+  const currentLocale = getPreferredLocale();
+
+  async function chooseLocale(locale: Locale) {
+    if (locale === currentLocale || updateLocale.isPending) return;
+    setLocaleError(false);
+    try {
+      await updateLocale.mutateAsync(locale);
+    } catch (error) {
+      // Ohne Spalte profiles.locale (Migration noch nicht eingespielt) gilt die Wahl nur lokal.
+      if (profile && "locale" in profile) {
+        console.error(error);
+        setLocaleError(true);
+        return;
+      }
+    }
+    // Reload, damit auch einmalig berechnete Texte umschalten. Ohne Cookie schaltet nur diese Seite.
+    if (persistLocale(locale)) window.location.reload();
+  }
+
+  return { currentLocale, chooseLocale, localeError, pending: updateLocale.isPending };
+}
+
+export const themes = [
   { value: "light", label: t.theme.light, Icon: Sun },
   { value: "dark", label: t.theme.dark, Icon: Moon },
   { value: "system", label: t.theme.system, Icon: Monitor },
@@ -34,27 +61,8 @@ export function UserMenu({
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<React.CSSProperties>({});
-  const [localeError, setLocaleError] = useState(false);
-  const updateLocale = useUpdateMyLocale();
-  const currentLocale = getPreferredLocale();
+  const { currentLocale, chooseLocale, localeError, pending: localePending } = useLocaleChoice();
   const { showTrainerSection } = useWorkspace();
-
-  async function chooseLocale(locale: Locale) {
-    if (locale === currentLocale || updateLocale.isPending) return;
-    setLocaleError(false);
-    try {
-      await updateLocale.mutateAsync(locale);
-    } catch (error) {
-      // Ohne Spalte profiles.locale (Migration noch nicht eingespielt) gilt die Wahl nur lokal.
-      if (profile && "locale" in profile) {
-        console.error(error);
-        setLocaleError(true);
-        return;
-      }
-    }
-    // Reload, damit auch einmalig berechnete Texte umschalten. Ohne Cookie schaltet nur diese Seite.
-    if (persistLocale(locale)) window.location.reload();
-  }
   const ref = useRef<HTMLButtonElement>(null);
 
   const name = profile?.full_name || session?.user.email || "";
@@ -157,7 +165,7 @@ export function UserMenu({
                 role="menuitemradio"
                 lang={locale}
                 aria-checked={currentLocale === locale}
-                disabled={updateLocale.isPending}
+                disabled={localePending}
                 onClick={() => chooseLocale(locale)}
                 className={cn(itemClass, currentLocale === locale && "bg-accent text-accent-foreground")}
               >

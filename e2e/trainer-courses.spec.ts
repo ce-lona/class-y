@@ -108,7 +108,9 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await page.goto("/courses");
   const todayRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
   await todayRow.getByRole("button", { name: "Bestätigen" }).click();
-  await expect(todayRow).toContainText("Gegeben");
+  // Bestätigt ist er vorbei: im aktuellen Monat zwischen „Demnächst“ und „Vorbei“ umschalten
+  await page.getByTestId("list-direction").getByRole("radio", { name: "Vorbei" }).click();
+  await expect(page.getByTestId("course-row").filter({ hasText: courseTypeName }).first()).toContainText("Gegeben");
 
   // 3b. In den nächsten Monat blättern (Standard ist der aktuelle Monat): derselbe Slot steht dort als anstehender Kurs,
   // "Vertreten" ist möglich, "Als gegeben markieren" für zukünftige Termine nicht.

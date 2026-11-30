@@ -4,7 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { Popover } from "@base-ui/react/popover";
 import {
+  ArrowDownUp,
   Building2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   CalendarCheck,
   CalendarDays,
   List,
@@ -24,6 +29,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { SelectPill } from "@/components/choice-pills";
+import { MobileHeaderActions } from "@/components/app-shell/mobile-header-actions";
+import { formatMonth } from "@/lib/billingExport";
+import { FunnelIcon } from "@/components/list-page";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -89,7 +99,7 @@ import { PeriodControl } from "@/components/period-control";
 import { getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { t } from "@/i18n";
-import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
+import { PILL_ACTIVE } from "@/lib/pillStyles";
 
 
 interface WeekSlotOccurrence {
@@ -1237,7 +1247,8 @@ function DayBlocks({
   todayIso: string;
   actions: RowActions;
 }) {
-  const days = Array.from(new Set(items.map((i) => i.isoDate))).sort();
+  // Reihenfolge der Tage wie die Einträge (auf- oder absteigend sortiert)
+  const days = Array.from(new Set(items.map((i) => i.isoDate)));
   return (
     <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
       {days.map((iso) => {
@@ -1272,6 +1283,23 @@ function DayBlocks({
   );
 }
 
+type ListDirection = "next" | "past";
+const LIST_DIRECTION_KEY = "classy.myCourses.direction";
+
+function readListDirection(): ListDirection {
+  if (typeof window === "undefined") return "next";
+  try {
+    return window.localStorage.getItem(LIST_DIRECTION_KEY) === "past" ? "past" : "next";
+  } catch {
+    return "next";
+  }
+}
+
+/** Beginn eines Termins als Zeitstempel (lokale Zeit). */
+function startsAt(item: WeekSlotOccurrence): number {
+  return new Date(`${item.isoDate}T${formatTimeShort(item.slot.start_time)}:00`).getTime();
+}
+
 export default function TrainerCoursesPage() {
   // Bei „Als Person ansehen“ die angesehene Person (für „mein Slot“-Vergleiche).
   const actingUserId = useActingUserId();
@@ -1302,6 +1330,18 @@ export default function TrainerCoursesPage() {
   // Zeitraum-Steuerung: Tag/Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor. Standard: aktueller Monat.
   const [period, setPeriod] = useState<Period>({ unit: "month", offset: 0 });
   const [view, setView] = useState<"list" | "calendar">("list");
+  // Im aktuellen Zeitraum: kommende oder vergangene Kurse (auf dem Gerät gemerkt), Start immer heute.
+  const [direction, setDirectionState] = useState<ListDirection>(readListDirection);
+  // Andere Zeiträume: Sortierung je Zeitraum umkehrbar.
+  const [sortOverrides, setSortOverrides] = useState<Record<string, boolean>>({});
+  function setDirection(next: ListDirection) {
+    setDirectionState(next);
+    try {
+      window.localStorage.setItem(LIST_DIRECTION_KEY, next);
+    } catch {
+      // Ohne Speicher gilt die Wahl nur für diesen Besuch.
+    }
+  }
 
   const hasActiveContract = (myContracts ?? []).some((c) => c.status === "active");
   const weekDays = getDaysInRange(period);
@@ -1497,7 +1537,66 @@ export default function TrainerCoursesPage() {
     ? occurrences.filter((item) => occurrenceState(item) === stateFilter)
     : occurrences;
   const toConfirm = occurrences.filter((item) => occurrenceState(item) === "open");
-  const listRest = stateFilter ? visible : visible.filter((item) => occurrenceState(item) !== "open");
+  const listRestAll = stateFilter ? visible : visible.filter((item) => occurrenceState(item) !== "open");
+
+  // Reihenfolge: Zeitraum mit heute → „Demnächst“ (ab jetzt aufsteigend) oder „Vorbei“ (absteigend).
+  // Andere Zeiträume: vergangene absteigend, kommende aufsteigend, per Knopf umkehrbar.
+  const containsToday = weekStart <= todayIso && todayIso <= weekEnd;
+  const periodIsPast = weekEnd < todayIso;
+  const sortKey = `${period.unit}:${period.offset}:${period.from ?? ""}`;
+  const ascending = containsToday ? direction === "next" : (sortOverrides[sortKey] ?? !periodIsPast);
+  const listRest = (
+    containsToday
+      ? listRestAll.filter(
+          (item) => !hasCourseStarted(item.isoDate, formatTimeShort(item.slot.start_time)) === (direction === "next")
+        )
+      : listRestAll
+  )
+    .slice()
+    .sort((a, b) => (ascending ? 1 : -1) * (startsAt(a) - startsAt(b)));
+  const lastDay = Number(weekEnd.slice(8, 10));
+  const listControls = containsToday ? (
+    <div role="radiogroup" aria-label={t.trainer.listDirection} className="inline-flex rounded-[9px] border border-border bg-card p-0.5" data-testid="list-direction">
+      {(["next", "past"] as const).map((d) => (
+        <button
+          key={d}
+          type="button"
+          role="radio"
+          aria-checked={direction === d}
+          onClick={() => setDirection(d)}
+          className={cn(
+            "rounded-[7px] px-3 py-1 text-[13px] font-semibold",
+            direction === d ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {d === "next" ? t.trainer.listNext : t.trainer.listPast}
+        </button>
+      ))}
+    </div>
+  ) : (
+    <div className="flex items-center gap-2">
+      <span className="text-[13px] text-muted-foreground">{periodIsPast ? t.trainer.pastMonth : t.trainer.futureMonth}</span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-7 gap-1.5 px-2.5 text-xs"
+        onClick={() => setSortOverrides((o) => ({ ...o, [sortKey]: !ascending }))}
+        title={t.trainer.sortToggle}
+        aria-label={t.trainer.sortToggle}
+        data-testid="list-sort"
+      >
+        <ArrowDownUp className="size-3.5" />
+        <span className="tabular-nums">
+          {fillTemplate(ascending ? t.trainer.sortAscLabel : t.trainer.sortDescLabel, { last: lastDay })}
+        </span>
+      </Button>
+    </div>
+  );
+
+  const { data: openSubsForBadge } = useOpenSubstitutions();
+  // Badge am Listen-Icon in der Kalenderansicht: was in der Liste oben wartet.
+  const waitingCount = toConfirm.length + incomingPendingRequests.length + (teamTeachInvites?.length ?? 0) + (openSubsForBadge?.length ?? 0);
 
   const openItem = openKey ? (occurrences.find((item) => item.key === openKey) ?? null) : null;
 
@@ -1746,13 +1845,6 @@ export default function TrainerCoursesPage() {
     );
   }
 
-  const chipClass = (selected: boolean) =>
-    cn(
-      "rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
-      selected
-        ? PILL_ACTIVE
-        : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
-    );
 
   const loading = slotsLoading || sessionsLoading;
   const groupByWeek = period.unit !== "day" && period.unit !== "week";
@@ -1762,7 +1854,7 @@ export default function TrainerCoursesPage() {
     if (!groupByWeek) {
       return (
         <section className="space-y-2">
-          <h2 className="font-heading text-sm font-extrabold">{heading}</h2>
+          {heading && <h2 className="font-heading text-sm font-extrabold">{heading}</h2>}
           <DayBlocks items={items} todayIso={todayIso} actions={rowActions} />
         </section>
       );
@@ -1794,8 +1886,8 @@ export default function TrainerCoursesPage() {
   }
 
   return (
-    <div className={cn("mx-auto space-y-5", view === "list" ? "max-w-5xl" : "max-w-6xl")}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className={cn("mx-auto space-y-5 max-md:space-y-3", view === "list" ? "max-w-5xl" : "max-w-6xl")}>
+      <div className="flex flex-wrap items-end justify-between gap-3 max-md:hidden">
         <div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.trainer.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t.trainer.timelineHint}</p>
@@ -1820,6 +1912,45 @@ export default function TrainerCoursesPage() {
         </div>
       </div>
 
+      {/* Handy: Monatszeile über die ganze Breite, Liste | Kalender oben in der Kopfzeile */}
+      <MobileMonthBar period={period} onChange={setPeriod} />
+      <MobileHeaderActions>
+        <div role="tablist" aria-label={t.trainer.viewLabel} className="inline-flex rounded-[9px] border border-border bg-card p-0.5">
+          {(
+            [
+              { key: "list", label: t.trainer.viewList, Icon: List },
+              { key: "calendar", label: t.trainer.viewWeek, Icon: CalendarDays },
+            ] as const
+          ).map(({ key, label, Icon }) => {
+            const waiting = key === "list" && view === "calendar" ? waitingCount : 0;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                aria-label={waiting ? `${label}, ${fillTemplate(t.trainer.waitingInList, { count: waiting })}` : label}
+                title={label}
+                onClick={() => setView(key)}
+                className={cn(
+                  "relative grid size-7 place-items-center rounded-[7px]",
+                  view === key ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+                )}
+              >
+                <Icon className="size-4" />
+                {waiting > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-warning px-1 text-[10px] leading-4 font-extrabold text-card">
+                    {waiting}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </MobileHeaderActions>
+
+      {/* Anfragen und offene Vertretungen; im Kalender (Handy) nur als Badge am Listen-Icon */}
+      <div className={cn("space-y-5 empty:hidden max-md:space-y-3", view === "calendar" && "max-md:hidden")}>
       {/* Team-Teach-Anfragen: Kolleg:in hat eingetragen, dass wir zusammen gegeben haben */}
       {(teamTeachInvites?.length ?? 0) > 0 && (
         <section
@@ -1942,76 +2073,60 @@ export default function TrainerCoursesPage() {
         </section>
       )}
 
-      {/* Status-Pills mit Anzahl, darunter Firma/Studio als Filter-Chips; rechts Liste | Kalender */}
-      <div className="flex flex-wrap items-start justify-between gap-2.5" data-testid="my-courses-toolbar">
-        <div className="flex flex-col gap-2">
-        <div role="group" aria-label={t.trainer.filterState} className="flex flex-wrap gap-1.5" data-testid="my-courses-state-pills">
-          {(
-            [
-              { key: null, label: t.trainer.filterAll, count: occurrences.length },
-              { key: "open", label: t.trainer.statOpen, count: counts.open },
-              { key: "planned", label: t.trainer.statusPlanned, count: counts.planned },
-              { key: "done", label: t.trainer.statusCompleted, count: counts.done },
-              { key: "cancelled", label: t.trainer.statusCancelled, count: counts.cancelled },
-            ] as const
-          ).map((p) => (
-            <button
-              key={p.key ?? "all"}
-              type="button"
-              aria-pressed={stateFilter === p.key}
-              onClick={() => setStateFilter(p.key)}
-              className={cn(chipClass(stateFilter === p.key), "inline-flex items-center gap-1.5")}
-            >
-              <span>{p.label}</span>
-              <span
-                className={cn(
-                  "tabular-nums",
-                  stateFilter === p.key ? PILL_ACTIVE_COUNT : "text-muted-foreground"
-                )}
-              >
-                {loading ? "–" : p.count}
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+      </div>
+
+      {/* Filter: Trichter, Pills „Status“ (und „Firma“/„Studio“ ab zwei), Trefferzahl; rechts Liste | Kalender */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5" data-testid="my-courses-toolbar">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <FunnelIcon className="mr-0.5 size-4 shrink-0 text-muted-foreground" />
+          <SelectPill
+            testId="filter-status"
+            title={t.trainer.filterStatusPill}
+            placeholder={t.trainer.filterStatusPill}
+            allValue="all"
+            value={stateFilter ?? "all"}
+            onChange={(v) => setStateFilter(v === "all" ? null : (v as StateFilter))}
+            options={[
+              { value: "all", label: t.trainer.filterAll, count: occurrences.length },
+              { value: "open", label: t.trainer.statOpen, count: counts.open },
+              { value: "planned", label: t.trainer.statusPlanned, count: counts.planned },
+              { value: "done", label: t.trainer.statusCompleted, count: counts.done },
+              { value: "cancelled", label: t.trainer.statusCancelled, count: counts.cancelled },
+            ]}
+          />
           {companies.length > 1 && (
-            <div role="group" aria-label={t.trainer.filterCompany} className="flex flex-wrap gap-1.5">
-              {[["all", t.trainer.filterAll] as const, ...companies].map(([id, name]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={companyFilter === id}
-                  onClick={() => {
-                    setCompanyFilter(id);
-                    setStudioFilter("all");
-                  }}
-                  className={chipClass(companyFilter === id)}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
+            <SelectPill
+              testId="filter-company"
+              title={t.trainer.filterCompanyPill}
+              placeholder={t.trainer.filterCompanyPill}
+              allValue="all"
+              value={companyFilter}
+              onChange={(v) => {
+                setCompanyFilter(v);
+                setStudioFilter("all");
+              }}
+              options={[
+                { value: "all", label: t.trainer.allCompanies },
+                ...companies.map(([id, name]) => ({ value: id, label: name })),
+              ]}
+            />
           )}
           {studios.length > 1 && (
-            <div role="group" aria-label={t.trainer.filterStudio} className="flex flex-wrap items-center gap-1.5">
-              <MapPin className="ml-1 size-3.5 text-muted-foreground" aria-hidden="true" />
-              {[{ id: "all", name: t.trainer.filterAll }, ...studios].map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  aria-pressed={studioFilter === st.id}
-                  onClick={() => setStudioFilter(st.id)}
-                  className={chipClass(studioFilter === st.id)}
-                >
-                  {st.name}
-                </button>
-              ))}
-            </div>
+            <SelectPill
+              testId="filter-studio"
+              title={t.trainer.filterStudioPill}
+              placeholder={t.trainer.filterStudioPill}
+              allValue="all"
+              value={studioFilter}
+              onChange={setStudioFilter}
+              options={[{ value: "all", label: t.trainer.allStudios }, ...studios.map((st) => ({ value: st.id, label: st.name }))]}
+            />
           )}
+          <span className="ml-auto pl-2 text-[13px] text-muted-foreground tabular-nums md:ml-1">
+            {loading ? "–" : fillTemplate(visible.length === 1 ? t.trainer.coursesCountOne : t.trainer.coursesCount, { count: visible.length })}
+          </span>
         </div>
-        </div>
-        <div role="tablist" aria-label={t.trainer.viewLabel} className="inline-flex rounded-[9px] border border-border bg-card p-0.5">
+        <div role="tablist" aria-label={t.trainer.viewLabel} className="inline-flex rounded-[9px] border border-border bg-card p-0.5 max-md:hidden">
           {(
             [
               { key: "list", label: t.trainer.viewList, Icon: List },
@@ -2043,7 +2158,12 @@ export default function TrainerCoursesPage() {
       {loading ? (
         <p className="text-sm text-muted-foreground">{t.common.loading}</p>
       ) : view === "calendar" ? (
-        <TrainerCalendar days={weekDays} items={visible} onOpen={setOpenKey} />
+        <>
+          <div className="max-md:hidden">
+            <TrainerCalendar days={weekDays} items={visible} onOpen={setOpenKey} />
+          </div>
+          <MobileMonthCalendar days={weekDays} items={visible} onOpen={setOpenKey} todayIso={todayIso} />
+        </>
       ) : visible.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
           <div className="flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
@@ -2063,7 +2183,7 @@ export default function TrainerCoursesPage() {
       ) : (
         <div className="space-y-6" data-testid="my-courses-list">
           {!stateFilter && toConfirm.length > 0 && (
-            <section className="space-y-2">
+            <section className="space-y-2 max-md:hidden">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="flex flex-wrap items-baseline gap-x-2.5 font-heading text-sm font-extrabold text-warning">
                   <span>{t.trainer.sectionToConfirm}</span>
@@ -2088,9 +2208,32 @@ export default function TrainerCoursesPage() {
               <DayBlocks items={toConfirm} todayIso={todayIso} actions={rowActions} />
             </section>
           )}
-          {renderTimeline(
-            listRest,
-            stateFilter ? stateLabel[stateFilter] : t.trainer.allCoursesInPeriod
+          {!stateFilter && toConfirm.length > 0 && (
+            <MobileConfirmBlock
+              items={toConfirm}
+              actions={rowActions}
+              onOpen={setOpenKey}
+              canQuickConfirm={(item) => quickConfirmable.includes(item)}
+              allCount={quickConfirmable.length}
+              onAll={markAllGiven}
+              allBusy={logAll.isPending}
+            />
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading text-sm font-extrabold max-md:hidden">
+              {stateFilter ? stateLabel[stateFilter] : t.trainer.allCoursesInPeriod}
+            </h2>
+            {listControls}
+          </div>
+          {listRest.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border bg-card p-5 text-center text-sm text-muted-foreground" data-testid="list-empty">
+              {containsToday ? (direction === "next" ? t.trainer.emptyNext : t.trainer.emptyPast) : t.trainer.emptyPeriod}
+            </p>
+          ) : (
+            <>
+              <div className="space-y-6 max-md:hidden">{renderTimeline(listRest, "")}</div>
+              <MobileDayList items={listRest} todayIso={todayIso} actions={rowActions} onOpen={setOpenKey} />
+            </>
           )}
         </div>
       )}
@@ -2310,5 +2453,414 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
       </ul>
       <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground">{t.openSubs.panelHint}</p>
     </section>
+  );
+}
+
+/* ── Handy ─────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * Monatszeile fürs Handy über die ganze Breite: Pfeile außen, Monat mittig als großes Tippziel;
+ * Tippen öffnet ein Sheet mit dem Monatsraster (Jahr mit ‹ › wechseln). Nur für Monatszeiträume.
+ * Prototyp: design/prototypes/trainer-mobil.html.
+ */
+function MobileMonthBar({ period, onChange }: { period: Period; onChange: (p: Period) => void }) {
+  const [open, setOpen] = useState(false);
+  const now = new Date();
+  const shown = new Date(now.getFullYear(), now.getMonth() + (period.unit === "month" ? period.offset : 0), 1);
+  const [year, setYear] = useState(shown.getFullYear());
+  const monthIso = `${shown.getFullYear()}-${String(shown.getMonth() + 1).padStart(2, "0")}-01`;
+  const toOffset = (y: number, m: number) => (y - now.getFullYear()) * 12 + (m - now.getMonth());
+
+  return (
+    <div className="flex items-center gap-1.5 md:hidden" data-testid="mobile-month-bar">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        aria-label={t.period.prevMonth}
+        onClick={() => onChange({ unit: "month", offset: toOffset(shown.getFullYear(), shown.getMonth() - 1) })}
+      >
+        <ChevronLeft className="size-4" />
+      </Button>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`${t.period.pickMonth}: ${formatMonth(monthIso)}`}
+        onClick={() => {
+          setYear(shown.getFullYear());
+          setOpen(true);
+        }}
+        className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-card font-heading text-sm font-extrabold tabular-nums"
+        data-testid="mobile-month-label"
+      >
+        {formatMonth(monthIso)}
+        <ChevronDown className="size-3.5 text-muted-foreground" />
+      </button>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        aria-label={t.period.nextMonth}
+        onClick={() => onChange({ unit: "month", offset: toOffset(shown.getFullYear(), shown.getMonth() + 1) })}
+      >
+        <ChevronRight className="size-4" />
+      </Button>
+      <BottomSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t.period.pickMonth}
+        footer={
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1"
+            onClick={() => {
+              onChange({ unit: "month", offset: 0 });
+              setOpen(false);
+            }}
+          >
+            {t.dateInput.thisMonth}
+          </Button>
+        }
+      >
+        <div className="flex items-center justify-between">
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t.period.prevYear} onClick={() => setYear(year - 1)}>
+            <ChevronLeft className="size-4" />
+          </Button>
+          <span className="font-heading text-base font-extrabold tabular-nums">{year}</span>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t.period.nextYear} onClick={() => setYear(year + 1)}>
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {t.period.months.map((name, i) => {
+            const active = year === shown.getFullYear() && i === shown.getMonth();
+            const current = year === now.getFullYear() && i === now.getMonth();
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  onChange({ unit: "month", offset: toOffset(year, i) });
+                  setOpen(false);
+                }}
+                className={cn(
+                  "relative h-11 rounded-xl border text-sm font-semibold",
+                  active ? PILL_ACTIVE : "border-border bg-card hover:bg-muted",
+                )}
+              >
+                {name.slice(0, 3)}
+                {current && <span className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-primary" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      </BottomSheet>
+    </div>
+  );
+}
+
+/** Zustand als kleines Zeichen rechts in der Handy-Zeile. */
+function MobileStateMark({ state }: { state: OccurrenceState }) {
+  if (state === "done") {
+    return (
+      <span className="grid size-7 place-items-center text-success" title={stateLabel.done}>
+        <Check className="size-4" aria-label={stateLabel.done} />
+      </span>
+    );
+  }
+  return <StatePill state={state} className="text-[11px]" />;
+}
+
+/** Kompakte Zeile fürs Handy: Farbbalken, Zeit, Kurs, Studio; Tippen öffnet das Kursdetail. */
+function MobileRow({
+  item,
+  onOpen,
+  trailing,
+}: {
+  item: WeekSlotOccurrence;
+  onOpen: (key: string) => void;
+  trailing?: React.ReactNode;
+}) {
+  const state = occurrenceState(item);
+  const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
+  const tn = item.session?.participant_count;
+  const meta = [
+    item.slot.studio_name,
+    item.incomingAcceptedSubstitution || item.session?.is_substitution ? t.trainer.substitutionBadge : null,
+    item.session && !item.session.course_plan_slot_id ? t.trainer.adHocBadge : null,
+    tn != null ? fillTemplate(t.trainer.participantsShort, { count: tn }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <li className="flex items-stretch" data-testid="mobile-course-row">
+      <button
+        type="button"
+        onClick={() => onOpen(item.key)}
+        className="grid min-w-0 flex-1 grid-cols-[4px_2.75rem_minmax(0,1fr)] items-center gap-x-2.5 py-2.5 pr-1 text-left"
+      >
+        <span className={cn("h-full min-h-9 rounded-r-sm", accent.dot)} aria-hidden="true" />
+        <span className="font-heading text-[13px] leading-tight font-extrabold tabular-nums">
+          {formatTimeShort(item.slot.start_time)}
+          <span className="block font-sans text-[11px] font-semibold text-muted-foreground">
+            {formatTimeShort(item.slot.end_time)}
+          </span>
+        </span>
+        <span className="min-w-0">
+          <span
+            className={cn(
+              "block truncate font-heading text-sm leading-tight font-bold",
+              state === "cancelled" && "line-through decoration-muted-foreground"
+            )}
+          >
+            {slotName(item.slot) || t.trainer.adHocBadge}
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">{meta}</span>
+        </span>
+      </button>
+      <span className="flex shrink-0 items-center gap-1 pr-2.5 pl-1">{trailing ?? <MobileStateMark state={state} />}</span>
+    </li>
+  );
+}
+
+/** Tag als Überschrift, darunter die Kurse des Tages; Reihenfolge wie übergeben. */
+function MobileDayList({
+  items,
+  todayIso,
+  onOpen,
+}: {
+  items: WeekSlotOccurrence[];
+  todayIso: string;
+  actions: RowActions;
+  onOpen: (key: string) => void;
+}) {
+  const days = Array.from(new Set(items.map((i) => i.isoDate)));
+  return (
+    <div className="space-y-3 md:hidden" data-testid="mobile-course-list">
+      {days.map((iso) => {
+        const list = items.filter((i) => i.isoDate === iso);
+        const weekday = getIsoWeekday(iso) as keyof typeof t.plans.weekdaysShort;
+        const isToday = iso === todayIso;
+        return (
+          <section key={iso}>
+            <h3
+              className={cn(
+                "mb-1.5 flex items-baseline justify-between px-0.5 font-heading text-[13px] font-extrabold",
+                isToday && "text-primary"
+              )}
+            >
+              <span>
+                {isToday ? `${t.trainer.today} · ` : ""}
+                {t.plans.weekdaysShort[weekday]} {formatShortDayMonth(iso)}
+              </span>
+              <span className="font-sans text-xs font-semibold text-muted-foreground">
+                {fillTemplate(list.length === 1 ? t.trainer.coursesCountOne : t.trainer.coursesCount, { count: list.length })}
+              </span>
+            </h3>
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+              {list.map((item) => (
+                <MobileRow key={item.key} item={item} onOpen={onOpen} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * „Zu bestätigen“ fürs Handy: je Kurs drei Icons (Vertreten, Ausgefallen, Gegeben). Der Haken
+ * bestätigt direkt, wenn nichts weiter nötig ist; sonst (TN-Pflicht, Kursart, Team Teach) öffnet
+ * er das Kursdetail mit den Feldern.
+ */
+function MobileConfirmBlock({
+  items,
+  actions,
+  onOpen,
+  canQuickConfirm,
+  allCount,
+  onAll,
+  allBusy,
+}: {
+  items: WeekSlotOccurrence[];
+  actions: RowActions;
+  onOpen: (key: string) => void;
+  canQuickConfirm: (item: WeekSlotOccurrence) => boolean;
+  allCount: number;
+  onAll: () => void;
+  allBusy: boolean;
+}) {
+  return (
+    <section
+      className="overflow-hidden rounded-xl border border-warning/35 bg-[color-mix(in_srgb,var(--warning-bg)_70%,var(--card))] md:hidden"
+      data-testid="mobile-confirm-block"
+    >
+      <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1 font-heading text-[13px] font-extrabold text-warning">
+        <Clock className="size-4" />
+        <span>
+          {t.trainer.sectionToConfirm} · {items.length}
+        </span>
+        <span className="flex-1" />
+        {allCount > 1 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={allBusy}
+            onClick={onAll}
+            aria-label={fillTemplate(t.bulk.markGiven, { count: allCount })}
+            className="h-7 gap-1 border-transparent bg-success-bg px-2 text-xs text-success hover:bg-success-bg/80 hover:text-success"
+          >
+            <Check className="size-3.5" />
+            {t.trainer.confirmAll}
+          </Button>
+        )}
+      </div>
+      <ul className="divide-y divide-dashed divide-warning/25">
+        {items.map((item) => {
+          const canSubstitute = !item.session && !item.incomingAcceptedSubstitution;
+          return (
+            <MobileRow
+              key={item.key}
+              item={item}
+              onOpen={onOpen}
+              trailing={
+                <>
+                  {canSubstitute && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={actions.busy}
+                      onClick={() => actions.onSubstitute(item)}
+                      aria-label={t.trainer.markSubstituted}
+                      title={t.trainer.markSubstituted}
+                      className="text-link-600 dark:text-link-400"
+                    >
+                      <Repeat className="size-4" />
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={actions.busy}
+                    onClick={() => actions.onCancel(item)}
+                    aria-label={t.trainer.markCancelled}
+                    title={t.trainer.markCancelled}
+                    className="text-muted-foreground"
+                  >
+                    <XCircle className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    disabled={actions.busy}
+                    onClick={() =>
+                      canQuickConfirm(item)
+                        ? void actions.onConfirm(item, { participants: null, courseTypeId: null, partnerId: null })
+                        : onOpen(item.key)
+                    }
+                    aria-label={t.trainer.markCompleted}
+                    title={t.trainer.markCompleted}
+                    className="bg-success-bg text-success hover:bg-success-bg/80"
+                  >
+                    <Check className="size-4" />
+                  </Button>
+                </>
+              }
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Kalender fürs Handy: Monat als Raster Mo–So mit einem Farbpunkt je Kurs (oranger Ring = zu
+ * bestätigen), heute umrandet. Tippen auf einen Tag listet dessen Kurse darunter.
+ */
+function MobileMonthCalendar({
+  days,
+  items,
+  onOpen,
+  todayIso,
+}: {
+  days: { weekday: number; isoDate: string; isToday: boolean }[];
+  items: WeekSlotOccurrence[];
+  onOpen: (key: string) => void;
+  todayIso: string;
+}) {
+  const inRange = days.some((d) => d.isoDate === todayIso);
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked && days.some((d) => d.isoDate === picked) ? picked : inRange ? todayIso : days[0].isoDate;
+  const lead = days[0].weekday - 1;
+  const dayItems = items.filter((i) => i.isoDate === selected);
+  const weekday = getIsoWeekday(selected) as keyof typeof t.plans.weekdaysShort;
+  return (
+    <div className="space-y-3 md:hidden" data-testid="mobile-month-calendar">
+      <div className="grid grid-cols-7 gap-1">
+        {[1, 2, 3, 4, 5, 6, 7].map((wd) => (
+          <span key={wd} className="pb-0.5 text-center text-[10.5px] font-bold tracking-wide text-muted-foreground uppercase">
+            {t.plans.weekdaysShort[wd as keyof typeof t.plans.weekdaysShort]}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`lead-${i}`} />
+        ))}
+        {days.map((day) => {
+          const list = items.filter((i) => i.isoDate === day.isoDate);
+          const isSel = day.isoDate === selected;
+          return (
+            <button
+              key={day.isoDate}
+              type="button"
+              aria-pressed={isSel}
+              aria-label={`${formatShortDayMonth(day.isoDate)}, ${fillTemplate(list.length === 1 ? t.trainer.coursesCountOne : t.trainer.coursesCount, { count: list.length })}`}
+              onClick={() => setPicked(day.isoDate)}
+              className={cn(
+                "flex aspect-[1/1.1] flex-col items-center gap-1 rounded-lg border bg-card pt-1.5 font-heading text-xs font-bold tabular-nums",
+                isSel ? PILL_ACTIVE : day.isToday ? "border-primary" : "border-transparent"
+              )}
+            >
+              {Number(day.isoDate.slice(8))}
+              <span className="flex flex-wrap justify-center gap-0.5 px-0.5">
+                {list.slice(0, 4).map((item) => (
+                  <span
+                    key={item.key}
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special").dot,
+                      occurrenceState(item) === "open" && "ring-[1.5px] ring-warning"
+                    )}
+                  />
+                ))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <section>
+        <h3 className={cn("mb-1.5 px-0.5 font-heading text-[13px] font-extrabold", selected === todayIso && "text-primary")}>
+          {selected === todayIso ? `${t.trainer.today} · ` : ""}
+          {t.plans.weekdaysShort[weekday]} {formatShortDayMonth(selected)}
+        </h3>
+        {dayItems.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border bg-card p-4 text-center text-sm text-muted-foreground">
+            {t.plans.noCoursesOnDay}
+          </p>
+        ) : (
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {dayItems.map((item) => (
+              <MobileRow key={item.key} item={item} onOpen={onOpen} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

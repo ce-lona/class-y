@@ -64,7 +64,7 @@ export default function TrainerSchedulePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="max-md:hidden">
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">
             {t.trainer.scheduleTitle}
           </h1>

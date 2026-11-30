@@ -24,7 +24,7 @@ export default function TrainerLayout({ children }: { children: React.ReactNode 
   }
 
   return (
-    <div className="min-w-0 flex-1 bg-background px-4 pt-6 pb-24 sm:px-6 sm:pt-8 md:pb-12">
+    <div className="min-w-0 flex-1 bg-background px-4 pt-4 pb-24 sm:px-6 sm:pt-8 md:pb-12">
       {children}
     </div>
   );

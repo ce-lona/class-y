@@ -292,7 +292,7 @@ export function useListFilters<R>({
 
 export type ListFilters<R> = ReturnType<typeof useListFilters<R>>;
 
-function FunnelIcon({ className, filled }: { className?: string; filled?: boolean }) {
+export function FunnelIcon({ className, filled }: { className?: string; filled?: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"

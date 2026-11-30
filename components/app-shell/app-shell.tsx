@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleHelp } from "lucide-react";
+import { ChevronLeft, CircleHelp } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TrainerBottomBar } from "@/components/app-shell/trainer-bottom-bar";
@@ -15,11 +18,25 @@ import { useSidebarStore } from "@/store/sidebarStore";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useResetOnPersonSwitch, useViewSession } from "@/hooks/useViewAs";
+import { MobileHeaderActionsContext } from "@/components/app-shell/mobile-header-actions";
 import { ViewAsBar } from "@/components/app-shell/view-as-bar";
 import { ReadOnlyHint } from "@/components/app-shell/read-only-hint";
 import { t } from "@/i18n";
 
 const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
+
+/**
+ * Seitentitel in der mobilen Kopfzeile der Trainer:innen (statt H1 und Erklärsatz auf der Seite).
+ * Unbekannte Seiten zeigen das Logo. Erst beim Rendern lesen (Sprache).
+ */
+function mobileTitle(pathname: string): string | null {
+  if (pathname === "/courses") return t.shell.bottomCourses;
+  if (pathname.startsWith("/courses/schedule")) return t.trainer.navSchedule;
+  if (pathname.startsWith("/courses/billing")) return t.billing.title;
+  if (pathname.startsWith("/profile")) return t.profilePage.title;
+  if (pathname.startsWith("/help")) return t.help.nav;
+  return null;
+}
 /** Seiten, die auch auf dem Handy für Admins mit Vereinbarung gedacht sind (kein Desktop-Hinweis). */
 const TRAINER_PATHS = ["/home", "/courses", "/profile", "/help"];
 
@@ -52,6 +69,8 @@ function ContextBar() {
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
+  const router = useRouter();
+  const [headerActions, setHeaderActions] = useState<HTMLElement | null>(null);
   const session = useAuthStore((s) => s.session);
   const { showTrainerArea, showTrainerSection, hasNoRole, viewingPerson } = useWorkspace();
   const manualCollapsed = useSidebarStore((s) => s.collapsed);
@@ -69,6 +88,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // die Admin-Ansicht gibt es dort nur mit Hinweis auf den Desktop.
   const mobileTrainer = showTrainerArea || showTrainerSection;
   const trainerLike = mobileTrainer || hasNoRole;
+  const title = mobileTitle(pathname);
+  const onHelp = pathname.startsWith("/help");
   const onTrainerPage = TRAINER_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const collapsed = manualCollapsed || narrow;
 
@@ -82,19 +103,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <div className="flex min-w-0 flex-1 flex-col">
         {trainerLike && (
-          <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-border bg-sidebar px-4 md:hidden">
-            <Link href="/" className="text-xl" aria-label={t.common.appName}>
-              <Logo aria-hidden="true" />
-            </Link>
+          <header
+            data-testid="mobile-header"
+            className="sticky top-0 z-20 flex h-12 items-center gap-1 border-b border-border bg-sidebar pr-2 pl-4 md:hidden"
+          >
+            {onHelp ? (
+              <button
+                type="button"
+                onClick={() => router.back()}
+                aria-label={t.common.back}
+                className="-ml-2 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+            ) : null}
+            {title ? (
+              <h1 data-testid="mobile-title" className="min-w-0 truncate font-heading text-lg font-extrabold tracking-tight">
+                {title}
+              </h1>
+            ) : (
+              <Link href="/" className="text-xl" aria-label={t.common.appName}>
+                <Logo aria-hidden="true" />
+              </Link>
+            )}
             <span className="flex-1" />
-            <Link
-              href="/help"
-              aria-label={t.shell.help}
-              className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-            >
-              <CircleHelp className="size-[18px]" />
-            </Link>
-            <UserMenu roleLabel={t.nav.roleTrainer} collapsed compact />
+            <span ref={setHeaderActions} className="flex items-center gap-1 empty:hidden" />
+            {!onHelp && (
+              <Link
+                href="/help"
+                aria-label={t.shell.help}
+                className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+              >
+                <CircleHelp className="size-[18px]" />
+              </Link>
+            )}
+            {/* Mit Bottom-Bar liegen Darstellung, Sprache und Abmelden im Profil; ohne (noch keine Rolle) bleibt das Menü. */}
+            {!mobileTrainer && <UserMenu roleLabel={t.nav.roleTrainer} collapsed compact />}
           </header>
         )}
         {showTrainerSection && !onTrainerPage && (
@@ -114,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {viewSession && (
             <ReadOnlyHint message={viewSession.viewed_user_id ? t.viewAs.blockedPerson : t.viewAs.blocked} />
           )}
-          {children}
+          <MobileHeaderActionsContext.Provider value={headerActions}>{children}</MobileHeaderActionsContext.Provider>
         </main>
       </div>
       {mobileTrainer && <TrainerBottomBar />}

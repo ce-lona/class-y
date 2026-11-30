@@ -32,6 +32,7 @@ export const profileCardsDe = {
   openCount: "{count} offen",
 
   notifyTitle: "Benachrichtigungen",
+  appTitle: "App",
   mailsTo: "Mails an {email}",
   mailDocumentReady: "Neue Gutschrift oder neuer Nachweis",
   mailDocumentReadyHint: "Sobald ein Beleg für dich ausgestellt ist.",

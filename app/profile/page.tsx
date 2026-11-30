@@ -24,6 +24,8 @@ import { gapChecks } from "@/lib/contractWorkflow";
 import { employmentTypeLabel, type EmploymentTypeChangeRequest } from "@/lib/employmentType";
 import { fillTemplate, formatDateDE } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ProfileAppCard } from "@/components/profile/profile-app-card";
+import { useHasMobileHeader } from "@/components/app-shell/mobile-header-actions";
 import { intlLocale, t } from "@/i18n";
 
 const M = t.myContracts;
@@ -281,6 +283,7 @@ function ProfileContent() {
   const email = viewed ? (viewed.viewed_email ?? undefined) : session?.user.email;
   // Alte Links auf den früheren Tab „Verträge“ springen zur Verträge-Spalte.
   const wantsContracts = searchParams.get("tab") === "contracts";
+  const hasMobileHeader = useHasMobileHeader();
 
   useEffect(() => {
     if (!sessionLoading && !session) {
@@ -303,8 +306,8 @@ function ProfileContent() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5 px-4 pt-6 pb-24 sm:px-8 sm:pt-8 md:pb-8">
-      <div>
+    <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5 px-4 pt-4 pb-24 sm:px-8 sm:pt-8 md:pb-8">
+      <div className={cn(hasMobileHeader && "max-md:hidden")}>
         <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.profilePage.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t.profileCards.subtitle}</p>
       </div>
@@ -313,6 +316,7 @@ function ProfileContent() {
         <ProfileMasterDataCard userEmail={email} showBilling={hasContracts} />
         <MyContractsColumn contracts={myContracts} isLoading={contractsLoading} isError={contractsError} />
         <ProfileNotificationsCard userEmail={email} showPush={hasContracts && !viewed} />
+        <ProfileAppCard />
       </div>
     </div>
   );

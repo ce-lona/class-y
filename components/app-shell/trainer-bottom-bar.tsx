@@ -6,13 +6,14 @@ import { CalendarCheck, CalendarRange, Plus, Receipt, User } from "lucide-react"
 import { isActive, type NavItem } from "@/components/app-shell/sidebar";
 import { countContractsNeedingAction } from "@/components/profile/profile-parts";
 import { useMyContracts } from "@/hooks/useContracts";
+import { useMyBillingDocuments } from "@/hooks/useCreditNotes";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
 const left: NavItem[] = [
-  { href: "/courses", label: t.shell.bottomWeek, icon: CalendarCheck, exact: true },
+  { href: "/courses", label: t.shell.bottomCourses, icon: CalendarCheck, exact: true },
   { href: "/courses/schedule", label: t.shell.bottomPlan, icon: CalendarRange },
 ];
 const right: NavItem[] = [
@@ -20,12 +21,21 @@ const right: NavItem[] = [
   { href: "/profile", label: t.shell.bottomProfile, icon: User },
 ];
 
-/** Mobile Bottom-Bar der Trainer:innen: Woche, Plan, Plus (Kurs eintragen), Abrechnung, Profil. */
+/**
+ * Mobile Bottom-Bar der Trainer:innen: Kurse, Plan, Plus (Kurs eintragen), Abrechnung, Profil.
+ * Aktive Seite als türkise Pill hinter dem Icon; Zähler an Abrechnung (offene Belege) und Profil
+ * (offene Vereinbarungen). Prototyp: design/prototypes/trainer-mobil.html.
+ */
 export function TrainerBottomBar() {
   const pathname = usePathname() ?? "";
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
   const { data: myContracts } = useMyContracts();
   const openContracts = countContractsNeedingAction(myContracts);
+  const { data: myDocuments } = useMyBillingDocuments();
+  const openDocuments = (myDocuments ?? []).filter(
+    (d) => (d.kind === "credit_note" || d.kind === "statement") && d.status === "open",
+  ).length;
+  const counts: Record<string, number> = { "/courses/billing": openDocuments, "/profile": openContracts };
   // „Als Person ansehen“ ist nur lesend: kein Kurs eintragen.
   const { viewingPerson } = useWorkspace();
 
@@ -38,15 +48,23 @@ export function TrainerBottomBar() {
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex flex-col items-center gap-0.5 py-1 text-[11px] font-semibold",
-          active ? "text-primary" : "text-muted-foreground",
+          "flex flex-col items-center gap-0.5 py-0.5 text-[11px] font-semibold",
+          active ? "text-accent-foreground" : "text-muted-foreground",
         )}
       >
-        <span className="relative">
+        <span
+          className={cn(
+            "relative grid h-7 w-12 place-items-center rounded-full transition-colors",
+            active && "bg-accent",
+          )}
+        >
           <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
-          {item.href === "/profile" && openContracts > 0 && (
-            <span className="absolute -top-1 -right-2 rounded-full bg-warning-bg px-1 text-[10px] leading-[14px] font-bold text-warning">
-              {openContracts}
+          {(counts[item.href] ?? 0) > 0 && (
+            <span
+              data-testid={`bottom-count-${item.href.split("/").pop()}`}
+              className="absolute -top-1 right-0.5 rounded-full bg-warning-bg px-1 text-[10px] leading-[14px] font-bold text-warning"
+            >
+              {counts[item.href]}
             </span>
           )}
         </span>

@@ -11,6 +11,8 @@ import { TOURS } from "@/constants/help";
 import { useAuthStore } from "@/store/authStore";
 import { useTourStore } from "@/store/tourStore";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { cn } from "@/lib/utils";
+import { useHasMobileHeader } from "@/components/app-shell/mobile-header-actions";
 import { t } from "@/i18n";
 
 export default function HelpPage() {
@@ -18,6 +20,7 @@ export default function HelpPage() {
   const { session, isLoading: sessionLoading } = useAuthStore();
   const { helpRole, isLoading } = useWorkspace();
   const startTour = useTourStore((s) => s.start);
+  const hasMobileHeader = useHasMobileHeader();
   const messageRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function HelpPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 pb-24 sm:px-8 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className={cn("flex flex-wrap items-end justify-between gap-3", hasMobileHeader && "max-md:hidden")}>
         <div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.help.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t.help.subtitle}</p>
