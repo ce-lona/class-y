@@ -60,8 +60,8 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   await page.getByRole("tab", { name: "Ad-hoc" }).click();
   await page.locator("#adhoc-studio").click();
   await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await page.locator("#adhoc-start").fill("00:15");
-  await page.locator("#adhoc-end").fill("01:15");
+  await page.locator("#adhoc-start").fill("00:00");
+  await page.locator("#adhoc-end").fill("01:00");
   await page.locator("#adhoc-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.getByLabel("Das war eine Vertretung").check();

@@ -136,7 +136,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
     const nav = bookkeeper.getByRole("navigation", { name: "Hauptnavigation" });
     await expect(nav.getByRole("link", { name: "Abrechnung" })).toBeVisible();
     for (const name of ["Übersicht", "Kurse", "Kurspläne", "Personal"]) {
-      await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+      await expect(nav.getByRole("link", { name: new RegExp(`^${name}(\\s+\\d+)?$`) })).toHaveCount(0);
     }
     await expect(bookkeeper.getByRole("link", { name: "Einstellungen" })).toHaveCount(0);
 

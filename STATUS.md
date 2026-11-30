@@ -356,8 +356,15 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   - `studio-admin.spec.ts` Personal: Gruppe „Alle weiteren“ ist nicht immer da; Test erwartet jetzt
     irgendeine Gruppe.
 - [x] Danach 3 Fehler übrig (billing-blocks, bookkeeper, credit-notes): Personal-Zeilen zeigen den Namen,
-  nicht die E-Mail; Korrekturwunsch steht unter der Belegzeile. Tests suchen jetzt danach.
-- [ ] CI-Lauf nach dem dritten Fix prüfen.
+  nicht die E-Mail; Korrekturwunsch steht unter der Belegzeile. Tests suchen jetzt danach (`b7319e8`).
+- [x] CI-Lauf `46326511669` (Start 00:05 UTC) zeigte noch 5 E2E-Fehler:
+  - `course-features.spec.ts`: Zeiten `00:05`/`00:10` lagen um 00:08 UTC in der Zukunft (`notStarted`),
+    wodurch `#log-participants` fehlte und mangels `try/finally` `participants_mode = 'required'` für
+    `credit-notes`, `monitoring` und `trainer-courses` hängen blieb. Zeiten auf `00:00` gesetzt
+    (auch in `monitoring.spec.ts` und `trainer-courses.spec.ts`) und Cleanup in `try/finally` gezogen.
+  - `studio-admin.spec.ts` (sowie `bookkeeper.spec.ts`): Sidebar-Links haben Zähler-Badges (`Kurse 1`),
+    daher Regex `^Name(\s+\d+)?$` statt `exact: true`.
+- [ ] CI-Lauf nach dem vierten Fix prüfen.
 
 ## Offen (Überblick, Details in HANDOFF.md, lokal)
 

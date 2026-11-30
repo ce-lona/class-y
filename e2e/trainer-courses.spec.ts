@@ -142,8 +142,8 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
 
   await page.locator("#adhoc-studio").click();
   await page.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await page.locator("#adhoc-start").fill("00:10");
-  await page.locator("#adhoc-end").fill("00:55");
+  await page.locator("#adhoc-start").fill("00:00");
+  await page.locator("#adhoc-end").fill("00:50");
   await page.locator("#adhoc-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.getByLabel("Das war eine Vertretung").check();

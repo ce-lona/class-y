@@ -61,138 +61,143 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   const courseTypeName = uniqueName("E2E Bodypump");
   const specialTitle = uniqueName("E2E Special");
 
-  // 1. Company-Einstellungen: Teilnehmerzahl Pflicht, Team Teach an (Prüfliste ist immer aktiv)
-  await configureCourseSettings(page, { participants: "Pflicht", teamTeach: true });
+  let lena: Awaited<ReturnType<typeof createActiveTrainer>> | undefined;
+  let marco: Awaited<ReturnType<typeof createActiveTrainer>> | undefined;
 
-  // 2. Zwei Trainer:innen mit aktivem Vertrag
-  const marcoName = uniqueName("E2E Marco");
-  const lena = await createActiveTrainer(page, browser, testInfo, { name: uniqueName("E2E Lena") });
-  const marco = await createActiveTrainer(page, browser, testInfo, { name: marcoName });
+  try {
+    // 1. Company-Einstellungen: Teilnehmerzahl Pflicht, Team Teach an (Prüfliste ist immer aktiv)
+    await configureCourseSettings(page, { participants: "Pflicht", teamTeach: true });
 
-  // 3. Studio, Kurstyp und Kursplan mit regulärem Slot (Lena) und offenem Kursspecial
-  await page.goto("/settings?section=studios");
-  await page.getByRole("button", { name: "Neues Studio" }).click();
-  await page.getByLabel("Name").fill(studioName);
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
-  await expect(page.getByRole("main").getByText(studioName).first()).toBeVisible();
+    // 2. Zwei Trainer:innen mit aktivem Vertrag
+    const marcoName = uniqueName("E2E Marco");
+    lena = await createActiveTrainer(page, browser, testInfo, { name: uniqueName("E2E Lena") });
+    marco = await createActiveTrainer(page, browser, testInfo, { name: marcoName });
 
-  await page.goto("/settings?section=courseTypes");
-  await page.getByRole("button", { name: "Neuer Kurstyp" }).click();
-  await page.getByLabel("Kursname").fill(courseTypeName);
-  await page.getByLabel("Eigene Dauer (Min.)").fill("60");
-  await page.getByLabel("Eigene Dauer (Min.)").press("Enter");
-  await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
-  await expect(page.getByText(courseTypeName)).toBeVisible();
+    // 3. Studio, Kurstyp und Kursplan mit regulärem Slot (Lena) und offenem Kursspecial
+    await page.goto("/settings?section=studios");
+    await page.getByRole("button", { name: "Neues Studio" }).click();
+    await page.getByLabel("Name").fill(studioName);
+    await page.getByRole("button", { name: "Studio anlegen" }).click();
+    await expect(page.getByRole("main").getByText(studioName).first()).toBeVisible();
 
-  await page.goto("/plans");
-  await page.getByRole("button", { name: studioName }).click();
-  await page.waitForURL(/[?&]studio=/);
-  await page.getByRole("button", { name: "Kursplan anlegen" }).click();
-  await page.locator("#plan-valid-from").fill(todayISO());
+    await page.goto("/settings?section=courseTypes");
+    await page.getByRole("button", { name: "Neuer Kurstyp" }).click();
+    await page.getByLabel("Kursname").fill(courseTypeName);
+    await page.getByLabel("Eigene Dauer (Min.)").fill("60");
+    await page.getByLabel("Eigene Dauer (Min.)").press("Enter");
+    await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
+    await expect(page.getByText(courseTypeName)).toBeVisible();
 
-  await page.locator("#slot-weekday").click();
-  await page.getByRole("option", { name: todayWeekdayDE() }).click();
-  await page.locator("#slot-start").fill("00:00");
-  await page.locator("#slot-end").fill("00:45");
-  await page.locator("#slot-course-type").click();
-  await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await page.locator("#slot-trainer").click();
-  await page.getByRole("option", { name: new RegExp(lena.email) }).click();
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await page.goto("/plans");
+    await page.getByRole("button", { name: studioName }).click();
+    await page.waitForURL(/[?&]studio=/);
+    await page.getByRole("button", { name: "Kursplan anlegen" }).click();
+    await page.locator("#plan-valid-from").fill(todayISO());
 
-  // Alle Kurse kurz nach Mitternacht: „gegeben“ geht erst ab Kursbeginn.
-  // Kursspecial: feste Zeit, Format und Trainer:in offen
-  await page.getByLabel(/Kursspecial/).check();
-  await page.locator("#slot-title").fill(specialTitle);
-  await page.locator("#slot-start").fill("00:05");
-  await page.locator("#slot-end").fill("01:05");
-  await expect(page.locator("#slot-course-type")).toContainText("Offen");
-  await expect(page.locator("#slot-trainer")).toContainText("Offen");
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
-  await expect(page.getByText(specialTitle).first()).toBeVisible();
+    await page.locator("#slot-weekday").click();
+    await page.getByRole("option", { name: todayWeekdayDE() }).click();
+    await page.locator("#slot-start").fill("00:00");
+    await page.locator("#slot-end").fill("00:45");
+    await page.locator("#slot-course-type").click();
+    await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+    await page.locator("#slot-trainer").click();
+    await page.getByRole("option", { name: new RegExp(lena.email) }).click();
+    await page.getByRole("button", { name: "Hinzufügen" }).click();
 
-  await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
-  const preview = page.getByTestId("plan-preview");
-  await expect(preview).toContainText(specialTitle);
-  await preview.getByRole("button", { name: "Jetzt veröffentlichen" }).click();
-  await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
-  await expect(page.getByText(specialTitle).first()).toBeVisible();
+    // Alle Kurse auf 00:00 legen, damit „gegeben“ auch bei CI-Läufen direkt ab 00:00 UTC greift.
+    // Kursspecial: feste Zeit, Format und Trainer:in offen
+    await page.getByLabel(/Kursspecial/).check();
+    await page.locator("#slot-title").fill(specialTitle);
+    await page.locator("#slot-start").fill("00:00");
+    await page.locator("#slot-end").fill("01:00");
+    await expect(page.locator("#slot-course-type")).toContainText("Offen");
+    await expect(page.locator("#slot-trainer")).toContainText("Offen");
+    await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await expect(page.getByText(specialTitle).first()).toBeVisible();
 
-  // 4. Lena trägt ihren Kurs ein: Teilnehmerzahl ist Pflicht, Marco gibt im Team Teach mit
-  const lenaPage = lena.trainer;
-  await lenaPage.goto("/courses/log");
-  await lenaPage.getByRole("button", { name: new RegExp(courseTypeName) }).click();
-  await expect(lenaPage.locator("#log-participants")).toBeVisible();
-  await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
-  await expect(lenaPage.getByText("Bitte die Teilnehmerzahl eintragen.")).toBeVisible();
-  await lenaPage.locator("#log-participants").fill("18");
-  await lenaPage.locator("#log-team-teach").click();
-  await lenaPage.getByRole("option", { name: marcoName }).click();
-  await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
-  await lenaPage.waitForURL("/courses");
+    await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
+    const preview = page.getByTestId("plan-preview");
+    await expect(preview).toContainText(specialTitle);
+    await preview.getByRole("button", { name: "Jetzt veröffentlichen" }).click();
+    await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
+    await expect(page.getByText(specialTitle).first()).toBeVisible();
 
-  const lenaRow = lenaPage.getByTestId("course-row").filter({ hasText: "18 TN" });
-  await expect(lenaRow).toContainText("18 TN");
-  await expect(lenaRow).toContainText(/Team Teach mit .*wartet auf Bestätigung/);
+    // 4. Lena trägt ihren Kurs ein: Teilnehmerzahl ist Pflicht, Marco gibt im Team Teach mit
+    const lenaPage = lena.trainer;
+    await lenaPage.goto("/courses/log");
+    await lenaPage.getByRole("button", { name: new RegExp(courseTypeName) }).click();
+    await expect(lenaPage.locator("#log-participants")).toBeVisible();
+    await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await expect(lenaPage.getByText("Bitte die Teilnehmerzahl eintragen.")).toBeVisible();
+    await lenaPage.locator("#log-participants").fill("18");
+    await lenaPage.locator("#log-team-teach").click();
+    await lenaPage.getByRole("option", { name: marcoName }).click();
+    await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await lenaPage.waitForURL("/courses");
 
-  // 5. Marco bestätigt das Team Teach und füllt das offene Kursspecial
-  const marcoPage = marco.trainer;
-  await marcoPage.goto("/courses");
-  const invites = marcoPage.getByTestId("team-teach-invites");
-  await expect(invites).toContainText(courseTypeName);
-  await invites.getByRole("button", { name: "Bestätigen" }).click();
-  await expect(invites).toHaveCount(0);
+    const lenaRow = lenaPage.getByTestId("course-row").filter({ hasText: "18 TN" });
+    await expect(lenaRow).toContainText("18 TN");
+    await expect(lenaRow).toContainText(/Team Teach mit .*wartet auf Bestätigung/);
 
-  await marcoPage.goto("/courses/log");
-  const specialButton = marcoPage.getByRole("button", { name: new RegExp(specialTitle) });
-  await expect(specialButton).toContainText("Offen");
-  await specialButton.click();
-  await marcoPage.locator("#special-course-type").click();
-  await marcoPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await marcoPage.locator("#log-participants").fill("25");
-  await marcoPage.getByRole("button", { name: "Kurs speichern" }).click();
-  await marcoPage.waitForURL("/courses");
-  await expect(marcoPage.getByTestId("course-row").filter({ hasText: "25 TN" })).toBeVisible();
-  await expect(
-    marcoPage.getByTestId("course-row").filter({ hasText: /Team Teach, eingetragen von/ }),
-  ).toBeVisible();
+    // 5. Marco bestätigt das Team Teach und füllt das offene Kursspecial
+    const marcoPage = marco.trainer;
+    await marcoPage.goto("/courses");
+    const invites = marcoPage.getByTestId("team-teach-invites");
+    await expect(invites).toContainText(courseTypeName);
+    await invites.getByRole("button", { name: "Bestätigen" }).click();
+    await expect(invites).toHaveCount(0);
 
-  // 6. Lena gibt spontan einen Zusatzkurs ohne Plan
-  await lenaPage.goto("/courses/log");
-  await lenaPage.getByRole("tab", { name: "Ad-hoc" }).click();
-  await lenaPage.locator("#adhoc-studio").click();
-  await lenaPage.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
-  await lenaPage.locator("#adhoc-start").fill("00:10");
-  await lenaPage.locator("#adhoc-end").fill("00:55");
-  await lenaPage.locator("#adhoc-course-type").click();
-  await lenaPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await lenaPage.locator("#log-participants").fill("9");
-  await lenaPage.getByLabel("Notizen (optional)").fill("E2E Zusatzkurs");
-  await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
-  await lenaPage.waitForURL("/courses");
+    await marcoPage.goto("/courses/log");
+    const specialButton = marcoPage.getByRole("button", { name: new RegExp(specialTitle) });
+    await expect(specialButton).toContainText("Offen");
+    await specialButton.click();
+    await marcoPage.locator("#special-course-type").click();
+    await marcoPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+    await marcoPage.locator("#log-participants").fill("25");
+    await marcoPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await marcoPage.waitForURL("/courses");
+    await expect(marcoPage.getByTestId("course-row").filter({ hasText: "25 TN" })).toBeVisible();
+    await expect(
+      marcoPage.getByTestId("course-row").filter({ hasText: /Team Teach, eingetragen von/ }),
+    ).toBeVisible();
 
-  // 7. Prüfliste: Team Teach und Zusatzkurs stehen an, das befüllte Special nicht
-  await page.goto("/monitoring?view=review");
-  const list = page.getByTestId("course-review-list");
-  const teamTeachItem = list.getByRole("listitem").filter({ hasText: "Team Teach" }).filter({ hasText: studioName });
-  const adHocItem = list.getByRole("listitem").filter({ hasText: "E2E Zusatzkurs" });
-  await expect(teamTeachItem).toBeVisible();
-  await expect(adHocItem).toContainText("Ohne Plan");
-  await expect(list.getByRole("listitem").filter({ hasText: "25 TN" })).toHaveCount(0);
+    // 6. Lena gibt spontan einen Zusatzkurs ohne Plan
+    await lenaPage.goto("/courses/log");
+    await lenaPage.getByRole("tab", { name: "Ad-hoc" }).click();
+    await lenaPage.locator("#adhoc-studio").click();
+    await lenaPage.getByRole("listbox").getByRole("option", { name: new RegExp(studioName) }).click();
+    await lenaPage.locator("#adhoc-start").fill("00:00");
+    await lenaPage.locator("#adhoc-end").fill("00:50");
+    await lenaPage.locator("#adhoc-course-type").click();
+    await lenaPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+    await lenaPage.locator("#log-participants").fill("9");
+    await lenaPage.getByLabel("Notizen (optional)").fill("E2E Zusatzkurs");
+    await lenaPage.getByRole("button", { name: "Kurs speichern" }).click();
+    await lenaPage.waitForURL("/courses");
 
-  await teamTeachItem.getByRole("button", { name: "Bestätigen" }).click();
-  await expect(list.getByText(/1 bestätigt/)).toBeVisible();
-  await adHocItem.getByRole("button", { name: "Ablehnen" }).click();
-  await adHocItem.getByRole("button", { name: "Nicht abrechnen" }).click();
-  await expect(list.getByText(/1 abgelehnt/)).toBeVisible();
+    // 7. Prüfliste: Team Teach und Zusatzkurs stehen an, das befüllte Special nicht
+    await page.goto("/monitoring?view=review");
+    const list = page.getByTestId("course-review-list");
+    const teamTeachItem = list.getByRole("listitem").filter({ hasText: "Team Teach" }).filter({ hasText: studioName });
+    const adHocItem = list.getByRole("listitem").filter({ hasText: "E2E Zusatzkurs" });
+    await expect(teamTeachItem).toBeVisible();
+    await expect(adHocItem).toContainText("Ohne Plan");
+    await expect(list.getByRole("listitem").filter({ hasText: "25 TN" })).toHaveCount(0);
 
-  await list.getByRole("button", { name: "Abgelehnt" }).click();
-  await expect(list.getByRole("listitem").filter({ hasText: "E2E Zusatzkurs" })).toBeVisible();
+    await teamTeachItem.getByRole("button", { name: "Bestätigen" }).click();
+    await expect(list.getByText(/1 bestätigt/)).toBeVisible();
+    await adHocItem.getByRole("button", { name: "Ablehnen" }).click();
+    await adHocItem.getByRole("button", { name: "Nicht abrechnen" }).click();
+    await expect(list.getByText(/1 abgelehnt/)).toBeVisible();
 
-  // Aufräumen: Verträge beenden, Einstellungen zurück auf Standard
-  await lena.context.close();
-  await marco.context.close();
-  await endTrainerContract(page, lena.email);
-  await endTrainerContract(page, marco.email);
-  await configureCourseSettings(page, { participants: "Aus", teamTeach: false });
+    await list.getByRole("button", { name: "Abgelehnt" }).click();
+    await expect(list.getByRole("listitem").filter({ hasText: "E2E Zusatzkurs" })).toBeVisible();
+  } finally {
+    // Aufräumen: Verträge beenden, Einstellungen garantiert zurück auf Standard setzen
+    await lena?.context.close().catch(() => {});
+    await marco?.context.close().catch(() => {});
+    if (lena) await endTrainerContract(page, lena.email).catch(() => {});
+    if (marco) await endTrainerContract(page, marco.email).catch(() => {});
+    await configureCourseSettings(page, { participants: "Aus", teamTeach: false }).catch(() => {});
+  }
 });
