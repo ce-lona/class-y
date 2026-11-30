@@ -129,6 +129,11 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await page.getByTestId("trainer-week-grid").getByText(courseTypeName).first().click();
   const detail = page.getByTestId("course-detail");
   await expect(detail.getByRole("button", { name: "Vertreten" })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Als gegeben markieren" })).toBeVisible();
+  // „Ausgefallen“ klappt die optionale Notiz auf (ohne zu speichern)
+  await detail.getByRole("button", { name: "Ausgefallen" }).click();
+  await expect(detail.getByTestId("cancel-course-panel")).toBeVisible();
+  await expect(detail.getByLabel("Notiz (optional)")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Liste" }).click();
   await page.getByRole("button", { name: "Heute", exact: true }).click();

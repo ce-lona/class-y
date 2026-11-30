@@ -8,6 +8,7 @@ import {
   CalendarCheck,
   CalendarDays,
   List,
+  Lock,
   CalendarRange,
   Check,
   FileText,
@@ -402,7 +403,8 @@ type ConfirmExtras = { participants: number | null; courseTypeId: string | null;
 /** Aktionen der Zeilen (es gibt kein Kursdetail mehr, alles geht direkt in der Zeile). */
 type RowActions = {
   onSubstitute: (item: WeekSlotOccurrence) => void;
-  onCancel: (item: WeekSlotOccurrence) => void;
+  /** „Ausgefallen“, optional mit Notiz (Drawer). */
+  onCancel: (item: WeekSlotOccurrence, notes?: string | null) => void;
   /** „Gegeben“ aus der Zeile; true bei Erfolg. */
   onConfirm: (item: WeekSlotOccurrence, extras: ConfirmExtras) => Promise<boolean>;
   /** Teilnehmerzahl eines gegebenen Kurses ändern; true bei Erfolg. */
@@ -846,6 +848,385 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   );
 }
 
+/**
+ * Kursdetail im Drawer (Kalender): Fakten mit Icons, Status mit TN-Tag rechts, darunter ein
+ * Hauptknopf „Als gegeben markieren“ und „Vertreten“ | „Ausgefallen“ nebeneinander. Gegebene/
+ * ausgefallene Einträge: TN über den Stift im Tag (bis zur Gutschrift), „Zurücksetzen“ bzw. bei
+ * Ad-hoc „Eintrag entfernen“ mit Popconfirm. Prototyp: design/prototypes/kurs-drawer.html.
+ */
+function CourseDetail({ item, actions }: { item: WeekSlotOccurrence; actions: RowActions }) {
+  const state = occurrenceState(item);
+  const studio = actions.studio(item.slot.studio_id);
+  const tnMode = studio?.participants_mode ?? "off";
+  const session = item.session;
+  const canAct = state === "open" || state === "planned";
+  const canSubstitute = canAct && !session && !item.incomingAcceptedSubstitution;
+  const canConfirm = state === "open" && (!session || session.status === "planned");
+  const needsCourseType = !item.slot.course_type_id;
+  const billed = actions.isBilled(item);
+  const canEditTn = state === "done" && tnMode !== "off" && !billed;
+  const outgoing = item.outgoingSubstitution;
+  const pendingInviteId = session?.team_teach_status === "pending" ? session.team_teach_invite_id : null;
+  const isAdHoc = Boolean(session) && !session?.course_plan_slot_id;
+  const canRemove = Boolean(session) && !session?.locked_at && (state === "done" || state === "cancelled");
+
+  const [tn, setTn] = useState("");
+  const [tnDraft, setTnDraft] = useState("");
+  const [editingTn, setEditingTn] = useState(false);
+  const [tnError, setTnError] = useState<string | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [courseTypeId, setCourseTypeId] = useState("");
+  const [partnerId, setPartnerId] = useState("");
+
+  function startTnEdit() {
+    setTnDraft(state === "done" ? (session?.participant_count != null ? String(session.participant_count) : "") : tn);
+    setTnError(null);
+    setEditingTn(true);
+  }
+
+  function applyTn() {
+    if (state === "done") {
+      const err = participantsError(tnMode, tnDraft);
+      setTnError(err);
+      if (err) return;
+      void actions
+        .onEditParticipants(item, parseParticipants(tnDraft))
+        .then((ok) => ok && setEditingTn(false));
+      return;
+    }
+    setTn(tnDraft.trim());
+    setTnError(null);
+    setEditingTn(false);
+  }
+
+  function confirm() {
+    const err = participantsError(tnMode, tn);
+    setTnError(err);
+    if (err) return;
+    if (needsCourseType && !courseTypeId) {
+      setTnError(t.trainer.courseTypeRequired);
+      return;
+    }
+    void actions.onConfirm(item, {
+      participants: tnMode === "off" ? null : parseParticipants(tn),
+      courseTypeId: courseTypeId || null,
+      partnerId: partnerId || null,
+    });
+  }
+
+  const showTnTag = tnMode !== "off" && (canConfirm || state === "done");
+  const tnValue = state === "done" ? session?.participant_count ?? null : tn ? parseParticipants(tn) : null;
+  const subName = outgoing?.substitute_trainer_name ?? "";
+  const badges = occurrenceBadges(item).filter((b) => b.key !== "tn");
+  const statusText = state === "away" && outgoing?.status === "accepted"
+    ? `${t.trainer.substitutionAcceptedBadge} ${subName}`.trim()
+    : state === "away"
+      ? t.trainer.substitutionPendingBadge
+      : stateLabel[state];
+  const statusColor: Record<OccurrenceState, string> = {
+    open: "text-warning",
+    planned: "text-muted-foreground",
+    done: "text-success",
+    cancelled: "text-destructive",
+    away: outgoing?.status === "accepted" ? "text-muted-foreground" : "text-warning",
+  };
+
+  return (
+    <div className="space-y-5 text-sm" data-testid="course-detail">
+      {/* Fakten: Studio · Firma, Kennzeichen */}
+      <div className="space-y-1.5 text-foreground/85">
+        <p className="flex items-center gap-2">
+          <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0">
+            {item.slot.studio_name} · <span className="text-muted-foreground">{item.slot.company_name}</span>
+          </span>
+        </p>
+        {session?.logged_by_name && (
+          <p className="flex items-center gap-2 text-muted-foreground">
+            <Pencil className="size-4 shrink-0" aria-hidden="true" />
+            {fillTemplate(t.resolveOverdue.loggedBy, { name: session.logged_by_name })}
+          </p>
+        )}
+        {badges.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            {badges.map((b) => (
+              <Badge key={b.key} variant="outline" className={cn("font-semibold", b.className)}>
+                {b.label}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Status mit TN-Tag rechts */}
+      <section className="space-y-1.5">
+        <h3 className="text-xs font-bold text-muted-foreground">{t.trainer.statusLabel}</h3>
+        <div className="flex min-h-7 flex-wrap items-center gap-2">
+          <span className={cn("inline-flex items-center gap-1.5 font-semibold", statusColor[state])}>
+            {state === "done" ? (
+              <Check className="size-4" aria-hidden="true" />
+            ) : state === "away" ? (
+              <Repeat className="size-4" aria-hidden="true" />
+            ) : (
+              <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+            )}
+            {statusText}
+          </span>
+          <span className="flex-1" />
+          {showTnTag &&
+            (editingTn ? (
+              <span className="flex items-center gap-1">
+                <Input
+                  autoFocus
+                  value={tnDraft}
+                  onChange={(e) => {
+                    setTnDraft(e.target.value);
+                    setTnError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") applyTn();
+                    if (e.key === "Escape") setEditingTn(false);
+                  }}
+                  inputMode="numeric"
+                  placeholder="0"
+                  aria-label={t.trainer.participantsLabel}
+                  aria-invalid={Boolean(tnError)}
+                  className="h-7 w-14 px-2 text-center text-xs tabular-nums"
+                />
+                <span className="text-xs text-muted-foreground">{t.trainer.participantsColumn}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  disabled={actions.busy}
+                  onClick={applyTn}
+                  aria-label={state === "done" ? t.common.save : t.trainer.detailApplyParticipants}
+                  title={state === "done" ? t.common.save : t.trainer.detailApplyParticipants}
+                >
+                  <Check className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => {
+                    setEditingTn(false);
+                    setTnError(null);
+                  }}
+                  aria-label={t.common.cancel}
+                  title={t.common.cancel}
+                  className="text-muted-foreground"
+                >
+                  <X className="size-4" />
+                </Button>
+              </span>
+            ) : (
+              <span
+                data-testid="detail-tn-tag"
+                className={cn(
+                  "inline-flex h-6 items-center gap-0.5 rounded-full border pr-0.5 pl-2.5 text-xs tabular-nums",
+                  tnValue == null
+                    ? "border-dashed border-border font-semibold text-muted-foreground"
+                    : "border-border bg-muted font-bold"
+                )}
+              >
+                {tnValue == null
+                  ? t.trainer.detailNoParticipants
+                  : fillTemplate(t.trainer.participantsShort, { count: tnValue })}
+                {state === "done" && billed ? (
+                  <span className="grid size-5 place-items-center text-muted-foreground" title={t.trainer.entryBilled}>
+                    <Lock className="size-3" aria-label={t.trainer.entryBilled} />
+                  </span>
+                ) : (
+                  (canConfirm || canEditTn) && (
+                    <button
+                      type="button"
+                      onClick={startTnEdit}
+                      aria-label={state === "done" ? t.trainer.detailEditParticipants : t.trainer.detailEnterParticipants}
+                      title={state === "done" ? t.trainer.detailEditParticipants : t.trainer.detailEnterParticipants}
+                      className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-card hover:text-foreground"
+                    >
+                      <Pencil className="size-3" />
+                    </button>
+                  )
+                )}
+              </span>
+            ))}
+          {state === "away" && outgoing?.status === "pending" && (
+            <RowConfirm
+              title={t.trainer.substitutionWithdrawConfirm}
+              hint={t.trainer.substitutionWithdrawHint}
+              actionLabel={t.trainer.substitutionWithdraw}
+              disabled={actions.busy}
+              onConfirm={() => actions.onWithdrawSubstitution(outgoing.id)}
+              trigger={<Button type="button" variant="outline" size="sm" disabled={actions.busy} className="h-7 gap-1 px-2 text-xs" />}
+            >
+              <X className="size-3.5 text-muted-foreground" />
+              {t.trainer.substitutionWithdraw}
+            </RowConfirm>
+          )}
+        </div>
+        {state === "away" && outgoing && (
+          <p className="text-[13px] text-muted-foreground">
+            {outgoing.status === "accepted"
+              ? fillTemplate(t.trainer.detailSubstitutionAccepted, { name: subName })
+              : subName
+                ? fillTemplate(t.trainer.detailSubstitutionPending, { name: subName })
+                : t.trainer.detailSubstitutionOpen}
+          </p>
+        )}
+        {state === "cancelled" && session?.notes && (
+          <p className="text-[13px] text-muted-foreground">„{session.notes}“</p>
+        )}
+        {tnError && <p className="text-xs text-destructive">{tnError}</p>}
+      </section>
+
+      {/* Aktionen offener/geplanter Kurse */}
+      {canAct && (
+        <div className="space-y-2">
+          {canConfirm && (needsCourseType || studio?.team_teach) && (
+            <div className="space-y-3 pb-1" data-testid="confirm-course-panel">
+              {needsCourseType && <RowCourseTypeSelect item={item} value={courseTypeId} onChange={setCourseTypeId} />}
+              {studio?.team_teach && (
+                <TeamTeachField
+                  id={`tt-detail-${item.key}`}
+                  companyId={item.slot.company_id}
+                  studioId={item.slot.studio_id}
+                  selfId={actions.currentUserId}
+                  value={partnerId}
+                  onChange={setPartnerId}
+                />
+              )}
+            </div>
+          )}
+          <Button
+            type="button"
+            className="h-9 w-full gap-1.5"
+            disabled={!canConfirm || actions.busy}
+            disabledReason={!canConfirm ? t.trainer.courseNotStarted : null}
+            onClick={confirm}
+          >
+            <Check className="size-4" />
+            {t.trainer.markCompleted}
+          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            {canSubstitute && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 gap-1.5"
+                disabled={actions.busy}
+                onClick={() => actions.onSubstitute(item)}
+              >
+                <Repeat className="size-4 text-muted-foreground" />
+                {t.trainer.markSubstituted}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              className={cn("h-9 gap-1.5", !canSubstitute && "col-span-2", cancelOpen && "bg-muted")}
+              disabled={actions.busy}
+              aria-expanded={cancelOpen}
+              onClick={() => setCancelOpen((v) => !v)}
+            >
+              <XCircle className="size-4 text-muted-foreground" />
+              {t.trainer.markCancelled}
+            </Button>
+          </div>
+          {cancelOpen && (
+            <div className="space-y-2.5 rounded-lg border border-border bg-muted/50 p-3" data-testid="cancel-course-panel">
+              <div className="space-y-1">
+                <Label htmlFor={`cancel-note-${item.key}`} className="text-xs text-muted-foreground">
+                  {t.trainer.detailCancelNote}
+                </Label>
+                <textarea
+                  id={`cancel-note-${item.key}`}
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={t.trainer.cancelNotePlaceholder}
+                  className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setCancelOpen(false)}>
+                  {t.common.cancel}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={actions.busy}
+                  onClick={() => {
+                    setCancelOpen(false);
+                    actions.onCancel(item, note);
+                  }}
+                >
+                  {t.trainer.confirmCancelled}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Gegeben/ausgefallen: Team-Teach-Anfrage zurückziehen, Zurücksetzen bzw. Eintrag entfernen */}
+      {(canRemove || pendingInviteId) && (
+        <div className="-ml-2 flex flex-wrap items-center gap-1">
+          {canRemove &&
+            (billed ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled
+                disabledReason={t.trainer.entryBilled}
+                className="gap-1.5 text-destructive"
+              >
+                {isAdHoc ? <Trash2 className="size-4" /> : <RotateCcw className="size-4" />}
+                {isAdHoc ? t.trainer.removeEntry : t.trainer.resetEntry}
+              </Button>
+            ) : (
+              <RowConfirm
+                testId="remove-entry-confirm"
+                title={isAdHoc ? t.trainer.removeEntryConfirm : t.trainer.resetEntryConfirm}
+                hint={isAdHoc ? t.trainer.removeEntryHint : t.trainer.resetEntryHint}
+                actionLabel={isAdHoc ? t.trainer.removeEntryConfirmAction : t.trainer.resetEntry}
+                disabled={actions.busy}
+                onConfirm={() => session && actions.onRemove(session.id)}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={actions.busy}
+                    className="gap-1.5 text-destructive hover:bg-destructive-bg hover:text-destructive"
+                  />
+                }
+              >
+                {isAdHoc ? <Trash2 className="size-4" /> : <RotateCcw className="size-4" />}
+                {isAdHoc ? t.trainer.removeEntry : t.trainer.resetEntry}
+              </RowConfirm>
+            ))}
+          {pendingInviteId && (
+            <RowConfirm
+              title={t.trainer.teamTeachWithdrawConfirm}
+              hint={t.trainer.teamTeachWithdrawHint}
+              actionLabel={t.trainer.teamTeachWithdraw}
+              disabled={actions.busy}
+              onConfirm={() => actions.onWithdrawTeamTeach(pendingInviteId)}
+              trigger={<Button type="button" variant="ghost" size="sm" disabled={actions.busy} />}
+            >
+              {t.trainer.teamTeachWithdraw}
+            </RowConfirm>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Tage untereinander, links das Datum, rechts die Kurse des Tages. */
 function DayBlocks({
   items,
@@ -1228,11 +1609,15 @@ export default function TrainerCoursesPage() {
   }
 
   /** Schnellaktion „Ausgefallen“ aus der Liste (ohne Notiz; die geht im Detail). */
-  async function quickCancel(item: WeekSlotOccurrence) {
+  async function quickCancel(item: WeekSlotOccurrence, notes?: string | null) {
     setActionError(null);
     try {
       if (item.session?.status === "planned") {
-        await updateSessionStatus.mutateAsync({ sessionId: item.session.id, status: "cancelled" });
+        await updateSessionStatus.mutateAsync({
+          sessionId: item.session.id,
+          status: "cancelled",
+          ...(notes?.trim() ? { notes } : {}),
+        });
       } else {
         await logAll.mutateAsync({
           studio_id: item.slot.studio_id,
@@ -1243,7 +1628,7 @@ export default function TrainerCoursesPage() {
           end_time: formatTimeShort(item.slot.end_time),
           is_substitution: Boolean(item.incomingAcceptedSubstitution),
           status: "cancelled",
-          notes: null,
+          notes: notes?.trim() || null,
         });
       }
     } catch (error) {
@@ -1721,18 +2106,17 @@ export default function TrainerCoursesPage() {
         }
       >
         {openItem && (
-          <ul className="@container rounded-xl border border-border" data-testid="course-detail">
-            <CourseRow
-              item={openItem}
-              actions={{
-                ...rowActions,
-                onSubstitute: (item) => {
-                  setOpenKey(null);
-                  setSubDrawerItem(item);
-                },
-              }}
-            />
-          </ul>
+          <CourseDetail
+            key={openItem.key}
+            item={openItem}
+            actions={{
+              ...rowActions,
+              onSubstitute: (item) => {
+                setOpenKey(null);
+                setSubDrawerItem(item);
+              },
+            }}
+          />
         )}
       </Drawer>
 
