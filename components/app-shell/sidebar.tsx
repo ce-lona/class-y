@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
   CalendarDays,
+  ChevronDown,
   CircleHelp,
   FileText,
   Home,
@@ -35,6 +36,8 @@ import { useSupportInboxCounts } from "@/hooks/useSupport";
 import { useCorrectionRequests } from "@/hooks/usePlatformInvoices";
 import { ALL_STUDIOS } from "@/store/studioFilterStore";
 import { useLogCourseStore } from "@/store/logCourseStore";
+import { useSidebarStore } from "@/store/sidebarStore";
+import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
@@ -101,15 +104,61 @@ function NavLink({
   );
 }
 
-function Section({ label, collapsed }: { label: string; collapsed: boolean }) {
-  if (collapsed) return <div className="my-2 border-t border-border" />;
-  return <div className="px-2.5 pt-3.5 pb-1.5 text-xs font-bold text-muted-foreground">{label}</div>;
+/**
+ * Abschnitts-Überschrift (Plattform, Firmenrolle, Trainer:in). Mit `id` klappt ein Klick den
+ * Abschnitt ein; in der schmalen Sidebar nur eine Trennlinie, dann sind alle Einträge sichtbar.
+ */
+function Section({
+  label,
+  collapsed,
+  id,
+  first,
+  children,
+}: {
+  label: string;
+  collapsed: boolean;
+  id: string;
+  first?: boolean;
+  children: React.ReactNode;
+}) {
+  const closed = useSidebarStore((s) => s.closedSections.includes(id));
+  const toggleSection = useSidebarStore((s) => s.toggleSection);
+  if (collapsed) {
+    return (
+      <>
+        {!first && <div className="my-2 border-t border-border" />}
+        {children}
+      </>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => toggleSection(id)}
+        aria-expanded={!closed}
+        aria-label={fillTemplate(t.shell.sectionToggle, { label })}
+        data-testid={`nav-section-${id}`}
+        className={cn(
+          "flex w-full items-center gap-1.5 rounded-md px-2.5 pb-1.5 text-left text-xs font-bold text-muted-foreground hover:text-foreground",
+          first ? "pt-1" : "pt-3.5",
+        )}
+      >
+        <span className="truncate">{label}</span>
+        <ChevronDown
+          className={cn("ml-auto size-3.5 shrink-0 transition-transform", closed && "-rotate-90")}
+        />
+      </button>
+      {!closed && children}
+    </>
+  );
 }
 
 function StudioFilterSelect() {
   const { studios, studioId, setStudioId, isAll } = useStudioFilter();
   const { isCoordinator } = useWorkspace();
-  if (studios.length < 2 && !(isCoordinator && studios.length >= 1)) return null;
+  // Nur mit mehr als einem Studio; bei einem Studio gäbe es nichts zu wählen.
+  if (studios.length < 2) return null;
   return (
     <select
       aria-label={t.studioFilter.label}
@@ -172,6 +221,21 @@ export const trainerNavItems: NavItem[] = [
   { href: "/profile", label: t.shell.trainerProfile, icon: User },
 ];
 
+/** Trainer-Abschnitt für Admins/Plattform-Admins mit eigener aktiver Vereinbarung. */
+function trainerSectionItems(): NavItem[] {
+  return [
+    {
+      href: "/courses",
+      label: t.shell.trainerMyCourses,
+      icon: CalendarCheck,
+      exact: true,
+      also: ["/courses/schedule"],
+    },
+    { href: "/courses/billing", label: t.shell.trainerMyBilling, icon: Receipt },
+    { href: "/courses/log", label: t.shell.trainerLogCourse, icon: Plus },
+  ];
+}
+
 /** Trainer-Navigation mit Zähler am Profil, solange ein Angebot oder fehlende Stammdaten offen sind. */
 export function useTrainerNavItems(): NavItem[] {
   const { data: myContracts } = useMyContracts();
@@ -216,6 +280,7 @@ export function Sidebar({
     hasAdminRole,
     hasPlatformRole,
     showTrainerArea,
+    showTrainerSection,
     viewingPerson,
     hasNoRole,
     isCoordinator,
@@ -230,6 +295,17 @@ export function Sidebar({
   const tier3Platform = hasPlatformRole && companyTier(myCompanies.length) === 3;
   const onPlatformPage = tier3Platform && PLATFORM_PATHS.some((p) => pathname.startsWith(p));
   const showCompanyItems = hasAdminRole && !onPlatformPage;
+  const showCompanySection = hasAdminRole || onPlatformPage;
+  // Überschriften pro Rolle, sobald jemand mehr als einen Bereich hat (Plattform immer).
+  const sectioned =
+    hasPlatformRole || [showCompanySection, showTrainerSection].filter(Boolean).length > 1;
+  const companySectionLabel = hasPlatformRole
+    ? t.shell.sectionCompany
+    : isCoordinator
+      ? t.nav.roleCoordinator
+      : isBookkeeper
+        ? t.nav.roleBookkeeper
+        : t.nav.roleAdmin;
 
   const roleLabel = hasPlatformRole
     ? t.nav.rolePlatform
@@ -240,6 +316,19 @@ export function Sidebar({
           ? t.nav.roleBookkeeper
           : t.nav.roleAdmin
       : t.nav.roleTrainer;
+
+  const companyNav = (
+    <>
+      <div className="mt-0.5 mb-1.5">
+        <CompanySwitcher collapsed={collapsed} />
+        {showCompanyItems && !collapsed && !isBookkeeper && <StudioFilterSelect />}
+      </div>
+      {showCompanyItems &&
+        adminItems.map((item) => (
+          <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
+        ))}
+    </>
+  );
 
   return (
     <aside
@@ -304,28 +393,34 @@ export function Sidebar({
         )}
 
         {hasPlatformRole && (
-          <>
-            <Section label={t.shell.sectionPlatform} collapsed={collapsed} />
+          <Section id="platform" label={t.shell.sectionPlatform} collapsed={collapsed} first>
             {platformItems.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
             ))}
-            {(hasAdminRole || onPlatformPage) && (
-              <Section label={t.shell.sectionCompany} collapsed={collapsed} />
-            )}
-          </>
+          </Section>
         )}
 
-        {(hasAdminRole || onPlatformPage) && (
-          <div className="mt-0.5 mb-1.5">
-            <CompanySwitcher collapsed={collapsed} />
-            {showCompanyItems && !collapsed && !isBookkeeper && <StudioFilterSelect />}
-          </div>
-        )}
-
-        {showCompanyItems &&
-          adminItems.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
+        {showCompanySection &&
+          (sectioned ? (
+            <Section
+              id="company"
+              label={companySectionLabel}
+              collapsed={collapsed}
+              first={!hasPlatformRole}
+            >
+              {companyNav}
+            </Section>
+          ) : (
+            companyNav
           ))}
+
+        {showTrainerSection && (
+          <Section id="trainer" label={t.shell.sectionTrainer} collapsed={collapsed}>
+            {trainerSectionItems().map((item) => (
+              <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
+            ))}
+          </Section>
+        )}
       </nav>
 
       <div className="min-h-3 flex-1" />

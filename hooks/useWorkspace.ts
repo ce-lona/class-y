@@ -13,8 +13,10 @@ export type HelpRole = "trainer" | "admin" | "coordinator" | "bookkeeper" | "pla
 /**
  * Bereich (Trainer, Admin/Studio-Admin, Plattform) aus den vorhandenen Rollen. Es gibt keinen
  * Umschalter mehr: Plattform-Admins sehen Plattform- und Company-Tabs zusammen und wählen die
- * Company oben aus, Company-/Studio-Admins nur bei mehreren Companies. Admin und Trainer:in
- * gleichzeitig ist nicht vorgesehen; die Trainer-Ansicht gibt es nur ohne Admin-Rolle.
+ * Company oben aus, Company-/Studio-Admins nur bei mehreren Companies. Wer zusätzlich eine aktive
+ * Vereinbarung hat, bekommt in der Sidebar einen eigenen Abschnitt „Trainer:in“
+ * (showTrainerSection); den vollen Trainer-Bereich mit Bottom-Bar gibt es nur ohne Admin- und
+ * Plattform-Rolle.
  * Gemeinsame Quelle für Navigation, Hilfe-Bereich und Rundgang.
  */
 export function useWorkspace() {
@@ -35,6 +37,9 @@ export function useWorkspace() {
   // Buchhaltung: im Admin-Bereich nur „Abrechnung“, rein lesend (Rechte prüft die Datenbank).
   const isBookkeeper = myCompany?.role === "bookkeeper";
   const showTrainerArea = viewingPerson || (!hasAdminRole && !hasPlatformRole && hasActiveContract);
+  // Admin/Plattform mit eigener aktiver Vereinbarung: Trainer-Abschnitt in der Sidebar.
+  const showTrainerSection =
+    !viewingPerson && hasActiveContract && (hasAdminRole || hasPlatformRole);
   const hasNoRole = !viewingPerson && !hasAdminRole && !hasPlatformRole && !hasActiveContract;
 
   const activeRole: WorkspaceRole = viewingPerson
@@ -61,6 +66,7 @@ export function useWorkspace() {
     hasPlatformRole,
     hasNoRole,
     showTrainerArea,
+    showTrainerSection,
     viewingPerson,
     isCoordinator,
     isBookkeeper,
