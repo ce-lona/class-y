@@ -1,4 +1,5 @@
--- Dry Run (nur lesen) vor Migration 20261201001000_billing_number_auto_provision_company:
+-- Dry Run (nur lesen) vor den Migrationen 20261201001000_billing_number_auto und
+-- 20261201004500_provision_company_rules_only:
 --   supabase db query --linked -f scripts/oneoff/dryrun_billing_number_provision.sql
 --
 -- 1. Wer steht heute auf „Provision aus“ und bekäme ab der Migration Provision nach Firmenregeln?

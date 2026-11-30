@@ -480,7 +480,6 @@ export function PersonPanel({
           await setOptions.mutateAsync({
             contractId: c.id,
             supplierNumber: billingOptions.supplier_number,
-            provisionEnabled: true,
             creditNoteForm: agDraft.form,
             creditNoteLabel: label,
           });

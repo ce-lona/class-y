@@ -1,18 +1,13 @@
--- Abrechnungsnummer automatisch, Provision nur nach Firmenregeln (2026-12-01, Entscheidung jd)
+-- Abrechnungsnummer automatisch (2026-12-01, Entscheidung jd)
 --
--- 1. Provision: Der Schalter „je Kurs + Provision“ pro Vereinbarung entfällt. Ob und wie viel
---    Provision es gibt, legen nur noch die Firmenregeln (Einstellungen › Abrechnung) fest.
---    Technisch bleibt die Spalte contracts.provision_enabled bestehen (die Abrechnungsfunktionen
---    lesen sie), steht aber immer auf true. Bestehende Vereinbarungen mit „aus“ werden umgestellt.
---    Vorher prüfen, wen das betrifft: scripts/oneoff/dryrun_billing_number_provision.sql
--- 2. Abrechnungsnummer (contracts.supplier_number): Pflicht, aber nicht mehr von Hand gepflegt.
+-- Abrechnungsnummer (contracts.supplier_number): Pflicht, aber nicht mehr von Hand gepflegt.
 --    Neue Vereinbarungen bekommen automatisch die nächste freie Nummer der Firma (größte rein
 --    numerische Nummer + 1). Eine neue Vereinbarung derselben Person behält ihre bisherige Nummer.
 --    Vorhandene Nummern bleiben unverändert; offene und aktive Vereinbarungen ohne Nummer
 --    bekommen einmalig eine. Leeren lässt sich eine Nummer nicht mehr.
--- Die Trigger heißen bewusst contracts_zz_…, damit sie nach contracts_guard_billing_options
--- laufen (Postgres feuert Trigger alphabetisch): Die Rechteprüfung sieht nur, was die
--- aufrufende Person selbst setzt.
+-- Der Trigger heißt bewusst contracts_zz_…, damit er nach contracts_guard_billing_options
+-- läuft (Postgres feuert Trigger alphabetisch): Die Rechteprüfung sieht nur, was die
+-- aufrufende Person selbst setzt. Provision pro Vereinbarung entfällt in 20261201002000.
 
 create or replace function next_contract_billing_number(p_company_id uuid)
 returns text language sql stable security definer set search_path = public as $$
@@ -27,8 +22,6 @@ revoke all on function next_contract_billing_number(uuid) from public, anon, aut
 create or replace function contracts_assign_billing_number()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  new.provision_enabled := true;
-
   if tg_op = 'UPDATE' then
     if coalesce(trim(new.supplier_number), '') = '' then
       new.supplier_number := old.supplier_number;
@@ -61,9 +54,7 @@ create trigger contracts_zz_assign_billing_number
   before insert or update on contracts
   for each row execute function contracts_assign_billing_number();
 
--- Bestand: Provision an (Trigger setzt das bei jedem Update), fehlende Nummern nachtragen.
-update contracts set provision_enabled = true where not provision_enabled;
-
+-- Bestand: fehlende Nummern offener und aktiver Vereinbarungen nachtragen.
 do $$
 declare
   r record;

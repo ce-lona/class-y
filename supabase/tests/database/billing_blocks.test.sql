@@ -100,9 +100,9 @@ select confirm_contract(pg_temp.id('c_marco'));
 
 -- ── Vertragsoptionen ───────────────────────────────────────────
 select lives_ok(
-  $$ select set_contract_billing_options(pg_temp.id('c_sabine'), null, true, 'list', null);
-     select set_contract_billing_options(pg_temp.id('c_marco'), 'P-7', false, 'summary', 'egal') $$,
-  'Company-Admin setzt Provision und Abrechnungsnummer'
+  $$ select set_contract_billing_options(pg_temp.id('c_sabine'), null, 'list', null);
+     select set_contract_billing_options(pg_temp.id('c_marco'), 'P-7', 'summary', 'egal') $$,
+  'Company-Admin setzt Gutschrift-Form und Abrechnungsnummer'
 );
 
 select is(
@@ -113,7 +113,7 @@ select is(
 );
 
 select throws_ok(
-  $$ select set_contract_billing_options(pg_temp.id('c_lena'), null, false, 'summary', '  ') $$,
+  $$ select set_contract_billing_options(pg_temp.id('c_lena'), null, 'summary', '  ') $$,
   'credit_note_label_required',
   'Summenzeile braucht eine Bezeichnung'
 );
@@ -121,7 +121,7 @@ select throws_ok(
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000007a2');
 select throws_ok(
-  $$ select set_contract_billing_options(pg_temp.id('c_sabine'), 'X', false, 'list', null) $$,
+  $$ select set_contract_billing_options(pg_temp.id('c_sabine'), 'X', 'list', null) $$,
   'not_authorized',
   'Studio-Admin darf Vertragsoptionen nicht ändern'
 );
@@ -230,7 +230,7 @@ select is(
   'Provision (2 Kurse über der Schwelle), Abzug und Koordination stehen in extras'
 );
 
--- Lena: 40 € liegt unter der Mindestsumme 50 € → kein Abzug, keine Provision (nicht im Vertrag)
+-- Lena: 40 € liegt unter der Mindestsumme 50 € → kein Abzug, keine Provision (10 TN unter der Schwelle)
 select is(
   (select gross || ' / ' || extras::text from get_billing_preview('00000000-0000-0000-0000-00000000c090', pg_temp.m(), null)
    where trainer_name = 'Lena Probe'),
@@ -304,7 +304,7 @@ select is(
 );
 
 -- ── Gutschrift als eine Summenzeile ────────────────────────────
-select set_contract_billing_options(pg_temp.id('c_lena'), null, false, 'summary', 'Kurskoordination');
+select set_contract_billing_options(pg_temp.id('c_lena'), null, 'summary', 'Kurskoordination');
 
 select is(
   (select string_agg(purpose || ':' || change || ':' || net, ', ' order by purpose)

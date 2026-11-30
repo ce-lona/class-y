@@ -1,4 +1,4 @@
--- pgTAP-Test für Personal › Person › Stammdaten (Migration 20261201000000_member_master_data_admin):
+-- pgTAP-Test für Personal › Person › Stammdaten (Migration 20261201004000_member_master_data_admin):
 -- nur Firmen-/Plattform-Admins, nur Personen mit angenommener Vereinbarung oder Rolle in der Firma,
 -- Firma-Eingabe gilt als bestätigt, IBAN wird geprüft.
 begin;

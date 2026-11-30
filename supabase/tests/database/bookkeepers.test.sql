@@ -264,7 +264,7 @@ select throws_ok(
 );
 update company_billing_rules set payer_name = 'Gehackt' where company_id = '00000000-0000-0000-0000-00000000bc01';
 select throws_ok(
-  $$ select set_contract_billing_options('00000000-0000-0000-0000-00000000be01', 'P-1', true, null, null) $$,
+  $$ select set_contract_billing_options('00000000-0000-0000-0000-00000000be01', 'P-1', null, null) $$,
   'P0001', null,
   'Buchhaltung ändert keine Vertrags-Abrechnungsoptionen'
 );

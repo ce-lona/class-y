@@ -108,14 +108,14 @@ reset role;
 
 -- 4) Zusammengefasste Gutschrift mit eigener Bezeichnung.
 insert into contracts (id, company_id, trainer_id, employment_type, rate_model, rate_amount,
-                       valid_from, status, accepted_at, confirmed_at, provision_enabled)
+                       valid_from, status, accepted_at, confirmed_at)
 values
   ('00000000-0000-0000-0000-00000000f4c1', '00000000-0000-0000-0000-00000000f090',
    '00000000-0000-0000-0000-0000000019b1', 'freelancer', 'per_course', 30, pg_temp.m() - 30,
-   'active', now(), now(), true),
+   'active', now(), now()),
   ('00000000-0000-0000-0000-00000000f4c2', '00000000-0000-0000-0000-00000000f090',
    '00000000-0000-0000-0000-0000000019b2', 'minijob', 'hourly', 15, pg_temp.m() - 30,
-   'active', now(), now(), false);
+   'active', now(), now());
 update profiles set full_name = 'Frida Frei' where id = '00000000-0000-0000-0000-0000000019b1';
 update profiles set full_name = 'Mia Mini' where id = '00000000-0000-0000-0000-0000000019b2';
 insert into company_billing_settings (company_id, employee_statements)

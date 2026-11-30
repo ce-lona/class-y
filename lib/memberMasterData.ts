@@ -4,7 +4,7 @@ import type { ProfileCountry } from "@/lib/profiles";
 /**
  * Stammdaten einer Person aus Sicht der Firma (Personal › Person). Lesen und Schreiben nur für
  * Firmen-/Plattform-Admins und erst nach Annahme der Vereinbarung bzw. bei einer Rolle in der
- * Firma (Migration 20261201000000_member_master_data_admin). Speichern durch die Firma gilt als
+ * Firma (Migration 20261201004000_member_master_data_admin). Speichern durch die Firma gilt als
  * bestätigt.
  */
 export interface MemberMasterData {

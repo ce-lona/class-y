@@ -447,7 +447,6 @@ function SupplierInlineForm({
       await set.mutateAsync({
         contractId: options.contract_id,
         supplierNumber: supplier,
-        provisionEnabled: options.provision_enabled,
         creditNoteForm: options.credit_note_form,
         creditNoteLabel: options.credit_note_label,
       });

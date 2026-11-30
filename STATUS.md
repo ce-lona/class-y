@@ -19,11 +19,14 @@ Regeln für alle Agenten:
   offene Punkte mit Aktion (Freigeben, Antrag, Bestätigen); Rolle und Rechte, Vereinbarung und
   Stammdaten je mit eigenem Bearbeiten; Rückfrage mit Auswirkungen beim Speichern; Datenauskunft und
   Konto löschen in der Fußzeile. Alte `team-member-panel.tsx`/`contract-billing-options.tsx` entfernt.
-- [x] Migration `20261201000000_member_master_data_admin.sql`: Firmen-Admins lesen/pflegen Stammdaten
+- [x] Migration `20261201004000_member_master_data_admin.sql`: Firmen-Admins lesen/pflegen Stammdaten
   (gilt als bestätigt), pgTAP `member_master_data_admin.test.sql`.
-- [x] Migration `20261201001000_billing_number_auto_provision_company.sql`: Abrechnungsnummer wird
-  automatisch fortlaufend je Firma vergeben (bestehende bleiben), Provision nur nach Firmenregeln.
-  pgTAP `billing_number_auto.test.sql`, `provision_employees.test.sql` angepasst.
+- [x] Migration `20261201001000_billing_number_auto.sql`: Abrechnungsnummer wird
+  automatisch fortlaufend je Firma vergeben (bestehende bleiben), pgTAP `billing_number_auto.test.sql`.
+- [x] Migration `20261201004500_provision_company_rules_only.sql`: Spalte `contracts.provision_enabled`
+  gelöscht, `billing_compute`, `get_billing_export`, `get_payroll` rechnen Provision nur nach den
+  Firmenregeln (bei gültiger Vereinbarung am Kurstag); `get/set_contract_billing_options` ohne Provision.
+  pgTAP `billing_blocks`, `bookkeepers`, `provision_employees`, `billing_settings_redesign` angepasst.
 - [x] Einstellungen: Bereich Datenschutz entfernt, Firmenexport unter Firma.
 - [ ] Vor `supabase db push --linked`: Dry Run `scripts/oneoff/dryrun_billing_number_provision.sql`
   (wen betrifft Provision/Nummern) und OK von Jennifer. CI (pgTAP/E2E) nach dem Push prüfen; lokal

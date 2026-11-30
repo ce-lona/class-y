@@ -37,16 +37,16 @@ begin
 end;
 $$;
 
--- Angestellte wie nach dem Import: aktiv, bestätigt, Provision im Vertrag.
+-- Angestellte wie nach dem Import: aktiv, bestätigt (Provision kommt aus den Firmenregeln).
 insert into contracts (id, company_id, trainer_id, employment_type, rate_model, rate_amount,
-                       valid_from, status, accepted_at, confirmed_at, provision_enabled, supplier_number)
+                       valid_from, status, accepted_at, confirmed_at, supplier_number)
 values
   ('00000000-0000-0000-0000-00000000e4c1', '00000000-0000-0000-0000-00000000e090',
    '00000000-0000-0000-0000-0000000009b1', 'minijob', 'hourly', 15, pg_temp.m() - 30,
-   'active', now(), now(), true, 'M-1'),
+   'active', now(), now(), 'M-1'),
   ('00000000-0000-0000-0000-00000000e4c2', '00000000-0000-0000-0000-00000000e090',
    '00000000-0000-0000-0000-0000000009b2', 'festangestellt', 'fixed', 2400, pg_temp.m() - 30,
-   'active', now(), now(), true, 'F-1');
+   'active', now(), now(), 'F-1');
 update profiles set full_name = 'Mia Mini' where id = '00000000-0000-0000-0000-0000000009b1';
 update profiles set full_name = 'Fred Fest' where id = '00000000-0000-0000-0000-0000000009b2';
 
@@ -98,7 +98,7 @@ select is(
 );
 
 reset role;
--- Provision gilt nur nach Firmenregeln (20261201001000): ausschalten nur über die Regel.
+-- Provision gilt nur nach Firmenregeln (20261201004500): ausschalten nur über die Regel.
 update company_billing_rules set provision_enabled = false where company_id = '00000000-0000-0000-0000-00000000e090';
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 select is(
