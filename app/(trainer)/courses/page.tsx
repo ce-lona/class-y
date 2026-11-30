@@ -999,7 +999,15 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
         </span>
         <span className="col-start-2 row-start-3 flex flex-wrap items-center gap-1.5 sm:col-start-3 sm:row-start-1 sm:row-span-2 sm:justify-end lg:col-start-4 lg:row-span-1">
           {/* „Zu bestätigen“ zeigen Gruppe und Bestätigen-Knopf schon */}
-          {state !== "open" && <StatePill state={state} />}
+          {state === "done" ? (
+            // „Gegeben“ nur als Häkchen; der Text bleibt für Screenreader
+            <span className="inline-flex items-center text-success" title={stateLabel.done}>
+              <Check className="size-4" aria-hidden="true" />
+              <span className="sr-only">{stateLabel.done}</span>
+            </span>
+          ) : (
+            state !== "open" && <StatePill state={state} />
+          )}
           {canSubstitute && (
             <Button
               type="button"
