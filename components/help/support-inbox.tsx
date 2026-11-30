@@ -194,13 +194,13 @@ export function SupportInbox({
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
                   selectedFilter
-                    ? "border-foreground bg-foreground text-background"
+                    ? "border-primary/40 bg-accent text-accent-foreground"
                     : "border-border bg-card text-foreground/80 hover:border-muted-foreground",
                 )}
               >
                 {t.help.inbox.filters[f]}
                 {n !== undefined && (
-                  <span className={cn("font-bold tabular-nums", selectedFilter ? "text-background/75" : "text-muted-foreground")}>
+                  <span className={cn("font-bold tabular-nums", selectedFilter ? "text-accent-foreground/70" : "text-muted-foreground")}>
                     {n}
                   </span>
                 )}
