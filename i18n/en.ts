@@ -821,6 +821,8 @@ export const en: Messages = {
     participantsLabel: "Participants",
     participantsShort: "{count} part.",
     participantsColumn: "Part.",
+    editParticipants: "Edit",
+    participantsBilled: "A credit note already exists for this month. The number of participants can no longer be changed.",
     participantsRequired: "Please enter the number of participants.",
     participantsInvalid: "Please enter a number between 0 and 999.",
     participantsLess: "One person less",

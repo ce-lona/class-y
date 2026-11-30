@@ -58,7 +58,7 @@ select is(
      and p.proname in ('get_trainer_studios', 'get_trainer_studio_slots', 'get_my_course_sessions',
                        'get_my_substitutions', 'get_open_substitutions', 'get_my_team_teach_invites',
                        'get_company_colleagues', 'get_my_contracts', 'get_my_billing_documents',
-                       'get_my_billing_companies', 'get_billing_export')
+                       'get_my_billing_companies', 'get_billing_export', 'get_my_billed_months')
      and (p.prosrc like '%auth.uid()%' or p.prosrc not like '%effective_user_id()%')),
   0,
   '„Meine“-Lesefunktionen nutzen effective_user_id() statt auth.uid()'

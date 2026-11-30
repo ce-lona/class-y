@@ -235,6 +235,37 @@ export async function respondTeamTeach(inviteId: string, accept: boolean): Promi
   if (error) throw error;
 }
 
+/** Teilnehmerzahl eines gegebenen Kurses nachträglich ändern (DB sperrt nach Gutschrift: course_session_billed). */
+export async function updateParticipantCount(input: { sessionId: string; count: number | null }): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("course_sessions")
+    .update({ participant_count: input.count })
+    .eq("id", input.sessionId);
+  if (error) throw error;
+}
+
+/** Monat mit gültigem Beleg (Gutschrift/Abrechnung); studio_id null = ganze Company. */
+export type BilledMonth = { company_id: string; studio_id: string | null; month: string };
+
+export async function getMyBilledMonths(): Promise<BilledMonth[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_my_billed_months");
+  if (error) throw error;
+  return (data ?? []) as BilledMonth[];
+}
+
+/** Ist der Kurs schon abgerechnet? Dann ist die Teilnehmerzahl gesperrt. */
+export function isSessionBilled(
+  billed: BilledMonth[] | undefined,
+  s: { company_id: string; studio_id: string; isoDate: string }
+): boolean {
+  const month = `${s.isoDate.slice(0, 7)}-01`;
+  return (billed ?? []).some(
+    (b) => b.company_id === s.company_id && b.month === month && (b.studio_id == null || b.studio_id === s.studio_id)
+  );
+}
+
 export async function deleteCourseSession(sessionId: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("course_sessions").delete().eq("id", sessionId);

@@ -11,6 +11,7 @@ import {
   Check,
   Clock,
   FileText,
+  Pencil,
   MapPin,
   Plus,
   Repeat,
@@ -39,12 +40,14 @@ import {
   useDeleteCourseSession,
   useInviteTeamTeach,
   useLogCourseSession,
+  useMyBilledMonths,
   useMyCourseSessions,
   useMyTeamTeachInvites,
   useRespondTeamTeach,
   useTrainerStudios,
   useTrainerStudioSlots,
   useUpdateCourseSessionStatus,
+  useUpdateParticipantCount,
 } from "@/hooks/useCourseSessions";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
@@ -67,6 +70,7 @@ import {
 import {
   courseSessionErrorCode,
   hasCourseStarted,
+  isSessionBilled,
   type MyCourseSession,
   type TrainerStudio,
   type TrainerStudioSlot,
@@ -897,6 +901,10 @@ type RowActions = {
   /** „Gegeben“ direkt aus der Zeile, mit Teilnehmerzahl, falls die Firma sie erfasst. */
   onConfirm: (item: WeekSlotOccurrence, participants: number | null) => void;
   participantsMode: (studioId: string) => TrainerStudio["participants_mode"];
+  /** Teilnehmerzahl eines gegebenen Kurses ändern; true bei Erfolg. */
+  onEditParticipants: (item: WeekSlotOccurrence, participants: number | null) => Promise<boolean>;
+  /** Abgerechnet (Gutschrift/Abrechnung vorhanden): Teilnehmerzahl gesperrt. */
+  isBilled: (item: WeekSlotOccurrence) => boolean;
   busy: boolean;
 };
 
@@ -915,6 +923,9 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   const tnMode = actions.participantsMode(item.slot.studio_id);
   const [tn, setTn] = useState("");
   const [tnError, setTnError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  // Gegebene Kurse: TN-Zahl nachträglich bearbeiten, solange noch kein Beleg existiert.
+  const canEditTn = state === "done" && tnMode !== "off" && !actions.isBilled(item);
 
   const showTnInput = canQuickConfirm && tnMode !== "off";
   const tnInput = (className: string) => (
@@ -938,6 +949,10 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
     const err = participantsError(tnMode, tn);
     setTnError(err);
     if (err) return;
+    if (editing) {
+      void actions.onEditParticipants(item, parseParticipants(tn)).then((ok) => ok && setEditing(false));
+      return;
+    }
     actions.onConfirm(item, tnMode === "off" ? null : parseParticipants(tn));
   }
   const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
@@ -1034,7 +1049,49 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
               <span>{t.trainer.markCancelled}</span>
             </Button>
           )}
-          {showTnInput && tnInput("")}
+          {(showTnInput || editing) && tnInput("")}
+          {editing && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                disabled={actions.busy}
+                onClick={confirm}
+                className="relative z-10 h-7 px-2.5 text-xs"
+              >
+                {t.common.save}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setEditing(false);
+                  setTnError(null);
+                }}
+                className="relative z-10 h-7 px-2 text-xs"
+              >
+                {t.common.cancel}
+              </Button>
+            </>
+          )}
+          {canEditTn && !editing && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={actions.busy}
+              onClick={() => {
+                setTn(item.session?.participant_count != null ? String(item.session.participant_count) : "");
+                setTnError(null);
+                setEditing(true);
+              }}
+              className="relative z-10 h-7 gap-1 px-2 text-xs"
+            >
+              <Pencil className="size-3.5 text-muted-foreground" />
+              <span>{t.trainer.editParticipants}</span>
+            </Button>
+          )}
           {state === "open" && (
             <Button
               type="button"
@@ -1110,6 +1167,8 @@ export default function TrainerCoursesPage() {
   const deleteSession = useDeleteCourseSession();
   const logAll = useLogCourseSession();
   const updateSessionStatus = useUpdateCourseSessionStatus();
+  const updateParticipants = useUpdateParticipantCount();
+  const { data: billedMonths } = useMyBilledMonths();
   const respondSub = useRespondSubstitution();
   const respondTeamTeach = useRespondTeamTeach();
   const cancelTeamTeach = useCancelTeamTeach();
@@ -1394,6 +1453,27 @@ export default function TrainerCoursesPage() {
     }
   }
 
+  /** Teilnehmerzahl eines gegebenen Kurses nachträglich ändern (gesperrt nach Gutschrift). */
+  async function editParticipants(item: WeekSlotOccurrence, participants: number | null): Promise<boolean> {
+    if (!item.session) return false;
+    setActionError(null);
+    try {
+      await updateParticipants.mutateAsync({ sessionId: item.session.id, count: participants });
+      return true;
+    } catch (error) {
+      console.error(error);
+      const code = courseSessionErrorCode(error);
+      setActionError(
+        code === "course_session_billed"
+          ? t.trainer.participantsBilled
+          : code === "participants_required"
+            ? t.trainer.participantsRequired
+            : t.trainer.saveError
+      );
+      return false;
+    }
+  }
+
   /** Schnellaktion „Ausgefallen“ aus der Liste (ohne Notiz; die geht im Detail). */
   async function quickCancel(item: WeekSlotOccurrence) {
     setActionError(null);
@@ -1426,9 +1506,16 @@ export default function TrainerCoursesPage() {
     onSubstitute: setSubDrawerItem,
     onCancel: quickCancel,
     onConfirm: quickConfirm,
+    onEditParticipants: editParticipants,
+    isBilled: (item) =>
+      isSessionBilled(billedMonths, {
+        company_id: item.slot.company_id,
+        studio_id: item.slot.studio_id,
+        isoDate: item.isoDate,
+      }),
     participantsMode: (studioId) =>
       trainerStudios?.find((st) => st.studio_id === studioId)?.participants_mode ?? "off",
-    busy: logAll.isPending || updateSessionStatus.isPending,
+    busy: logAll.isPending || updateSessionStatus.isPending || updateParticipants.isPending,
   };
 
   async function handleRemove(sessionId: string) {

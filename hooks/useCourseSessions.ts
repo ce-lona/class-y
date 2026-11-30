@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelTeamTeach,
   deleteCourseSession,
+  getMyBilledMonths,
   getMyCourseSessions,
   getMyTeamTeachInvites,
   getStudioColleagues,
@@ -11,6 +12,7 @@ import {
   logCourseSession,
   respondTeamTeach,
   updateCourseSessionStatus,
+  updateParticipantCount,
 } from "@/lib/courseSessions";
 
 export function useTrainerStudios() {
@@ -51,6 +53,24 @@ export function useUpdateCourseSessionStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
     },
+  });
+}
+
+export function useUpdateParticipantCount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateParticipantCount,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
+    },
+  });
+}
+
+/** Monate mit Gutschrift/Abrechnung: dort ist die Teilnehmerzahl nicht mehr änderbar. */
+export function useMyBilledMonths() {
+  return useQuery({
+    queryKey: ["course-sessions", "billed-months"],
+    queryFn: getMyBilledMonths,
   });
 }
 
