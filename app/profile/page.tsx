@@ -303,7 +303,7 @@ function ProfileContent() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5 px-4 py-6 sm:px-8 sm:py-8">
+    <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5 px-4 pt-6 pb-24 sm:px-8 sm:pt-8 md:pb-8">
       <div>
         <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.profilePage.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t.profileCards.subtitle}</p>
