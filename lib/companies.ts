@@ -109,3 +109,19 @@ export async function updateCompanyMasterData(id: string, input: CompanyMasterDa
   const { error } = await supabase.from("companies").update(input).eq("id", id);
   if (error) throw error;
 }
+
+/**
+ * Firmierung zur Anzeige. legal_name enthält die Rechtsform bereits („bene System GmbH“); legal_form
+ * kommt nur dazu, wenn sie dort noch nicht am Ende steht (sonst „bene System GmbH GmbH“).
+ */
+export function companyLegalName(company: {
+  name: string;
+  legal_name?: string | null;
+  legal_form?: string | null;
+}): string {
+  const base = (company.legal_name || company.name).trim();
+  const form = company.legal_form?.trim();
+  if (!form) return base;
+  const hasForm = base.toLowerCase() === form.toLowerCase() || base.toLowerCase().endsWith(` ${form.toLowerCase()}`);
+  return hasForm ? base : `${base} ${form}`;
+}

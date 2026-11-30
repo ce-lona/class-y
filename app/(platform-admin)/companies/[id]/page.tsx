@@ -53,6 +53,7 @@ import { CompanyPlatformPricingCard } from "@/components/platform-invoices/prici
 import { CompanyOffboardingCard } from "@/components/privacy/company-offboarding-card";
 import { CompanyPrivacyPanel } from "@/components/privacy/company-privacy-panel";
 import { formatAddress } from "@/lib/address";
+import { companyLegalName } from "@/lib/companies";
 import { formatEuro, formatMonth } from "@/lib/billingExport";
 import { formatIban } from "@/lib/creditNotes";
 import { fillTemplate, formatDateDE } from "@/lib/format";
@@ -382,8 +383,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                 <CompanyBadge id={company.id} name={company.name} className="size-9 rounded-[9px] text-sm" />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">
-                    {company.legal_name || company.name}
-                    {company.legal_form ? ` ${company.legal_form}` : ""}
+                    {companyLegalName(company)}
                   </span>
                   <span className="block truncate text-[12.5px] text-muted-foreground">{companyAddress || "–"}</span>
                 </span>

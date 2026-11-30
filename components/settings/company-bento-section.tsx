@@ -32,7 +32,7 @@ import {
   useUpdateCompanyMasterData,
   useUploadCompanyLogo,
 } from "@/hooks/useCompanies";
-import type { Company, CompanyMasterData } from "@/lib/companies";
+import { companyLegalName, type Company, type CompanyMasterData } from "@/lib/companies";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { CompanyLogoError, LOGO_ACCEPTED_TYPES } from "@/lib/companyLogo";
 import { formatIban, isValidIban } from "@/lib/creditNotes";
@@ -779,9 +779,9 @@ export function CompanyBentoSection({
                 <div>
                   <dt className="text-xs text-muted-foreground">{M.legalName}</dt>
                   <dd className="mt-0.5 font-semibold">
-                    {[fullCompany?.legal_name, fullCompany?.legal_form && `(${fullCompany.legal_form})`]
-                      .filter(Boolean)
-                      .join(" ") || "—"}
+                    {fullCompany?.legal_name || fullCompany?.legal_form
+                      ? companyLegalName({ name: company.name, legal_name: fullCompany?.legal_name, legal_form: fullCompany?.legal_form })
+                      : "—"}
                   </dd>
                 </div>
                 <div>
