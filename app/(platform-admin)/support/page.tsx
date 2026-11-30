@@ -21,7 +21,7 @@ export default function SupportPage() {
       subtitle={t.platformAdmin.supportSubtitle}
       titleExtra={<SupportStateToggle state={state} onChange={setState} />}
     >
-      <SupportInbox state={state} onStateChange={setState} initialSelected={selected} />
+      <SupportInbox state={state} initialSelected={selected} />
     </PlatformPage>
   );
 }

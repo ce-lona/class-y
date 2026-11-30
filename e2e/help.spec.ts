@@ -57,6 +57,13 @@ test("Support: Empfänger pflegen, Nachricht senden, im Posteingang beantworten"
   await expect(item).toBeVisible();
   await item.click();
   await expect(detail.getByText(text)).toBeVisible();
+
+  // Interne Notiz anlegen, erscheint im Verlauf unter der Nachricht
+  const note = `E2E-Notiz ${Date.now()}`;
+  await detail.getByRole("textbox", { name: "Interne Notiz" }).fill(note);
+  await detail.getByRole("button", { name: "Notiz speichern" }).click();
+  await expect(detail.getByTestId("support-note").filter({ hasText: note })).toBeVisible();
+
   await detail.getByRole("button", { name: "Als beantwortet markieren" }).click();
   await expect(item).toHaveCount(0);
   await page.getByRole("button", { name: /^Beantwortet/ }).click();

@@ -1,8 +1,10 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  addSupportNote,
   addSupportRecipient,
   getSupportInboxCounts,
   getSupportInboxPage,
+  getSupportNotes,
   getSupportRecipients,
   markOnboardingSeen,
   removeSupportRecipient,
@@ -89,5 +91,21 @@ export function useMarkOnboardingSeen() {
       );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["profile", "me"] }),
+  });
+}
+
+export function useSupportNotes(messageId: string | null) {
+  return useQuery({
+    queryKey: ["support-messages", "notes", messageId],
+    enabled: !!messageId,
+    queryFn: () => getSupportNotes(messageId!),
+  });
+}
+
+export function useAddSupportNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, body }: { messageId: string; body: string }) => addSupportNote(messageId, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["support-messages"] }),
   });
 }

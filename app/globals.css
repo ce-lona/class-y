@@ -45,6 +45,8 @@
   --color-success-bg: var(--success-bg);
   --color-warning: var(--warning);
   --color-warning-bg: var(--warning-bg);
+  --color-note: var(--note);
+  --color-note-bg: var(--note-bg);
   --color-link-400: var(--link-400);
   --color-link-500: var(--link-500);
   --color-link-600: var(--link-600);
@@ -126,6 +128,9 @@
   --success-bg: #E1F1EC;
   --warning: #9A6203;
   --warning-bg: #FCF1DC;
+  /* Interne Notizen (nur für Admins sichtbar) */
+  --note: #5B4BA8;
+  --note-bg: #F0EEFA;
   --destructive-bg: #FDECEC;
 
   /* Kurstyp-Palette: 8 Töne, bewusst ohne Status-Rot/Grün/Amber */
@@ -208,6 +213,8 @@
   --success-bg: rgba(42, 114, 98, 0.3);
   --warning: #F0B44C;
   --warning-bg: rgba(184, 117, 3, 0.22);
+  --note: #B9AEF0;
+  --note-bg: rgba(120, 100, 220, 0.18);
   --destructive: #F38A8A;
   --destructive-bg: rgba(220, 38, 38, 0.2);
   --course-1: #A3A2F0;

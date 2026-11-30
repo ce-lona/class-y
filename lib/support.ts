@@ -97,6 +97,22 @@ export interface SupportMessage {
   answered_at: string | null;
   sender_email: string | null;
   sender_name: string | null;
+  /** Wer als beantwortet markiert hat (Name oder E-Mail). */
+  answered_by_name: string | null;
+  /** Erste Firma der Absender:in (Admin, Kurskoordination oder aktive Vereinbarung), nach Name. */
+  company_id: string | null;
+  company_name: string | null;
+  company_count: number;
+  note_count: number;
+}
+
+/** Interne Notiz eines Plattform-Admins zu einer Support-Nachricht. */
+export interface SupportNote {
+  id: string;
+  body: string;
+  created_at: string;
+  author_id: string | null;
+  author_name: string | null;
 }
 
 export type SupportInboxState = "open" | "answered" | "all";
@@ -161,6 +177,23 @@ export async function setSupportMessageAnswered(id: string, answered: boolean): 
   const { error } = await supabase.rpc("set_support_message_answered", {
     p_id: id,
     p_answered: answered,
+  });
+  if (error) throw error;
+}
+
+/** Interne Notizen zu einer Nachricht, älteste zuerst (nur Plattform-Admins). */
+export async function getSupportNotes(messageId: string): Promise<SupportNote[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("support_message_notes", { p_message_id: messageId });
+  if (error) throw error;
+  return (data ?? []) as SupportNote[];
+}
+
+export async function addSupportNote(messageId: string, body: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("add_support_message_note", {
+    p_message_id: messageId,
+    p_body: body,
   });
   if (error) throw error;
 }

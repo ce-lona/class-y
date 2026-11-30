@@ -1,14 +1,18 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
-import { AlertCircle, ChevronLeft, Paperclip, Reply } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, Check, ChevronLeft, Copy, Mail, Paperclip, Reply } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CompanyBadge } from "@/components/app-shell/company-badge";
 import { NoSearchResults, SearchInput } from "@/components/list-toolbar";
 import { StatusPill } from "@/components/platform/compact";
 import {
+  useAddSupportNote,
   useSetSupportMessageAnswered,
   useSupportInbox,
   useSupportInboxCounts,
+  useSupportNotes,
 } from "@/hooks/useSupport";
 import {
   isUndelivered,
@@ -17,11 +21,12 @@ import {
   type SupportInboxState,
   type SupportMessage,
 } from "@/lib/support";
+import { fillTemplate, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
 export const SUPPORT_STATES: SupportInboxState[] = ["open", "answered", "all"];
-const FILTERS: SupportInboxFilter[] = ["all", "undelivered", "question", "problem", "idea", "other"];
+const FILTERS: SupportInboxFilter[] = ["all", "question", "problem", "idea", "other", "undelivered"];
 
 type Group = "today" | "yesterday" | "week" | "month" | "older";
 
@@ -62,9 +67,28 @@ function filterCount(counts: SupportInboxCounts | undefined, filter: SupportInbo
   return counts?.[filter];
 }
 
-/** Erste Zeile der Nachricht als Vorschau. */
+/** Vorschau für Listen: Nachricht ohne Begrüßungszeile, Zeilenumbrüche als Leerzeichen. */
 export function firstLine(text: string) {
-  return text.split("\n").find((l) => l.trim()) ?? "";
+  const withoutGreeting = text.replace(/^\s*(hallo|hi|hey|liebe[sr]?|guten (tag|morgen|abend))\b[^\n]*\n+/i, "");
+  return (withoutGreeting.trim() ? withoutGreeting : text).replace(/\s+/g, " ").trim();
+}
+
+function senderLabel(m: SupportMessage) {
+  return m.sender_name || m.sender_email || "–";
+}
+
+/** Rotes Warn-Icon für Nachrichten, die nicht per E-Mail angekommen sind. */
+export function UndeliveredIcon({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn("inline-flex shrink-0 text-destructive", className)}
+      title={t.platformAdmin.undelivered}
+      aria-label={t.platformAdmin.undelivered}
+      role="img"
+    >
+      <AlertTriangle className="size-[15px]" />
+    </span>
+  );
 }
 
 /** Offen / Beantwortet / Alle als Segment-Schalter (steht neben dem Seitentitel). */
@@ -106,16 +130,15 @@ export function SupportStateToggle({
 }
 
 /**
- * Posteingang des Kontaktformulars wie im Mailprogramm: Themen-Pills und Suche über der geteilten
- * Ansicht, links die Liste (Seiten zu je 20), rechts die gewählte Nachricht.
+ * Posteingang des Kontaktformulars: Themen-Pills und Suche über der geteilten Ansicht, links eine
+ * einzeilige Liste (Seiten zu je 20, Häkchen zum Abhaken), rechts die Nachricht über die volle
+ * Breite mit Absenderzeile, Verlauf (Nachricht, interne Notizen, beantwortet) und Notizfeld.
  */
 export function SupportInbox({
   state,
-  onStateChange,
   initialSelected,
 }: {
   state: SupportInboxState;
-  onStateChange: (next: SupportInboxState) => void;
   initialSelected?: string | null;
 }) {
   const [filter, setFilter] = useState<SupportInboxFilter>("all");
@@ -134,7 +157,6 @@ export function SupportInbox({
 
   const messages = useMemo(() => inbox.data?.pages.flat() ?? [], [inbox.data]);
   const total = filterCount(counts, filter);
-  const undeliveredOpen = counts?.undelivered_open ?? 0;
   const filtered = filter !== "all" || deferredSearch.trim() !== "";
   const selected = messages.find((m) => m.id === selectedId) ?? messages[0] ?? null;
 
@@ -194,35 +216,8 @@ export function SupportInbox({
         />
       </div>
 
-      {undeliveredOpen > 0 && (
-        <div className="flex items-center gap-2.5 rounded-lg bg-destructive-bg px-3 py-2 text-sm text-destructive">
-          <AlertCircle className="size-4 shrink-0" />
-          <p className="min-w-0 flex-1">
-            <span className="font-semibold">
-              {undeliveredOpen === 1
-                ? t.help.inbox.undeliveredOne
-                : t.help.inbox.undeliveredMany.replace("{count}", String(undeliveredOpen))}
-            </span>{" "}
-            {t.help.inbox.undeliveredRest}
-          </p>
-          <button
-            type="button"
-            className="shrink-0 font-bold underline-offset-2 hover:underline"
-            onClick={() => {
-              if (filter === "undelivered") setFilter("all");
-              else {
-                onStateChange("open");
-                setFilter("undelivered");
-              }
-            }}
-          >
-            {filter === "undelivered" ? t.help.inbox.undeliveredShowAll : t.help.inbox.undeliveredShow}
-          </button>
-        </div>
-      )}
-
       <section
-        className="grid min-h-[560px] overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]"
+        className="grid overflow-hidden rounded-xl border border-border bg-card lg:h-[max(560px,calc(100dvh-220px))] lg:grid-cols-[minmax(320px,440px)_minmax(0,1fr)]"
         data-testid="support-inbox"
       >
         <div
@@ -244,10 +239,10 @@ export function SupportInbox({
               </p>
             )
           ) : (
-            <div className="max-h-[680px] overflow-y-auto" aria-label={t.help.inbox.title} role="list">
+            <div className="min-h-0 flex-1 overflow-y-auto max-lg:max-h-[560px]" aria-label={t.help.inbox.title} role="list">
               {groups.map(({ group, items }) => (
                 <div key={group} role="presentation">
-                  <h3 className="px-3.5 pt-2.5 pb-1 text-[11.5px] font-bold tracking-[0.06em] text-muted-foreground uppercase">
+                  <h3 className="sticky top-0 z-10 bg-card px-3 pt-2 pb-1 text-[11px] font-bold tracking-[0.06em] text-muted-foreground uppercase">
                     {t.help.inbox.groups[group]}
                   </h3>
                   {items.map((m) => (
@@ -265,7 +260,7 @@ export function SupportInbox({
                 </div>
               ))}
               {(inbox.hasNextPage || (total ?? 0) > messages.length) && (
-                <div className="flex items-center justify-between gap-3 border-t border-border px-3.5 py-2.5 text-[13px]">
+                <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2.5 text-[13px]">
                   <span className="text-muted-foreground">
                     {t.help.inbox.shownOf
                       .replace("{shown}", String(messages.length))
@@ -287,9 +282,9 @@ export function SupportInbox({
           )}
         </div>
 
-        <div className={cn("min-w-0", !(showDetail && selected) && "max-lg:hidden")}>
+        <div className={cn("min-h-0 min-w-0 overflow-y-auto", !(showDetail && selected) && "max-lg:hidden")}>
           {selected ? (
-            <MessageDetail message={selected} onBack={() => setShowDetail(false)} />
+            <MessageDetail key={selected.id} message={selected} onBack={() => setShowDetail(false)} />
           ) : (
             messages.length > 0 && (
               <p className="m-auto p-10 text-center text-sm text-muted-foreground">{t.platformAdmin.pickMessage}</p>
@@ -298,6 +293,32 @@ export function SupportInbox({
         </div>
       </section>
     </div>
+  );
+}
+
+/** Häkchen zum Abhaken (bzw. Wiederöffnen) direkt in der Liste. */
+function AnsweredToggle({ message: m }: { message: SupportMessage }) {
+  const setAnswered = useSetSupportMessageAnswered();
+  const answered = !!m.answered_at;
+  const label = answered ? t.help.inbox.reopen : t.help.inbox.markAnswered;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={answered}
+      disabled={setAnswered.isPending}
+      onClick={() => setAnswered.mutate({ id: m.id, answered: !answered })}
+      data-testid="support-row-toggle"
+      className={cn(
+        "relative z-10 grid size-[26px] shrink-0 place-items-center rounded-md border transition-colors disabled:opacity-60",
+        answered
+          ? "border-transparent bg-success-bg text-success hover:bg-muted hover:text-muted-foreground"
+          : "border-border bg-card text-muted-foreground hover:border-success hover:bg-success-bg hover:text-success",
+      )}
+    >
+      <Check className="size-3.5" />
+    </button>
   );
 }
 
@@ -313,69 +334,105 @@ function MessageRow({
   onSelect: () => void;
 }) {
   const answered = !!m.answered_at;
-  const undelivered = isUndelivered(m.mail_status);
   return (
-    <button
-      type="button"
+    <div
       role="listitem"
-      aria-current={selected || undefined}
-      onClick={onSelect}
       data-testid="support-message"
       className={cn(
-        "block w-full border-b border-l-3 border-b-border/60 border-l-transparent px-3.5 py-2 text-left transition-colors hover:bg-muted/50",
+        "relative flex items-center gap-2 border-b border-l-3 border-b-border/60 border-l-transparent py-1.5 pr-3 pl-2.5 text-[13.5px] transition-colors hover:bg-muted/50",
         selected && "border-l-primary bg-accent hover:bg-accent",
       )}
     >
-      <span className="flex items-baseline gap-2">
-        <span className={cn("min-w-0 truncate", answered ? "font-medium text-muted-foreground" : "font-bold")}>
-          {m.sender_name || m.sender_email || "–"}
+      <span
+        aria-hidden="true"
+        className={cn("size-[7px] shrink-0 rounded-full", answered ? "bg-border" : "bg-warning")}
+      />
+      {m.company_id && m.company_name ? (
+        <CompanyBadge id={m.company_id} name={m.company_name} className="size-[22px] rounded-md text-[10px]" />
+      ) : (
+        <span aria-hidden="true" className="size-[22px] shrink-0" />
+      )}
+      <button
+        type="button"
+        aria-current={selected || undefined}
+        onClick={onSelect}
+        className="flex min-w-0 flex-1 items-center gap-2 text-left after:absolute after:inset-0"
+      >
+        <span
+          className={cn(
+            "max-w-[150px] shrink-0 truncate",
+            answered ? "font-medium text-muted-foreground" : "font-bold",
+          )}
+        >
+          {senderLabel(m)}
         </span>
-        {undelivered && !answered && (
-          <span
-            className="shrink-0 rounded-md border border-border px-1.5 text-[11px] font-semibold text-muted-foreground"
-            title={t.help.inbox.status[m.mail_status]}
-          >
-            {t.platformAdmin.onlyHere}
-          </span>
-        )}
-        <span className="ml-auto shrink-0 text-[12.5px] text-muted-foreground" title={formatFull(m.created_at)}>
-          {formatSupportTime(m.created_at, group)}
+        <span className="min-w-0 truncate text-[13px] text-muted-foreground">
+          {t.help.inbox.filters[m.topic]} · {firstLine(m.message)}
         </span>
+      </button>
+      {isUndelivered(m.mail_status) && <UndeliveredIcon className="relative z-10" />}
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={formatFull(m.created_at)}>
+        {formatSupportTime(m.created_at, group)}
       </span>
-      <span className="block truncate text-[13px] text-muted-foreground">
-        {t.help.inbox.filters[m.topic]} · {firstLine(m.message)}
-      </span>
+      <AnsweredToggle message={m} />
+    </div>
+  );
+}
+
+function CopyEmail({ email }: { email: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(id);
+  }, [copied]);
+  const label = copied ? t.platformAdmin.copied : t.platformAdmin.copyEmail;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        navigator.clipboard?.writeText(email).then(() => setCopied(true), () => undefined);
+      }}
+      className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
     </button>
   );
 }
 
 function MessageDetail({ message: m, onBack }: { message: SupportMessage; onBack: () => void }) {
   const setAnswered = useSetSupportMessageAnswered();
+  const { data: notes } = useSupportNotes(m.id);
   const answered = !!m.answered_at;
   const undelivered = isUndelivered(m.mail_status);
   const subject = t.help.inbox.replySubject.replace("{topic}", t.help.contact.topics[m.topic]);
   const D = t.platformAdmin;
+  const name = senderLabel(m);
+
+  // Verlauf: Notizen und „beantwortet“ nach Zeit, nach der Nachricht.
+  const events = useMemo(() => {
+    const list: ({ kind: "note"; at: string; id: string; body: string; author: string | null } | { kind: "answered"; at: string })[] =
+      (notes ?? []).map((n) => ({ kind: "note", at: n.created_at, id: n.id, body: n.body, author: n.author_name }));
+    if (m.answered_at) list.push({ kind: "answered", at: m.answered_at });
+    return list.sort((a, b) => a.at.localeCompare(b.at));
+  }, [notes, m.answered_at]);
 
   return (
-    <article
-      className="flex flex-col gap-3.5 px-5 py-4 sm:px-6"
-      aria-label={t.help.contact.topics[m.topic]}
-      data-testid="support-detail"
-    >
-      <Button type="button" variant="ghost" size="sm" className="self-start lg:hidden" onClick={onBack}>
-        <ChevronLeft />
-        {D.allMessages}
-      </Button>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <h2 className="truncate font-heading text-lg font-bold">{t.help.contact.topics[m.topic]}</h2>
-          {answered ? (
-            <StatusPill tone="ok">{t.help.inbox.answered}</StatusPill>
-          ) : (
-            <StatusPill tone="warn">{t.help.inbox.states.open}</StatusPill>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+    <article className="flex flex-col" aria-label={t.help.contact.topics[m.topic]} data-testid="support-detail">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border/60 bg-card px-4 py-2.5 sm:px-5">
+        <Button type="button" variant="ghost" size="sm" className="lg:hidden" onClick={onBack}>
+          <ChevronLeft />
+          {D.allMessages}
+        </Button>
+        <h2 className="min-w-0 truncate font-heading text-base font-bold">{t.help.contact.topics[m.topic]}</h2>
+        {answered ? (
+          <StatusPill tone="ok">{t.help.inbox.answered}</StatusPill>
+        ) : (
+          <StatusPill tone="warn">{t.help.inbox.states.open}</StatusPill>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <Button
             type="button"
             size="sm"
@@ -383,11 +440,13 @@ function MessageDetail({ message: m, onBack }: { message: SupportMessage; onBack
             disabled={setAnswered.isPending}
             onClick={() => setAnswered.mutate({ id: m.id, answered: !answered })}
           >
+            {!answered && <Check />}
             {answered ? t.help.inbox.reopen : t.help.inbox.markAnswered}
           </Button>
           {m.sender_email && (
             <a
               href={`mailto:${m.sender_email}?subject=${encodeURIComponent(subject)}`}
+              title={D.replyHint}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[0.8125rem] font-semibold text-primary-foreground hover:bg-primary/90"
             >
               <Reply className="size-3.5" />
@@ -397,41 +456,140 @@ function MessageDetail({ message: m, onBack }: { message: SupportMessage; onBack
         </div>
       </div>
 
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-1 text-[13.5px]">
-        <dt className="text-muted-foreground">{D.from}</dt>
-        <dd>
-          <b>{m.sender_name || "–"}</b> · {t.help.roles[m.role]}
-        </dd>
-        <dt className="text-muted-foreground">{D.email}</dt>
-        <dd>
-          {m.sender_email ? (
-            <span className="rounded bg-muted px-1.5 py-px font-mono text-[13px] select-all">{m.sender_email}</span>
-          ) : (
-            "–"
-          )}
-        </dd>
-        <dt className="text-muted-foreground">{D.received}</dt>
-        <dd className="tabular-nums">{formatFull(m.created_at)}</dd>
-        <dt className="text-muted-foreground">{D.delivery}</dt>
-        <dd className={cn(undelivered && !answered && "text-destructive")}>
-          {undelivered ? D.deliveryOnlyHere : t.help.inbox.status[m.mail_status]}
-        </dd>
-        {answered && (
-          <>
-            <dt className="text-muted-foreground">{t.help.inbox.answered}</dt>
-            <dd className="tabular-nums">{formatFull(m.answered_at!)}</dd>
-          </>
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-b border-border/60 bg-muted/35 px-4 py-2 text-[13px] text-muted-foreground sm:px-5">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="grid size-[22px] shrink-0 place-items-center rounded-full bg-muted text-[10px] font-bold text-foreground"
+          >
+            {getInitials(m.sender_name ?? "", m.sender_email ?? "?")}
+          </span>
+          <b className="truncate text-foreground">{name}</b>· {t.help.roles[m.role]}
+        </span>
+        {m.company_id && m.company_name && (
+          <span className="inline-flex items-center gap-1.5">
+            <CompanyBadge id={m.company_id} name={m.company_name} className="size-[22px] rounded-md text-[10px]" />
+            <Link
+              href={`/companies/${m.company_id}`}
+              title={D.openCompany}
+              className="font-semibold text-foreground hover:text-primary"
+            >
+              {m.company_name}
+            </Link>
+            {m.company_count > 1 && <span>{fillTemplate(D.moreCompanies, { count: m.company_count - 1 })}</span>}
+          </span>
         )}
-      </dl>
+        {m.sender_email && (
+          <span className="inline-flex items-center gap-1">
+            <span className="rounded bg-muted px-1.5 py-px font-mono text-[12.5px] text-foreground select-all">
+              {m.sender_email}
+            </span>
+            <CopyEmail email={m.sender_email} />
+          </span>
+        )}
+        <span
+          className={cn("inline-flex items-center gap-1.5", undelivered && "text-destructive")}
+          title={t.help.inbox.status[m.mail_status]}
+        >
+          {undelivered ? <AlertTriangle className="size-3.5" /> : <Mail className="size-3.5" />}
+          {D.delivery[m.mail_status]}
+        </span>
+      </div>
 
-      <div className="max-w-[68ch] rounded-[10px] bg-muted px-4 py-3.5 text-sm whitespace-pre-wrap">{m.message}</div>
+      <div className="flex flex-col gap-2.5 px-4 pt-3.5 pb-5 sm:px-5">
+        <div className="rounded-[10px] bg-muted px-3.5 py-2.5 text-sm">
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground">
+            <b className="text-[13px] text-foreground">{name}</b>
+            <span>
+              {[t.help.roles[m.role], m.company_name].filter(Boolean).join(" · ")}
+            </span>
+            <span className="ml-auto tabular-nums">{formatFull(m.created_at)}</span>
+          </div>
+          <p className="whitespace-pre-wrap">{m.message}</p>
+          {m.attachment_name && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Paperclip className="size-3.5" />
+              {t.help.inbox.attachment}
+            </p>
+          )}
+        </div>
 
-      {m.attachment_name && (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Paperclip className="size-3.5" />
-          {t.help.inbox.attachment}
-        </p>
-      )}
+        {events.map((e) =>
+          e.kind === "note" ? (
+            <div
+              key={e.id}
+              data-testid="support-note"
+              className="ml-[min(48px,6%)] rounded-[10px] border border-dashed border-note/45 bg-note-bg px-3.5 py-2.5 text-sm"
+            >
+              <div className="mb-1 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground">
+                <b className="text-[13px] text-note">{D.note.title}</b>
+                {e.author && <span>{e.author}</span>}
+                <span className="ml-auto tabular-nums">{formatFull(e.at)}</span>
+              </div>
+              <p className="whitespace-pre-wrap">{e.body}</p>
+            </div>
+          ) : (
+            <p
+              key="answered"
+              className="flex items-center gap-2 px-3.5 text-[12.5px] text-muted-foreground before:flex-1 before:border-t before:border-border/60 after:flex-1 after:border-t after:border-border/60"
+            >
+              {m.answered_by_name
+                ? fillTemplate(D.answeredEventBy, { name: m.answered_by_name, date: formatFull(e.at) })
+                : fillTemplate(D.answeredEvent, { date: formatFull(e.at) })}
+            </p>
+          ),
+        )}
+
+        <NoteComposer messageId={m.id} senderFirstName={m.sender_name?.split(" ")[0] ?? null} />
+      </div>
     </article>
+  );
+}
+
+function NoteComposer({ messageId, senderFirstName }: { messageId: string; senderFirstName: string | null }) {
+  const addNote = useAddSupportNote();
+  const [body, setBody] = useState("");
+  const D = t.platformAdmin.note;
+  const empty = body.trim() === "";
+
+  function save() {
+    if (empty) return;
+    addNote.mutate({ messageId, body }, { onSuccess: () => setBody("") });
+  }
+
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-border bg-card focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15">
+      <div className="flex flex-wrap items-center gap-x-2 px-3.5 pt-2 text-[12.5px]">
+        <b className="text-note">{D.title}</b>
+        <span className="text-muted-foreground">
+          {senderFirstName ? fillTemplate(D.hint, { name: senderFirstName }) : D.hintNoName}
+        </span>
+      </div>
+      <textarea
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
+        }}
+        placeholder={D.placeholder}
+        aria-label={D.title}
+        maxLength={5000}
+        rows={3}
+        className="block min-h-[76px] w-full resize-y bg-transparent px-3.5 py-2 text-sm outline-none placeholder:text-muted-foreground"
+      />
+      <div className="flex items-center gap-2 border-t border-border/60 px-2.5 py-1.5">
+        {addNote.isError && <p className="text-[13px] text-destructive">{D.error}</p>}
+        <Button
+          type="button"
+          size="sm"
+          className="ml-auto"
+          disabled={empty || addNote.isPending}
+          disabledReason={empty ? D.empty : null}
+          onClick={save}
+        >
+          {D.save}
+        </Button>
+      </div>
+    </div>
   );
 }

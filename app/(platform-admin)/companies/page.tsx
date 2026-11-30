@@ -32,7 +32,7 @@ import { CompanyBadge } from "@/components/app-shell/company-badge";
 import { SearchInput, matchesSearch } from "@/components/list-toolbar";
 import { HeadingCount, SectionHeading, StatusPill } from "@/components/platform/compact";
 import { AllDoneMark, BannerScene, Kitty, timeOfDay, type TimeOfDay } from "@/components/overview/home-illustrations";
-import { firstLine, formatSupportTime } from "@/components/help/support-inbox";
+import { firstLine, formatSupportTime, UndeliveredIcon } from "@/components/help/support-inbox";
 import { previousMonthInput } from "@/components/platform-invoices/pending-card";
 import { useAuthStore } from "@/store/authStore";
 import { useCompanyStore } from "@/store/companyStore";
@@ -407,16 +407,10 @@ export default function CompaniesPage() {
                         {t.help.inbox.filters[m.topic]} · {firstLine(m.message)}
                       </span>
                     </span>
-                    {isUndelivered(m.mail_status) ? (
-                      <span
-                        className="rounded-md border border-border px-1.5 text-[11px] font-semibold text-muted-foreground"
-                        title={t.help.inbox.status[m.mail_status]}
-                      >
-                        {t.platformAdmin.onlyHere}
-                      </span>
-                    ) : (
+                    <span className="flex items-center gap-1.5">
+                      {isUndelivered(m.mail_status) && <UndeliveredIcon className="relative z-10" />}
                       <span className="text-[12.5px] text-muted-foreground">{formatSupportTime(m.created_at)}</span>
-                    )}
+                    </span>
                   </li>
                 ))}
               </ul>
