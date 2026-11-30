@@ -15,6 +15,7 @@ import {
   MapPin,
   Plus,
   Repeat,
+  RotateCcw,
   Trash2,
   Users,
   X,
@@ -477,6 +478,9 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   const outgoing = item.outgoingSubstitution;
   const pendingInviteId =
     session?.team_teach_status === "pending" ? session.team_teach_invite_id : null;
+  // Plan-Kurse werden „zurückgesetzt“ (danach wieder offen), Ad-hoc-Einträge „entfernt“.
+  const isAdHoc = Boolean(session) && !session?.course_plan_slot_id;
+  const removeLabel = isAdHoc ? t.trainer.removeEntry : t.trainer.resetEntry;
   const canEdit =
     Boolean(session) && !session?.locked_at && (state === "done" || state === "cancelled") && (!billed || Boolean(pendingInviteId));
 
@@ -642,13 +646,13 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                       variant="ghost"
                       size="icon-sm"
                       disabled={actions.busy}
-                      aria-label={t.trainer.removeEntry}
-                      title={t.trainer.removeEntry}
+                      aria-label={removeLabel}
+                      title={removeLabel}
                       className="text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
                     />
                   }
                 >
-                  <Trash2 className="size-4" />
+                  {isAdHoc ? <Trash2 className="size-4" /> : <RotateCcw className="size-4" />}
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Positioner side="top" align="end" sideOffset={6} className="isolate z-50">
@@ -656,7 +660,14 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                       data-testid="remove-entry-confirm"
                       className="w-60 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
                     >
-                      <Popover.Title className="text-sm font-semibold">{t.trainer.removeEntryConfirm}</Popover.Title>
+                      <Popover.Title className="text-sm font-semibold">
+                        {isAdHoc ? t.trainer.removeEntryConfirm : t.trainer.resetEntryConfirm}
+                      </Popover.Title>
+                      {!isAdHoc && (
+                        <Popover.Description className="mt-1 text-xs text-muted-foreground">
+                          {t.trainer.resetEntryHint}
+                        </Popover.Description>
+                      )}
                       <div className="mt-3 flex justify-end gap-2">
                         <Popover.Close render={<Button type="button" variant="outline" size="sm" />}>
                           {t.common.cancel}
@@ -668,7 +679,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                           disabled={actions.busy}
                           onClick={() => session && actions.onRemove(session.id)}
                         >
-                          {t.trainer.removeEntryConfirmAction}
+                          {isAdHoc ? t.trainer.removeEntryConfirmAction : t.trainer.resetEntry}
                         </Button>
                       </div>
                     </Popover.Popup>
