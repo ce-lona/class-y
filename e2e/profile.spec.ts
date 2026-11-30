@@ -29,14 +29,15 @@ test("Stammdaten unter /profile ansehen, alle auf einmal bearbeiten und nach Rel
   await page.getByLabel("PLZ").fill(postalCode);
   await page.getByLabel("Ort", { exact: true }).fill(city);
 
-  // Der § 19-Schalter erscheint nur im Bearbeitungsmodus.
-  const kleinunternehmer = page.getByRole("switch", { name: "Kleinunternehmer nach § 19 UStG" });
-  const nextChecked = !(await kleinunternehmer.isChecked());
-  await kleinunternehmer.click();
+  // § 19 UStG als zwei Pills (nur im Bearbeitungsmodus): Kleinunternehmer | Regelbesteuert
+  const taxChoice = page.getByRole("radiogroup", { name: "Kleinunternehmer nach § 19 UStG" });
+  const nextChecked =
+    (await taxChoice.getByRole("radio", { name: "Kleinunternehmer" }).getAttribute("aria-checked")) !== "true";
+  await taxChoice.getByRole("radio", { name: nextChecked ? "Kleinunternehmer" : "Regelbesteuert" }).click();
 
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Stammdaten gespeichert.")).toBeVisible();
-  await expect(kleinunternehmer).toHaveCount(0);
+  await expect(taxChoice).toHaveCount(0);
 
   const main = page.getByRole("main");
   const expectSaved = async () => {

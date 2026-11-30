@@ -25,8 +25,9 @@ function errorMessage(err: unknown): string {
   return t.help.contact.errors.generic;
 }
 
-export const ContactForm = forwardRef<HTMLTextAreaElement, { role: HelpRole; email: string }>(
-  function ContactForm({ role, email }, messageRef) {
+export const ContactForm = forwardRef<HTMLTextAreaElement, { role: HelpRole; email: string; inSheet?: boolean }>(
+  /** `inSheet`: im Handy-Sheet steht der Titel schon oben, die Unterzeile bleibt. */
+  function ContactForm({ role, email, inSheet = false }, messageRef) {
     const send = useSendSupportMessage();
     const fileRef = useRef<HTMLInputElement>(null);
     const [topic, setTopic] = useState<SupportTopic>("question");
@@ -94,7 +95,7 @@ export const ContactForm = forwardRef<HTMLTextAreaElement, { role: HelpRole; ema
     return (
       <form className="grid gap-4" onSubmit={onSubmit} noValidate>
         <div>
-          <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
+          <h2 className={cn("flex items-center gap-2 font-heading text-lg font-bold", inSheet && "sr-only")}>
             <Mail className="size-5 text-primary" />
             {t.help.contact.title}
           </h2>

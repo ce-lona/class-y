@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Download, Eye, FileText, MessageSquare, Receipt } from "lucide-react";
+import { Check, ChevronDown, Clock, Download, Eye, FileText, MessageSquare, Receipt } from "lucide-react";
+import { PdfIcon } from "@/components/billing/billing-ui";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
@@ -168,7 +170,7 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
       {open.map((d) => (
         <section
           key={d.id}
-          className="rounded-xl border border-primary/40 bg-card p-5 sm:p-6"
+          className="rounded-xl border border-primary/40 bg-card p-5 max-md:hidden sm:p-6"
           data-testid="open-credit-note"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -242,8 +244,23 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
         </section>
       ))}
 
+      {/* Handy: offene Belege mit dem Betrag vorn, darunter alle Belege nach Jahr und Monat */}
+      {open.map((d) => (
+        <MobileOpenDocument
+          key={`m-${d.id}`}
+          document={d}
+          busy={approve.isPending}
+          onApprove={() => approve.mutate(d.id)}
+          onComment={() => setCommenting(d)}
+          onPreview={() => onPreview(d)}
+          onPdf={() => onPdf(d)}
+          error={approveErrorKey ? C.errors[approveErrorKey] : null}
+        />
+      ))}
+      {rest.length > 0 && <MobileDocumentList documents={rest} onPreview={onPreview} />}
+
       {rest.length > 0 && (
-        <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
+        <section className="rounded-xl border border-border bg-card p-5 max-md:hidden sm:p-6">
           <div className="mb-3 flex items-center gap-2">
             <FileText className="size-4 text-primary" />
             <h2 className="font-heading text-lg font-bold">{C.allDocuments}</h2>
@@ -313,6 +330,146 @@ export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
 
       <CommentDrawer document={commenting} onClose={() => setCommenting(null)} />
       {pdfPreview.viewer}
+    </div>
+  );
+}
+
+/**
+ * Handy: offener Beleg mit dem Betrag als Hauptsache, Frist als Chip; Aufschlüsselung und Kurse
+ * eingeklappt; „Freigeben“ breit, Korrektur, PDF-Vorschau und Download als Icons.
+ */
+function MobileOpenDocument({
+  document: d,
+  busy,
+  onApprove,
+  onComment,
+  onPreview,
+  onPdf,
+  error,
+}: {
+  document: MyBillingDocument;
+  busy: boolean;
+  onApprove: () => void;
+  onComment: () => void;
+  onPreview: () => void;
+  onPdf: () => void;
+  error: string | null;
+}) {
+  const [details, setDetails] = useState(false);
+  const iconButton = "size-10 shrink-0";
+  return (
+    <section className="space-y-3 rounded-xl border border-primary/40 bg-card p-4 md:hidden" data-testid="open-credit-note-mobile">
+      <div className="flex items-center justify-between gap-2">
+        {d.review_due ? (
+          <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-xs font-bold text-warning">
+            <Clock className="size-3.5" />
+            {fill(C.reviewDueShort, { date: formatDateDE(d.review_due) })}
+          </span>
+        ) : (
+          <span />
+        )}
+        <span className="truncate text-xs text-muted-foreground">{documentTitle(d)}</span>
+      </div>
+      <div>
+        <p className="font-heading text-3xl font-extrabold tracking-tight tabular-nums">{amountLabel(d)}</p>
+        <p className="text-sm text-muted-foreground">
+          {[formatMonth(d.month.slice(0, 7)), fill(C.coursesShort, { count: d.course_count }), d.company_name]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      {(d.kind === "credit_note" || d.course_count > 0) && (
+        <div className="rounded-lg bg-muted/60">
+          <button
+            type="button"
+            aria-expanded={details}
+            onClick={() => setDetails((v) => !v)}
+            className="flex w-full items-center justify-between px-3 py-2 text-left text-[13px] font-semibold"
+          >
+            {C.breakdownToggle}
+            <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", details && "rotate-180")} />
+          </button>
+          {details && (
+            <div className="space-y-2 px-3 pb-3">
+              {d.kind === "credit_note" && (
+                <CreditNoteBreakdown lines={documentBreakdownLines(d)} kleinunternehmer={Number(d.vat) === 0} />
+              )}
+              {d.course_count > 0 && <CreditNoteCourseList documentId={d.id} />}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <Button className="h-10 flex-1 gap-1.5" disabled={busy} onClick={onApprove} data-testid="approve-credit-note-mobile">
+          <Check className="size-4" />
+          <span>{C.approve}</span>
+        </Button>
+        <Button variant="outline" size="icon" className={iconButton} onClick={onComment} aria-label={C.requestCorrection} title={C.requestCorrection}>
+          <MessageSquare className="size-4" />
+        </Button>
+        <Button variant="outline" size="icon" className={iconButton} onClick={onPreview} aria-label={t.pdfViewer.preview} title={t.pdfViewer.preview}>
+          <PdfIcon className="size-[18px]" />
+        </Button>
+        <Button variant="outline" size="icon" className={iconButton} onClick={onPdf} aria-label={C.downloadPdfLong} title={C.downloadPdfLong}>
+          <Download className="size-4" />
+        </Button>
+      </div>
+      {d.review_due && (
+        <p className="text-xs text-muted-foreground">
+          {fill(d.kind === "statement" ? C.reviewHintStatement : C.reviewHint, { date: formatDateDE(d.review_due) })}
+        </p>
+      )}
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </section>
+  );
+}
+
+/** Handy: alle übrigen Belege nach Jahr gruppiert, je Zeile Monat, Art, Betrag und Status; Tippen = Vorschau. */
+function MobileDocumentList({
+  documents,
+  onPreview,
+}: {
+  documents: MyBillingDocument[];
+  onPreview: (d: MyBillingDocument) => void;
+}) {
+  const years = Array.from(new Set(documents.map((d) => d.month.slice(0, 4)))).sort().reverse();
+  return (
+    <div className="space-y-4 md:hidden" data-testid="my-billing-documents-mobile">
+      {years.map((year) => (
+        <section key={year}>
+          <h3 className="mb-1.5 px-0.5 font-heading text-xs font-extrabold tracking-wide text-muted-foreground uppercase">
+            {year}
+          </h3>
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {documents
+              .filter((d) => d.month.startsWith(year))
+              .sort((a, b) => b.month.localeCompare(a.month))
+              .map((d) => (
+                <li key={d.id}>
+                  <button
+                    type="button"
+                    onClick={() => onPreview(d)}
+                    className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left"
+                    data-testid="my-billing-document-mobile"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-heading text-sm font-bold">
+                        {t.period.months[Number(d.month.slice(5, 7)) - 1]}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {[kindLabel(d.kind), d.company_name].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="font-heading text-sm font-extrabold tabular-nums">{amountLabel(d)}</span>
+                      {d.paid_at ? <PaidBadge paidAt={d.paid_at} /> : <BillingStatusBadge status={d.status} reviewDue={d.review_due} />}
+                    </span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

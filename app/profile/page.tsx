@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, Check, ChevronRight, FileText, Pencil, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, FileText, Landmark, Pencil, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ContractStatusBadge,
@@ -22,8 +22,12 @@ import { Row, SectionHeading, countContractsNeedingAction } from "@/components/p
 import type { MyContract } from "@/lib/contracts";
 import { gapChecks } from "@/lib/contractWorkflow";
 import { employmentTypeLabel, type EmploymentTypeChangeRequest } from "@/lib/employmentType";
-import { fillTemplate, formatDateDE } from "@/lib/format";
+import { fillTemplate, formatDateDE, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useActingProfile } from "@/hooks/useProfile";
+import { useMyBillingDetails } from "@/hooks/useCreditNotes";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ProfileAppCard } from "@/components/profile/profile-app-card";
 import { useHasMobileHeader } from "@/components/app-shell/mobile-header-actions";
 import { intlLocale, t } from "@/i18n";
@@ -284,6 +288,8 @@ function ProfileContent() {
   // Alte Links auf den früheren Tab „Verträge“ springen zur Verträge-Spalte.
   const wantsContracts = searchParams.get("tab") === "contracts";
   const hasMobileHeader = useHasMobileHeader();
+  const narrow = useMediaQuery("(max-width: 767px)");
+  const mobileList = hasMobileHeader && narrow;
 
   useEffect(() => {
     if (!sessionLoading && !session) {
@@ -312,9 +318,22 @@ function ProfileContent() {
         <p className="mt-1 text-sm text-muted-foreground">{t.profileCards.subtitle}</p>
       </div>
 
+      {/* Handy: offenes Angebot oben, Stammdaten, Abrechnung und Vereinbarungen als Zeilen mit Sheet */}
+      {mobileList && (
+        <MobileProfileOverview
+          email={email}
+          hasContracts={hasContracts}
+          contracts={myContracts}
+          contractsLoading={contractsLoading}
+          contractsError={contractsError}
+        />
+      )}
+
       <div className="grid items-start gap-5 lg:grid-cols-3">
-        <ProfileMasterDataCard userEmail={email} showBilling={hasContracts} />
-        <MyContractsColumn contracts={myContracts} isLoading={contractsLoading} isError={contractsError} />
+        {!mobileList && <ProfileMasterDataCard userEmail={email} showBilling={hasContracts} />}
+        {!mobileList && (
+          <MyContractsColumn contracts={myContracts} isLoading={contractsLoading} isError={contractsError} />
+        )}
         <ProfileNotificationsCard userEmail={email} showPush={hasContracts && !viewed} />
         <ProfileAppCard />
       </div>
@@ -333,5 +352,146 @@ export default function ProfilePage() {
     >
       <ProfileContent />
     </Suspense>
+  );
+}
+
+type ProfileSheet = "master" | "billing" | "contracts" | null;
+
+/**
+ * Handy: Kopf mit Name, offene Angebote zuerst (der Zähler am Profil-Tab meint sie), darunter
+ * „Meine Daten“ als Zeilen mit Kurzfassung; jede öffnet ein Sheet zum Ansehen und Bearbeiten.
+ */
+function MobileProfileOverview({
+  email,
+  hasContracts,
+  contracts,
+  contractsLoading,
+  contractsError,
+}: {
+  email: string | undefined;
+  hasContracts: boolean;
+  contracts: MyContract[] | undefined;
+  contractsLoading: boolean;
+  contractsError: boolean;
+}) {
+  const P = t.profileCards;
+  const [sheet, setSheet] = useState<ProfileSheet>(null);
+  const { data: profile } = useActingProfile();
+  const { data: details } = useMyBillingDetails();
+  const offers = (contracts ?? []).filter((c) => c.status === "pending");
+  const active = (contracts ?? []).filter((c) => c.status === "active");
+  const gaps = active.some((c) => (c.master_data_gaps?.length ?? 0) > 0);
+  const address = [
+    [profile?.street, profile?.house_number].filter(Boolean).join(" "),
+    profile?.city,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const rows: { key: Exclude<ProfileSheet, null>; icon: typeof User; title: string; summary: string; warn?: boolean }[] = [
+    {
+      key: "master",
+      icon: User,
+      title: P.masterTitle,
+      summary: [profile?.phone, address].filter(Boolean).join(" · ") || "–",
+    },
+    {
+      key: "billing",
+      icon: Landmark,
+      title: hasContracts ? P.billingGroup : t.profile.taxGroup,
+      summary: [
+        details?.iban ? `IBAN •••• ${details.iban.replace(/\s/g, "").slice(-4)}` : null,
+        profile?.kleinunternehmer ? P.kleinunternehmer : P.regularTax,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      warn: gaps,
+    },
+    ...(contracts && contracts.length > 0
+      ? [
+          {
+            key: "contracts" as const,
+            icon: FileText,
+            title: P.contractsTitle,
+            summary: [
+              active.map((c) => c.company_name).join(", "),
+              offers.length > 0 ? fillTemplate(P.offersCount, { count: offers.length }) : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <div className="space-y-4" data-testid="profile-mobile">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary font-heading text-sm font-extrabold text-primary-foreground">
+          {getInitials(profile?.full_name, email)}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-heading text-base font-extrabold">{profile?.full_name || email}</p>
+          <p className="truncate text-sm text-muted-foreground">{email}</p>
+        </div>
+      </div>
+
+      {offers.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          onClick={() => setSheet("contracts")}
+          className="block w-full rounded-xl border border-warning/35 bg-[color-mix(in_srgb,var(--warning-bg)_60%,var(--card))] p-3.5 text-left"
+          data-testid="profile-offer"
+        >
+          <span className="flex items-center justify-between gap-2">
+            <span className="font-heading text-sm font-extrabold">{P.newOffer}</span>
+            <ContractStatusBadge status={c.status} />
+          </span>
+          <span className="mt-1 block text-sm">
+            {c.company_name} · {formatContractTerms(c)} · {formatContractValidity(c)}
+          </span>
+        </button>
+      ))}
+
+      <section>
+        <h2 className="mb-1.5 px-0.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">{P.myData}</h2>
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          {rows.map(({ key, icon: Icon, title, summary, warn }) => (
+            <li key={key}>
+              <button
+                type="button"
+                onClick={() => setSheet(key)}
+                className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
+                data-testid={`profile-row-${key}`}
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+                  <Icon className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-heading text-sm font-bold">{title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{summary}</span>
+                </span>
+                {warn && <span className="size-2 rounded-full bg-warning" aria-label={P.checkMissing} />}
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <BottomSheet open={sheet === "master"} onClose={() => setSheet(null)} title={P.masterTitle}>
+        <ProfileMasterDataCard userEmail={email} showBilling={hasContracts} part="contact" bare />
+      </BottomSheet>
+      <BottomSheet
+        open={sheet === "billing"}
+        onClose={() => setSheet(null)}
+        title={hasContracts ? P.billingGroup : t.profile.taxGroup}
+      >
+        <ProfileMasterDataCard userEmail={email} showBilling={hasContracts} part="billing" bare />
+      </BottomSheet>
+      <BottomSheet open={sheet === "contracts"} onClose={() => setSheet(null)} title={P.contractsTitle}>
+        <MyContractsColumn contracts={contracts} isLoading={contractsLoading} isError={contractsError} />
+      </BottomSheet>
+    </div>
   );
 }

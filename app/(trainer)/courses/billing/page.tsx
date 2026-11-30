@@ -2,7 +2,9 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FileSpreadsheet, Receipt } from "lucide-react";
+import { Download, FileSpreadsheet, Receipt } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { MobileHeaderActions } from "@/components/app-shell/mobile-header-actions";
 import { BillingExportPanel } from "@/components/billing-export-panel";
 import { MyBillingDocumentsPanel } from "@/components/my-billing-documents-panel";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,7 +29,7 @@ function TrainerBillingTabs({ value, onChange }: { value: TrainerTab; onChange: 
     },
   ];
   return (
-    <div role="tablist" className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1">
+    <div role="tablist" className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1 max-md:hidden">
       {tabs.map(({ key, label, Icon }) => (
         <button
           key={key}
@@ -62,6 +64,26 @@ function TrainerBillingContent() {
   const list = companies ?? [];
   const company = list.find((c) => c.company_id === selected) ?? list[0];
 
+  const switchTab = (next: TrainerTab) =>
+    router.replace(next === "export" ? "/courses/billing?tab=export" : "/courses/billing", { scroll: false });
+  // Handy: kein Tab, der Monats-Export liegt als Icon oben in der Kopfzeile.
+  const mobileToggle = (
+    <MobileHeaderActions>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => switchTab(tab === "export" ? "documents" : "export")}
+        aria-label={tab === "export" ? t.creditNotes.tabDocuments : t.creditNotes.tabExport}
+        title={tab === "export" ? t.creditNotes.tabDocuments : t.creditNotes.tabExport}
+        className="text-muted-foreground"
+        data-testid="billing-mobile-toggle"
+      >
+        {tab === "export" ? <Receipt className="size-[18px]" /> : <Download className="size-[18px]" />}
+      </Button>
+    </MobileHeaderActions>
+  );
+
   const tabs = (
     <TrainerBillingTabs
       value={tab}
@@ -76,14 +98,15 @@ function TrainerBillingContent() {
   if (tab === "documents") {
     return (
       <div className="mx-auto max-w-4xl space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-md:hidden">
+        <div className="flex flex-wrap items-end justify-between gap-4 max-md:hidden">
+          <div>
             <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.billing.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{t.creditNotes.subtitleTrainer}</p>
           </div>
           {tabs}
         </div>
         <MyBillingDocumentsPanel />
+        {mobileToggle}
       </div>
     );
   }
@@ -92,6 +115,7 @@ function TrainerBillingContent() {
     return (
       <div className="mx-auto max-w-4xl space-y-6">
         {tabs}
+        {mobileToggle}
         <div className="mx-auto flex max-w-sm flex-col items-center gap-3 rounded-xl border border-border bg-card p-8 text-center">
           <div className="flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
             <Receipt className="size-5" />
@@ -126,6 +150,7 @@ function TrainerBillingContent() {
       companyName={company.company_name}
       extraControls={
         <>
+          {mobileToggle}
           {tabs}
           {companySelect}
         </>

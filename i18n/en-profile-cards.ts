@@ -31,6 +31,10 @@ export const profileCardsEn: Messages["profileCards"] = {
   openCount: "{count} open",
 
   appTitle: "App",
+  myData: "My details",
+  newOffer: "New agreement",
+  offersCount: "{count} offer open",
+  checkMissing: "Details missing",
   notifyTitle: "Notifications",
   mailsTo: "Emails go to {email}",
   mailDocumentReady: "New credit note or new record",

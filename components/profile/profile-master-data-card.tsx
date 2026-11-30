@@ -5,16 +5,15 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, CheckCircle2, Pencil, Trash2, User, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ConfirmIconButton,
   GroupHeading,
   IconButton,
   Row,
   SectionHeading,
-  Switch,
   Value,
 } from "@/components/profile/profile-parts";
+import { ChoicePills } from "@/components/choice-pills";
 import { useActingProfile, useUpdateMyProfile } from "@/hooks/useProfile";
 import { useMyBillingDetails, useSaveMyBillingDetails } from "@/hooks/useCreditNotes";
 import { formatIbanInput } from "@/lib/bankCodes";
@@ -57,9 +56,15 @@ const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).
 export function ProfileMasterDataCard({
   userEmail,
   showBilling,
+  part = "all",
+  bare = false,
 }: {
   userEmail: string | undefined;
   showBilling: boolean;
+  /** Nur Kontakt und Anschrift bzw. nur Abrechnung (Handy: je ein Sheet). */
+  part?: "all" | "contact" | "billing";
+  /** Im Sheet: ohne Abschnittsüberschrift-Icon-Zeile oben. */
+  bare?: boolean;
 }) {
   const P = t.profileCards;
   const { data: profile, isLoading, isError } = useActingProfile();
@@ -76,6 +81,7 @@ export function ProfileMasterDataCard({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormInput>({ resolver: zodResolver(schema), defaultValues: toForm(undefined, undefined) });
 
@@ -125,13 +131,17 @@ export function ProfileMasterDataCard({
     setSaved(true);
   }
 
+  const showContact = part !== "billing";
+  const showTax = part !== "contact";
+  // USt-IdNr. nur bei Regelbesteuerung (im Bearbeiten nach aktueller Wahl).
+  const regular = editing ? !watch("kleinunternehmer") : !profile?.kleinunternehmer;
   const busy = isSubmitting || updateProfile.isPending || saveBilling.isPending;
   const ibanReg = register("iban");
   const inputClass = "h-8";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="min-w-0">
-      <SectionHeading icon={User} title={P.masterTitle}>
+      <SectionHeading icon={User} title={part === "billing" ? P.billingGroup : P.masterTitle} hideTitle={bare}>
         <span className="flex-1" />
         {saved && !editing && (
           <span className="flex items-center gap-1 text-xs font-medium text-success">
@@ -166,6 +176,8 @@ export function ProfileMasterDataCard({
           <p className="p-4 text-sm text-destructive">{t.common.error}</p>
         ) : (
           <>
+            {showContact && (
+            <>
             <div className="pb-1.5">
               <GroupHeading title={t.profile.contactGroup} />
               <Row label={P.rowName} error={editing ? errors.full_name?.message : undefined}>
@@ -250,20 +262,13 @@ export function ProfileMasterDataCard({
                     control={control}
                     name="country"
                     render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger aria-label={t.companies.country} className="h-8 w-full data-[size=default]:h-8">
-                          <SelectValue>
-                            {(value: string) => t.countries[value as keyof typeof t.countries] ?? value}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {countryOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {t.countries[option.value]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <ChoicePills
+                        label={t.companies.country}
+                        value={field.value}
+                        onChange={field.onChange}
+                        className="py-1"
+                        options={countryOptions.map((option) => ({ value: option.value, label: t.countries[option.value] }))}
+                      />
                     )}
                   />
                 ) : (
@@ -272,6 +277,10 @@ export function ProfileMasterDataCard({
               </Row>
             </div>
 
+            </>
+            )}
+
+            {showTax && (
             <div className="pb-1.5">
               <GroupHeading title={showBilling ? P.billingGroup : t.profile.taxGroup} hint={showBilling ? P.billingHint : undefined}>
                 {editing && showBilling && (
@@ -297,16 +306,17 @@ export function ProfileMasterDataCard({
                     control={control}
                     name="kleinunternehmer"
                     render={({ field }) => (
-                      <>
-                        <Value>{field.value ? P.kleinunternehmer : P.regularTax}</Value>
-                        <span className="flex-1" />
-                        <Switch
-                          checked={field.value}
-                          label={t.profile.kleinunternehmer}
-                          title={t.profile.kleinunternehmerHint}
-                          onChange={field.onChange}
-                        />
-                      </>
+                      // Zwei benannte Zustände: Pills statt Schalter, damit man sieht, was gilt.
+                      <ChoicePills
+                        label={t.profile.kleinunternehmer}
+                        value={field.value ? "ku" : "regular"}
+                        onChange={(v) => field.onChange(v === "ku")}
+                        className="py-1"
+                        options={[
+                          { value: "ku", label: P.kleinunternehmer },
+                          { value: "regular", label: P.regularTax },
+                        ]}
+                      />
                     )}
                   />
                 ) : (
@@ -346,6 +356,7 @@ export function ProfileMasterDataCard({
                       <Value muted={!details?.tax_number}>{details?.tax_number || "–"}</Value>
                     )}
                   </Row>
+                  {regular && (
                   <Row label={P.rowVatId}>
                     {editing ? (
                       <Input
@@ -359,9 +370,11 @@ export function ProfileMasterDataCard({
                       <Value muted={!details?.vat_id}>{details?.vat_id || "–"}</Value>
                     )}
                   </Row>
+                  )}
                 </>
               )}
             </div>
+            )}
           </>
         )}
       </div>

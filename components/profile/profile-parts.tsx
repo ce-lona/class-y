@@ -23,16 +23,19 @@ export function SectionHeading({
   icon: Icon,
   title,
   children,
+  hideTitle = false,
 }: {
   icon: LucideIcon;
   title: string;
   /** Rechte Seite: Zähler, Gespeichert-Hinweis, Icon-Buttons. */
   children?: ReactNode;
+  /** Im Sheet steht der Titel schon oben; dann nur die rechte Seite. */
+  hideTitle?: boolean;
 }) {
   return (
     <div className="mb-1.5 flex h-7 items-center gap-1.5">
-      <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <h2 className="text-xs font-bold text-muted-foreground">{title}</h2>
+      <Icon className={cn("size-3.5 shrink-0 text-muted-foreground", hideTitle && "hidden")} aria-hidden="true" />
+      <h2 className={cn("text-xs font-bold text-muted-foreground", hideTitle && "sr-only")}>{title}</h2>
       {children}
     </div>
   );

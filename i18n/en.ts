@@ -1582,6 +1582,10 @@ export const en: Messages = {
     automatic: "automatically",
     myEmpty: "No credit notes or records yet.",
     reviewTitle: "Please review by {date}",
+    reviewDueShort: "Review by {date}",
+    coursesShort: "{count} classes",
+    breakdownToggle: "How the amount is made up",
+    downloadPdfLong: "Download PDF",
     reviewHint: "Without a response by {date}, the credit note is considered approved.",
     reviewHintStatement: "Without a response by {date}, the activity record is considered approved.",
     correctionHintStatement:
@@ -2004,6 +2008,7 @@ export const en: Messages = {
   },
   help: {
     nav: "Help",
+    contactTileHint: "Reply by email",
     title: "Help & support",
     subtitle: "Tour, guides and a direct line to us.",
     previewBadge: "This is how your customers see it",

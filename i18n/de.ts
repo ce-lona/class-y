@@ -1583,6 +1583,10 @@ export const de = {
     // Trainer-Ansicht
     myEmpty: "Noch keine Gutschriften oder Nachweise.",
     reviewTitle: "Bitte prüfen bis {date}",
+    reviewDueShort: "Prüfen bis {date}",
+    coursesShort: "{count} Kurse",
+    breakdownToggle: "So setzt sich der Betrag zusammen",
+    downloadPdfLong: "PDF herunterladen",
     reviewHint: "Ohne Rückmeldung bis {date} gilt die Gutschrift als freigegeben.",
     reviewHintStatement: "Ohne Rückmeldung bis {date} gilt der Nachweis als freigegeben.",
     correctionHintStatement:
@@ -2007,6 +2011,7 @@ export const de = {
   },
   help: {
     nav: "Hilfe",
+    contactTileHint: "Antwort per Mail",
     title: "Hilfe & Support",
     subtitle: "Rundgang, Anleitungen und direkter Draht zu uns.",
     previewBadge: "So sehen es deine Kund:innen",
