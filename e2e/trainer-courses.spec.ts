@@ -104,15 +104,10 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await expect(page.getByText(courseTypeName).first()).toBeVisible();
   await expect(page.getByRole("main").getByText(studioName).first()).toBeVisible();
 
-  // Eine Zeitleiste: der heutige Kurs steht unter „Zu bestätigen“, Details im Drawer
+  // Eine Zeitleiste: der heutige Kurs steht unter „Zu bestätigen“ und wird direkt in der Zeile bestätigt
   await page.goto("/courses");
   const todayRow = page.getByTestId("course-row").filter({ hasText: courseTypeName }).first();
-  await expect(todayRow.getByRole("button", { name: "Bestätigen" })).toBeVisible();
-  await todayRow.click();
-  const detail = page.getByTestId("course-detail");
-  await detail.getByRole("button", { name: "Als gegeben markieren" }).click();
-  await expect(detail.getByText("Gegeben")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await todayRow.getByRole("button", { name: "Bestätigen" }).click();
   await expect(todayRow).toContainText("Gegeben");
 
   // 3b. In die nächste Woche blättern: derselbe Slot steht dort als anstehender Kurs,
@@ -126,14 +121,15 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   // Schnellaktionen direkt in der Zeile, auch vor Kursbeginn
   await expect(nextWeekRow.getByRole("button", { name: "Vertreten" })).toBeVisible();
   await expect(nextWeekRow.getByRole("button", { name: "Ausgefallen" })).toBeVisible();
-  await nextWeekRow.click();
-  await expect(detail.getByRole("button", { name: "Vertreten" })).toBeVisible();
-  await expect(detail.getByRole("button", { name: "Als gegeben markieren" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await expect(nextWeekRow.getByRole("button", { name: "Bestätigen" })).toHaveCount(0);
 
-  // Kalender-Ansicht zeigt denselben Kurs
+  // Kalender-Ansicht zeigt denselben Kurs, ein Klick öffnet das Detail mit denselben Aktionen
   await page.getByRole("tab", { name: "Kalender" }).click();
   await expect(page.getByTestId("trainer-week-grid")).toContainText(courseTypeName);
+  await page.getByTestId("trainer-week-grid").getByText(courseTypeName).first().click();
+  const detail = page.getByTestId("course-detail");
+  await expect(detail.getByRole("button", { name: "Vertreten" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Liste" }).click();
   await page.getByRole("button", { name: "Heute", exact: true }).click();
   await expect(periodLabel).toHaveText(thisWeekLabel ?? "");
@@ -162,7 +158,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await expect(adHocRow).toContainText("Vertretung");
   await expect(adHocRow).toContainText("Gegeben");
 
-  await adHocRow.click();
-  await detail.getByRole("button", { name: "Eintrag entfernen" }).click();
+  await adHocRow.getByRole("button", { name: "Bearbeiten" }).click();
+  await adHocRow.getByRole("button", { name: "Eintrag entfernen" }).click();
   await expect(adHocRow).toHaveCount(0);
 });

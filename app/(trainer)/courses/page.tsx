@@ -9,13 +9,11 @@ import {
   List,
   CalendarRange,
   Check,
-  Clock,
   FileText,
   Pencil,
   MapPin,
   Plus,
   Repeat,
-  Sparkles,
   Trash2,
   Users,
   X,
@@ -52,7 +50,6 @@ import {
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import {
-  ParticipantsField,
   TeamTeachField,
   parseParticipants,
   participantsError,
@@ -86,7 +83,6 @@ import {
   toLocalISO,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CourseTypeIcon } from "@/components/course-type-icon";
 import { PeriodControl } from "@/components/period-control";
 import { DEFAULT_PERIOD, getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -109,31 +105,6 @@ interface WeekSlotOccurrence {
 function slotName(slot: TrainerStudioSlot): string {
   if (slot.is_special) return slot.title || slot.course_type_name || t.plans.specialDefaultTitle;
   return slot.course_type_name ?? "";
-}
-
-function SessionStatusBadge({ status }: { status: MyCourseSession["status"] }) {
-  if (status === "completed") {
-    return (
-      <Badge className="gap-1.5 bg-success-bg text-success">
-        <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
-        <span>{t.trainer.statusCompleted}</span>
-      </Badge>
-    );
-  }
-  if (status === "cancelled") {
-    return (
-      <Badge className="gap-1.5 bg-destructive-bg text-destructive">
-        <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
-        <span>{t.trainer.statusCancelled}</span>
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="outline" className="gap-1.5">
-      <span className="size-1.5 rounded-full bg-muted-foreground" aria-hidden="true" />
-      <span>{t.trainer.statusPlanned}</span>
-    </Badge>
-  );
 }
 
 function SubstitutionRequestDrawer({
@@ -325,476 +296,6 @@ function SubstitutionRequestDrawer({
   );
 }
 
-function PlannedCourseCard({
-  item,
-  studio,
-  currentUserId,
-  highlighted = false,
-  onLogged,
-  onRequestSubstitute,
-}: {
-  item: WeekSlotOccurrence;
-  /** Studio inkl. Company-Einstellungen (Teilnehmerzahl, Team Teach). */
-  studio: TrainerStudio | undefined;
-  currentUserId: string | undefined;
-  highlighted?: boolean;
-  onLogged: (error: string | null) => void;
-  onRequestSubstitute: (item: WeekSlotOccurrence) => void;
-}) {
-  const logSession = useLogCourseSession();
-  const updateStatus = useUpdateCourseSessionStatus();
-  const inviteTeamTeach = useInviteTeamTeach();
-  const cancelSub = useCancelSubstitutionRequest();
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelNote, setCancelNote] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [participants, setParticipants] = useState("");
-  const [courseTypeId, setCourseTypeId] = useState("");
-  const [partnerId, setPartnerId] = useState("");
-  const [confirmError, setConfirmError] = useState<string | null>(null);
-  const accent = getCourseTypeAccent(item.slot.course_type_id ?? "special");
-  const participantsMode = studio?.participants_mode ?? "off";
-  const teamTeach = studio?.team_teach ?? false;
-  const needsCourseType = !item.slot.course_type_id;
-  // Ohne Zusatzangaben genügt ein Klick auf „Gegeben“.
-  const needsDetails = participantsMode !== "off" || teamTeach || needsCourseType;
-  const { data: allCourseTypes } = useCourseTypes(needsCourseType ? item.slot.company_id : "", {
-    approvedOnly: true,
-  });
-  const courseTypes = (allCourseTypes ?? []).filter((ct) =>
-    isCourseTypeAvailableInStudio(ct, item.slot.studio_id),
-  );
-  const effectiveCourseTypeId = courseTypeId || courseTypes[0]?.id || "";
-
-  const dayLabel = item.isToday
-    ? t.trainer.today
-    : `${t.plans.weekdaysShort[item.slot.weekday as keyof typeof t.plans.weekdaysShort]}, ${formatShortDayMonth(item.isoDate)}`;
-
-  const isIncomingAccepted = Boolean(item.incomingAcceptedSubstitution);
-  // „Gegeben“ erst ab Kursbeginn; ein geplanter Eintrag wird dann hier bestätigt.
-  const hasStarted = hasCourseStarted(item.isoDate, formatTimeShort(item.slot.start_time));
-  const plannedSession = item.session?.status === "planned" ? item.session : null;
-  const saving = logSession.isPending || updateStatus.isPending;
-  const outgoing = item.outgoingSubstitution;
-  const isRelievedBySubstitute = outgoing?.status === "accepted";
-  const isPendingSubstitute = outgoing?.status === "pending";
-  const isDeclinedSubstitute = outgoing?.status === "declined";
-
-  async function submitStatus(status: "completed" | "cancelled") {
-    onLogged(null);
-    setConfirmError(null);
-    if (status === "completed") {
-      const tnError = participantsError(participantsMode, participants);
-      if (tnError) {
-        setConfirmError(tnError);
-        return;
-      }
-      if (needsCourseType && !effectiveCourseTypeId) {
-        setConfirmError(t.trainer.courseTypeRequired);
-        return;
-      }
-    }
-    try {
-      let sessionId: string;
-      if (plannedSession) {
-        sessionId = plannedSession.id;
-        await updateStatus.mutateAsync({
-          sessionId,
-          status,
-          notes: status === "cancelled" ? cancelNote : undefined,
-          participant_count:
-            status === "completed" && participantsMode !== "off" ? parseParticipants(participants) : null,
-          course_type_id: needsCourseType ? effectiveCourseTypeId || null : undefined,
-        });
-      } else sessionId = await logSession.mutateAsync({
-        studio_id: item.slot.studio_id,
-        course_plan_slot_id: item.slot.slot_id,
-        course_type_id: item.slot.course_type_id ?? (effectiveCourseTypeId || null),
-        date: item.isoDate,
-        start_time: formatTimeShort(item.slot.start_time),
-        end_time: formatTimeShort(item.slot.end_time),
-        is_substitution: isIncomingAccepted,
-        status,
-        notes: status === "cancelled" ? cancelNote : null,
-        participant_count:
-          status === "completed" && participantsMode !== "off" ? parseParticipants(participants) : null,
-      });
-      if (status === "completed" && teamTeach && partnerId) {
-        try {
-          await inviteTeamTeach.mutateAsync({ sessionId, partnerId });
-        } catch (inviteError) {
-          console.error(inviteError);
-        }
-      }
-      setCancelling(false);
-      setCancelNote("");
-      setConfirming(false);
-    } catch (error) {
-      console.error(error);
-      const code = courseSessionErrorCode(error);
-      const message =
-        code === "participants_required"
-          ? t.trainer.participantsRequired
-          : code === "course_type_required"
-            ? t.trainer.courseTypeRequired
-            : code === "course_not_started"
-              ? t.trainer.courseNotStarted
-              : code === "month_invoiced"
-                ? t.platformInvoices.lockErrorTrainer
-                : t.trainer.saveError;
-      if (confirming) setConfirmError(message);
-      else onLogged(message);
-    }
-  }
-
-  async function handleWithdrawSubstitution() {
-    if (!outgoing) return;
-    onLogged(null);
-    try {
-      await cancelSub.mutateAsync(outgoing.id);
-    } catch (error) {
-      console.error(error);
-      onLogged(t.trainer.respondSubstitutionError);
-    }
-  }
-
-  return (
-    <div
-      className={cn(
-        "rounded-2xl border p-4 shadow-xs transition-colors sm:p-5",
-        highlighted
-          ? cn(
-              "border-primary bg-primary text-primary-foreground",
-              // Dark Mode: keine Vollfläche in hellem Teal, sondern dunkle Karte
-              // mit Teal-Rand, Akzentleiste und leichtem Teal-Schimmer.
-              "dark:border-primary/50 dark:border-l-4 dark:border-l-primary dark:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] dark:text-foreground"
-            )
-          : cn("border-border border-l-4 bg-card", accent.border)
-      )}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          {highlighted && (
-            <p className="mb-1 text-xs font-semibold text-primary-foreground/80 dark:text-primary">
-              {t.trainer.nextCourseToday}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {item.slot.is_special ? (
-              <Sparkles className={cn("size-4", highlighted ? "text-primary-foreground dark:text-primary" : "text-primary")} />
-            ) : (
-              <CourseTypeIcon
-                courseTypeId={item.slot.course_type_id ?? "special"}
-                name={item.slot.course_type_name ?? ""}
-                inverted={highlighted}
-                className={highlighted ? "dark:bg-primary/15 dark:text-primary" : undefined}
-              />
-            )}
-            <h2
-              className={cn(
-                "font-heading text-base font-bold",
-                highlighted ? "text-primary-foreground dark:text-foreground" : "text-foreground"
-              )}
-            >
-              {slotName(item.slot) || t.trainer.adHocBadge}
-            </h2>
-            {item.session && !item.session.course_plan_slot_id && (
-              <Badge variant="outline">{t.trainer.adHocBadge}</Badge>
-            )}
-            {item.session?.is_substitution && !isIncomingAccepted && (
-              <Badge className="bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200">
-                {item.session.scheduled_trainer_name
-                  ? `${t.trainer.substitutionFor} ${item.session.scheduled_trainer_name}`
-                  : t.trainer.substitutionBadge}
-              </Badge>
-            )}
-            {isIncomingAccepted && item.incomingAcceptedSubstitution && (
-              <Badge
-                className={cn(
-                  "gap-1",
-                  highlighted
-                    ? "bg-white/20 text-primary-foreground dark:bg-link-500/15 dark:text-link-400"
-                    : "bg-link-500/15 text-link-600 dark:text-link-400"
-                )}
-              >
-                <Repeat className="size-3" />
-                <span>
-                  {t.trainer.substitutionFor}{" "}
-                  {item.incomingAcceptedSubstitution.original_trainer_name}
-                </span>
-              </Badge>
-            )}
-            {item.isToday && !item.session && !highlighted && !isRelievedBySubstitute && (
-              <Badge className="bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200">
-                {t.trainer.today}
-              </Badge>
-            )}
-          </div>
-          <p
-            className={cn(
-              "mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm",
-              highlighted ? "text-primary-foreground/85 dark:text-muted-foreground" : "text-muted-foreground"
-            )}
-          >
-            <span className="inline-flex items-center gap-1 font-medium tabular-nums">
-              <Clock className="size-3.5" />
-              <span>
-                {dayLabel}, {formatTimeShort(item.slot.start_time)} –{" "}
-                {formatTimeShort(item.slot.end_time)}
-              </span>
-            </span>
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-md px-2 py-0.5",
-                highlighted
-                  ? "bg-white/15 text-primary-foreground dark:bg-muted/70 dark:text-foreground"
-                  : "bg-muted/70 text-foreground"
-              )}
-            >
-              <Building2 className="size-3 shrink-0" />
-              <span>{item.slot.company_name}</span>
-            </span>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1",
-                highlighted ? "text-primary-foreground/85 dark:text-muted-foreground" : "text-muted-foreground"
-              )}
-            >
-              <MapPin className="size-3 shrink-0" />
-              <span>{item.slot.studio_name}</span>
-            </span>
-          </div>
-        </div>
-
-        {item.session ? (
-          <SessionStatusBadge status={item.session.status} />
-        ) : isRelievedBySubstitute && outgoing ? (
-          <Badge className="gap-1 bg-link-500/15 text-link-600 dark:text-link-400">
-            <Repeat className="size-3" />
-            <span>
-              {t.trainer.substitutionAcceptedBadge} {outgoing.substitute_trainer_name}
-            </span>
-          </Badge>
-        ) : isPendingSubstitute && outgoing ? (
-          <Badge className="gap-1 bg-warning-bg text-warning">
-            <Repeat className="size-3" />
-            <span>
-              {outgoing.substitute_trainer_name
-                ? `${t.trainer.substitutionPendingBadge}: ${outgoing.substitute_trainer_name}`
-                : t.openSubs.badgeOpen}
-            </span>
-          </Badge>
-        ) : null}
-      </div>
-
-      {isDeclinedSubstitute && outgoing && !item.session && (
-        <p className="mt-2.5 rounded-lg bg-destructive-bg px-3 py-2 text-xs font-medium text-destructive">
-          {t.trainer.substitutionDeclinedHint} {outgoing.substitute_trainer_name}
-        </p>
-      )}
-
-      {isPendingSubstitute && outgoing && !item.session && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/30 bg-warning-bg px-3.5 py-2.5 text-xs text-warning">
-          <span className="font-medium">
-            {outgoing.substitute_trainer_name
-              ? `${t.trainer.substitutionPendingBadge} (${outgoing.substitute_trainer_name})`
-              : t.openSubs.pendingOpenHint}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={cancelSub.isPending}
-            onClick={handleWithdrawSubstitution}
-            className="h-7 text-xs"
-          >
-            {t.trainer.substitutionWithdraw}
-          </Button>
-        </div>
-      )}
-
-      {item.session?.notes && (
-        <p className="mt-2.5 rounded-lg bg-background/70 px-3 py-2 text-xs text-muted-foreground">
-          {item.session.notes}
-        </p>
-      )}
-
-      {(!item.session || plannedSession) && !isRelievedBySubstitute && !isPendingSubstitute && (
-        <div className="mt-4 space-y-2.5">
-          {confirming ? (
-            <div
-              className="space-y-3 rounded-xl border border-border bg-card p-3 text-foreground"
-              data-testid="confirm-course-panel"
-            >
-              {needsCourseType && (
-                <div className="space-y-1.5">
-                  <Label htmlFor={`ct-${item.key}`}>{t.trainer.specialCourseType}</Label>
-                  <Select value={effectiveCourseTypeId} onValueChange={(v) => v && setCourseTypeId(v)}>
-                    <SelectTrigger id={`ct-${item.key}`} className="w-full">
-                      <SelectValue placeholder={t.trainer.selectCourseType}>
-                        {(value: string) =>
-                          courseTypes.find((ct) => ct.id === value)?.name ?? t.trainer.selectCourseType
-                        }
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {courseTypes.map((ct) => (
-                        <SelectItem key={ct.id} value={ct.id}>
-                          {ct.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              <ParticipantsField
-                id={`tn-${item.key}`}
-                mode={participantsMode}
-                value={participants}
-                onChange={setParticipants}
-              />
-              {teamTeach && (
-                <TeamTeachField
-                  id={`tt-${item.key}`}
-                  companyId={item.slot.company_id}
-                  studioId={item.slot.studio_id}
-                  selfId={currentUserId}
-                  value={partnerId}
-                  onChange={setPartnerId}
-                />
-              )}
-              {confirmError && <p className="text-sm text-destructive">{confirmError}</p>}
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={saving}
-                  onClick={() => submitStatus("completed")}
-                  className="gap-1.5"
-                >
-                  <Check className="size-4" />
-                  <span>{t.trainer.confirmCompleted}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setConfirming(false);
-                    setConfirmError(null);
-                  }}
-                >
-                  {t.common.cancel}
-                </Button>
-              </div>
-            </div>
-          ) : cancelling ? (
-            <div className="space-y-2.5 rounded-xl border border-border bg-card p-3 text-foreground">
-              <Input
-                value={cancelNote}
-                onChange={(e) => setCancelNote(e.target.value)}
-                placeholder={t.trainer.cancelNotePlaceholder}
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={saving}
-                  onClick={() => submitStatus("cancelled")}
-                  className="gap-1.5"
-                >
-                  <XCircle className="size-4" />
-                  <span>{t.trainer.confirmCancelled}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setCancelling(false);
-                    setCancelNote("");
-                  }}
-                >
-                  {t.common.cancel}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              {hasStarted && (
-                <Button
-                  type="button"
-                  size="lg"
-                  variant={highlighted ? "secondary" : "default"}
-                  disabled={saving}
-                  onClick={() => (needsDetails ? setConfirming(true) : submitStatus("completed"))}
-                  className={cn(
-                    "h-11 flex-1 gap-2 sm:flex-none sm:px-6",
-                    highlighted &&
-                      "bg-white text-primary-800 hover:bg-white/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
-                  )}
-                >
-                  <Check className="size-4" />
-                  <span>{t.trainer.markCompleted}</span>
-                </Button>
-              )}
-              {!isIncomingAccepted && !item.session && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  disabled={saving}
-                  onClick={() => onRequestSubstitute(item)}
-                  className={cn(
-                    "h-11 gap-1.5",
-                    highlighted &&
-                      "border-white/30 bg-white/15 text-primary-foreground hover:bg-white/25 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
-                  )}
-                >
-                  <Repeat
-                    className={cn(
-                      "size-4",
-                      highlighted
-                        ? "text-primary-foreground dark:text-link-400"
-                        : "text-link-600 dark:text-link-400"
-                    )}
-                  />
-                  <span>{t.trainer.markSubstituted}</span>
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                disabled={saving}
-                onClick={() => setCancelling(true)}
-                className={cn(
-                  "h-11 gap-1.5",
-                  highlighted &&
-                    "border-white/30 bg-white/10 text-primary-foreground hover:bg-white/20 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
-                )}
-              >
-                <XCircle
-                  className={cn(
-                    "size-4",
-                    highlighted
-                      ? "text-primary-foreground dark:text-muted-foreground"
-                      : "text-muted-foreground"
-                  )}
-                />
-                <span>{t.trainer.markCancelled}</span>
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Zustand eines Termins in der Zeitleiste „Meine Kurse“. */
 type OccurrenceState = "open" | "planned" | "done" | "cancelled" | "away";
 
@@ -893,41 +394,118 @@ function occurrenceBadges(item: WeekSlotOccurrence): { key: string; label: strin
   return out;
 }
 
-/** Aktionen der Zeilen: Details öffnen, Vertretung anfragen, als ausgefallen markieren. */
+/** Zusatzangaben beim Bestätigen aus der Zeile. */
+type ConfirmExtras = { participants: number | null; courseTypeId: string | null; partnerId: string | null };
+
+/** Aktionen der Zeilen (es gibt kein Kursdetail mehr, alles geht direkt in der Zeile). */
 type RowActions = {
-  onOpen: (key: string) => void;
   onSubstitute: (item: WeekSlotOccurrence) => void;
   onCancel: (item: WeekSlotOccurrence) => void;
-  /** „Gegeben“ direkt aus der Zeile, mit Teilnehmerzahl, falls die Firma sie erfasst. */
-  onConfirm: (item: WeekSlotOccurrence, participants: number | null) => void;
-  participantsMode: (studioId: string) => TrainerStudio["participants_mode"];
+  /** „Gegeben“ aus der Zeile; true bei Erfolg. */
+  onConfirm: (item: WeekSlotOccurrence, extras: ConfirmExtras) => Promise<boolean>;
   /** Teilnehmerzahl eines gegebenen Kurses ändern; true bei Erfolg. */
   onEditParticipants: (item: WeekSlotOccurrence, participants: number | null) => Promise<boolean>;
+  onRemove: (sessionId: string) => void;
+  onWithdrawSubstitution: (substitutionId: string) => void;
+  onWithdrawTeamTeach: (inviteId: string) => void;
+  studio: (studioId: string) => TrainerStudio | undefined;
   /** Abgerechnet (Gutschrift/Abrechnung vorhanden): Teilnehmerzahl gesperrt. */
   isBilled: (item: WeekSlotOccurrence) => boolean;
+  currentUserId: string | undefined;
   busy: boolean;
 };
 
+/** Kursart für Kursspecials ohne festgelegte Kursart (nur freigegebene, im Studio verfügbare). */
+function RowCourseTypeSelect({
+  item,
+  value,
+  onChange,
+}: {
+  item: WeekSlotOccurrence;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const { data } = useCourseTypes(item.slot.company_id, { approvedOnly: true });
+  const options = (data ?? []).filter((ct) => isCourseTypeAvailableInStudio(ct, item.slot.studio_id));
+  return (
+    <div className="min-w-48 space-y-1">
+      <Label htmlFor={`ct-${item.key}`} className="text-xs">
+        {t.trainer.specialCourseType}
+      </Label>
+      <Select value={value} onValueChange={(v) => v && onChange(v)}>
+        <SelectTrigger id={`ct-${item.key}`} className="h-8 w-full">
+          <SelectValue placeholder={t.trainer.selectCourseType}>
+            {(v: string) => options.find((ct) => ct.id === v)?.name ?? t.trainer.selectCourseType}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((ct) => (
+            <SelectItem key={ct.id} value={ct.id}>
+              {ct.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+/** Gemeinsames Spaltenraster aller Zeilen: Zeit | Kurs | Studio · Firma | TN | Status/Aktionen. */
+const ROW_GRID =
+  "grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-3.5 py-3 @2xl:grid-cols-[6.5rem_minmax(0,1fr)_auto] @2xl:px-4 @min-[52rem]:grid-cols-[6.5rem_minmax(0,1fr)_12rem_4rem_18.5rem] @min-[52rem]:items-center";
+
 /**
- * Eine Zeile der Liste: Uhrzeit | Kurs + Kennzeichen | Status + Schnellaktionen.
- * Klick auf die Zeile öffnet die Details. „Vertreten“ und „Ausgefallen“ gehen auch vor
- * Kursbeginn, „Gegeben“ erst ab Beginn (DB-Trigger course_not_started).
+ * Eine Zeile der Liste. „Vertreten“ und „Ausgefallen“ gehen auch vor Kursbeginn, „Bestätigen“ erst
+ * ab Beginn (DB-Trigger course_not_started). Gegebene/ausgefallene Einträge: „Bearbeiten“ für
+ * Teilnehmerzahl (bis zur Gutschrift) und „Eintrag entfernen“.
  */
 function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowActions }) {
   const state = occurrenceState(item);
+  const studio = actions.studio(item.slot.studio_id);
+  const tnMode = studio?.participants_mode ?? "off";
+  const session = item.session;
   const canAct = state === "open" || state === "planned";
-  const canSubstitute = canAct && !item.session && !item.incomingAcceptedSubstitution;
-  // Direkt bestätigen geht, wenn der Kurs begonnen hat und keine Kursart fehlt (Kursspecial).
-  const canQuickConfirm =
-    state === "open" && Boolean(item.slot.course_type_id) && (!item.session || item.session.status === "planned");
-  const tnMode = actions.participantsMode(item.slot.studio_id);
+  const canSubstitute = canAct && !session && !item.incomingAcceptedSubstitution;
+  const canConfirm = state === "open" && (!session || session.status === "planned");
+  // Kursspecial ohne Kursart oder Team Teach: Zusatzangaben in einer Zeile darunter.
+  const needsCourseType = !item.slot.course_type_id;
+  const needsPanel = canConfirm && (needsCourseType || Boolean(studio?.team_teach));
+  const canEdit = Boolean(session) && !session?.locked_at && (state === "done" || state === "cancelled");
+  const canEditTn = state === "done" && tnMode !== "off" && !actions.isBilled(item);
+  const outgoing = item.outgoingSubstitution;
+  const pendingInviteId =
+    session?.team_teach_status === "pending" ? session.team_teach_invite_id : null;
+
+  const [mode, setMode] = useState<null | "confirm" | "edit">(null);
   const [tn, setTn] = useState("");
   const [tnError, setTnError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  // Gegebene Kurse: TN-Zahl nachträglich bearbeiten, solange noch kein Beleg existiert.
-  const canEditTn = state === "done" && tnMode !== "off" && !actions.isBilled(item);
+  const [courseTypeId, setCourseTypeId] = useState("");
+  const [partnerId, setPartnerId] = useState("");
 
-  const showTnInput = canQuickConfirm && tnMode !== "off";
+  const showTnInput = (canConfirm && tnMode !== "off") || (mode === "edit" && canEditTn);
+
+  function submit() {
+    const err = participantsError(tnMode, tn);
+    setTnError(err);
+    if (err) return;
+    const participants = tnMode === "off" ? null : parseParticipants(tn);
+    if (mode === "edit") {
+      void actions.onEditParticipants(item, participants).then((ok) => ok && setMode(null));
+      return;
+    }
+    if (needsPanel && mode !== "confirm") {
+      setMode("confirm");
+      return;
+    }
+    if (needsCourseType && !courseTypeId) {
+      setTnError(t.trainer.courseTypeRequired);
+      return;
+    }
+    void actions
+      .onConfirm(item, { participants, courseTypeId: courseTypeId || null, partnerId: partnerId || null })
+      .then((ok) => ok && setMode(null));
+  }
+
   const tnInput = (className: string) => (
     <Input
       value={tn}
@@ -935,28 +513,17 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
         setTn(e.target.value);
         setTnError(null);
       }}
-      onKeyDown={(e) => e.key === "Enter" && confirm()}
+      onKeyDown={(e) => e.key === "Enter" && submit()}
       inputMode="numeric"
       placeholder={t.trainer.participantsColumn}
       aria-label={t.trainer.participantsLabel}
       aria-invalid={Boolean(tnError)}
       title={tnError ?? undefined}
-      className={cn("relative z-10 h-7 w-14 px-2 text-xs tabular-nums", className)}
+      className={cn("h-7 w-14 px-2 text-xs tabular-nums", className)}
     />
   );
 
-  function confirm() {
-    const err = participantsError(tnMode, tn);
-    setTnError(err);
-    if (err) return;
-    if (editing) {
-      void actions.onEditParticipants(item, parseParticipants(tn)).then((ok) => ok && setEditing(false));
-      return;
-    }
-    actions.onConfirm(item, tnMode === "off" ? null : parseParticipants(tn));
-  }
-  const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
-  const outgoing = item.outgoingSubstitution;
+  const accent = getCourseTypeAccent(item.slot.course_type_id ?? session?.id ?? "special");
   const where = [item.slot.studio_name, item.slot.company_name];
   if (state === "away" && outgoing) {
     where.push(
@@ -967,23 +534,17 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
           : t.openSubs.badgeOpen
     );
   }
+  if (session?.logged_by_name) where.push(fillTemplate(t.resolveOverdue.loggedBy, { name: session.logged_by_name }));
+
+  const small = "h-7 gap-1 px-2 text-xs";
   return (
-    <li
-      data-testid="course-row"
-      className="relative grid w-full grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-3.5 py-3 text-left transition-colors hover:bg-muted/50 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:px-4 lg:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,14rem)_auto] lg:items-center"
-    >
-      {/* Ganze Zeile klickbar; die Schnellaktionen liegen darüber (z-10). */}
-      <button
-        type="button"
-        onClick={() => actions.onOpen(item.key)}
-        aria-label={`${slotName(item.slot) || t.trainer.adHocBadge}, ${formatTimeShort(item.slot.start_time)}`}
-        className="absolute inset-0 rounded-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      />
+    <li data-testid="course-row" className="text-left">
+      <div className={ROW_GRID}>
         <span className="flex items-center gap-2 text-sm leading-5 font-bold tabular-nums">
           <span className={cn("size-2.5 shrink-0 rounded-[3px]", accent.dot)} aria-hidden="true" />
           <span>
             {formatTimeShort(item.slot.start_time)}
-            <span className="hidden sm:inline">–{formatTimeShort(item.slot.end_time)}</span>
+            <span className="hidden @2xl:inline">–{formatTimeShort(item.slot.end_time)}</span>
           </span>
         </span>
         <span className="min-w-0">
@@ -1000,7 +561,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
               <Badge
                 key={b.key}
                 variant="outline"
-                className={cn("font-semibold", b.className)}
+                className={cn("font-semibold", b.className, b.key === "tn" && "@min-[52rem]:hidden")}
               >
                 {b.label}
               </Badge>
@@ -1008,11 +569,23 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
           </span>
         </span>
         {/* Studio · Firma: unter dem Kursnamen, ab lg in eigener Spalte */}
-        <span className="col-start-2 row-start-2 text-[13px] text-muted-foreground lg:col-start-3 lg:row-start-1 lg:truncate">
+        <span className="col-start-2 row-start-2 text-[13px] text-muted-foreground @min-[52rem]:col-start-3 @min-[52rem]:row-start-1 @min-[52rem]:truncate">
           {where.filter(Boolean).join(" · ")}
-          {item.session?.notes ? ` · „${item.session.notes}“` : ""}
+          {session?.notes ? ` · „${session.notes}“` : ""}
         </span>
-        <span className="col-start-2 row-start-3 flex flex-wrap items-center gap-1.5 sm:col-start-3 sm:row-start-1 sm:row-span-2 sm:justify-end lg:col-start-4 lg:row-span-1">
+        {/* Teilnehmer:innen: eigene Spalte ab lg (Zahl, beim Bestätigen/Bearbeiten das Eingabefeld) */}
+        <span className="hidden text-right text-sm tabular-nums @min-[52rem]:col-start-4 @min-[52rem]:row-start-1 @min-[52rem]:block">
+          {showTnInput ? (
+            tnInput("ml-auto")
+          ) : session?.participant_count != null ? (
+            <span className="font-semibold">
+              {fillTemplate(t.trainer.participantsShort, { count: session.participant_count })}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">–</span>
+          )}
+        </span>
+        <span className="col-start-2 row-start-3 flex flex-wrap items-center gap-1.5 @2xl:col-start-3 @2xl:row-span-2 @2xl:row-start-1 @2xl:justify-end @min-[52rem]:col-start-5 @min-[52rem]:row-span-1">
           {/* „Zu bestätigen“ zeigen Gruppe und Bestätigen-Knopf schon */}
           {state === "done" ? (
             // „Gegeben“ nur als Häkchen; der Text bleibt für Screenreader
@@ -1023,88 +596,158 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
           ) : (
             state !== "open" && <StatePill state={state} />
           )}
-          {canSubstitute && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={actions.busy}
-              onClick={() => actions.onSubstitute(item)}
-              className="relative z-10 h-7 gap-1 px-2 text-xs"
-            >
-              <Repeat className="size-3.5 text-link-600 dark:text-link-400" />
-              <span>{t.trainer.markSubstituted}</span>
-            </Button>
-          )}
-          {canAct && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={actions.busy}
-              onClick={() => actions.onCancel(item)}
-              className="relative z-10 h-7 gap-1 px-2 text-xs"
-            >
-              <XCircle className="size-3.5 text-muted-foreground" />
-              <span>{t.trainer.markCancelled}</span>
-            </Button>
-          )}
-          {(showTnInput || editing) && tnInput("")}
-          {editing && (
+          {mode === "edit" ? (
             <>
+              {canEditTn && tnInput("@min-[52rem]:hidden")}
+              {canEditTn && (
+                <Button type="button" size="sm" disabled={actions.busy} onClick={submit} className={small}>
+                  {t.common.save}
+                </Button>
+              )}
+              {pendingInviteId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actions.busy}
+                  onClick={() => actions.onWithdrawTeamTeach(pendingInviteId)}
+                  className={small}
+                >
+                  {t.trainer.teamTeachWithdraw}
+                </Button>
+              )}
               <Button
                 type="button"
+                variant="ghost"
                 size="sm"
                 disabled={actions.busy}
-                onClick={confirm}
-                className="relative z-10 h-7 px-2.5 text-xs"
+                onClick={() => session && actions.onRemove(session.id)}
+                className={cn(small, "text-muted-foreground hover:bg-destructive-bg hover:text-destructive")}
               >
-                {t.common.save}
+                <Trash2 className="size-3.5" />
+                <span>{t.trainer.removeEntry}</span>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setEditing(false);
+                  setMode(null);
                   setTnError(null);
                 }}
-                className="relative z-10 h-7 px-2 text-xs"
+                className={small}
               >
                 {t.common.cancel}
               </Button>
             </>
+          ) : (
+            <>
+              {canSubstitute && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actions.busy}
+                  onClick={() => actions.onSubstitute(item)}
+                  className={small}
+                >
+                  <Repeat className="size-3.5 text-link-600 dark:text-link-400" />
+                  <span>{t.trainer.markSubstituted}</span>
+                </Button>
+              )}
+              {canAct && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actions.busy}
+                  onClick={() => actions.onCancel(item)}
+                  className={small}
+                >
+                  <XCircle className="size-3.5 text-muted-foreground" />
+                  <span>{t.trainer.markCancelled}</span>
+                </Button>
+              )}
+              {state === "away" && outgoing?.status === "pending" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actions.busy}
+                  onClick={() => actions.onWithdrawSubstitution(outgoing.id)}
+                  className={small}
+                >
+                  {t.trainer.substitutionWithdraw}
+                </Button>
+              )}
+              {canConfirm && tnMode !== "off" && tnInput("@min-[52rem]:hidden")}
+              {canConfirm && mode !== "confirm" && (
+                <Button type="button" size="sm" disabled={actions.busy} onClick={submit} className="h-7 px-2.5 text-xs">
+                  {t.trainer.confirmShort}
+                </Button>
+              )}
+              {canEdit && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actions.busy}
+                  onClick={() => {
+                    setTn(session?.participant_count != null ? String(session.participant_count) : "");
+                    setTnError(null);
+                    setMode("edit");
+                  }}
+                  className={small}
+                >
+                  <Pencil className="size-3.5 text-muted-foreground" />
+                  <span>{t.trainer.editParticipants}</span>
+                </Button>
+              )}
+            </>
           )}
-          {canEditTn && !editing && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={actions.busy}
-              onClick={() => {
-                setTn(item.session?.participant_count != null ? String(item.session.participant_count) : "");
-                setTnError(null);
-                setEditing(true);
-              }}
-              className="relative z-10 h-7 gap-1 px-2 text-xs"
-            >
-              <Pencil className="size-3.5 text-muted-foreground" />
-              <span>{t.trainer.editParticipants}</span>
-            </Button>
-          )}
-          {state === "open" && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={actions.busy}
-              onClick={() => (canQuickConfirm ? confirm() : actions.onOpen(item.key))}
-              className="relative z-10 h-7 px-2.5 text-xs"
-            >
-              {t.trainer.confirmShort}
-            </Button>
-          )}
-          {tnError && <span className="w-full text-xs text-destructive sm:text-right">{tnError}</span>}
+          {tnError && <span className="w-full text-xs text-destructive @2xl:text-right">{tnError}</span>}
         </span>
+      </div>
+
+      {/* Bestätigen mit Zusatzangaben: Kursart (Kursspecial) und/oder Team-Teach-Partner:in */}
+      {mode === "confirm" && (
+        <div
+          className="flex flex-wrap items-end gap-3 border-t border-dashed border-border px-3.5 pt-2.5 pb-3 @2xl:pl-[calc(6.5rem+1.75rem)]"
+          data-testid="confirm-course-panel"
+        >
+          {needsCourseType && <RowCourseTypeSelect item={item} value={courseTypeId} onChange={setCourseTypeId} />}
+          {studio?.team_teach && (
+            <div className="min-w-56">
+              <TeamTeachField
+                id={`tt-${item.key}`}
+                companyId={item.slot.company_id}
+                studioId={item.slot.studio_id}
+                selfId={actions.currentUserId}
+                value={partnerId}
+                onChange={setPartnerId}
+              />
+            </div>
+          )}
+          <div className="flex items-center gap-1.5">
+            <Button type="button" size="sm" disabled={actions.busy} onClick={submit} className="h-8 gap-1.5">
+              <Check className="size-3.5" />
+              {t.trainer.confirmCompleted}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setMode(null);
+                setTnError(null);
+              }}
+              className="h-8"
+            >
+              {t.common.cancel}
+            </Button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -1140,7 +783,7 @@ function DayBlocks({
                 </span>
               )}
             </div>
-            <ul className="divide-y divide-dashed divide-border">
+            <ul className="@container divide-y divide-dashed divide-border">
               {items
                 .filter((i) => i.isoDate === iso)
                 .map((item) => (
@@ -1168,6 +811,8 @@ export default function TrainerCoursesPage() {
   const logAll = useLogCourseSession();
   const updateSessionStatus = useUpdateCourseSessionStatus();
   const updateParticipants = useUpdateParticipantCount();
+  const inviteTeamTeach = useInviteTeamTeach();
+  const cancelSubstitution = useCancelSubstitutionRequest();
   const { data: billedMonths } = useMyBilledMonths();
   const respondSub = useRespondSubstitution();
   const respondTeamTeach = useRespondTeamTeach();
@@ -1414,42 +1059,56 @@ export default function TrainerCoursesPage() {
     }
   }
 
-  /** Schnellaktion „Bestätigen“ aus der Liste: als gegeben erfassen, ggf. mit Teilnehmerzahl. */
-  async function quickConfirm(item: WeekSlotOccurrence, participants: number | null) {
+  /** „Bestätigen“ aus der Liste: als gegeben erfassen, ggf. mit TN, Kursart (Kursspecial) und Team Teach. */
+  async function quickConfirm(item: WeekSlotOccurrence, extras: ConfirmExtras): Promise<boolean> {
     setActionError(null);
     try {
+      let sessionId: string;
       if (item.session?.status === "planned") {
+        sessionId = item.session.id;
         await updateSessionStatus.mutateAsync({
-          sessionId: item.session.id,
+          sessionId,
           status: "completed",
-          participant_count: participants,
+          participant_count: extras.participants,
+          course_type_id: item.slot.course_type_id ? undefined : extras.courseTypeId,
         });
       } else {
-        await logAll.mutateAsync({
+        sessionId = await logAll.mutateAsync({
           studio_id: item.slot.studio_id,
           course_plan_slot_id: item.slot.slot_id,
-          course_type_id: item.slot.course_type_id,
+          course_type_id: item.slot.course_type_id ?? extras.courseTypeId,
           date: item.isoDate,
           start_time: formatTimeShort(item.slot.start_time),
           end_time: formatTimeShort(item.slot.end_time),
           is_substitution: Boolean(item.incomingAcceptedSubstitution),
           status: "completed",
           notes: null,
-          participant_count: participants,
+          participant_count: extras.participants,
         });
       }
+      if (extras.partnerId) {
+        try {
+          await inviteTeamTeach.mutateAsync({ sessionId, partnerId: extras.partnerId });
+        } catch (inviteError) {
+          console.error(inviteError);
+        }
+      }
+      return true;
     } catch (error) {
       console.error(error);
       const code = courseSessionErrorCode(error);
       setActionError(
         code === "participants_required"
           ? t.trainer.participantsRequired
-          : code === "course_not_started"
-            ? t.trainer.courseNotStarted
-            : code === "month_invoiced"
-              ? t.platformInvoices.lockErrorTrainer
-              : t.trainer.saveError
+          : code === "course_type_required"
+            ? t.trainer.courseTypeRequired
+            : code === "course_not_started"
+              ? t.trainer.courseNotStarted
+              : code === "month_invoiced"
+                ? t.platformInvoices.lockErrorTrainer
+                : t.trainer.saveError
       );
+      return false;
     }
   }
 
@@ -1502,21 +1161,40 @@ export default function TrainerCoursesPage() {
   }
 
   const rowActions: RowActions = {
-    onOpen: setOpenKey,
     onSubstitute: setSubDrawerItem,
     onCancel: quickCancel,
     onConfirm: quickConfirm,
     onEditParticipants: editParticipants,
+    onRemove: handleRemove,
+    onWithdrawSubstitution: handleWithdrawSubstitution,
+    onWithdrawTeamTeach: handleTeamTeachWithdraw,
+    studio: (studioId) => trainerStudios?.find((st) => st.studio_id === studioId),
     isBilled: (item) =>
       isSessionBilled(billedMonths, {
         company_id: item.slot.company_id,
         studio_id: item.slot.studio_id,
         isoDate: item.isoDate,
       }),
-    participantsMode: (studioId) =>
-      trainerStudios?.find((st) => st.studio_id === studioId)?.participants_mode ?? "off",
-    busy: logAll.isPending || updateSessionStatus.isPending || updateParticipants.isPending,
+    currentUserId: actingUserId,
+    busy:
+      logAll.isPending ||
+      updateSessionStatus.isPending ||
+      updateParticipants.isPending ||
+      deleteSession.isPending ||
+      cancelSubstitution.isPending ||
+      cancelTeamTeach.isPending,
   };
+
+  async function handleWithdrawSubstitution(substitutionId: string) {
+    setActionError(null);
+    try {
+      await cancelSubstitution.mutateAsync(substitutionId);
+    } catch (error) {
+      console.error(error);
+      setActionError(t.trainer.respondSubstitutionError);
+    }
+  }
+
 
   async function handleRemove(sessionId: string) {
     setActionError(null);
@@ -1947,47 +1625,18 @@ export default function TrainerCoursesPage() {
         }
       >
         {openItem && (
-          <div className="space-y-4" data-testid="course-detail">
-            <PlannedCourseCard
+          <ul className="@container rounded-xl border border-border" data-testid="course-detail">
+            <CourseRow
               item={openItem}
-              studio={trainerStudios?.find((st) => st.studio_id === openItem.slot.studio_id)}
-              currentUserId={actingUserId}
-              onLogged={setActionError}
-              onRequestSubstitute={(item) => {
-                setOpenKey(null);
-                setSubDrawerItem(item);
+              actions={{
+                ...rowActions,
+                onSubstitute: (item) => {
+                  setOpenKey(null);
+                  setSubDrawerItem(item);
+                },
               }}
             />
-            {openItem.session?.team_teach_status === "pending" && openItem.session.team_teach_invite_id && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={cancelTeamTeach.isPending}
-                onClick={() => handleTeamTeachWithdraw(openItem.session!.team_teach_invite_id!)}
-              >
-                {t.trainer.teamTeachWithdraw}
-              </Button>
-            )}
-            {openItem.session?.logged_by_name && (
-              <p className="text-xs text-muted-foreground">
-                {fillTemplate(t.resolveOverdue.loggedBy, { name: openItem.session.logged_by_name })}
-              </p>
-            )}
-            {openItem.session && !openItem.session.locked_at && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={deleteSession.isPending}
-                onClick={() => handleRemove(openItem.session!.id)}
-                className="gap-1.5 text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-                <span>{t.trainer.removeEntry}</span>
-              </Button>
-            )}
-          </div>
+          </ul>
         )}
       </Drawer>
 
