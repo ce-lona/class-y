@@ -1406,7 +1406,7 @@ export default function TrainerCoursesPage() {
     cn(
       "rounded-full border px-3 py-1 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
       selected
-        ? "border-foreground bg-foreground text-background"
+        ? "border-primary/40 bg-accent text-accent-foreground"
         : "border-border bg-card text-foreground/80 hover:border-muted-foreground"
     );
 
@@ -1622,7 +1622,7 @@ export default function TrainerCoursesPage() {
               <span
                 className={cn(
                   "tabular-nums",
-                  stateFilter === p.key ? "text-background/70" : "text-muted-foreground"
+                  stateFilter === p.key ? "text-accent-foreground/70" : "text-muted-foreground"
                 )}
               >
                 {loading ? "–" : p.count}
