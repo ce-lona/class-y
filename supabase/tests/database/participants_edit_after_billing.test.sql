@@ -1,4 +1,4 @@
--- pgTAP-Test für Migration 20261201014500_participants_edit_after_billing:
+-- pgTAP-Test für Migrationen 20261201014500_participants_edit_after_billing (+ _fix):
 -- Trainer:innen ändern die Teilnehmerzahl gegebener Kurse, bis für den Monat ein gültiger Beleg
 -- existiert. Stornierte Belege sperren nicht, Belege eines anderen Studios auch nicht.
 -- Läuft in einer Transaktion und wird zurückgerollt.
@@ -80,9 +80,17 @@ select lives_ok(
   'Stornierter Beleg sperrt nicht'
 );
 
+-- Für fremde Personen verrät course_session_billed nichts (immer false).
 reset role;
-select ok(not has_function_privilege('authenticated', 'course_session_billed(uuid, uuid, date)', 'execute'),
-  'course_session_billed ist nicht direkt aufrufbar');
+update billing_documents set status = 'open' where id = '00000000-0000-0000-0000-0000000014a1';
+insert into auth.users (id, email, aud, role)
+values ('00000000-0000-0000-0000-0000000014b2', 'neugier@tn.test', 'authenticated', 'authenticated');
+select pg_temp.login('00000000-0000-0000-0000-0000000014b2');
+select ok(
+  not course_session_billed('00000000-0000-0000-0000-0000000014b1', '00000000-0000-0000-0000-0000000014d1',
+                            date_trunc('month', current_date - interval '1 month')::date),
+  'course_session_billed liefert für fremde Personen false'
+);
 
 select * from finish();
 rollback;
