@@ -364,7 +364,9 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
     (auch in `monitoring.spec.ts` und `trainer-courses.spec.ts`) und Cleanup in `try/finally` gezogen.
   - `studio-admin.spec.ts` (sowie `bookkeeper.spec.ts`): Sidebar-Links haben Zähler-Badges (`Kurse 1`),
     daher Regex `^Name(\s+\d+)?$` statt `exact: true`.
-- [ ] CI-Lauf nach dem vierten Fix prüfen.
+- [x] CI-Lauf `46329274619` (`38f771a`) komplett grün. Zusätzlich CI beschleunigt: alle 3 Jobs starten
+  parallel (`needs: checks` entfernt), `supabase start -x studio,postgres-meta,imgproxy,logflare,vector,supavisor`,
+  Playwright-Chromium-Cache und `video`/`trace: "retain-on-failure"`.
 
 ## Offen (Überblick, Details in HANDOFF.md, lokal)
 

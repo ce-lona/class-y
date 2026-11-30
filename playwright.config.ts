@@ -14,8 +14,8 @@ export default defineConfig({
   reporter: "html",
   use: {
     baseURL,
-    video: "on",
-    trace: "on",
+    video: "retain-on-failure",
+    trace: "retain-on-failure",
     // Willkommens-Dialog (Hilfe & Support) in allen Tests aus; e2e/help.spec.ts schaltet ihn gezielt ein.
     storageState: {
       cookies: [],
