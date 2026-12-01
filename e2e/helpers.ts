@@ -257,8 +257,11 @@ export async function logAdHocCourse(
 ) {
   if (o.date) {
     await page.getByTestId("log-date-pick").click();
-    await page.getByTestId("log-date-modal").locator("#log-date").fill(o.date);
-    await expect(page.getByTestId("log-date-modal")).toHaveCount(0);
+    const modal = page.getByTestId("log-date-modal");
+    await modal.locator("#log-date").fill(o.date);
+    // Gleiches Datum wie vorher ändert nichts, dann schließt das Modal nicht von selbst.
+    if (await modal.count()) await modal.getByRole("button", { name: "Schließen" }).click();
+    await expect(modal).toHaveCount(0);
   }
   const adhoc = page.getByTestId("log-adhoc");
   await adhoc.getByRole("button", { name: "Kurs ohne Plan erfassen" }).click();
@@ -283,4 +286,11 @@ async function pickChoice(page: Page, scope: Locator, selectTestId: string, name
   } else {
     await scope.getByRole("radio", { name: new RegExp(name) }).click();
   }
+}
+
+/** Meine Kurse, aktueller Monat: auf „Vorbei“ umschalten (bestätigte Kurse von heute stehen dort). */
+export async function showPastCourses(page: Page) {
+  const direction = page.getByTestId("list-direction");
+  await direction.getByRole("radio", { name: "Vorbei" }).click();
+  await expect(direction.getByRole("radio", { name: "Vorbei" })).toHaveAttribute("aria-checked", "true");
 }

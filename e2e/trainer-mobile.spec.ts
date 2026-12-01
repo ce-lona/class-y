@@ -45,9 +45,7 @@ test("Trainer mobil: Kopfzeile, Kurse, Stundenplan, Eintragen, Profil und Hilfe"
     await trainer.getByTestId("filter-status").click();
     await trainer.getByRole("listbox").getByRole("option", { name: /^Alle/ }).click();
 
-    // Demnächst | Vorbei, Kalender über die Kopfzeile
-    await trainer.getByTestId("list-direction").getByRole("radio", { name: "Vorbei" }).click();
-    await expect(trainer.getByTestId("list-direction").getByRole("radio", { name: "Vorbei" })).toHaveAttribute("aria-checked", "true");
+    // Kalender über die Kopfzeile (neue Person ohne Kurse: Demnächst | Vorbei prüft trainer-courses)
     await header.getByRole("tab", { name: "Kalender" }).click();
     await expect(trainer.getByTestId("mobile-month-calendar")).toBeVisible();
     await header.getByRole("tab", { name: /^Liste/ }).click();
@@ -57,12 +55,14 @@ test("Trainer mobil: Kopfzeile, Kurse, Stundenplan, Eintragen, Profil und Hilfe"
     const sheet = trainer.getByTestId("log-course-sheet");
     await expect(sheet.getByRole("button", { name: "Heute" })).toHaveAttribute("aria-pressed", "true");
     await sheet.getByTestId("log-date-pick").click();
-    await expect(trainer.getByTestId("log-date-modal")).toBeVisible();
-    await trainer.keyboard.press("Escape");
+    const dateModal = trainer.getByTestId("log-date-modal");
+    await expect(dateModal).toBeVisible();
+    await dateModal.getByRole("button", { name: "Schließen" }).click();
+    await expect(dateModal).toHaveCount(0);
     await sheet.getByRole("button", { name: "Kurs ohne Plan erfassen" }).click();
     await expect(sheet.locator("#adhoc-start")).toBeVisible();
     await expect(sheet.getByTestId("log-save")).toContainText("speichern");
-    await sheet.getByRole("button", { name: "Schließen" }).click();
+    await sheet.getByRole("button", { name: "Schließen" }).first().click();
 
     // Stundenplan: Liste | Woche
     await bar.getByRole("link", { name: "Plan" }).click();

@@ -4,7 +4,7 @@ import {
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
-  uniqueName, logAdHocCourse } from "./helpers";
+  uniqueName, logAdHocCourse, showPastCourses } from "./helpers";
 
 const WEEKDAYS_DE: Record<number, string> = {
   1: "Montag",
@@ -133,6 +133,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     await lenaPage.getByRole("option", { name: marcoName }).click();
     await lenaPage.getByTestId("log-save").click();
     await lenaPage.waitForURL("/courses");
+    await showPastCourses(lenaPage);
 
     const lenaRow = lenaPage.getByTestId("course-row").filter({ hasText: "18 TN" });
     await expect(lenaRow).toContainText("18 TN");
@@ -147,14 +148,17 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     await expect(invites).toHaveCount(0);
 
     await marcoPage.goto("/courses/log");
-    const specialButton = marcoPage.getByRole("button", { name: new RegExp(specialTitle) });
+    // Offenes Kursspecial steht unter „Kurs von Kolleg:innen vertreten“
+    await marcoPage.getByTestId("log-colleagues").getByRole("button", { name: "Kurs von Kolleg:innen vertreten" }).click();
+    const specialButton = marcoPage.getByTestId("log-slot").filter({ hasText: specialTitle });
     await expect(specialButton).toContainText("Offen");
     await specialButton.click();
-    await marcoPage.locator("#special-course-type").click();
-    await marcoPage.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+    await marcoPage.getByTestId("special-course-type").click();
+    await marcoPage.getByRole("listbox").getByRole("option", { name: new RegExp(courseTypeName) }).click();
     await marcoPage.locator("#log-participants").fill("25");
     await marcoPage.getByTestId("log-save").click();
     await marcoPage.waitForURL("/courses");
+    await showPastCourses(marcoPage);
     await expect(marcoPage.getByTestId("course-row").filter({ hasText: "25 TN" })).toBeVisible();
     await expect(
       marcoPage.getByTestId("course-row").filter({ hasText: /Team Teach, eingetragen von/ }),
