@@ -21,6 +21,8 @@ test("Abrechnung: Tabs Freelancer, Angestellte und Nutzungsgebühren", async ({ 
   await page.goto("/billing?tab=payroll");
   await expect(page.getByRole("tab", { name: /Angestellte/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("billing-payroll")).toBeVisible();
+  // Mit Tätigkeitsnachweisen dreispaltig (Offen | Erstellt | Lohnliste), ohne die schlichte Lohnliste.
+  await expect(page.getByTestId("billing-col-payroll").or(page.getByTestId("billing-payroll-only"))).toBeVisible();
 
   // Nutzungsgebühren ohne Monatsauswahl.
   await page.goto("/invoices");

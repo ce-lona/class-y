@@ -2,24 +2,26 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { AlertTriangle, Download, FileText } from "lucide-react";
+import { AlertTriangle, ChevronRight, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BillingBlock, BillingRow, BlockEmpty, MiniLine, Stats } from "@/components/billing/billing-ui";
+import { BillingBlock, BillingRow, BlockEmpty } from "@/components/billing/billing-ui";
 import { usePayroll } from "@/hooks/useBillingRules";
 import { useCompanyContracts } from "@/hooks/useContracts";
 import { useBillingDocuments } from "@/hooks/useCreditNotes";
 import { usePaymentSettings } from "@/hooks/usePaymentSettings";
 import { isBillingReadOnly } from "@/lib/billingAccess";
-import { formatEuro, formatMonth } from "@/lib/billingExport";
+import { formatEuro } from "@/lib/billingExport";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { downloadCsv } from "@/lib/csv";
 import { fillTemplate as fill } from "@/lib/format";
 import { payrollCsvRows, type PayrollRow } from "@/lib/payroll";
+import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
 
 const L = t.billingBlocks.payroll;
 const Y = t.billingPage.payroll;
 const B = t.billingPage;
+const P = t.billingColumns.payroll;
 const TYPES = ["minijob", "festangestellt"] as const;
 type EmploymentType = (typeof TYPES)[number];
 
@@ -96,19 +98,21 @@ function detailLine(p: PayrollPerson): string {
 }
 
 /**
- * Rechte Spalte unter Angestellte: Kennzahlen, Liste je Person (optional), Hinweise und die
- * CSV-Downloads für das Lohnbüro (je Beschäftigungsart und alle, untereinander in voller Breite).
+ * Lohnliste im Stil der Überweisungs-Card: kleine Zeile „Lohnliste“, Summe groß, „N Personen ›“
+ * (zeigt unter Angestellte mit Nachweisen alle Nachweise in der Mitte), Aufteilung Minijob /
+ * Festanstellung als Balken mit Legende, Hinweise und die CSV-Downloads für das Lohnbüro.
+ * Keine Personenliste (die steht in der Mitte bzw. ohne Nachweise in den Gruppen daneben).
  */
 export function BillingPayrollCard({
   company,
   month,
-  showList = true,
   statements = false,
+  onShowPeople,
 }: {
   company: ManagedCompany;
   month: string;
-  showList?: boolean;
   statements?: boolean;
+  onShowPeople?: () => void;
 }) {
   const { payroll, rows, people } = usePayrollData(company, month);
   const { data: rules } = usePaymentSettings(company.id);
@@ -124,6 +128,12 @@ export function BillingPayrollCard({
     .map((c) => c.trainer_name || c.trainer_email);
   const total = people.reduce((s, p) => s + p.total, 0);
   const types = TYPES.filter((type) => rows.some((r) => r.employment_type === type));
+  const split = TYPES.map((type) => {
+    const part = people.filter((p) => p.type === type);
+    return { type, count: part.length, sum: part.reduce((s, p) => s + p.total, 0) };
+  });
+  const barTotal = total || 1;
+  const TYPE_DOT: Record<EmploymentType, string> = { minijob: "bg-primary", festangestellt: "bg-tag-sage" };
 
   function download(type: EmploymentType | null) {
     const labels = { employmentType: typeLabel, studio: studioLabel };
@@ -154,66 +164,112 @@ export function BillingPayrollCard({
           },
         ]
       : [
+          { label: Y.csvAll, type: null, primary: true, testId: "download-payroll" },
           { label: Y.csvMinijob, type: "minijob", primary: false },
           { label: Y.csvFest, type: "festangestellt", primary: false },
-          {
-            label: Y.csvAll,
-            type: null,
-            primary: true,
-            testId: "download-payroll",
-          },
         ];
 
+  const personsLabel =
+    people.length === 0 ? P.noPersons : people.length === 1 ? P.personsOne : fill(P.persons, { count: people.length });
+
   return (
-    <BillingBlock icon={<Download />} title={Y.title} hint={formatMonth(month)} testId="billing-payroll">
-      <div className="flex flex-col gap-3 px-4 py-3.5 text-sm">
-        {payroll.isLoading ? (
-          <p className="text-muted-foreground">{t.common.loading}</p>
-        ) : payroll.isError ? (
-          <p className="text-destructive">{t.common.error}</p>
-        ) : (
-          <>
-            <Stats
-              items={[
-                { label: Y.persons, value: people.length },
-                {
-                  label: Y.sum,
-                  value: formatEuro(total),
-                  testId: "payroll-total",
-                },
-              ]}
-            />
-            {showList && people.length > 0 && (
-              <div>
-                {people.map((p) => (
-                  <MiniLine
-                    key={p.trainerId}
-                    testId="payroll-row"
-                    label={
-                      <>
-                        {p.name} <span className="text-muted-foreground">· {typeLabel(p.type)}</span>
-                      </>
-                    }
-                    value={formatEuro(p.total)}
-                  />
+    <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="billing-payroll">
+      {payroll.isLoading ? (
+        <p className="px-4 py-3.5 text-sm text-muted-foreground">{t.common.loading}</p>
+      ) : payroll.isError ? (
+        <p className="px-4 py-3.5 text-sm text-destructive">{t.common.error}</p>
+      ) : (
+        <>
+          <div className="px-4 pt-4 pb-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+              <FileSpreadsheet className="size-4" />
+              {P.title}
+            </div>
+            <div
+              className="mt-1 mb-0.5 font-heading text-[30px] font-extrabold tracking-tight tabular-nums"
+              data-testid="payroll-total"
+            >
+              {formatEuro(total)}
+            </div>
+            <div className="mb-3 text-xs text-muted-foreground">
+              {onShowPeople && people.length > 0 ? (
+                <button
+                  type="button"
+                  title={P.showAll}
+                  onClick={onShowPeople}
+                  className="inline-flex items-center font-semibold text-primary hover:underline"
+                  data-testid="payroll-count"
+                >
+                  {personsLabel}
+                  <ChevronRight className="size-3.5" />
+                </button>
+              ) : (
+                <span data-testid="payroll-count">{personsLabel}</span>
+              )}
+            </div>
+            {people.length > 0 ? (
+              <>
+                <div className="mb-2.5 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
+                  {split.map((x) =>
+                    x.sum > 0 ? (
+                      <i
+                        key={x.type}
+                        className={cn("block h-full", TYPE_DOT[x.type])}
+                        style={{ width: `${(x.sum / barTotal) * 100}%` }}
+                      />
+                    ) : null,
+                  )}
+                </div>
+                {split.map((x) => (
+                  <div
+                    key={x.type}
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto_88px] items-center gap-2 py-0.5 text-xs"
+                    data-testid={`payroll-legend-${x.type}`}
+                  >
+                    <span className={cn("size-2 rounded-full", TYPE_DOT[x.type])} />
+                    <span>{typeLabel(x.type)}</span>
+                    <span className="text-muted-foreground tabular-nums">{x.count}</span>
+                    <b className="text-right font-semibold tabular-nums">{formatEuro(x.sum)}</b>
+                  </div>
                 ))}
-              </div>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">{Y.empty}</p>
             )}
-            {people.length === 0 && <p className="text-xs text-muted-foreground">{Y.empty}</p>}
             {pendingStatements > 0 && (
-              <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-xs text-warning">
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-warning">
+                <AlertTriangle className="mt-px size-3.5 shrink-0" />
                 {pendingStatements === 1 ? Y.waitingOne : fill(Y.waiting, { count: pendingStatements })}
               </p>
             )}
             {unresolvedNames.length > 0 && (
-              <p className="rounded-lg bg-warning-bg px-3 py-2 text-xs text-warning" data-testid="payroll-unresolved">
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-warning" data-testid="payroll-unresolved">
+                <AlertTriangle className="mt-px size-3.5 shrink-0" />
                 {fill(t.employmentType.payrollHint, {
                   names: unresolvedNames.join(", "),
                 })}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
+          </div>
+          <div className="flex flex-col gap-2 border-t border-border px-4 pt-3 pb-3.5">
+            <div className={cn("grid w-full gap-2", buttons.length > 1 && "grid-cols-2")}>
+              {buttons.map((b) => (
+                <Button
+                  key={b.label}
+                  size="sm"
+                  variant={b.primary ? "default" : "outline"}
+                  className={cn("gap-1.5", b.primary && buttons.length > 1 && "col-span-2")}
+                  disabled={rows.length === 0}
+                  disabledReason={t.hints.payrollEmpty}
+                  onClick={() => download(b.type)}
+                  data-testid={b.testId}
+                >
+                  <Download className="size-4" />
+                  {b.label}
+                </Button>
+              ))}
+            </div>
+            <p className="text-[11.5px] text-muted-foreground">
               {Y.info} {rules?.round_45 ? L.roundingOn : L.roundingOff}{" "}
               {!isBillingReadOnly(company.role) && (
                 <Link href="/settings?section=billing" className="font-semibold text-primary hover:underline">
@@ -221,27 +277,10 @@ export function BillingPayrollCard({
                 </Link>
               )}
             </p>
-            <div className="grid gap-1.5">
-              {buttons.map((b) => (
-                <Button
-                  key={b.label}
-                  size="sm"
-                  variant={b.primary ? "default" : "outline"}
-                  className="w-full justify-center gap-1.5"
-                  disabled={rows.length === 0}
-                  disabledReason={t.hints.payrollEmpty}
-                  onClick={() => download(b.type)}
-                  data-testid={b.testId}
-                >
-                  <Download className="size-3.5" />
-                  {b.label}
-                </Button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </BillingBlock>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

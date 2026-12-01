@@ -19,6 +19,7 @@ import {
 import { AdminEditCourseDrawer, type CorrectionRequestContext } from "@/components/admin-edit-course-drawer";
 import { BillingBlock, BlockEmpty, IconAction, Modal, PdfIcon } from "@/components/billing/billing-ui";
 import { buildBillingDocumentPdfFile, buildBillingDraftPdfFile, downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
+import { BillingPayrollCard } from "@/components/billing/billing-payroll";
 import { BillingTransferCard, type TransferFilter } from "@/components/billing/billing-transfer-card";
 import { CollapseToggle, CompactFilterBar, FilterPill, ListAvatar, useCollapsedList } from "@/components/list-page";
 import { matchesSearch } from "@/components/list-toolbar";
@@ -159,12 +160,26 @@ function OpenRow({
  * Korrekturen, Neu zu erstellen), „Erstellt“ (alle Gutschriften des Monats mit Filter und Suche) und
  * „Überweisung“. Unter ~1180px stehen die Spalten untereinander.
  *
+ * Mit `kind="statement"` dasselbe für Angestellte (Tätigkeitsnachweise, siehe BillingEmployeesBoard):
+ * rechts die Lohnliste statt der Überweisung, ohne „Auf nächste Gutschrift“ und Abrechnungsnummer-Check.
+ *
  * Beim Monatswechsel mit `key={month}` neu aufsetzen (Filter, Suche, Rückmeldungen).
  *
  * Erstellen, Freigeben, Ablehnen und Korrigieren dürfen Company-Admins und die Kurskoordination mit
  * dem Recht „Abrechnungen ausstellen“; die Buchhaltung sieht die Belege und die Überweisung.
  */
-export function BillingFreelancerBoard({ company, month }: { company: ManagedCompany; month: string }) {
+export function BillingFreelancerBoard({
+  company,
+  month,
+  kind = "credit_note",
+}: {
+  company: ManagedCompany;
+  month: string;
+  kind?: "credit_note" | "statement";
+}) {
+  const isCredit = kind === "credit_note";
+  // Texte: Gutschrift-Fassung, unter Angestellte mit den Nachweis-Abweichungen überschrieben.
+  const KT = isCredit ? K : { ...K, ...K.statement };
   const readOnly = isBillingReadOnly(company.role);
   const isAdmin = company.role === "company_admin";
   const canReadAll = canReadCompanyBilling(company.role);
@@ -181,7 +196,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const reject = useRejectCorrectionRequest(company.id);
   const defer = useDeferBillingCourses(company.id);
   const undoDefer = useUndoBillingCourseDeferral(company.id);
-  const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin);
+  const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin && isCredit);
   const { data: platformInvoices } = useCompanyPlatformInvoices(canReadAll ? company.id : undefined);
   const { data: studios } = useStudios(company.id);
   const invoicedBy = activeInvoiceForMonth(platformInvoices, month);
@@ -202,7 +217,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const createdRef = useRef<HTMLDivElement>(null);
 
 
-  const rows = useMemo(() => (preview.data ?? []).filter((r) => r.kind === "credit_note"), [preview.data]);
+  const rows = useMemo(() => (preview.data ?? []).filter((r) => r.kind === kind), [preview.data, kind]);
   const skipped = rows.filter((r) => r.skip_reasons.length > 0);
   const ok = rows.filter((r) => r.skip_reasons.length === 0);
   const changed = ok.filter((r) => r.change === "changed");
@@ -211,13 +226,13 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const docs = useMemo(
     () =>
       (documents.data ?? [])
-        .filter((d) => d.kind === "credit_note" || d.kind === "cancellation")
+        .filter((d) => (isCredit ? d.kind === "credit_note" || d.kind === "cancellation" : d.kind === "statement"))
         .sort(
           (a, b) =>
             DOC_STATUSES.indexOf(docStatusValue(a)) - DOC_STATUSES.indexOf(docStatusValue(b)) ||
             (a.trainer_name ?? "").localeCompare(b.trainer_name ?? "", "de"),
         ),
-    [documents.data],
+    [documents.data, isCredit],
   );
   const requestComments = useMemo(() => {
     const byDoc = new Map<string, BillingComment>();
@@ -228,17 +243,18 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
     }
     return byDoc;
   }, [comments.data]);
-  const requests = docs.filter((d) => d.kind === "credit_note" && d.status === "correction_requested");
+  const requests = docs.filter((d) => d.kind === kind && d.status === "correction_requested");
 
   // Stammdaten der Trainer:innen: Lücken aus der Berechnung (billing_master_data_gaps über die
-  // Gründe der Übersprungenen) plus fehlende Abrechnungsnummer (nur Admins sehen die Vereinbarungen).
+  // Gründe der Übersprungenen) plus fehlende Abrechnungsnummer (nur Admins sehen die Vereinbarungen,
+  // nur bei Gutschriften; unter Angestellte bleiben die Lücken, die den Nachweis blockieren).
   const masterDataGaps = useMemo(() => {
     const byTrainer = new Map<string, { row: BillingPreviewRow; gaps: string[] }>();
     for (const r of rows) {
       const gaps: string[] = r.skip_reasons.filter((g) => MASTER_DATA_GAPS.has(g));
       const options = (billingOptions ?? []).filter((o) => o.trainer_id === r.trainer_id);
       const counts = r.skip_reasons.length > 0 || Number(r.gross) > 0;
-      if (counts && options.length > 0 && !options.some((o) => !!o.supplier_number?.trim())) gaps.push(SUPPLIER_GAP);
+      if (isCredit && counts && options.length > 0 && !options.some((o) => !!o.supplier_number?.trim())) gaps.push(SUPPLIER_GAP);
       if (gaps.length === 0) continue;
       const entry = byTrainer.get(r.trainer_id);
       if (entry) entry.gaps = Array.from(new Set([...entry.gaps, ...gaps]));
@@ -247,14 +263,18 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
     return Array.from(byTrainer.values()).sort((a, b) =>
       (a.row.trainer_name ?? "").localeCompare(b.row.trainer_name ?? "", "de"),
     );
-  }, [rows, billingOptions]);
+  }, [rows, billingOptions, isCredit]);
   const [gapsOpen, setGapsOpen] = useState(false);
 
   const lastIssue = docs.reduce<string | null>((max, d) => (max == null || d.issue_date > max ? d.issue_date : max), null);
   const runDate = settings ? `${shiftMonth(month, 1).slice(0, 8)}${String(settings.run_day).padStart(2, "0")}` : null;
   const toCheck = canIssue ? skipped.length + requests.length : 0;
   const statusLine = [
-    lastIssue ? fill(B.createdAt, { date: formatDateDE(lastIssue) }) : B.notBilled,
+    lastIssue
+      ? fill(isCredit ? B.createdAt : B.statementsCreatedAt, { date: formatDateDE(lastIssue) })
+      : isCredit
+        ? B.notBilled
+        : B.noStatements,
     settings
       ? settings.mode === "scheduled"
         ? lastIssue
@@ -275,7 +295,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
     setNotice(null);
     if (!change) return;
     try {
-      setResult(await issue.mutateAsync({ month, kind: "credit_note", change }));
+      setResult(await issue.mutateAsync({ month, kind, change }));
     } catch {
       // Fehler in der Monatskarte
     }
@@ -329,8 +349,10 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
     );
   }
 
-  // Nur vergangene Monate: noch nicht abgerechnete Kurse auf die nächste Gutschrift schieben.
+  // Nur vergangene Monate: noch nicht abgerechnete Kurse auf die nächste Gutschrift schieben
+  // (nur Freelancer; unter Angestellte gab es das nie).
   const deferButton = (r: BillingPreviewRow) =>
+    isCredit &&
     canIssue && !monthOpen && r.purpose === "courses" && r.course_count > 0 ? (
       <IconAction
         label={L.defer}
@@ -468,7 +490,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       {issue.isPending && issue.variables?.change === change
         ? C.issuing
         : change === "new"
-          ? K.issueFresh
+          ? KT.issueFresh
           : K.issueCorrections}
     </Button>
   );
@@ -592,7 +614,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       testId="billing-corrections"
     >
       {changed.length === 0 ? (
-        <BlockEmpty>{K.correctionsEmpty}</BlockEmpty>
+        <BlockEmpty>{KT.correctionsEmpty}</BlockEmpty>
       ) : (
         <>
           {changedRows.visible.map((r) => (
@@ -629,7 +651,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             />
           ))}
           <CollapseToggle list={changedRows} testId="billing-corrections-toggle" />
-          <p className="border-t border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">{K.correctionsHint}</p>
+          <p className="border-t border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">{KT.correctionsHint}</p>
         </>
       )}
     </BillingBlock>
@@ -644,7 +666,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       testId="billing-fresh"
     >
       {fresh.length === 0 ? (
-        <BlockEmpty>{monthOpen ? B.monthOpen : K.freshEmpty}</BlockEmpty>
+        <BlockEmpty>{monthOpen ? B.monthOpen : KT.freshEmpty}</BlockEmpty>
       ) : (
         <>
           {freshRows.visible.map((r) => (
@@ -680,7 +702,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   // Lange Liste gekürzt; bei Suche oder Filter-Pill ≠ Alle stehen alle Treffer da.
   const createdRows = useCollapsedList(visible, { expanded: search.trim() !== "" || activeFilter !== "all" });
   const createdSum = docs
-    .filter((d) => d.kind === "credit_note" && docStatusValue(d) !== "cancelled" && d.gross != null)
+    .filter((d) => d.kind === kind && docStatusValue(d) !== "cancelled" && d.gross != null)
     .reduce((acc, d) => acc + Number(d.gross), 0);
   const anyAmounts = docs.some((d) => d.can_view_amounts);
 
@@ -718,7 +740,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       ) : documents.isError ? (
         <p className="px-4 py-3 text-sm text-destructive">{t.common.error}</p>
       ) : docs.length === 0 ? (
-        <BlockEmpty>{K.createdEmpty}</BlockEmpty>
+        <BlockEmpty>{KT.createdEmpty}</BlockEmpty>
       ) : (
         <>
           <div className="hidden grid-cols-[30px_minmax(0,1fr)_132px_88px_104px] items-center gap-2 border-b border-border px-3.5 py-2 text-[11px] font-semibold text-muted-foreground sm:grid">
@@ -778,7 +800,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
                     )}
                   </div>
                   <div className="flex items-center justify-end">
-                    {canIssue && status === "open" && d.kind === "credit_note" && (
+                    {canIssue && status === "open" && d.kind === kind && (
                       <IconAction
                         label={K.approveNow}
                         testId="approve-now"
@@ -874,7 +896,13 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               {skipped.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 text-warning" data-testid="checklist-skipped">
                   <AlertTriangle className="size-3.5" />
-                  {skipped.length === 1 ? B.checkSkippedOne : fill(B.checkSkipped, { count: skipped.length })}
+                  {isCredit
+                    ? skipped.length === 1
+                      ? B.checkSkippedOne
+                      : fill(B.checkSkipped, { count: skipped.length })
+                    : skipped.length === 1
+                      ? B.checkSkippedStatementsOne
+                      : fill(B.checkSkippedStatements, { count: skipped.length })}
                 </span>
               )}
             </span>
@@ -911,7 +939,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             {result && (
               <p className="flex items-center gap-2 font-medium text-success">
                 <CheckCircle2 className="size-4 shrink-0" />
-                {fill(B.issuedCredit, { ...result })}
+                {fill(isCredit ? B.issuedCredit : B.issuedStatements, { ...result })}
               </p>
             )}
             {notice && (
@@ -949,7 +977,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
           {filterBar}
           {createdList}
         </div>
-        {canReadAll && (
+        {canReadAll && isCredit && (
           <div className="flex min-w-0 flex-col gap-3" data-testid="billing-col-transfer">
             <ColumnHead label={K.colTransfer} right={formatMonth(month)} />
             <BillingTransferCard
@@ -959,6 +987,12 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             />
           </div>
         )}
+        {canReadAll && !isCredit && (
+          <div className="flex min-w-0 flex-col gap-3" data-testid="billing-col-payroll">
+            <ColumnHead label={K.colPayroll} right={formatMonth(month)} />
+            <BillingPayrollCard company={company} month={month} statements onShowPeople={() => showFilter("all")} />
+          </div>
+        )}
       </div>
 
       {confirming && (
@@ -966,8 +1000,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
           title={
             confirming === "new"
               ? confirmList.length === 1
-                ? K.confirmFreshTitleOne
-                : fill(K.confirmFreshTitle, { count: confirmList.length })
+                ? KT.confirmFreshTitleOne
+                : fill(KT.confirmFreshTitle, { count: confirmList.length })
               : confirmList.length === 1
                 ? K.confirmCorrectionsTitleOne
                 : fill(K.confirmCorrectionsTitle, { count: confirmList.length })
@@ -979,14 +1013,14 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             const isNew = confirming === "new";
             const days = settings?.review_days ?? 0;
             const period = days === 1 ? K.confirmDaysOne : fill(K.confirmDays, { days });
-            const mailText = fill(settings?.notify_document_ready === false ? K.confirmMailOff : K.confirmMailOn, {
+            const mailText = fill(settings?.notify_document_ready === false ? KT.confirmMailOff : KT.confirmMailOn, {
               period,
             });
             const sum = confirmList.reduce((acc, r) => acc + Number(r.gross), 0);
             return (
               <>
                 <p className="mb-3 text-sm text-muted-foreground">
-                  {isNew ? mailText : `${K.confirmCorrectionsText} ${mailText}`}
+                  {isNew ? mailText : `${KT.confirmCorrectionsText} ${mailText}`}
                 </p>
                 <div className="overflow-hidden rounded-lg border border-border" data-testid="confirm-issue-list">
                   <ul className="max-h-80 divide-y divide-border overflow-y-auto text-sm">
@@ -1015,8 +1049,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
                     <span className="flex-1">
                       {isNew
                         ? n === 1
-                          ? K.confirmSumOne
-                          : fill(K.confirmSum, { count: n })
+                          ? KT.confirmSumOne
+                          : fill(KT.confirmSum, { count: n })
                         : n === 1
                           ? K.confirmCorrectionsSumOne
                           : fill(K.confirmCorrectionsSum, { count: n })}
@@ -1032,8 +1066,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
                     <Send className="size-4" />
                     {isNew
                       ? n === 1
-                        ? K.confirmFreshButtonOne
-                        : fill(K.confirmFreshButton, { count: n })
+                        ? KT.confirmFreshButtonOne
+                        : fill(KT.confirmFreshButton, { count: n })
                       : n === 1
                         ? K.confirmCorrectionsButtonOne
                         : fill(K.confirmCorrectionsButton, { count: n })}
@@ -1046,7 +1080,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       )}
 
       {approving && (
-        <Modal title={K.approveTitle} onClose={() => setApproving(null)}>
+        <Modal title={KT.approveTitle} onClose={() => setApproving(null)}>
           <p className="text-sm text-muted-foreground">
             {fill(approving.review_due ? K.approveText : K.approveTextNoDate, {
               name: approving.trainer_name ?? "",
@@ -1098,7 +1132,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             const firstName = name.split(/\s+/)[0] || name;
             return (
               <>
-                <p className="mb-3 text-sm text-muted-foreground">{fill(K.rejectText, { name })}</p>
+                <p className="mb-3 text-sm text-muted-foreground">{fill(KT.rejectText, { name })}</p>
                 <Label htmlFor="reject-comment" className="text-xs text-muted-foreground">
                   {fill(K.rejectCommentLabel, { name: firstName })}{" "}
                   <span className="font-normal">{K.optional}</span>
@@ -1143,4 +1177,9 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       {pdfPreview.viewer}
     </div>
   );
+}
+
+/** Abrechnung › Angestellte mit Tätigkeitsnachweisen: dreispaltig wie Freelancer, rechts die Lohnliste. */
+export function BillingEmployeesBoard({ company, month }: { company: ManagedCompany; month: string }) {
+  return <BillingFreelancerBoard company={company} month={month} kind="statement" />;
 }

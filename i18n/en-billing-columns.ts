@@ -108,6 +108,34 @@ export const billingColumnsEn: Messages["billingColumns"] = {
 
   monthDotOpen: "Something is still open",
   monthDotDone: "Done",
+
+  statement: {
+    correctionsEmpty: "No changes to created statements.",
+    correctionsHint: "New version of the statement, review period restarts.",
+    freshEmpty: "Everyone with classes has a statement.",
+    issueFresh: "Create statements",
+    confirmFreshTitle: "Create {count} statements?",
+    confirmFreshTitleOne: "Create 1 statement?",
+    confirmMailOn: "Employees get an email and have {period} to review.",
+    confirmMailOff: "No email is sent (turned off in settings). The review period of {period} starts today.",
+    confirmSum: "Total · {count} statements",
+    confirmSumOne: "Total · 1 statement",
+    confirmFreshButton: "Create {count} statements",
+    confirmFreshButtonOne: "Create 1 statement",
+    confirmCorrectionsText: "The statement gets a new version, which goes back into the review period.",
+    approveTitle: "Approve statement now?",
+    createdEmpty: "No statements for this month yet.",
+    rejectText: "The statement for {name} stays unchanged and is approved. {name} gets an email.",
+  },
+
+  colPayroll: "Payroll",
+  payroll: {
+    title: "Payroll",
+    persons: "{count} people",
+    personsOne: "1 person",
+    noPersons: "no people",
+    showAll: "Show all statements in the list",
+  },
 };
 
 export const editCourseEn: Messages["editCourse"] = {

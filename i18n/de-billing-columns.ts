@@ -114,6 +114,36 @@ export const billingColumnsDe = {
   // Monatswahl
   monthDotOpen: "Noch etwas offen",
   monthDotDone: "Fertig",
+
+  // Abrechnung › Angestellte (Tätigkeitsnachweise): Abweichungen von den Gutschrift-Texten oben
+  statement: {
+    correctionsEmpty: "Keine Änderungen an erstellten Nachweisen.",
+    correctionsHint: "Neue Version des Nachweises, Prüffrist startet neu.",
+    freshEmpty: "Alle mit Kursen haben einen Nachweis.",
+    issueFresh: "Nachweise erstellen",
+    confirmFreshTitle: "{count} Nachweise erstellen?",
+    confirmFreshTitleOne: "1 Nachweis erstellen?",
+    confirmMailOn: "Die Angestellten bekommen eine Mail und haben {period} zum Prüfen.",
+    confirmMailOff: "Es wird keine Mail verschickt (in den Einstellungen ausgeschaltet). Die Prüffrist von {period} läuft ab heute.",
+    confirmSum: "Summe · {count} Nachweise",
+    confirmSumOne: "Summe · 1 Nachweis",
+    confirmFreshButton: "{count} Nachweise erstellen",
+    confirmFreshButtonOne: "1 Nachweis erstellen",
+    confirmCorrectionsText: "Der Nachweis bekommt eine neue Version, die wieder in die Prüffrist geht.",
+    approveTitle: "Nachweis jetzt freigeben?",
+    createdEmpty: "Für diesen Monat gibt es noch keine Nachweise.",
+    rejectText: "Der Nachweis von {name} bleibt unverändert und wird freigegeben. {name} bekommt eine Mail.",
+  },
+
+  // Rechts unter Angestellte: Lohnliste
+  colPayroll: "Lohnliste",
+  payroll: {
+    title: "Lohnliste",
+    persons: "{count} Personen",
+    personsOne: "1 Person",
+    noPersons: "keine Personen",
+    showAll: "Alle Nachweise in der Liste zeigen",
+  },
 };
 
 export const editCourseDe = {

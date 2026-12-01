@@ -2,8 +2,7 @@
 
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BillingDocumentsBoard } from "@/components/billing/billing-documents-board";
-import { BillingFreelancerBoard } from "@/components/billing/billing-freelancer-board";
+import { BillingEmployeesBoard, BillingFreelancerBoard } from "@/components/billing/billing-freelancer-board";
 import { BillingPayrollCard, BillingPayrollGroups } from "@/components/billing/billing-payroll";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
 import { MonthPicker } from "@/components/month-picker";
@@ -77,7 +76,7 @@ function BillingContent({ company }: { company: ManagedCompany }) {
         : t.billingPage.subtitle.freelancer;
 
   return (
-    <ListPage width={tab === "freelancer" ? 1600 : 1120}>
+    <ListPage width={tab === "freelancer" || (tab === "employees" && statements) ? 1600 : 1120}>
       <ListHeader
         title={t.billing.title}
         subtitle={subtitle}
@@ -107,18 +106,12 @@ function BillingContent({ company }: { company: ManagedCompany }) {
       ) : !ready ? null : tab === "freelancer" ? (
         <BillingFreelancerBoard key={month} company={company} month={month} />
       ) : statements ? (
-        <BillingDocumentsBoard
-          company={company}
-          month={month}
-          kind="statement"
-          aside={canReadAll ? <BillingPayrollCard company={company} month={month} statements /> : null}
-        />
+        <BillingEmployeesBoard key={month} company={company} month={month} />
       ) : canReadAll ? (
-        <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.35fr)]">
+        // Ohne Tätigkeitsnachweise: schlichte Lohnliste, einspaltig (Card oben, Gruppen darunter).
+        <div className="max-w-[720px] space-y-4" data-testid="billing-payroll-only">
+          <BillingPayrollCard company={company} month={month} />
           <BillingPayrollGroups company={company} month={month} />
-          <div className="lg:col-span-2 xl:col-span-1">
-            <BillingPayrollCard company={company} month={month} showList={false} />
-          </div>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">{t.billingPage.payroll.empty}</p>
