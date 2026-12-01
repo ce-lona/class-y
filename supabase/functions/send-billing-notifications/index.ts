@@ -4,7 +4,6 @@ import nodemailer from "npm:nodemailer@6.9.16";
 import {
   formatDateLong,
   formatDayMonth,
-  formatEuro,
   formatMonth,
   formatPeriod,
   type MailContent,
@@ -27,8 +26,8 @@ import {
 // schon die Datenbank beim Einreihen bzw. Abholen.
 // Ohne SMTP-Secrets bleiben die Mails in der Outbox liegen (höchstens 7 Tage).
 // Layout: ../_shared/mail-layout.ts (class-y-Logo, Logo der Firma, Petrol).
-// Die Mail „Neue Gutschrift“ nennt seit 01.12.2026 auf Wunsch von jd Betrag, Zeitraum und Anzahl
-// Kurse; IBAN- und Steuerdaten stehen weiterhin nie in Mails.
+// Die Mails nennen Nummer, Leistungszeitraum, Anzahl Kurse und Frist, aber bewusst keine Beträge,
+// IBAN- oder Steuerdaten (Datenschutz, Entscheidung jd 01.12.2026).
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const NOTIFY_SECRET = Deno.env.get("BILLING_NOTIFY_SECRET") ?? "";
@@ -65,9 +64,6 @@ interface PendingNotification {
   /** Nur correction_rejected: optionaler Kommentar der Firma. */
   message: string | null;
   document_id: string;
-  net: number | string | null;
-  vat: number | string | null;
-  gross: number | string | null;
   period_from: string | null;
   period_to: string | null;
   course_count: number | null;
@@ -179,22 +175,20 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
 
   if (n.kind === "document_ready") {
     const replaces = n.replaces_number ? ` Sie ersetzt die Gutschrift Nr. ${oneLine(n.replaces_number, 40)}.` : "";
-    const gross = formatEuro(n.gross);
     const rows = courseFacts(n);
-    if (Number(n.vat ?? 0) > 0) rows.push({ label: "Netto / MwSt.", value: `${formatEuro(n.net)} / ${formatEuro(n.vat)}` });
     return {
       subject: n.review_due
-        ? `Gutschrift ${month}: ${gross} – bitte bis ${formatDayMonth(n.review_due)} prüfen`
-        : `Neue Gutschrift ${month}: ${gross}`,
+        ? `Gutschrift ${month} – bitte bis ${formatDayMonth(n.review_due)} prüfen`
+        : `Neue Gutschrift für ${month}`,
       content: {
         ...base,
-        preheader: `${company} hat dir eine Gutschrift über ${gross} ausgestellt.`,
+        preheader: `${company} hat dir die Gutschrift für ${month} ausgestellt.`,
         eyebrow: "Neue Gutschrift",
         title: `${hello(n.recipient_name)}deine Gutschrift für ${month} ist da`,
         paragraphs: [
           `${company} hat dir die Gutschrift für deine Kurse im ${month} ausgestellt.${replaces} Schau sie dir bitte an und gib sie frei oder melde dich, wenn etwas nicht stimmt.`,
         ],
-        facts: { highlight: { label: "Auszahlungsbetrag", value: gross }, rows },
+        facts: { heading: "Deine Gutschrift", rows },
         notice: deadline && { ...deadline, text: "Ohne Rückmeldung gilt die Gutschrift danach automatisch als freigegeben." },
         buttons: [
           { label: "Gutschrift prüfen", url: billingUrl },
@@ -221,9 +215,7 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
         paragraphs: [
           `Heute ist der letzte Tag, um ${what} von ${company} zu prüfen. Ohne Rückmeldung gilt ${isStatement ? "er" : "sie"} ab morgen als freigegeben.`,
         ],
-        facts: isStatement
-          ? { heading: "Dein Nachweis", rows }
-          : { highlight: { label: "Auszahlungsbetrag", value: formatEuro(n.gross) }, rows },
+        facts: { heading: isStatement ? "Dein Nachweis" : "Deine Gutschrift", rows },
         notice: { strong: "Stimmt etwas nicht?", text: "Fordere bitte heute noch eine Korrektur an." },
         buttons: [
           { label: isStatement ? "Nachweis prüfen" : "Gutschrift prüfen", url: billingUrl },

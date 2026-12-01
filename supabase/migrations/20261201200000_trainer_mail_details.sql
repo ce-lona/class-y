@@ -1,6 +1,6 @@
 -- Trainer-Mails neu gestaltet (01.12.2026): Die Mail „Neue Gutschrift zur Prüfung“ zeigt jetzt
--- Betrag, Leistungszeitraum, Anzahl Kurse, Frist und Logo der Firma. billing_pending_notifications
--- liefert dafür zusätzlich: Beleg-ID (Link „PDF ansehen“), Netto/MwSt./Brutto, Zeitraum,
+-- Nummer, Leistungszeitraum, Anzahl Kurse, Frist und Logo der Firma (bewusst keine Beträge). billing_pending_notifications
+-- liefert dafür zusätzlich: Beleg-ID (Link „PDF ansehen“), Zeitraum,
 -- Kurs- und Studioanzahl aus dem Snapshot, Logo-Pfad (die Edge Function erzeugt daraus einen
 -- signierten Link) und die Anschrift der Firma für den Fuß.
 -- Logik unverändert gegenüber 20261201153000_billing_three_columns; nur Spalten ergänzt.
@@ -25,9 +25,6 @@ returns table (
   trainer_name text,
   message text,
   document_id uuid,
-  net numeric,
-  vat numeric,
-  gross numeric,
   period_from date,
   period_to date,
   course_count integer,
@@ -76,7 +73,7 @@ begin
          bc.kind, bc.body, ap.full_name,
          d.snapshot -> 'recipient' ->> 'name',
          c.message,
-         d.id, d.net, d.vat, d.gross,
+         d.id,
          coalesce((d.snapshot ->> 'period_from')::date, d.month),
          coalesce((d.snapshot ->> 'period_to')::date, (d.month + interval '1 month - 1 day')::date),
          case when d.snapshot ? 'course_count' then (d.snapshot ->> 'course_count')::integer end,
