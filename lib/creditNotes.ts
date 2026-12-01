@@ -180,8 +180,19 @@ export interface BillingAddress {
   country: string | null;
 }
 
+/** Absender eines Belegs: Anschrift + Pflichtangaben für den Fuß (seit Dez. 2026, ältere Belege ohne). */
+export interface BillingIssuer extends BillingAddress {
+  legal_name?: string | null;
+  legal_form?: string | null;
+  registered_office?: string | null;
+  register_court?: string | null;
+  register_number?: string | null;
+  managing_directors?: string | null;
+  vat_id?: string | null;
+}
+
 export interface BillingSnapshot {
-  issuer: BillingAddress;
+  issuer: BillingIssuer;
   recipient: BillingAddress & {
     tax_number: string | null;
     vat_id: string | null;

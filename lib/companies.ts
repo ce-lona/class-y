@@ -12,6 +12,8 @@ export interface Company {
   /** Firmenstammdaten (Migration 20261129210000), alle optional. */
   legal_name?: string | null;
   legal_form?: string | null;
+  /** Sitz laut Register (Migration 20261201190000); leer = Ort der Anschrift. */
+  registered_office?: string | null;
   register_court?: string | null;
   register_number?: string | null;
   managing_directors?: string | null;
@@ -90,6 +92,7 @@ export async function updateCompanyAddress(
 export interface CompanyMasterData {
   legal_name: string | null;
   legal_form: string | null;
+  registered_office: string | null;
   register_court: string | null;
   register_number: string | null;
   managing_directors: string | null;

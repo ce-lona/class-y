@@ -1,7 +1,14 @@
 import { A4_HEIGHT, fitImage, PdfDocument, type PdfJpeg } from "@/lib/pdf";
 import { formatEuro, formatMonthDE } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE, formatTimeShort, getIsoWeekday } from "@/lib/format";
-import { formatIban, type BillingAddress, type BillingDocument, type BillingLine } from "@/lib/creditNotes";
+import { companyLegalName } from "@/lib/companies";
+import {
+  formatIban,
+  type BillingAddress,
+  type BillingDocument,
+  type BillingIssuer,
+  type BillingLine,
+} from "@/lib/creditNotes";
 // Dokumente bleiben unabhängig von der UI-Sprache Deutsch.
 import { de as t } from "@/i18n/de";
 
@@ -16,7 +23,12 @@ const P = t.creditNotes.pdf;
 const B = t.billingBlocks.breakdown;
 const M_LEFT = 50;
 const M_RIGHT = 545;
+/** Unterkante des Inhalts ohne Pflichtangaben-Zeilen im Fuß. */
 const BOTTOM = A4_HEIGHT - 70;
+/** Fuß: Linie, Zeile Absender/Seite, darunter die Pflichtangaben (klein). */
+const FOOTER_Y = A4_HEIGHT - 40;
+const LEGAL_SIZE = 6.5;
+const LEGAL_LEADING = 8;
 const MUTED = 0.4;
 const RULE = 0.82;
 
@@ -24,6 +36,35 @@ function addressLines(a: BillingAddress): string[] {
   const street = [a.street, a.house_number].filter(Boolean).join(" ");
   const city = [a.postal_code, a.city].filter(Boolean).join(" ");
   return [street, city].filter((line) => line.length > 0);
+}
+
+/**
+ * Pflichtangaben der ausstellenden Firma (§ 35a GmbHG, § 37a HGB) für den Fuß, nur was gepflegt ist:
+ * „Firma GmbH · Sitz: Hamburg · Amtsgericht Hamburg HRB 12345 · Geschäftsführung: … · USt-IdNr. DE…“.
+ * Die Firmierung steht nur dabei, wenn sie vom Namen in der Zeile darüber abweicht. Bewusst ohne
+ * Bankverbindung der Firma. Ältere Belege ohne diese Angaben → leer.
+ */
+export function issuerLegalFooter(issuer: BillingIssuer, issuerName: string): string {
+  const seat = issuer.registered_office?.trim() || (issuer.register_number?.trim() ? issuer.city?.trim() : "");
+  const register = [issuer.register_court, issuer.register_number].map((v) => v?.trim()).filter(Boolean).join(" ");
+  const directors = issuer.managing_directors?.trim();
+  const parts = [
+    seat ? fill(P.footerSeat, { place: seat }) : "",
+    register,
+    directors
+      ? /gesch(ä|ae)ftsf|inhaber|vorstand|vertret/i.test(directors)
+        ? directors
+        : fill(P.footerManagement, { names: directors })
+      : "",
+    issuer.vat_id?.trim() ? fill(P.footerVatId, { id: issuer.vat_id.trim() }) : "",
+  ].filter(Boolean);
+  if (parts.length === 0) return "";
+  const legalName = companyLegalName({
+    name: issuer.name ?? "",
+    legal_name: issuer.legal_name,
+    legal_form: issuer.legal_form,
+  });
+  return [legalName && legalName !== issuerName ? legalName : "", ...parts].filter(Boolean).join(" · ");
 }
 
 function weekdayShort(isoDate: string): string {
@@ -116,6 +157,11 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
     : (recipient.name ?? "");
   let y = 0;
 
+  // Pflichtangaben im Fuß; ab drei Zeilen rückt der Fuß nach oben und der Inhalt endet früher.
+  const legalLines = wrap(pdf, issuerLegalFooter(issuer, issuerName), M_RIGHT - M_LEFT, LEGAL_SIZE);
+  const footerShift = Math.max(0, legalLines.length - 2) * LEGAL_LEADING;
+  const bottom = BOTTOM - footerShift;
+
   // ── Kopf: Absenderzeile, Anschrift Leistende:r, Block Company rechts ──
   const head = () => {
     const senderLine = [issuerName, ...addressLines(issuer)].join(" · ");
@@ -199,7 +245,7 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
     y = 60;
   };
   const ensureSpace = (needed: number, onBreak?: () => void) => {
-    if (y + needed > BOTTOM) {
+    if (y + needed > bottom) {
       newPage();
       onBreak?.();
     }
@@ -419,7 +465,7 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   const pages = pdf.pageCount;
   for (let i = 0; i < pages; i++) {
     pdf.goToPage(i);
-    const footerY = A4_HEIGHT - 40;
+    const footerY = FOOTER_Y - footerShift;
     pdf.line(M_LEFT, footerY - 10, M_RIGHT, footerY - 10, 0.3, RULE);
     const left = isStatement
       ? `${issuerName} · ${P.statement} ${formatMonthDE(s.period_from.slice(0, 7))}`
@@ -431,6 +477,9 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
       size: 7,
       color: MUTED,
       align: "right",
+    });
+    legalLines.forEach((line, k) => {
+      pdf.text(M_LEFT, footerY + 9 + k * LEGAL_LEADING, line, { size: LEGAL_SIZE, color: MUTED });
     });
   }
 

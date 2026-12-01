@@ -64,6 +64,8 @@ function buildMasterDataPayload(
   return {
     legal_name: patch.legal_name !== undefined ? patch.legal_name : clean(base?.legal_name),
     legal_form: patch.legal_form !== undefined ? patch.legal_form : clean(base?.legal_form),
+    registered_office:
+      patch.registered_office !== undefined ? patch.registered_office : clean(base?.registered_office),
     register_court: patch.register_court !== undefined ? patch.register_court : clean(base?.register_court),
     register_number: patch.register_number !== undefined ? patch.register_number : clean(base?.register_number),
     managing_directors:
@@ -92,6 +94,7 @@ type AddressContactForm = z.infer<typeof addressContactSchema>;
 const legalSchema = z.object({
   legal_name: z.string(),
   legal_form: z.string(),
+  registered_office: z.string(),
   register_court: z.string(),
   register_number: z.string(),
   managing_directors: z.string(),
@@ -235,6 +238,7 @@ export function CompanyBentoSection({
     defaultValues: {
       legal_name: "",
       legal_form: "",
+      registered_office: "",
       register_court: "",
       register_number: "",
       managing_directors: "",
@@ -247,6 +251,7 @@ export function CompanyBentoSection({
     legalForm.reset({
       legal_name: fullCompany.legal_name ?? "",
       legal_form: fullCompany.legal_form ?? "",
+      registered_office: fullCompany.registered_office ?? "",
       register_court: fullCompany.register_court ?? "",
       register_number: fullCompany.register_number ?? "",
       managing_directors: fullCompany.managing_directors ?? "",
@@ -260,6 +265,7 @@ export function CompanyBentoSection({
       buildMasterDataPayload(fullCompany, {
         legal_name: clean(values.legal_name),
         legal_form: clean(values.legal_form),
+        registered_office: clean(values.registered_office),
         register_court: clean(values.register_court),
         register_number: clean(values.register_number),
         managing_directors: clean(values.managing_directors),
@@ -707,7 +713,15 @@ export function CompanyBentoSection({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="space-y-1 sm:col-span-2">
+                <div className="space-y-1">
+                  <Label htmlFor="cmd-registered_office">{M.registeredOffice}</Label>
+                  <Input
+                    id="cmd-registered_office"
+                    placeholder={M.registeredOfficePlaceholder}
+                    {...legalForm.register("registered_office")}
+                  />
+                </div>
+                <div className="space-y-1">
                   <Label htmlFor="cmd-register_court">{M.registerCourt}</Label>
                   <Input
                     id="cmd-register_court"
@@ -789,6 +803,11 @@ export function CompanyBentoSection({
                   <dd className="mt-0.5 font-semibold">
                     {[fullCompany?.register_court, fullCompany?.register_number].filter(Boolean).join(" · ") || "—"}
                   </dd>
+                  {fullCompany?.registered_office && (
+                    <dd className="mt-0.5 text-xs text-muted-foreground">
+                      {M.registeredOffice}: {fullCompany.registered_office}
+                    </dd>
+                  )}
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">{M.managingDirectors}</dt>

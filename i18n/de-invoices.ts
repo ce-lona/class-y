@@ -13,6 +13,8 @@ export const companyMasterDataDe = {
   legalNamePlaceholder: "z. B. bene System GmbH",
   legalForm: "Rechtsform",
   legalFormPlaceholder: "z. B. GmbH",
+  registeredOffice: "Sitz",
+  registeredOfficePlaceholder: "leer = Ort der Anschrift",
   registerCourt: "Registergericht",
   registerCourtPlaceholder: "z. B. Amtsgericht Münster",
   registerNumber: "Registernummer",

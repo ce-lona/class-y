@@ -31,6 +31,7 @@ const compact = (v: string) => v.replace(/\s+/g, "").toUpperCase();
 const schema = z.object({
   legal_name: z.string(),
   legal_form: z.string(),
+  registered_office: z.string(),
   register_court: z.string(),
   register_number: z.string(),
   managing_directors: z.string(),
@@ -128,7 +129,8 @@ export function CompanyMasterDataCard({
               <FormSection icon={Building2} title={M.sectionLegal} description={F.legalHint}>
                 {field("legal_name", M.legalName, 8, { placeholder: M.legalNamePlaceholder })}
                 {field("legal_form", M.legalForm, 4, { placeholder: M.legalFormPlaceholder })}
-                {field("register_court", M.registerCourt, 8, { placeholder: M.registerCourtPlaceholder })}
+                {field("registered_office", M.registeredOffice, 4, { placeholder: M.registeredOfficePlaceholder })}
+                {field("register_court", M.registerCourt, 4, { placeholder: M.registerCourtPlaceholder })}
                 {field("register_number", M.registerNumber, 4, { placeholder: M.registerNumberPlaceholder })}
                 {field("managing_directors", M.managingDirectors, 12, { placeholder: M.managingDirectorsPlaceholder })}
                 {field("studio_code", M.studioCode, 4, {

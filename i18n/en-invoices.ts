@@ -14,6 +14,8 @@ export const companyMasterDataEn: Messages["companyMasterData"] = {
   legalNamePlaceholder: "e.g. bene System GmbH",
   legalForm: "Legal form",
   legalFormPlaceholder: "e.g. GmbH",
+  registeredOffice: "Registered office",
+  registeredOfficePlaceholder: "empty = city of the address",
   registerCourt: "Register court",
   registerCourtPlaceholder: "e.g. Amtsgericht Münster",
   registerNumber: "Register number",
