@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Eye,
@@ -24,6 +25,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useBillingRules, useSaveBillingRules } from "@/hooks/useBillingRules";
+import { useUnsavedChangesWarning } from "@/hooks/useUnsavedChangesWarning";
 import {
   useCompany,
   useCompanyLogoBlob,
@@ -326,6 +328,12 @@ export function CompanyBentoSection({
       compact(fullCompany.iban) !== compact(rules.payer_iban),
   );
 
+  // Auftraggeberkonto (company_billing_rules.payer_*) ist das, was Überweisung/SEPA lesen. Ist die
+  // Firmen-IBAN gesetzt, das Auftraggeberkonto aber nicht gespeichert, bleibt der Haken aus und die
+  // Kachel weist darauf hin (Haken setzen + Speichern behebt es).
+  const payerSaved = Boolean(rules?.payer_iban && rules?.payer_name);
+  const payerMissing = isCompanyAdmin && !!rules && !!(fullCompany?.iban || rules.payer_iban) && !payerSaved;
+
   useEffect(() => {
     const primaryIban = fullCompany?.iban || rules?.payer_iban || "";
     const primaryBic = fullCompany?.bic || rules?.payer_bic || "";
@@ -338,12 +346,16 @@ export function CompanyBentoSection({
       iban: formatIban(primaryIban),
       bic: primaryBic,
       bank_name: fullCompany?.bank_name ?? "",
-      same_payer: !separate,
+      // Haken nur, wenn das Auftraggeberkonto gespeichert ist (oder noch gar keine IBAN da ist).
+      same_payer: !separate && (Boolean(rules?.payer_iban && rules?.payer_name) || !fullCompany?.iban),
       payer_name: rules?.payer_name ?? fullCompany?.legal_name ?? company.name,
       payer_iban: separate ? formatIban(rules?.payer_iban) : "",
       payer_bic: separate ? (rules?.payer_bic ?? "") : "",
     });
   }, [fullCompany, rules, company.name, bankForm]);
+
+  // Bank-Kachel im Bearbeiten-Modus mit Änderungen: beim Verlassen (Tab schließen, Link) nachfragen.
+  useUnsavedChangesWarning(editingTile === "bank" && bankForm.formState.isDirty, B.unsavedChanges);
 
   async function onSaveBank(values: BankForm) {
     setSavedTile(null);
@@ -1021,6 +1033,13 @@ export function CompanyBentoSection({
                 </label>
               )}
 
+              {payerMissing && !samePayerWatched && (
+                <p className="flex items-start gap-1.5 text-xs text-warning" data-testid="payer-not-saved">
+                  <AlertTriangle className="mt-px size-3.5 shrink-0" />
+                  <span>{B.payerNotSaved}</span>
+                </p>
+              )}
+
               {isCompanyAdmin && !samePayerWatched && (
                 <div className="space-y-2.5 rounded-lg bg-muted p-3">
                   <p className="text-xs font-bold">{B.separatePayerHeading}</p>
@@ -1091,7 +1110,12 @@ export function CompanyBentoSection({
                       </span>
                     )}
                   </div>
-                  {isCompanyAdmin && (
+                  {payerMissing ? (
+                    <div className="flex items-start gap-1.5 text-warning" data-testid="payer-not-saved">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                      <span className="font-semibold">{B.payerNotSaved}</span>
+                    </div>
+                  ) : isCompanyAdmin && (
                     <div className="flex items-center gap-1.5 text-success">
                       <Check className="size-3.5 shrink-0" />
                       <span className="font-semibold">

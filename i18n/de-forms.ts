@@ -45,6 +45,7 @@ export const formsDe = {
     taxHint: "Steht auf Rechnungen von class-y an euch.",
     contactHint: "Hierhin gehen Rechnungen und Rückfragen.",
     bankHint: "Konto der Firma.",
+    bankHintPlatform: "Konto der Firma. Das Auftraggeberkonto für Überweisungen speichert ein:e Firmen-Admin unter Einstellungen › Firma › Bank.",
   },
   preview: {
     title: "So sieht es auf der Rechnung aus",

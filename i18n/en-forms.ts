@@ -45,6 +45,7 @@ export const formsEn: Messages["forms"] = {
     taxHint: "Appears on invoices from class-y to you.",
     contactHint: "Invoices and queries go here.",
     bankHint: "The company's account.",
+    bankHintPlatform: "The company's account. A company admin saves the originator account for transfers under Settings › Company › Bank.",
   },
   preview: {
     title: "How it looks on the invoice",

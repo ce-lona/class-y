@@ -150,7 +150,7 @@ export function CompanyMasterDataCard({
                 {field("phone", M.phone, 5, { type: "tel", autoComplete: "tel" })}
               </FormSection>
 
-              <FormSection icon={Landmark} title={M.sectionBank} description={F.bankHint}>
+              <FormSection icon={Landmark} title={M.sectionBank} description={variant === "platform" ? F.bankHintPlatform : F.bankHint}>
                 <IbanField
                   id="cmd-iban"
                   label={M.iban}
