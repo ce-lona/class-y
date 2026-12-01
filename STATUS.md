@@ -70,7 +70,10 @@ Regeln für alle Agenten:
 - [x] Empfängerliste aus Prod: 38 Personen (32 Gutschrift, 6 Tätigkeitsnachweis; bene System + beneFit MS1),
   Liste in /mnt/project-files/trainer-info-mail/empfaenger_november.csv
 - [x] IONOS: einziger Absender gutschriften@class-y.de (keine gsystem-Adresse), Name wird nicht angezeigt. Liste gezeigt, wartet auf „senden“
-- [ ] Nach „senden“ verschicken, Anzahl/Fehler melden
+- [x] 01.12. abends: der Kurskoordination 25 Freigaben (bene System, 19:04–19:13) geprüft; auf jds Ja 24 zurück auf `open` (seine eigene bleibt freigegeben, Audit-Log `reopen`). Trainer B bekommt keine Mails, IONOS-Liste jetzt 37 (`empfaenger_november_final.csv`).
+- [x] Auth-Mail-Limit 30 → 60/h (Resend Free: 100/Tag reicht). Testlauf Trainerin D (Einladung 22:16, Gutschrift-Mail 22:20) zugestellt, dann 36 Einladungen über Dashboard (01.12. ~22:35) und 37 `document_ready`-Zeilen eingereiht (review_due 04.12. unverändert). `02_trainer_einladen.mjs` zählt bei `--month` jetzt auch Tätigkeitsnachweise.
+- [ ] Mail-Layout: Firmenlogo rechtsbündig (`_shared/mail-layout.ts`, lokal geändert) – nach dem Versand `send-billing-notifications` und `invite-trainer` neu deployen.
+- [ ] IONOS-Ankündigung gesammelt an 37 (BCC) nach jds „senden“.
 
 ## Trainer › Start am Handy (2026-12-01)
 

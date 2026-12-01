@@ -130,7 +130,7 @@ function factRow(f: MailFact, last: boolean): string {
 
 export function renderMailHtml(m: MailContent, appUrl: string): string {
   const companyRight = m.companyLogoUrl
-    ? `<img src="${escapeHtml(m.companyLogoUrl)}" alt="${escapeHtml(m.companyName)}" height="40" style="display:block;height:40px;width:auto;max-width:180px;border:0">`
+    ? `<img src="${escapeHtml(m.companyLogoUrl)}" alt="${escapeHtml(m.companyName)}" height="40" align="right" style="display:block;margin-left:auto;height:40px;width:auto;max-width:180px;border:0">`
     : `<span style="font-size:13px;font-weight:600;color:${C.tintText}">${escapeHtml(m.companyName)}</span>`;
 
   const facts = m.facts
