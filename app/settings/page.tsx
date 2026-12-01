@@ -162,11 +162,18 @@ function SettingsContent() {
       <div className="flex min-w-0 flex-col gap-6">
         {active === "company" && (
           <>
-            <CompanyBentoSection company={company} canEdit={billingSettings?.can_edit ?? true} />
-            <div id="studios" className="scroll-mt-6">
-              <StudiosSection />
+            {/* Dreispaltig ab xl: Firmendaten (2 Spalten) links, Studios und Datenexport rechts. */}
+            <div className="grid items-start gap-6 xl:grid-cols-3">
+              <div className="min-w-0 xl:col-span-2">
+                <CompanyBentoSection company={company} canEdit={billingSettings?.can_edit ?? true} />
+              </div>
+              <div className="flex min-w-0 flex-col gap-6">
+                <div id="studios" className="scroll-mt-6">
+                  <StudiosSection compact />
+                </div>
+                <CompanyExportCard companyId={company.id} companyName={company.name} stacked />
+              </div>
             </div>
-            <CompanyExportCard companyId={company.id} companyName={company.name} />
             {showPermissions && (
               <section id="permissions" className="scroll-mt-6 rounded-xl border border-border bg-card p-5 sm:p-6">
                 <StudioAdminPermissionsCard companyId={company.id} canEdit={!isCoordinator} />

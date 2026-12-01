@@ -27,6 +27,7 @@ import { useActiveCoursePlan, usePlanSlots } from "@/hooks/useCoursePlans";
 import { createStudioSchema, type CreateStudioInput } from "@/lib/validators";
 import { formatAddress } from "@/lib/address";
 import type { Studio } from "@/lib/studios";
+import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
 
 function PlanStatusBadge({ studioId }: { studioId: string }) {
@@ -126,8 +127,41 @@ function StudioRow({ studio }: { studio: Studio }) {
   );
 }
 
-/** Einstellungen › Studios (bisher eigene Seite /studios). */
-export function StudiosSection() {
+/** Schmale Zeile für die rechte Spalte in Einstellungen › Firma (statt Tabelle). */
+function StudioCompactRow({ studio }: { studio: Studio }) {
+  const addr = formatAddress(studio);
+  return (
+    <Link
+      href={`/studios/${studio.id}`}
+      className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
+    >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
+        <Building2 className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="truncate font-semibold group-hover:text-primary">{studio.name}</span>
+        {addr && <span className="truncate text-sm text-muted-foreground">{addr}</span>}
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+          <PlanStatusBadge studioId={studio.id} />
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <StudioTrainerCount studioId={studio.id} />
+            <span>{t.studioAdmin.trainerCount}</span>
+          </span>
+        </span>
+      </span>
+      <ChevronRight
+        aria-hidden="true"
+        className="mt-2 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+      />
+    </Link>
+  );
+}
+
+/**
+ * Einstellungen › Studios (bisher eigene Seite /studios). `compact`: schmale Liste statt Tabelle
+ * für die rechte Spalte in Einstellungen › Firma.
+ */
+export function StudiosSection({ compact = false }: { compact?: boolean } = {}) {
   const { data: company } = useMyCompany();
   const { data: studios, isLoading } = useStudios(company?.id ?? "");
   const createStudio = useCreateStudio(company?.id ?? "");
@@ -159,7 +193,7 @@ export function StudiosSection() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+      <div className={cn("flex flex-wrap items-start justify-between gap-4", compact ? "mb-3" : "mb-5")}>
         <div>
           <div className="flex items-center gap-2.5">
             <h2 className="font-heading text-lg font-bold tracking-tight">{t.studios.title}</h2>
@@ -169,11 +203,16 @@ export function StudiosSection() {
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">{t.studios.subtitle}</p>
+          {!compact && <p className="mt-1 text-sm text-muted-foreground">{t.studios.subtitle}</p>}
         </div>
 
         {company?.role !== "coordinator" && (
-          <Button onClick={() => setFormOpen(true)} className="gap-1.5">
+          <Button
+            onClick={() => setFormOpen(true)}
+            variant={compact ? "outline" : "default"}
+            size={compact ? "sm" : "default"}
+            className="gap-1.5"
+          >
             <Plus className="size-4" />
             <span>{t.studios.new}</span>
           </Button>
@@ -221,7 +260,7 @@ export function StudiosSection() {
       </Drawer>
 
       {studios && studios.length > 1 && (
-        <div className="mb-4 flex justify-end">
+        <div className={cn("mb-4 flex", compact ? "[&>*]:w-full" : "justify-end")}>
           <SearchInput
             value={search}
             onChange={setSearch}
@@ -235,6 +274,12 @@ export function StudiosSection() {
           <p className="p-6 text-sm text-muted-foreground">{t.common.loading}</p>
         ) : studios && studios.length > 0 && visibleStudios.length === 0 ? (
           <NoSearchResults onReset={() => setSearch("")} />
+        ) : studios && studios.length > 0 && compact ? (
+          <div className="divide-y divide-border">
+            {visibleStudios.map((studio) => (
+              <StudioCompactRow key={studio.id} studio={studio} />
+            ))}
+          </div>
         ) : studios && studios.length > 0 ? (
           <Table>
             <TableHeader>
