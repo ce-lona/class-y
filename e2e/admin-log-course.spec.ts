@@ -12,6 +12,8 @@ import {
  * Kursliste). Die Trainer:in sieht den Kurs mit „Eingetragen von …“.
  */
 test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo) => {
+  // Trainer:in anlegen, Studio, Kurstyp, zwei Eintragungen und Aufräumen dauern länger als 30 s.
+  test.setTimeout(180_000);
   await loginAsPlatformAdmin(page);
   await ensureAdminHasCompany(page);
 
