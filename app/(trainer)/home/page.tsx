@@ -41,7 +41,7 @@ import {
 } from "@/hooks/useCourseSessions";
 import {
   useMySubstitutions,
-  useOpenSubstitutions,
+  useVisibleOpenSubstitutions,
   useRespondSubstitution,
   useTakeOpenSubstitution,
 } from "@/hooks/useSubstitutions";
@@ -148,7 +148,8 @@ export default function TrainerHomePage() {
   const { data: trainerStudios } = useTrainerStudios();
   const { data: billedMonths } = useMyBilledMonths();
   const { data: teamTeachInvites } = useMyTeamTeachInvites();
-  const { data: openSubs } = useOpenSubstitutions();
+  // Ohne ausgeblendete Ausschreibungen und Studios, die die Person in den Benachrichtigungen abgewählt hat.
+  const { visible: openSubs } = useVisibleOpenSubstitutions();
   const { data: documents } = useMyBillingDocuments();
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
 
