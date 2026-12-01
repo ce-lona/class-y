@@ -48,7 +48,7 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
     await page.getByRole("option", { name: new RegExp(trainerName) }).click();
 
     // Heute 00:00: hat sicher schon begonnen. Ende folgt aus der Kursdauer.
-    await form.getByLabel("Beginn").fill("00:00");
+    await form.getByRole("textbox", { name: "Beginn", exact: true }).fill("00:00");
     const typePills = form.getByRole("radiogroup", { name: "Kurstyp" });
     if (await typePills.isVisible()) {
       await typePills.getByRole("radio", { name: courseTypeName }).click();
@@ -57,7 +57,7 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
       await page.getByRole("textbox", { name: "Kurstyp suchen" }).fill(courseTypeName);
       await page.getByRole("option", { name: courseTypeName }).click();
     }
-    await form.getByLabel("Ende").fill("01:00");
+    await form.getByRole("textbox", { name: "Ende", exact: true }).fill("01:00");
     const participants = form.getByLabel("Teilnehmer:innen", { exact: true });
     if (await participants.isVisible()) await participants.fill("9");
     await form.getByRole("button", { name: "Eintragen" }).click();
@@ -74,7 +74,7 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
     await form.locator("#admin-log-trainer").click();
     await page.getByRole("textbox", { name: "Name oder E-Mail suchen" }).fill(trainerName);
     await page.getByRole("option", { name: new RegExp(trainerName) }).click();
-    await form.getByLabel("Beginn").fill("00:00");
+    await form.getByRole("textbox", { name: "Beginn", exact: true }).fill("00:00");
     if (await typePills.isVisible()) {
       await typePills.getByRole("radio", { name: courseTypeName }).click();
     } else {
@@ -82,7 +82,7 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
       await page.getByRole("textbox", { name: "Kurstyp suchen" }).fill(courseTypeName);
       await page.getByRole("option", { name: courseTypeName }).click();
     }
-    await form.getByLabel("Ende").fill("01:00");
+    await form.getByRole("textbox", { name: "Ende", exact: true }).fill("01:00");
     if (await participants.isVisible()) await participants.fill("9");
     await form.getByRole("button", { name: "Eintragen" }).click();
     await expect(form.getByText(/gibt es für die Trainer:in schon/)).toBeVisible();
