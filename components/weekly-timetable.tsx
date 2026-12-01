@@ -119,7 +119,8 @@ function SlotCard({
         </span>
       </div>
 
-      {slot.is_special && (
+      {/* Kursspecial-Hinweis nur, solange das Format offen ist. Mit Kurstyp sieht der Slot aus wie ein normaler Kurs. */}
+      {slot.is_special && !slot.course_type_id && (
         <p className="mt-1 text-[10px] font-extrabold tracking-wide text-primary uppercase">
           {t.plans.specialBadge}
         </p>
