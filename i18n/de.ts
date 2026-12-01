@@ -8,6 +8,7 @@ import { listSchemaDe } from "./de-list-schema";
 import { personPanelDe } from "./de-person-panel";
 import { billingSettingsDe } from "./de-billing-settings";
 import { billingPageDe } from "./de-billing-page";
+import { billingColumnsDe, editCourseDe } from "./de-billing-columns";
 import { companyBentoDe, companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
 import { hintsDe } from "./de-hints";
@@ -2819,6 +2820,8 @@ export const de = {
   hints: hintsDe,
   billingSettings: billingSettingsDe,
   billingPage: billingPageDe,
+  billingColumns: billingColumnsDe,
+  editCourse: editCourseDe,
   profileCards: profileCardsDe,
   teamGroups: teamGroupsDe,
   listSchema: listSchemaDe,

@@ -1,0 +1,946 @@
+"use client";
+
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Download,
+  Info,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  X,
+} from "lucide-react";
+import { AdminEditCourseDrawer, type CorrectionRequestContext } from "@/components/admin-edit-course-drawer";
+import { BillingBlock, BlockEmpty, IconAction, Modal, PdfIcon } from "@/components/billing/billing-ui";
+import { buildBillingDocumentPdfFile, buildBillingDraftPdfFile, downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
+import { BillingTransferCard, type TransferFilter } from "@/components/billing/billing-transfer-card";
+import { FilterPill, FunnelIcon, ListAvatar } from "@/components/list-page";
+import { matchesSearch } from "@/components/list-toolbar";
+import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
+import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
+import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
+import { HintBadge, StatusTag } from "@/components/status-tag";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { useContractBillingOptions } from "@/hooks/useBillingRules";
+import {
+  useAdminApproveBillingDocument,
+  useBillingComments,
+  useBillingDocuments,
+  useBillingPreview,
+  useBillingSettings,
+  useIssueBillingDocuments,
+  useRejectCorrectionRequest,
+} from "@/hooks/useCreditNotes";
+import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
+import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
+import { useStudios } from "@/hooks/useStudios";
+import { canReadCompanyBilling, isBillingReadOnly } from "@/lib/billingAccess";
+import { formatEuro, formatMonth, isMonthOpen, shiftMonth } from "@/lib/billingExport";
+import type { ManagedCompany } from "@/lib/companyAdmins";
+import {
+  creditNoteErrorCode,
+  type BillingComment,
+  type BillingDocumentListItem,
+  type BillingPreviewRow,
+  type IssueResult,
+} from "@/lib/creditNotes";
+import { fillTemplate as fill, formatDateDE, getInitials } from "@/lib/format";
+import type { TagColor } from "@/lib/listFilters";
+import type { MonitoringRow } from "@/lib/monitoring";
+import { activeInvoiceForMonth } from "@/lib/platformInvoices";
+import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
+
+const B = t.billingPage;
+const C = t.creditNotes;
+const K = t.billingColumns;
+const LS = t.listSchema.billing;
+
+export type DocStatus = "open" | "correction_requested" | "approved" | "paid" | "cancelled";
+/** Reihenfolge der Liste und der Filter-Pills. */
+const DOC_STATUSES: DocStatus[] = ["open", "correction_requested", "approved", "paid", "cancelled"];
+/** In Prüfung=grau, Korrekturwunsch=sand, Freigegeben=salbei, Bezahlt=petrol, Storniert=koralle. */
+const DOC_STATUS_COLOR: Record<DocStatus, TagColor> = {
+  open: "gray",
+  correction_requested: "sand",
+  approved: "sage",
+  paid: "petrol",
+  cancelled: "coral",
+};
+
+export function docStatusValue(d: BillingDocumentListItem): DocStatus {
+  if (d.kind === "cancellation") return "cancelled";
+  if (d.paid_at) return "paid";
+  switch (d.status) {
+    case "open":
+      return "open";
+    case "correction_requested":
+      return "correction_requested";
+    case "approved":
+    case "auto_approved":
+    case "issued":
+      return "approved";
+    default:
+      return "cancelled";
+  }
+}
+
+const skipLabel = (reason: string) => C.skipReasons[reason as keyof typeof C.skipReasons] ?? reason;
+const initials = (name: string | null | undefined) => getInitials(name, "") || "?";
+
+function ColumnHead({ label, count, right }: { label: string; count?: number; right?: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-2 px-0.5 text-xs font-bold tracking-[.04em] text-muted-foreground uppercase">
+      <span>{label}</span>
+      {count != null && (
+        <span className="rounded-full border border-border bg-muted px-1.5 text-[11px] font-semibold tracking-normal tabular-nums">
+          {count}
+        </span>
+      )}
+      {right && <span className="ml-auto font-normal tracking-normal normal-case tabular-nums">{right}</span>}
+    </div>
+  );
+}
+
+/** Zeile in den linken Karten: Avatar | Name, Tag, Details | Betrag | Aktion. */
+function OpenRow({
+  name,
+  tag,
+  details,
+  amount,
+  action,
+  testId,
+}: {
+  name: ReactNode;
+  tag: ReactNode;
+  details?: ReactNode;
+  amount?: ReactNode;
+  action?: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <div
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2.5 border-t border-border px-3.5 py-2.5 text-[13px] first:border-t-0"
+      data-testid={testId}
+    >
+      <ListAvatar initials={initials(typeof name === "string" ? name : null)} small />
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span className="font-semibold">{name}</span>
+          {tag}
+        </div>
+        {details && <div className="mt-0.5 text-xs [overflow-wrap:anywhere] text-muted-foreground">{details}</div>}
+      </div>
+      <div className="text-right font-semibold whitespace-nowrap tabular-nums">{amount}</div>
+      <div className="flex items-center">{action}</div>
+    </div>
+  );
+}
+
+/**
+ * Abrechnung › Freelancer dreispaltig: oben die Monatskarte mit Checks, darunter „Offen“ (Zu prüfen,
+ * Korrekturen, Neu zu erstellen), „Erstellt“ (alle Gutschriften des Monats mit Filter und Suche) und
+ * „Überweisung“. Unter ~1180px stehen die Spalten untereinander.
+ *
+ * Beim Monatswechsel mit `key={month}` neu aufsetzen (Filter, Suche, Rückmeldungen).
+ *
+ * Erstellen, Freigeben, Ablehnen und Korrigieren dürfen Company-Admins und die Kurskoordination mit
+ * dem Recht „Abrechnungen ausstellen“; die Buchhaltung sieht die Belege und die Überweisung.
+ */
+export function BillingFreelancerBoard({ company, month }: { company: ManagedCompany; month: string }) {
+  const readOnly = isBillingReadOnly(company.role);
+  const isAdmin = company.role === "company_admin";
+  const canReadAll = canReadCompanyBilling(company.role);
+  const { data: settings } = useBillingSettings(readOnly ? undefined : company.id);
+  const { data: permissions } = useStudioAdminPermissions(isAdmin || readOnly ? undefined : company.id);
+  const canIssue = !readOnly && (isAdmin || permissions?.billing === "allowed");
+  const monthOpen = isMonthOpen(month);
+
+  const preview = useBillingPreview({ companyId: company.id, month, enabled: !!settings && canIssue });
+  const documents = useBillingDocuments(company.id, month);
+  const comments = useBillingComments(company.id, month, !readOnly);
+  const issue = useIssueBillingDocuments(company.id);
+  const approve = useAdminApproveBillingDocument(company.id);
+  const reject = useRejectCorrectionRequest(company.id);
+  const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin);
+  const { data: platformInvoices } = useCompanyPlatformInvoices(canReadAll ? company.id : undefined);
+  const { data: studios } = useStudios(company.id);
+  const invoicedBy = activeInvoiceForMonth(platformInvoices, month);
+  const pdfPreview = usePdfPreview();
+
+  const [confirming, setConfirming] = useState<"new" | "changed" | null>(null);
+  const [result, setResult] = useState<IssueResult | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<DocStatus | "all">("all");
+  const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [rejecting, setRejecting] = useState<BillingDocumentListItem | null>(null);
+  const [rejectComment, setRejectComment] = useState("");
+  const [correcting, setCorrecting] = useState<CorrectionRequestContext | null>(null);
+  const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const createdRef = useRef<HTMLDivElement>(null);
+
+
+  const rows = useMemo(() => (preview.data ?? []).filter((r) => r.kind === "credit_note"), [preview.data]);
+  const skipped = rows.filter((r) => r.skip_reasons.length > 0);
+  const ok = rows.filter((r) => r.skip_reasons.length === 0);
+  const changed = ok.filter((r) => r.change === "changed");
+  const fresh = ok.filter((r) => r.change === "new");
+
+  const docs = useMemo(
+    () =>
+      (documents.data ?? [])
+        .filter((d) => d.kind === "credit_note" || d.kind === "cancellation")
+        .sort(
+          (a, b) =>
+            DOC_STATUSES.indexOf(docStatusValue(a)) - DOC_STATUSES.indexOf(docStatusValue(b)) ||
+            (a.trainer_name ?? "").localeCompare(b.trainer_name ?? "", "de"),
+        ),
+    [documents.data],
+  );
+  const requestComments = useMemo(() => {
+    const byDoc = new Map<string, BillingComment>();
+    for (const c of comments.data ?? []) {
+      if (c.resolved_at || c.kind !== "correction_request") continue;
+      const prev = byDoc.get(c.document_id);
+      if (!prev || c.created_at > prev.created_at) byDoc.set(c.document_id, c);
+    }
+    return byDoc;
+  }, [comments.data]);
+  const requests = docs.filter((d) => d.kind === "credit_note" && d.status === "correction_requested");
+
+  const withoutSupplier = Array.from(
+    new Set(
+      ok
+        .filter(
+          (r) =>
+            Number(r.gross) > 0 &&
+            (billingOptions ?? []).some((o) => o.trainer_id === r.trainer_id) &&
+            !(billingOptions ?? []).some((o) => o.trainer_id === r.trainer_id && !!o.supplier_number?.trim()),
+        )
+        .map((r) => r.trainer_name),
+    ),
+  );
+
+  const lastIssue = docs.reduce<string | null>((max, d) => (max == null || d.issue_date > max ? d.issue_date : max), null);
+  const runDate = settings ? `${shiftMonth(month, 1).slice(0, 8)}${String(settings.run_day).padStart(2, "0")}` : null;
+  const toCheck = canIssue ? skipped.length + requests.length : 0;
+  const statusLine = [
+    lastIssue ? fill(B.createdAt, { date: formatDateDE(lastIssue) }) : B.notBilled,
+    settings
+      ? settings.mode === "scheduled"
+        ? lastIssue
+          ? B.modeScheduledDone
+          : fill(B.modeScheduled, { date: formatDateDE(runDate!) })
+        : B.modeManual
+      : null,
+    settings ? (settings.review_days === 1 ? B.reviewDaysOne : fill(B.reviewDays, { days: settings.review_days })) : null,
+    toCheck > 0 ? fill(K.toCheck, { count: toCheck }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  async function onIssue() {
+    const change = confirming;
+    setConfirming(null);
+    setResult(null);
+    setNotice(null);
+    if (!change) return;
+    try {
+      setResult(await issue.mutateAsync({ month, kind: "credit_note", change }));
+    } catch {
+      // Fehler in der Monatskarte
+    }
+  }
+
+  async function run(action: () => Promise<unknown>, success?: string) {
+    setActionError(null);
+    setNotice(null);
+    try {
+      await action();
+      if (success) setNotice(success);
+    } catch (err) {
+      const code = creditNoteErrorCode(err) as keyof typeof C.errors;
+      setActionError(C.errors[code] ?? C.errors.generic);
+    }
+  }
+
+  async function onReject() {
+    if (!rejecting) return;
+    const doc = rejecting;
+    const comment = rejectComment.trim();
+    setRejecting(null);
+    setRejectComment("");
+    await run(
+      () => reject.mutateAsync({ documentId: doc.id, comment: comment || null }),
+      comment ? K.rejectedWithComment : K.rejected,
+    );
+  }
+
+  function showFilter(next: DocStatus | "all") {
+    setFilter(next);
+    setSearch("");
+    setSearchOpen(false);
+    // Unter ~1180px steht die Liste weiter oben: hinscrollen.
+    if (typeof window !== "undefined" && window.innerWidth < 1180) {
+      createdRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  // ── PDFs ───────────────────────────────────────────────────────────
+  const docItems = useMemo<PdfPreviewItem[]>(
+    () =>
+      docs
+        .filter((d) => d.can_view_amounts)
+        .map((d) => ({
+          id: `billing-document:${d.id}`,
+          title: `${C.kind[d.kind]} ${d.number ?? fill(C.version, { version: d.version })}`,
+          subtitle: [d.trainer_name, formatMonth(month)].filter(Boolean).join(" · "),
+          load: () => buildBillingDocumentPdfFile(d.id, d.trainer_name),
+        })),
+    [docs, month],
+  );
+  const openDocPdf = (d: BillingDocumentListItem) =>
+    pdfPreview.open(docItems, docItems.findIndex((i) => i.id === `billing-document:${d.id}`));
+  const docPdfButton = (d: BillingDocumentListItem) =>
+    d.can_view_amounts ? (
+      <IconAction label={B.pdfPreview} testId="pdf-preview" onClick={() => openDocPdf(d)}>
+        <PdfIcon />
+      </IconAction>
+    ) : null;
+
+  const draftKey = (r: BillingPreviewRow) => `billing-draft:${r.trainer_id}:${r.kind}:${r.purpose}:${month}:${r.gross}`;
+  const draftItems: PdfPreviewItem[] = [...changed, ...fresh].map((r) => ({
+    id: draftKey(r),
+    title: fill(B.draftTitle, { kind: C.kind[r.kind], name: r.trainer_name }),
+    subtitle: formatMonth(month),
+    load: () =>
+      buildBillingDraftPdfFile({
+        companyId: company.id,
+        logoPath: company.logo_path,
+        month,
+        trainerId: r.trainer_id,
+        trainerName: r.trainer_name,
+        kind: r.kind,
+        purpose: r.purpose,
+      }),
+  }));
+  const draftButton = (r: BillingPreviewRow) => (
+    <IconAction
+      label={B.draftPreview}
+      testId="draft-preview"
+      onClick={() => pdfPreview.open(draftItems, draftItems.findIndex((i) => i.id === draftKey(r)))}
+    >
+      <PdfIcon />
+    </IconAction>
+  );
+
+  const fixLink = (r: BillingPreviewRow) => {
+    if (isAdmin) return `/team?person=${encodeURIComponent(r.trainer_id)}`;
+    if (company.role !== "coordinator") return null;
+    const reason = r.skip_reasons[0];
+    return reason === "course_without_contract" || reason === "no_active_contract" ? "/trainers" : "/trainers?group=todo";
+  };
+
+  const kuMark = (r: BillingPreviewRow) =>
+    r.kleinunternehmer ? <small className="font-normal text-muted-foreground">§ 19</small> : null;
+  const contentLine = (r: BillingPreviewRow) =>
+    [
+      r.purpose === "coordination" ? B.coordination : r.course_count === 1 ? B.coursesOne : fill(B.courses, { count: r.course_count }),
+      r.extras?.provision ? B.provision : null,
+      r.purpose !== "coordination" && r.extras?.coordination?.length ? B.coordination : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  const issueBlockedReason = issue.isPending
+    ? null
+    : monthOpen
+      ? B.monthOpen
+      : !settings?.billing_address_complete
+        ? t.hints.issueNoAddress
+        : null;
+  const issueButton = (change: "new" | "changed", count: number) => (
+    <Button
+      size="sm"
+      className="gap-1.5"
+      disabled={count === 0 || monthOpen || issue.isPending || !settings?.billing_address_complete}
+      disabledReason={count === 0 ? null : issueBlockedReason}
+      onClick={() => setConfirming(change)}
+      data-testid={change === "new" ? "issue-billing-fresh" : "issue-billing-corrections"}
+    >
+      <Send className="size-3.5" />
+      {issue.isPending && issue.variables?.change === change
+        ? C.issuing
+        : change === "new"
+          ? K.issueFresh
+          : K.issueCorrections}
+    </Button>
+  );
+
+  // ── Spalte 1: Offen ────────────────────────────────────────────────
+  const reviewCard =
+    canIssue && skipped.length + requests.length > 0 ? (
+      <BillingBlock
+        icon={<AlertTriangle />}
+        title={K.reviewTitle}
+        count={skipped.length + requests.length}
+        testId="billing-review"
+      >
+        {skipped.map((r) => {
+          const href = fixLink(r);
+          return (
+            <OpenRow
+              key={`skipped-${r.trainer_id}-${r.purpose}`}
+              testId="billing-preview-row"
+              name={r.trainer_name}
+              tag={<HintBadge tone="danger">{skipLabel(r.skip_reasons[0])}</HintBadge>}
+              details={r.skip_reasons.length > 1 ? r.skip_reasons.slice(1).map(skipLabel).join(", ") : B.fixProfile}
+              action={
+                href ? (
+                  <Link
+                    href={href}
+                    className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-semibold text-primary hover:bg-accent"
+                  >
+                    {K.profileLink}
+                    <ChevronRight className="size-3.5" />
+                  </Link>
+                ) : null
+              }
+            />
+          );
+        })}
+        {requests.map((d) => {
+          const comment = requestComments.get(d.id);
+          const ready = changed.some((r) => r.current_document_id === d.id);
+          return (
+            <div
+              key={d.id}
+              className="flex gap-2.5 border-t border-border px-3.5 py-2.5 text-[13px] first:border-t-0"
+              data-testid="billing-correction-request"
+            >
+              <ListAvatar initials={initials(d.trainer_name)} small className="mt-px" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex min-h-6 items-center gap-1.5">
+                  <span className="truncate font-semibold">{d.trainer_name}</span>
+                  <HintBadge tone="warn">{K.tagRequest}</HintBadge>
+                  <span className="ml-auto font-semibold whitespace-nowrap tabular-nums">
+                    {d.gross != null ? formatEuro(Number(d.gross)) : ""}
+                  </span>
+                  {docPdfButton(d)}
+                </div>
+                {comment && (
+                  <p
+                    className="border-l-2 border-warning py-px pl-2.5 text-[12.5px] leading-snug whitespace-pre-wrap text-foreground"
+                    data-testid="billing-comment"
+                  >
+                    {comment.body}
+                  </p>
+                )}
+                {ready && <p className="text-xs text-success">{K.correctionReady}</p>}
+                <div className="flex items-center gap-1.5">
+                  <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground tabular-nums">
+                    {d.number ?? fill(C.version, { version: d.version })}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 text-muted-foreground"
+                    disabled={reject.isPending}
+                    onClick={() => setRejecting(d)}
+                    data-testid="reject-correction"
+                  >
+                    {K.reject}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7"
+                    onClick={() =>
+                      setCorrecting({
+                        trainerId: d.trainer_id,
+                        trainerName: d.trainer_name ?? "",
+                        body: comment?.body ?? "",
+                        createdAt: comment?.created_at ?? d.issue_date,
+                        number: d.number,
+                        month,
+                      })
+                    }
+                    data-testid="correct-correction"
+                  >
+                    {K.correct}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </BillingBlock>
+    ) : null;
+
+  const correctionsCard = (
+    <BillingBlock
+      icon={<RefreshCw />}
+      title={K.correctionsTitle}
+      count={changed.length}
+      action={issueButton("changed", changed.length)}
+      testId="billing-corrections"
+    >
+      {changed.length === 0 ? (
+        <BlockEmpty>{K.correctionsEmpty}</BlockEmpty>
+      ) : (
+        <>
+          {changed.map((r) => (
+            <OpenRow
+              key={`changed-${r.trainer_id}-${r.purpose}`}
+              testId="billing-preview-row"
+              name={r.trainer_name}
+              tag={
+                <>
+                  {kuMark(r)}
+                  <HintBadge tone="warn">{LS.tagCorrection}</HintBadge>
+                </>
+              }
+              details={
+                <>
+                  {r.changed_lines > 0 && (
+                    <span className="block">
+                      {r.changed_lines === 1 ? B.changedLinesOne : fill(B.changedLines, { count: r.changed_lines })}
+                    </span>
+                  )}
+                  {r.current_number && <span className="block">{fill(B.replacesStorno, { number: r.current_number })}</span>}
+                </>
+              }
+              amount={
+                <>
+                  {r.current_gross != null && (
+                    <s className="block text-xs font-normal text-muted-foreground">{formatEuro(Number(r.current_gross))}</s>
+                  )}
+                  {formatEuro(Number(r.gross))}
+                </>
+              }
+              action={draftButton(r)}
+            />
+          ))}
+          <p className="border-t border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">{K.correctionsHint}</p>
+        </>
+      )}
+    </BillingBlock>
+  );
+
+  const freshCard = (
+    <BillingBlock
+      icon={<Plus />}
+      title={K.freshTitle}
+      count={fresh.length}
+      action={issueButton("new", fresh.length)}
+      testId="billing-fresh"
+    >
+      {fresh.length === 0 ? (
+        <BlockEmpty>{monthOpen ? B.monthOpen : K.freshEmpty}</BlockEmpty>
+      ) : (
+        fresh.map((r) => (
+          <OpenRow
+            key={`fresh-${r.trainer_id}-${r.purpose}`}
+            testId="billing-preview-row"
+            name={r.trainer_name}
+            tag={
+              <>
+                {kuMark(r)}
+                <HintBadge tone="info">{K.tagFresh}</HintBadge>
+              </>
+            }
+            details={contentLine(r)}
+            amount={formatEuro(Number(r.gross))}
+            action={draftButton(r)}
+          />
+        ))
+      )}
+    </BillingBlock>
+  );
+
+  // ── Spalte 2: Erstellt ─────────────────────────────────────────────
+  const counts = DOC_STATUSES.map((s) => ({ s, n: docs.filter((d) => docStatusValue(d) === s).length }));
+  const activeFilter = filter !== "all" && counts.find((c) => c.s === filter)?.n ? filter : "all";
+  const visible = docs.filter(
+    (d) =>
+      (activeFilter === "all" || docStatusValue(d) === activeFilter) &&
+      matchesSearch(search, d.trainer_name, d.number),
+  );
+  const createdSum = docs
+    .filter((d) => d.kind === "credit_note" && docStatusValue(d) !== "cancelled" && d.gross != null)
+    .reduce((acc, d) => acc + Number(d.gross), 0);
+  const anyAmounts = docs.some((d) => d.can_view_amounts);
+
+  function closeSearch() {
+    setSearch("");
+    setSearchOpen(false);
+  }
+
+  const filterBar =
+    docs.length > 0 ? (
+      <div className="flex min-h-8 items-center gap-1.5">
+        {searchOpen ? (
+          <>
+            <input
+              ref={searchRef}
+              autoFocus
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") closeSearch();
+              }}
+              placeholder={LS.searchPlaceholder}
+              aria-label={LS.searchPlaceholder}
+              className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              data-testid="billing-search"
+            />
+            <IconAction label={K.searchClose} onClick={closeSearch}>
+              <X className="size-4" />
+            </IconAction>
+          </>
+        ) : (
+          <>
+            <FunnelIcon className="size-4 shrink-0 text-muted-foreground" />
+            <div
+              role="group"
+              aria-label={K.filterLabel}
+              className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              data-testid="billing-status-pills"
+            >
+              <FilterPill
+                pill={{ label: K.all, count: docs.length, active: activeFilter === "all" }}
+                onClick={() => setFilter("all")}
+              />
+              {counts
+                .filter((c) => c.n > 0)
+                .map((c) => (
+                  <FilterPill
+                    key={c.s}
+                    pill={{ label: K.status[c.s], count: c.n, active: activeFilter === c.s, color: DOC_STATUS_COLOR[c.s] }}
+                    onClick={() => setFilter(c.s)}
+                  />
+                ))}
+            </div>
+            <IconAction label={K.searchOpen} onClick={() => setSearchOpen(true)} testId="billing-search-open">
+              <Search className="size-4" />
+            </IconAction>
+          </>
+        )}
+      </div>
+    ) : null;
+
+  const createdList = (
+    <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="billing-created">
+      {documents.isLoading ? (
+        <BlockEmpty>{t.common.loading}</BlockEmpty>
+      ) : documents.isError ? (
+        <p className="px-4 py-3 text-sm text-destructive">{t.common.error}</p>
+      ) : docs.length === 0 ? (
+        <BlockEmpty>{K.createdEmpty}</BlockEmpty>
+      ) : (
+        <>
+          <div className="hidden grid-cols-[30px_minmax(0,1fr)_132px_88px_104px] items-center gap-2 border-b border-border px-3.5 py-2 text-[11px] font-semibold text-muted-foreground sm:grid">
+            <span />
+            <span>{K.headPerson}</span>
+            <span>{LS.colStatus}</span>
+            <span className="text-right">{LS.colAmount}</span>
+            <span className="sr-only">{LS.colActions}</span>
+          </div>
+          {visible.length === 0 ? (
+            <BlockEmpty>{K.noMatches}</BlockEmpty>
+          ) : (
+            visible.map((d) => {
+              const status = docStatusValue(d);
+              const tag = (
+                <StatusTag
+                  color={DOC_STATUS_COLOR[status]}
+                  title={
+                    status === "open" && d.review_due
+                      ? fill(B.reviewUntil, { date: formatDateDE(d.review_due) })
+                      : d.status === "auto_approved"
+                        ? B.status.autoApprovedHint
+                        : undefined
+                  }
+                >
+                  {K.status[status]}
+                </StatusTag>
+              );
+              return (
+                <div
+                  key={d.id}
+                  className={cn(
+                    "grid grid-cols-[30px_minmax(0,1fr)_auto_auto] items-center gap-2 border-t border-border px-3.5 py-2 text-[13px] first:border-t-0 sm:grid-cols-[30px_minmax(0,1fr)_132px_88px_104px]",
+                    status === "cancelled" && "opacity-60",
+                  )}
+                  data-testid="billing-document-row"
+                >
+                  <ListAvatar initials={initials(d.trainer_name)} />
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">
+                      {d.trainer_name}
+                      {d.purpose === "coordination" && (
+                        <small className="ml-1 font-normal text-muted-foreground">{B.coordination}</small>
+                      )}
+                    </div>
+                    <div className="truncate text-[11.5px] text-muted-foreground tabular-nums">
+                      {d.number ?? fill(C.version, { version: d.version })}
+                    </div>
+                    <div className="mt-1 sm:hidden">{tag}</div>
+                  </div>
+                  <div className="hidden min-w-0 sm:block">{tag}</div>
+                  <div className="text-right font-semibold whitespace-nowrap tabular-nums">
+                    {d.can_view_amounts && d.gross != null ? (
+                      formatEuro(Number(d.gross))
+                    ) : (
+                      <span className="text-xs font-normal text-muted-foreground">{C.amountsHidden}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-end">
+                    {canIssue && status === "open" && d.kind === "credit_note" && (
+                      <IconAction
+                        label={K.approveNow}
+                        testId="approve-now"
+                        disabled={approve.isPending}
+                        onClick={() => run(() => approve.mutateAsync(d.id), K.approved)}
+                      >
+                        <Check className="size-4" />
+                      </IconAction>
+                    )}
+                    {docPdfButton(d)}
+                    {d.can_view_amounts && (
+                      <IconAction
+                        label={B.pdfDownload}
+                        testId="pdf-download"
+                        onClick={() => run(() => downloadBillingDocumentPdf(d.id, d.trainer_name))}
+                      >
+                        <Download className="size-4" />
+                      </IconAction>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </>
+      )}
+    </section>
+  );
+
+  const issueErrorKey = issue.isError ? (creditNoteErrorCode(issue.error) as keyof typeof C.errors) : null;
+  const confirmList = confirming === "new" ? fresh : changed;
+
+  return (
+    <div className="space-y-4">
+      <InvoicedMonthNotice invoice={invoicedBy} showLink={isAdmin} />
+
+      {/* Monatskarte mit Checks */}
+      <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="billing-month-head">
+        <div className="px-4 py-3">
+          <h2 className="font-heading text-base font-bold">{formatMonth(month)}</h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground" data-testid={monthOpen ? "billing-month-open" : undefined}>
+            {monthOpen ? B.monthOpen : statusLine}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border px-4 py-2.5 text-xs">
+          {readOnly ? (
+            <span className="inline-flex items-start gap-1.5 text-muted-foreground" data-testid="billing-read-only">
+              <Info className="mt-px size-3.5 shrink-0 text-primary" />
+              {C.bookkeeperReadOnly}
+            </span>
+          ) : !canIssue ? (
+            <span className="inline-flex items-start gap-1.5 text-muted-foreground">
+              <Info className="mt-px size-3.5 shrink-0 text-primary" />
+              {C.coordinatorNoButton}
+            </span>
+          ) : (
+            <span className="contents" data-testid="billing-checks">
+              {settings?.billing_address_complete ? (
+                <span className="inline-flex items-center gap-1.5 text-success">
+                  <CheckCircle2 className="size-3.5" />
+                  {B.checkAddressOk}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-destructive">
+                  <AlertTriangle className="size-3.5" />
+                  {B.checkAddressMissing}
+                  <Link href="/settings?section=company#company-address" className="font-semibold underline">
+                    {C.checkAddressLink}
+                  </Link>
+                </span>
+              )}
+              {isAdmin && (
+                <span
+                  className={cn("inline-flex items-center gap-1.5", withoutSupplier.length ? "text-warning" : "text-success")}
+                  data-testid={withoutSupplier.length ? "checklist-supplier-missing" : undefined}
+                >
+                  {withoutSupplier.length ? <AlertTriangle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
+                  {withoutSupplier.length
+                    ? fill(B.checkSupplierMissing, { names: withoutSupplier.join(", ") })
+                    : B.checkSupplierOk}
+                </span>
+              )}
+              {skipped.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 text-warning" data-testid="checklist-skipped">
+                  <AlertTriangle className="size-3.5" />
+                  {skipped.length === 1 ? B.checkSkippedOne : fill(B.checkSkipped, { count: skipped.length })}
+                </span>
+              )}
+            </span>
+          )}
+        </div>
+        {(result || issueErrorKey || notice || actionError || (canIssue && preview.isError)) && (
+          <div className="space-y-1 border-t border-border px-4 py-2.5 text-sm">
+            {result && (
+              <p className="flex items-center gap-2 font-medium text-success">
+                <CheckCircle2 className="size-4 shrink-0" />
+                {fill(B.issuedCredit, { ...result })}
+              </p>
+            )}
+            {notice && (
+              <p className="flex items-center gap-2 font-medium text-success" data-testid="billing-notice">
+                <CheckCircle2 className="size-4 shrink-0" />
+                {notice}
+              </p>
+            )}
+            {issueErrorKey && <p className="text-destructive">{C.errors[issueErrorKey]}</p>}
+            {actionError && <p className="text-destructive">{actionError}</p>}
+            {canIssue && preview.isError && <p className="text-destructive">{t.common.error}</p>}
+          </div>
+        )}
+      </section>
+
+      <div className="grid items-start gap-4 min-[1180px]:grid-cols-[minmax(0,.9fr)_minmax(0,1.2fr)_330px]">
+        {canIssue && (
+          <div className="flex min-w-0 flex-col gap-3" data-testid="billing-col-open">
+            <ColumnHead label={K.colOpen} count={skipped.length + requests.length + changed.length + fresh.length} />
+            {reviewCard}
+            {correctionsCard}
+            {freshCard}
+          </div>
+        )}
+        <div
+          ref={createdRef}
+          className={cn("flex min-w-0 scroll-mt-4 flex-col gap-3", !canIssue && "min-[1180px]:col-span-2")}
+          data-testid="billing-col-created"
+        >
+          <ColumnHead
+            label={K.colCreated}
+            count={docs.length}
+            right={anyAmounts && docs.length > 0 ? formatEuro(createdSum) : null}
+          />
+          {filterBar}
+          {createdList}
+        </div>
+        {canReadAll && (
+          <div className="flex min-w-0 flex-col gap-3" data-testid="billing-col-transfer">
+            <ColumnHead label={K.colTransfer} right={formatMonth(month)} />
+            <BillingTransferCard
+              company={company}
+              month={month}
+              onFilter={(f: TransferFilter) => showFilter(f)}
+            />
+          </div>
+        )}
+      </div>
+
+      {confirming && (
+        <Modal
+          title={
+            confirming === "new"
+              ? confirmList.length === 1
+                ? K.confirmFreshTitleOne
+                : fill(K.confirmFreshTitle, { count: confirmList.length })
+              : confirmList.length === 1
+                ? K.confirmCorrectionsTitleOne
+                : fill(K.confirmCorrectionsTitle, { count: confirmList.length })
+          }
+          onClose={() => setConfirming(null)}
+        >
+          <p className="mb-2 text-sm text-muted-foreground">
+            {confirming === "new"
+              ? fill(K.confirmFreshText, { days: settings?.review_days ?? 0 })
+              : K.confirmCorrectionsText}
+          </p>
+          <ul className="mb-1 max-h-60 list-disc overflow-y-auto pl-5 text-sm">
+            {confirmList.map((r) => (
+              <li key={`${r.trainer_id}-${r.purpose}`}>
+                {r.trainer_name}
+                {r.purpose === "coordination" ? ` (${B.coordination})` : ""} · {formatEuro(Number(r.gross))}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirming(null)}>
+              {t.common.cancel}
+            </Button>
+            <Button onClick={onIssue} className="gap-1.5" data-testid="confirm-issue">
+              <Send className="size-4" />
+              {B.create}
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {rejecting && (
+        <Modal title={K.rejectTitle} onClose={() => setRejecting(null)}>
+          {(() => {
+            const name = rejecting.trainer_name ?? "";
+            const firstName = name.split(/\s+/)[0] || name;
+            return (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">{fill(K.rejectText, { name })}</p>
+                <Label htmlFor="reject-comment" className="text-xs text-muted-foreground">
+                  {fill(K.rejectCommentLabel, { name: firstName })}{" "}
+                  <span className="font-normal">{K.optional}</span>
+                </Label>
+                <textarea
+                  id="reject-comment"
+                  rows={3}
+                  maxLength={2000}
+                  value={rejectComment}
+                  onChange={(e) => setRejectComment(e.target.value)}
+                  placeholder={K.rejectPlaceholder}
+                  className="mt-1 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setRejecting(null)}>
+                    {t.common.cancel}
+                  </Button>
+                  <Button onClick={onReject} className="gap-1.5" data-testid="confirm-reject">
+                    <X className="size-4" />
+                    {K.rejectConfirm}
+                  </Button>
+                </div>
+              </>
+            );
+          })()}
+        </Modal>
+      )}
+
+      <AdminEditCourseDrawer
+        open={!!correcting}
+        onClose={() => setCorrecting(null)}
+        companyId={company.id}
+        studios={(studios ?? []).map((s) => ({ id: s.id, name: s.name }))}
+        request={correcting}
+        knownNames={correcting ? { [correcting.trainerId]: correcting.trainerName } : undefined}
+        onResolveOverdue={(row) => {
+          setCorrecting(null);
+          setResolveRow(row);
+        }}
+      />
+      <ResolveOverdueDrawer companyId={company.id} row={resolveRow} onClose={() => setResolveRow(null)} />
+      {pdfPreview.viewer}
+    </div>
+  );
+}

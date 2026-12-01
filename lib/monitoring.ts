@@ -250,3 +250,88 @@ export async function logCourseForTrainer(input: LogCourseForTrainerInput): Prom
   if (error) throw error;
   return data as string;
 }
+
+/** Eingetragener Kurs zum Bearbeiten durch Admins (Paar aus Eintrag und Team-Teach-Eintrag). */
+export interface CourseSessionForEdit {
+  /** Eintrag, der bearbeitet wird (bei Team Teach der Eintrag der ersten Person). */
+  id: string;
+  studio_id: string;
+  course_plan_slot_id: string | null;
+  course_type_id: string | null;
+  date: string;
+  start_time: string;
+  end_time: string;
+  trainer_id: string;
+  status: "planned" | "completed" | "cancelled";
+  participant_count: number | null;
+  notes: string | null;
+  /** Zweite Person im Team Teach (nur wenn sie mitgegeben hat). */
+  team_teach_trainer_id: string | null;
+}
+
+const EDIT_COLUMNS =
+  "id, studio_id, course_plan_slot_id, course_type_id, date, start_time, end_time, trainer_id, status, participant_count, notes, team_teach_of";
+
+type EditRow = Omit<CourseSessionForEdit, "team_teach_trainer_id"> & { team_teach_of: string | null };
+
+export async function getCourseSessionForEdit(sessionId: string): Promise<CourseSessionForEdit> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("course_sessions").select(EDIT_COLUMNS).eq("id", sessionId).single();
+  if (error) throw error;
+  let lead = data as EditRow;
+  if (lead.team_teach_of) {
+    const { data: leadData, error: leadError } = await supabase
+      .from("course_sessions")
+      .select(EDIT_COLUMNS)
+      .eq("id", lead.team_teach_of)
+      .single();
+    if (leadError) throw leadError;
+    lead = leadData as EditRow;
+  }
+  const { data: partners, error: partnerError } = await supabase
+    .from("course_sessions")
+    .select("trainer_id, status")
+    .eq("team_teach_of", lead.id);
+  if (partnerError) throw partnerError;
+  const partner = ((partners ?? []) as { trainer_id: string; status: string }[]).find((p) => p.status === "completed");
+  const { team_teach_of: _ignored, ...rest } = lead;
+  void _ignored;
+  return {
+    ...rest,
+    start_time: lead.start_time.slice(0, 5),
+    end_time: lead.end_time.slice(0, 5),
+    team_teach_trainer_id: partner?.trainer_id ?? null,
+  };
+}
+
+export interface AdminUpdateCourseSessionInput {
+  sessionId: string;
+  trainerId: string;
+  teamTeachTrainerId: string | null;
+  studioId: string;
+  courseTypeId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  participantCount: number | null;
+  notes: string | null;
+}
+
+/** Admins/Kurskoordination bearbeiten einen eingetragenen Kurs (Korrektur). */
+export async function adminUpdateCourseSession(input: AdminUpdateCourseSessionInput): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("admin_update_course_session", {
+    p_session_id: input.sessionId,
+    p_trainer_id: input.trainerId,
+    p_studio_id: input.studioId,
+    p_course_type_id: input.courseTypeId,
+    p_date: input.date,
+    p_start_time: input.startTime,
+    p_end_time: input.endTime,
+    p_participant_count: input.participantCount,
+    p_notes: input.notes?.trim() || null,
+    p_team_teach_trainer_id: input.teamTeachTrainerId,
+  });
+  if (error) throw error;
+  return data as string;
+}

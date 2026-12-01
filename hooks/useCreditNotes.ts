@@ -2,6 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useActingUserId } from "@/hooks/useViewAs";
 import {
   acceptContractWithMasterData,
+  adminApproveBillingDocument,
   approveBillingDocument,
   commentBillingDocument,
   confirmContract,
@@ -13,6 +14,7 @@ import {
   getMyBillingDetails,
   getMyBillingDocuments,
   issueBillingDocuments,
+  rejectBillingCorrectionRequest,
   resolveBillingComment,
   saveBillingSettings,
   saveMyBillingDetails,
@@ -93,6 +95,7 @@ function invalidateBilling(queryClient: ReturnType<typeof useQueryClient>, compa
   queryClient.invalidateQueries({ queryKey: ["billing-preview", companyId] });
   queryClient.invalidateQueries({ queryKey: ["billing-documents", companyId] });
   queryClient.invalidateQueries({ queryKey: ["billing-comments", companyId] });
+  queryClient.invalidateQueries({ queryKey: ["payment-documents", companyId] });
 }
 
 export function useIssueBillingDocuments(companyId: string) {
@@ -108,6 +111,25 @@ export function useResolveBillingComment(companyId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: resolveBillingComment,
+    onSuccess: () => invalidateBilling(queryClient, companyId),
+  });
+}
+
+/** „Jetzt freigeben“ (Admins) einer Gutschrift in der Prüffrist. */
+export function useAdminApproveBillingDocument(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApproveBillingDocument,
+    onSuccess: () => invalidateBilling(queryClient, companyId),
+  });
+}
+
+/** Korrekturwunsch ablehnen (Gutschrift wird freigegeben, Mail an die Trainer:in). */
+export function useRejectCorrectionRequest(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ documentId, comment }: { documentId: string; comment: string | null }) =>
+      rejectBillingCorrectionRequest(documentId, comment),
     onSuccess: () => invalidateBilling(queryClient, companyId),
   });
 }

@@ -10,6 +10,7 @@ import { personPanelEn } from "./en-person-panel";
 // or extra keys. New texts go into de.ts and here.
 import { billingSettingsEn } from "./en-billing-settings";
 import { billingPageEn } from "./en-billing-page";
+import { billingColumnsEn, editCourseEn } from "./en-billing-columns";
 import { companyBentoEn, companyLogoEn, companyMasterDataEn, platformInvoicesEn } from "./en-invoices";
 import { formsEn } from "./en-forms";
 import { hintsEn } from "./en-hints";
@@ -2814,6 +2815,8 @@ export const en: Messages = {
   hints: hintsEn,
   billingSettings: billingSettingsEn,
   billingPage: billingPageEn,
+  billingColumns: billingColumnsEn,
+  editCourse: editCourseEn,
   profileCards: profileCardsEn,
   teamGroups: teamGroupsEn,
   listSchema: listSchemaEn,

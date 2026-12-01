@@ -3,8 +3,8 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BillingDocumentsBoard } from "@/components/billing/billing-documents-board";
+import { BillingFreelancerBoard } from "@/components/billing/billing-freelancer-board";
 import { BillingPayrollCard, BillingPayrollGroups } from "@/components/billing/billing-payroll";
-import { BillingTransferCard } from "@/components/billing/billing-transfer-card";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
 import { MonthPicker } from "@/components/month-picker";
 import { ListHeader, ListPage } from "@/components/list-page";
@@ -37,12 +37,25 @@ function BillingContent({ company }: { company: ManagedCompany }) {
   const requested = raw ? ((LEGACY[raw] ?? raw) as BillingTab) : null;
   const tab: BillingTab =
     requested && TABS.includes(requested) && (canReadAll || requested !== "invoices") ? requested : "freelancer";
-  const { month, ready, pickerProps } = useBillingMonth(company);
-
   // Zähler an den Tabs: was beim Erstellen neu oder korrigiert würde.
   const { data: settings } = useBillingSettings(readOnly ? undefined : company.id);
   const { data: permissions } = useStudioAdminPermissions(isAdmin || readOnly ? undefined : company.id);
   const canIssue = !readOnly && (isAdmin || permissions?.billing === "allowed");
+  // Rechte der Kurskoordination laden noch: Standardmonat wartet.
+  const canPreview = readOnly ? false : isAdmin ? true : permissions ? canIssue : undefined;
+
+  // Monat: ?month=YYYY-MM hat Vorrang, sonst der neueste Monat mit offenen Punkten.
+  const rawMonth = searchParams.get("month");
+  const requestedMonth = rawMonth && /^\d{4}-\d{2}$/.test(rawMonth) ? `${rawMonth}-01` : null;
+  const { month, ready, pickerProps } = useBillingMonth(company, {
+    requested: requestedMonth,
+    canPreview,
+    onPick: (m) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("month", m.slice(0, 7));
+      router.replace(`/billing?${params.toString()}`, { scroll: false });
+    },
+  });
   const preview = useBillingPreview({
     companyId: company.id,
     month,
@@ -64,7 +77,7 @@ function BillingContent({ company }: { company: ManagedCompany }) {
         : t.billingPage.subtitle.freelancer;
 
   return (
-    <ListPage width={1120}>
+    <ListPage width={tab === "freelancer" ? 1600 : 1120}>
       <ListHeader
         title={t.billing.title}
         subtitle={subtitle}
@@ -78,9 +91,13 @@ function BillingContent({ company }: { company: ManagedCompany }) {
                 freelancer: pending("credit_note"),
                 employees: statements ? pending("statement") : 0,
               }}
-              onChange={(next) =>
-                router.replace(next === "freelancer" ? "/billing" : `/billing?tab=${next}`, { scroll: false })
-              }
+              onChange={(next) => {
+                const params = new URLSearchParams();
+                if (next !== "freelancer") params.set("tab", next);
+                if (searchParams.get("month")) params.set("month", searchParams.get("month")!);
+                const query = params.toString();
+                router.replace(query ? `/billing?${query}` : "/billing", { scroll: false });
+              }}
             />
           </>
         }
@@ -88,12 +105,7 @@ function BillingContent({ company }: { company: ManagedCompany }) {
       {tab === "invoices" ? (
         <CompanyInvoicesPanel company={company} />
       ) : !ready ? null : tab === "freelancer" ? (
-        <BillingDocumentsBoard
-          company={company}
-          month={month}
-          kind="credit_note"
-          aside={canReadAll ? <BillingTransferCard company={company} month={month} /> : null}
-        />
+        <BillingFreelancerBoard key={month} company={company} month={month} />
       ) : statements ? (
         <BillingDocumentsBoard
           company={company}

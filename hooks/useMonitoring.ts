@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCompanyMonitoring, logCourseForTrainer, resolveOverdueCourse } from "@/lib/monitoring";
+import {
+  adminUpdateCourseSession,
+  getCompanyMonitoring,
+  getCourseSessionForEdit,
+  logCourseForTrainer,
+  resolveOverdueCourse,
+} from "@/lib/monitoring";
 
 export function useCompanyMonitoring(params: {
   companyId: string;
@@ -40,4 +46,27 @@ export function useResolveOverdueCourse() {
 export function useLogCourseForTrainer() {
   const invalidate = useInvalidateCourseEntries();
   return useMutation({ mutationFn: logCourseForTrainer, onSuccess: invalidate });
+}
+
+/** Eingetragener Kurs zum Bearbeiten (Admins). */
+export function useCourseSessionForEdit(sessionId: string | null) {
+  return useQuery({
+    queryKey: ["course-session-edit", sessionId],
+    queryFn: () => getCourseSessionForEdit(sessionId!),
+    enabled: !!sessionId,
+    staleTime: 0,
+  });
+}
+
+/** Kurs bearbeiten (Admins); danach Kurslisten und Abrechnungsvorschau neu laden. */
+export function useAdminUpdateCourseSession() {
+  const invalidate = useInvalidateCourseEntries();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminUpdateCourseSession,
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["course-session-edit"] });
+    },
+  });
 }

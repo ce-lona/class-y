@@ -34,7 +34,7 @@ const UNSUBSCRIBE_TEXT = "Du kannst diese E-Mails in deinem Profil abbestellen."
 
 interface PendingNotification {
   id: string;
-  kind: "document_ready" | "review_reminder" | "correction_request";
+  kind: "document_ready" | "review_reminder" | "correction_request" | "correction_rejected";
   recipient_email: string;
   recipient_name: string | null;
   company_name: string;
@@ -48,6 +48,8 @@ interface PendingNotification {
   comment_body: string | null;
   comment_author_name: string | null;
   trainer_name: string | null;
+  /** Nur correction_rejected: optionaler Kommentar der Firma. */
+  message: string | null;
 }
 
 interface Mail {
@@ -157,6 +159,23 @@ function buildMail(n: PendingNotification): Mail {
         "Ohne Rückmeldung gilt sie ab morgen als freigegeben. Stimmt etwas nicht, fordere bitte heute noch eine Korrektur an.",
       ],
       link: { label: "Gutschrift prüfen", url: trainerLink.url },
+    };
+  }
+
+  if (n.kind === "correction_rejected") {
+    const message = String(n.message ?? "").trim().slice(0, 2000);
+    const what = n.document_kind === "statement" ? `deinem Tätigkeitsnachweis für ${month}` : `deiner Gutschrift Nr. ${number} (${month})`;
+    return {
+      subject:
+        n.document_kind === "statement"
+          ? `Korrekturwunsch zum Tätigkeitsnachweis ${month} abgelehnt`
+          : `Korrekturwunsch zu Gutschrift ${number} abgelehnt`,
+      paragraphs: [
+        `${company} hat deinen Korrekturwunsch zu ${what} geprüft und nicht übernommen. Der Beleg bleibt unverändert und ist freigegeben.`,
+        ...(message ? [`Kommentar von ${company}:`] : []),
+      ],
+      quote: message || undefined,
+      link: trainerLink,
     };
   }
 

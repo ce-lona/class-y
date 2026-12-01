@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCheck, Download, MessageSquare, Plus, Sparkles, X } from "lucide-react";
+import { ArrowLeft, CheckCheck, Download, MessageSquare, Pencil, Plus, Sparkles, X } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { CourseReviewList } from "@/components/course-review-list";
 import { CourseReviewPanel } from "@/components/course-review-panel";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { AdminLogCourseDrawer } from "@/components/admin-log-course-drawer";
+import { AdminEditCourseDrawer } from "@/components/admin-edit-course-drawer";
 import { hasCourseStarted } from "@/lib/courseSessions";
 import { Button } from "@/components/ui/button";
 import { PeriodControl } from "@/components/period-control";
@@ -139,6 +140,7 @@ function CoursesView() {
   };
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
   const [logOpen, setLogOpen] = useState(false);
+  const [editCourse, setEditCourse] = useState<{ sessionId: string; names: Record<string, string> } | null>(null);
   // Liste oder Kalender (Tag/Woche/Monat); Filter, Suche und Studio gelten in beiden Ansichten.
   const [view, setViewState] = useState<"list" | "calendar">("list");
   const [dayOpen, setDayOpen] = useState<string | null>(null);
@@ -431,6 +433,18 @@ function CoursesView() {
           setCourseOpen(null);
           setResolveRow(row);
         }}
+        onEdit={(sessionId, names) => {
+          setCourseOpen(null);
+          setEditCourse({ sessionId, names });
+        }}
+      />
+      <AdminEditCourseDrawer
+        open={!!editCourse}
+        onClose={() => setEditCourse(null)}
+        companyId={companyId}
+        studios={studios}
+        sessionId={editCourse?.sessionId ?? null}
+        knownNames={editCourse?.names}
       />
       <ResolveOverdueDrawer companyId={companyId} row={resolveRow} onClose={() => setResolveRow(null)} />
       <AdminLogCourseDrawer
@@ -568,17 +582,22 @@ function AdminCourseDrawer({
   onBack,
   onClose,
   onResolve,
+  onEdit,
 }: {
   group: CourseGroup | null;
   fromDay: string | null;
   onBack: () => void;
   onClose: () => void;
   onResolve: (row: MonitoringRow) => void;
+  /** Gegebenen Kurs bearbeiten (Admin-Seitenleiste „Kurs bearbeiten“). */
+  onEdit: (sessionId: string, names: Record<string, string>) => void;
 }) {
   const C = t.courseCalendar;
   const row = group?.main;
   const people = group ? sortedPeople(group) : [];
   const resolvable = group ? resolvableRow(group) : undefined;
+  // Bearbeiten: gegebener Kurs mit eigenem Eintrag (bei Team Teach der Eintrag der ersten Person).
+  const editable = group?.status === "completed" ? group.rows.find((r) => r.status === "completed" && r.session_id) : undefined;
   const notes = group ? [...new Set(group.rows.map((r) => r.notes).filter(Boolean))].join(" · ") : "";
   const loggedBy = group ? [...new Set(group.rows.map((r) => r.logged_by_name).filter(Boolean))].join(", ") : "";
   const participants = group ? groupParticipants(group) : null;
@@ -626,6 +645,27 @@ function AdminCourseDrawer({
             <Button type="button" className="gap-1.5" onClick={() => onResolve(resolvable)}>
               <CheckCheck className="size-4" />
               {t.resolveOverdue.action}
+            </Button>
+          )}
+          {editable?.session_id && (
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() =>
+                onEdit(
+                  editable.session_id!,
+                  Object.fromEntries(
+                    group.rows
+                      .filter((r) => r.trainer_id && r.trainer_name)
+                      .map((r) => [r.trainer_id!, r.trainer_name!]),
+                  ),
+                )
+              }
+              data-testid="admin-course-edit"
+            >
+              <Pencil className="size-4" />
+              {t.editCourse.edit}
             </Button>
           )}
           <section className="space-y-2">

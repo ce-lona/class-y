@@ -29,6 +29,7 @@ export function MonthPicker({
   max = monthOf(new Date()),
   label = t.billing.monthLabel,
   monthStatus,
+  indicator,
   onYearShown,
   className,
 }: {
@@ -38,6 +39,8 @@ export function MonthPicker({
   max?: string;
   label?: string;
   monthStatus?: (month: string) => MonthStatus | null;
+  /** Punkt vor dem gewählten Monat: orange = noch etwas offen, grün = fertig. */
+  indicator?: "open" | "done" | null;
   onYearShown?: (year: number) => void;
   className?: string;
 }) {
@@ -88,7 +91,17 @@ export function MonthPicker({
           className="h-8 min-w-36 rounded-md px-2.5 text-sm font-bold whitespace-nowrap tabular-nums transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[popup-open]:bg-muted"
           data-testid="month-picker-label"
         >
-          {formatMonth(value)}
+          <span className="inline-flex items-center justify-center gap-1.5">
+            {indicator && (
+              <span
+                aria-hidden="true"
+                title={indicator === "open" ? t.billingColumns.monthDotOpen : t.billingColumns.monthDotDone}
+                className={cn("size-2 shrink-0 rounded-full", indicator === "open" ? "bg-warning" : "bg-success")}
+                data-testid={`month-indicator-${indicator}`}
+              />
+            )}
+            {formatMonth(value)}
+          </span>
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner sideOffset={6} align="center" className="isolate z-50">

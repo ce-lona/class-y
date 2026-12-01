@@ -489,6 +489,28 @@ export async function resolveBillingComment(commentId: string): Promise<void> {
   if (error) throw error;
 }
 
+/** „Jetzt freigeben“: Admins geben eine Gutschrift in der Prüffrist frei. */
+export async function adminApproveBillingDocument(documentId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("admin_approve_billing_document", {
+    target_document_id: documentId,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Korrekturwunsch ablehnen: Gutschrift bleibt unverändert und wird freigegeben, die Trainer:in
+ * bekommt eine Mail (optional mit Kommentar).
+ */
+export async function rejectBillingCorrectionRequest(documentId: string, comment: string | null): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("reject_billing_correction_request", {
+    target_document_id: documentId,
+    p_comment: comment?.trim() || null,
+  });
+  if (error) throw error;
+}
+
 // ─────────────────────────────────────────────────────────────────
 // Trainer-Seite + PDF-Daten
 // ─────────────────────────────────────────────────────────────────
@@ -567,6 +589,7 @@ export function creditNoteErrorCode(error: unknown): string {
     "comment_required",
     "contract_not_found_or_not_acceptable",
     "month_invoiced",
+    "document_not_correction_requested",
   ];
   return known.find((code) => message.includes(code)) ?? "generic";
 }

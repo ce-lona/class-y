@@ -45,6 +45,8 @@ const WIDTH = {
   1040: "max-w-[1040px]",
   1120: "max-w-[1120px]",
   1200: "max-w-[1200px]",
+  /** Abrechnung › Freelancer (drei Spalten). */
+  1600: "max-w-[1600px]",
 } as const;
 
 export type ListWidth = keyof typeof WIDTH;

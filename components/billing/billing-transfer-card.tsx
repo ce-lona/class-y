@@ -2,31 +2,31 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, Landmark } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Download, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
-import { Label } from "@/components/ui/label";
-import { BillingBlock, MiniLine, Stats } from "@/components/billing/billing-ui";
 import { useMarkDocumentsPaid, usePaymentDocuments } from "@/hooks/useBillingRules";
-import { useBillingPreview } from "@/hooks/useCreditNotes";
 import { usePaymentSettings } from "@/hooks/usePaymentSettings";
 import { isBillingReadOnly } from "@/lib/billingAccess";
-import { downloadFile, formatEuro, formatMonth, isMonthOpen } from "@/lib/billingExport";
+import { downloadFile, formatEuro, formatMonth } from "@/lib/billingExport";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import { downloadCsv } from "@/lib/csv";
-import { fillTemplate as fill, formatDateDE, todayISO } from "@/lib/format";
+import { fillTemplate as fill, todayISO } from "@/lib/format";
 import {
   buildPaymentRun,
   buildSepaXml,
   nextBusinessDay,
   paymentCsvRows,
-  type PaymentItem,
   type PaymentTransfer,
 } from "@/lib/paymentRun";
+import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
 const P = t.billingBlocks.payment;
-const T = t.billingPage.transfer;
+const T = t.billingColumns.transfer;
+
+/** Filter der Mitte, die eine Legendenzeile setzt. */
+export type TransferFilter = "paid" | "approved" | "open";
 
 function maskIban(iban: string | null | undefined): string {
   if (!iban) return "";
@@ -34,72 +34,50 @@ function maskIban(iban: string | null | undefined): string {
   return `${clean.slice(0, 4)} …${clean.slice(-4)}`;
 }
 
-function reasonText(item: PaymentItem): string {
-  switch (item.reason) {
-    case "in_review":
-      return fill(P.reason.in_review, {
-        date: item.reviewDue ? formatDateDE(item.reviewDue) : "",
-      });
-    case "skipped":
-      return fill(P.reason.skipped, {
-        reasons: item.skipReasons
-          .map((r) => t.creditNotes.skipReasons[r as keyof typeof t.creditNotes.skipReasons] ?? r)
-          .join(", "),
-      });
-    case null:
-      return "";
-    default:
-      return P.reason[item.reason];
-  }
-}
+const cents = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * Abrechnung › Freelancer, rechte Spalte: Überweisungsdatei (SEPA-XML, CSV als Link) für den Monat
- * der Seite. Company-Admins und Buchhaltung; „als bezahlt markieren“ nur Admins.
+ * Abrechnung › Freelancer, rechte Spalte: Betrag „Bereit zur Überweisung“, gestapelter Balken
+ * (Bezahlt / Bereit / Noch in Prüfung, Zeilen filtern die Liste in der Mitte), SEPA-Datei und CSV,
+ * „Als bezahlt markieren“ (nur Admins, nach dem Erstellen einer Datei). Keine Empfängerliste.
  */
-export function BillingTransferCard({ company, month }: { company: ManagedCompany; month: string }) {
+export function BillingTransferCard({
+  company,
+  month,
+  onFilter,
+}: {
+  company: ManagedCompany;
+  month: string;
+  onFilter?: (filter: TransferFilter) => void;
+}) {
   const readOnly = isBillingReadOnly(company.role);
   const [executionDate, setExecutionDate] = useState<string>(() => nextBusinessDay());
   const [exportedFor, setExportedFor] = useState<string | null>(null);
   const [markedCount, setMarkedCount] = useState<number | null>(null);
   const documents = usePaymentDocuments(company.id, month);
-  // Übersprungene Personen nur für Admins; die Buchhaltung darf die Vorschau nicht lesen.
-  const preview = useBillingPreview({
-    companyId: company.id,
-    month,
-    enabled: !readOnly && !isMonthOpen(month),
-  });
   const { data: rules } = usePaymentSettings(company.id);
   const markPaid = useMarkDocumentsPaid(company.id);
   const exported = exportedFor === month;
 
   const today = todayISO();
-  const run = useMemo(() => {
-    const skipped = (preview.data ?? [])
-      .filter((r) => r.kind === "credit_note" && r.skip_reasons.length > 0)
-      .map((r) => ({
-        trainer_id: r.trainer_id,
-        trainer_name: r.trainer_name,
-        skip_reasons: r.skip_reasons,
-      }));
-    return buildPaymentRun(documents.data ?? [], skipped, today);
-  }, [documents.data, preview.data, today]);
+  // Übersprungene Personen stehen links unter „Zu prüfen“, hier nur die Belege.
+  const run = useMemo(() => buildPaymentRun(documents.data ?? [], [], today), [documents.data, today]);
+
+  const credits = run.items.filter((i) => i.kind === "credit_note");
+  const paid = credits.filter((i) => i.state === "paid");
+  const review = credits.filter((i) => i.reason === "in_review" || i.reason === "correction_requested");
+  const excluded = run.items.filter((i) => i.reason === "iban_missing" || i.reason === "carried_over");
+  const sum = (items: { amount: number }[]) => cents(items.reduce((acc, i) => acc + i.amount, 0));
+  const paidSum = sum(paid);
+  const reviewSum = sum(review);
+  const total = paidSum + run.total + reviewSum || 1;
 
   const monthLabel = formatMonth(month);
   const reference = (tr: PaymentTransfer) =>
     tr.offsetNumbers.length > 0
-      ? fill(P.referenceOffset, {
-          numbers: tr.numbers.join(", "),
-          offsets: tr.offsetNumbers.join(", "),
-          month: monthLabel,
-        })
-      : fill(P.reference, {
-          numbers: tr.numbers.join(", "),
-          month: monthLabel,
-        });
+      ? fill(P.referenceOffset, { numbers: tr.numbers.join(", "), offsets: tr.offsetNumbers.join(", "), month: monthLabel })
+      : fill(P.reference, { numbers: tr.numbers.join(", "), month: monthLabel });
 
-  const waiting = run.items.filter((i) => i.reason === "in_review" || i.reason === "correction_requested");
-  const excluded = run.items.filter((i) => i.state === "excluded" && !waiting.includes(i));
   const payerReady = !!rules?.payer_iban && !!rules?.payer_name;
   const noTransfersReason = run.transfers.length === 0 ? P.disabledNoTransfers : null;
   const xmlBlockedReason = !payerReady
@@ -136,106 +114,95 @@ export function BillingTransferCard({ company, month }: { company: ManagedCompan
     }
   }
 
+  const segment = (value: number, className: string) =>
+    value > 0 ? <i className={cn("block h-full", className)} style={{ width: `${(value / total) * 100}%` }} /> : null;
+
+  const legend = (dot: string, label: string, count: number, value: number, filter: TransferFilter) => (
+    <button
+      type="button"
+      title={T.showInList}
+      onClick={() => onFilter?.(filter)}
+      className="-mx-1.5 grid w-[calc(100%+12px)] grid-cols-[auto_minmax(0,1fr)_auto_88px] items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-xs transition-colors hover:bg-muted"
+      data-testid={`transfer-legend-${filter}`}
+    >
+      <span className={cn("size-2 rounded-full", dot)} />
+      <span>{label}</span>
+      <span className="text-muted-foreground tabular-nums">{count}</span>
+      <b className="text-right font-semibold tabular-nums">{formatEuro(value)}</b>
+    </button>
+  );
+
   return (
-    <BillingBlock icon={<Landmark />} title={T.title} hint={monthLabel} testId="billing-transfer">
-      <div className="flex flex-col gap-3 px-4 py-3.5 text-sm">
-        {documents.isLoading ? (
-          <p className="text-muted-foreground">{t.common.loading}</p>
-        ) : documents.isError ? (
-          <p className="text-destructive">{t.common.error}</p>
-        ) : run.items.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{T.empty}</p>
-        ) : (
-          <>
-            <Stats
-              items={[
-                {
-                  label: T.transfers,
-                  value: run.transfers.length,
-                  testId: "payment-count",
-                },
-                {
-                  label: T.sum,
-                  value: formatEuro(run.total),
-                  testId: "payment-total",
-                },
-              ]}
-            />
-            {payerReady ? (
-              <p className="text-xs text-muted-foreground">
-                {fill(T.payer, {
-                  name: rules?.payer_name ?? "",
-                  iban: maskIban(rules?.payer_iban),
+    <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="billing-transfer">
+      {documents.isLoading ? (
+        <p className="px-4 py-3.5 text-sm text-muted-foreground">{t.common.loading}</p>
+      ) : documents.isError ? (
+        <p className="px-4 py-3.5 text-sm text-destructive">{t.common.error}</p>
+      ) : (
+        <>
+          <div className="px-4 pt-4 pb-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+              <Landmark className="size-4" />
+              {T.ready}
+            </div>
+            <div className="mt-1 mb-0.5 font-heading text-[30px] font-extrabold tracking-tight tabular-nums" data-testid="payment-total">
+              {formatEuro(run.total)}
+            </div>
+            <div className="mb-3 text-xs text-muted-foreground">
+              {run.transfers.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => onFilter?.("approved")}
+                  className="inline-flex items-center font-semibold text-primary hover:underline"
+                  data-testid="payment-count"
+                >
+                  {run.transfers.length === 1 ? T.recipientsOne : fill(T.recipients, { count: run.transfers.length })}
+                  <ChevronRight className="size-3.5" />
+                </button>
+              ) : (
+                <span data-testid="payment-count">{T.noRecipients}</span>
+              )}
+              <br />
+              {payerReady ? (
+                fill(T.from, { name: rules?.payer_name ?? "", iban: maskIban(rules?.payer_iban) })
+              ) : (
+                <span className="text-warning" data-testid="payer-missing">
+                  <AlertTriangle className="mr-1 inline-block size-3.5 align-[-2px]" />
+                  {P.payerMissing}
+                  {!readOnly && (
+                    <>
+                      {" "}
+                      <Link href="/settings?section=company#payer-account" className="font-semibold underline">
+                        {P.payerLink}
+                      </Link>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+            <div className="mb-2.5 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
+              {segment(paidSum, "bg-primary")}
+              {segment(run.total, "bg-tag-sage")}
+              {segment(reviewSum, "bg-border")}
+            </div>
+            {legend("bg-primary", T.legendPaid, paid.length, paidSum, "paid")}
+            {legend("bg-tag-sage", T.legendReady, run.transfers.length, run.total, "approved")}
+            {legend("bg-border", T.legendReview, review.length, reviewSum, "open")}
+            {excluded.length > 0 && (
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-warning" data-testid="payment-excluded">
+                <AlertTriangle className="mt-px size-3.5 shrink-0" />
+                {fill(T.excluded, {
+                  names: excluded.map((i) => `${i.name} (${P.reason[i.reason as "iban_missing" | "carried_over"]})`).join(", "),
                 })}
               </p>
-            ) : (
-              <p className="text-xs text-warning" data-testid="payer-missing">
-                <AlertTriangle className="mr-1 inline-block size-3.5 align-[-2px]" />
-                {P.payerMissing}
-                {!readOnly && (
-                  <>
-                    {" "}
-                    <Link href="/settings?section=company#payer-account" className="font-semibold underline">
-                      {P.payerLink}
-                    </Link>
-                  </>
-                )}
-              </p>
             )}
-            {run.items.some((i) => i.state === "included" || i.state === "paid" || i.state === "netted") && (
-              <div>
-                {run.items
-                  .filter((i) => i.state !== "excluded")
-                  .map((i) => (
-                    <MiniLine
-                      key={i.key}
-                      testId="payment-row"
-                      label={
-                        <>
-                          {i.name}
-                          {i.state === "paid" && <span className="ml-1 text-xs text-success">· {P.state.paid}</span>}
-                          {i.state === "netted" && (
-                            <span className="ml-1 text-xs text-muted-foreground">· {P.state.netted}</span>
-                          )}
-                        </>
-                      }
-                      value={`${i.amount < 0 ? "− " : ""}${formatEuro(Math.abs(i.amount))}`}
-                    />
-                  ))}
-              </div>
-            )}
-            {waiting.length > 0 && (
-              <p className="flex items-start gap-2 rounded-lg bg-warning-bg px-3 py-2 text-xs text-warning">
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                {waiting.length === 1 ? T.waitingOne : fill(T.waiting, { count: waiting.length })}
-              </p>
-            )}
-            {excluded.length > 0 && (
-              <div className="text-xs">
-                <p className="font-semibold text-muted-foreground">{T.excluded}</p>
-                <ul className="mt-1 space-y-0.5">
-                  {excluded.map((i) => (
-                    <li key={i.key} data-testid="payment-row">
-                      <span className="font-semibold">{i.name}</span>
-                      <span className="text-muted-foreground"> · {reasonText(i)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <Label htmlFor="execution-date" className="text-xs text-muted-foreground">
-                {T.execution}
-              </Label>
-              <DateInput
-                id="execution-date"
-                value={executionDate}
-                min={today}
-                onChange={setExecutionDate}
-                className="w-40"
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
+          </div>
+          <div className="flex flex-col items-center gap-2 border-t border-border px-4 pt-3 pb-3.5">
+            <label className="flex w-full items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>{T.execution}</span>
+              <DateInput id="execution-date" value={executionDate} min={today} onChange={setExecutionDate} className="w-40" />
+            </label>
+            <div className="grid w-full grid-cols-[1fr_auto] gap-2">
               <Button
                 className="gap-1.5"
                 disabled={!!xmlBlockedReason}
@@ -243,49 +210,49 @@ export function BillingTransferCard({ company, month }: { company: ManagedCompan
                 onClick={onXml}
                 data-testid="download-sepa"
               >
-                <Landmark className="size-4" />
-                {T.createFile}
+                <Download className="size-4" />
+                {T.sepa}
               </Button>
-              {!readOnly && (
-                <Button
-                  variant="outline"
-                  className="gap-1.5"
-                  disabled={!exported || markPaid.isPending || markedCount != null || run.transfers.length === 0}
-                  disabledReason={
-                    markPaid.isPending
-                      ? null
-                      : markedCount != null
-                        ? P.disabledMarked
-                        : !exported
-                          ? T.disabledNotExported
-                          : noTransfersReason
-                  }
-                  onClick={onMarkPaid}
-                  data-testid="mark-paid"
-                >
-                  <Check className="size-4" />
-                  {T.markPaid}
-                </Button>
-              )}
-            </div>
-            {run.transfers.length > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                className="gap-1.5"
+                disabled={!!noTransfersReason}
+                disabledReason={noTransfersReason}
                 onClick={onCsv}
-                className="self-start text-xs font-semibold text-primary hover:underline"
                 data-testid="download-payment-csv"
               >
+                <Download className="size-4" />
                 {T.csv}
-              </button>
+              </Button>
+            </div>
+            {!readOnly && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1 text-primary hover:text-primary"
+                disabled={!exported || markPaid.isPending || markedCount != null || run.transfers.length === 0}
+                disabledReason={
+                  markPaid.isPending
+                    ? null
+                    : markedCount != null
+                      ? P.disabledMarked
+                      : noTransfersReason ?? (!exported ? t.billingPage.transfer.disabledNotExported : null)
+                }
+                onClick={onMarkPaid}
+                data-testid="mark-paid"
+              >
+                <Check className="size-4" />
+                {T.markPaid}
+              </Button>
             )}
             {markedCount != null && (
-              <p className="font-medium text-success">{fill(P.markedPaid, { count: markedCount })}</p>
+              <p className="text-xs font-medium text-success">{fill(P.markedPaid, { count: markedCount })}</p>
             )}
-            {markPaid.isError && <p className="text-destructive">{t.billingBlocks.errors.generic}</p>}
-            <p className="text-xs text-muted-foreground">{T.fileHint}</p>
-          </>
-        )}
-      </div>
-    </BillingBlock>
+            {markPaid.isError && <p className="text-xs text-destructive">{t.billingBlocks.errors.generic}</p>}
+            {review.length > 0 && <p className="text-center text-[11.5px] text-muted-foreground">{T.reviewHint}</p>}
+          </div>
+        </>
+      )}
+    </section>
   );
 }

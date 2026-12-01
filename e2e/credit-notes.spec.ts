@@ -27,8 +27,8 @@ async function showPreviousBillingMonth(page: Page) {
 
 // Gutschriften-Flow gegen den lokalen Stack (supabase start, functions serve, Mailpit):
 // Rechnungsanschrift → Vertrag mit Stammdaten annehmen → Studio bestätigt → Kurs im Vormonat →
-// Gutschrift erstellen → Trainer:in fordert Korrektur an → Kurs ergänzt → Storno + neue
-// Gutschrift → Trainer:in gibt frei → Kommentar erledigt → PDF.
+// Gutschrift erstellen → Trainer:in fordert Korrektur an → Admin öffnet „Korrigieren“ → Kurs
+// ergänzt → Storno + neue Gutschrift (Korrekturwunsch erledigt) → Trainer:in gibt frei → PDF.
 
 function isoDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -139,14 +139,13 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     // 6. Admin erstellt die Gutschriften für den Vormonat
     await page.goto("/billing");
     await showPreviousBillingMonth(page);
-    const freshRow = page.getByTestId("billing-review").getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    const freshRow = page.getByTestId("billing-fresh").getByTestId("billing-preview-row").filter({ hasText: trainerName });
     await expect(freshRow).toContainText("44,03"); // 37,00 + 19 % USt
-    await page.getByTestId("issue-billing-documents").click();
+    await page.getByTestId("issue-billing-fresh").click();
     await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
     const docRow = page.getByTestId("billing-document-row").filter({ hasText: trainerName });
-    await expect(docRow).toContainText("Offen");
-    await expect(docRow).toContainText("Prüffrist bis");
+    await expect(docRow).toContainText("In Prüfung");
 
     // 7. Trainer:in fordert eine Korrektur an
     await trainer.goto("/courses/billing");
@@ -158,35 +157,44 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     await correction.getByRole("button", { name: "Absenden" }).click();
     await expect(trainer.getByTestId("my-billing-document").first()).toContainText("Korrektur angefordert");
 
-    // 8. Kurs wird ergänzt → Storno + neue Gutschrift
+    // 8. Admin sieht den Korrekturwunsch unter „Zu prüfen“; „Korrigieren“ öffnet „Kurs bearbeiten“
+    //    mit dem Kommentar und den Kursen der Person zur Auswahl.
+    await page.reload();
+    await showPreviousBillingMonth(page);
+    const request = page
+      .getByTestId("billing-review")
+      .getByTestId("billing-correction-request")
+      .filter({ hasText: trainerName });
+    await expect(request.getByTestId("billing-comment")).toHaveText("Der Kurs am 17. fehlt.");
+    await request.getByRole("button", { name: "Korrigieren" }).click();
+    const editDrawer = page.getByRole("dialog", { name: "Kurs bearbeiten" });
+    await expect(editDrawer.getByTestId("edit-course-request")).toContainText("Der Kurs am 17. fehlt.");
+    await editDrawer.getByTestId("edit-course-pick-row").filter({ hasText: courseTypeName }).first().click();
+    await expect(editDrawer.getByTestId("admin-edit-course-form")).toBeVisible();
+    await editDrawer.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(editDrawer).toHaveCount(0);
+
+    // 9. Kurs wird ergänzt → Storno + neue Gutschrift unter „Korrekturen“
     await logAdHocCourse(trainer, studioName, courseTypeName, courseDay2, "GS E2E 2");
 
     await page.reload();
     await showPreviousBillingMonth(page);
-    const comment = page
-      .getByTestId("billing-document-row")
-      .filter({ hasText: trainerName })
-      .getByTestId("billing-comment")
-      .filter({ hasText: "Der Kurs am 17. fehlt." });
-    await expect(comment).toBeVisible();
     const changedRow = page
-      .getByTestId("billing-review")
+      .getByTestId("billing-corrections")
       .getByTestId("billing-preview-row")
       .filter({ hasText: trainerName });
     await expect(changedRow).toContainText("Storno");
     await expect(changedRow).toContainText("88,06");
-    // Eine Sammelaktion erstellt neue Belege und Korrekturen zusammen.
-    await page.getByTestId("issue-billing-documents").click();
+    await page.getByTestId("issue-billing-corrections").click();
     await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
     await expect(
-      page.getByTestId("billing-document-row").filter({ hasText: trainerName }).filter({ hasText: "Storno" }).first(),
-    ).toContainText("-44,03");
+      page.getByTestId("billing-document-row").filter({ hasText: trainerName }).filter({ hasText: "-44,03" }).first(),
+    ).toContainText("Storniert");
+    // Alte Gutschrift storniert: der Korrekturwunsch ist erledigt.
+    await expect(request).toHaveCount(0);
 
-    await comment.getByRole("button", { name: "Als erledigt markieren" }).click();
-    await expect(comment).toHaveCount(0);
-
-    // 9. Trainer:in gibt die neue Gutschrift frei
+    // 10. Trainer:in gibt die neue Gutschrift frei
     await trainer.goto("/courses/billing");
     const newNote = trainer.getByTestId("open-credit-note");
     await expect(newNote).toContainText("88,06");
@@ -197,7 +205,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
       trainer.getByTestId("my-billing-document").filter({ hasText: "88,06" }),
     ).toContainText("Freigegeben");
 
-    // 10. Admin lädt das PDF der neuen Gutschrift
+    // 11. Admin lädt das PDF der neuen Gutschrift
     await page.reload();
     await showPreviousBillingMonth(page);
     const approvedRow = page
@@ -210,7 +218,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     ]);
     expect(download.suggestedFilename()).toMatch(/^Gutschrift_.*\.pdf$/);
 
-    // 11. Admin sieht dieselbe Gutschrift direkt in der App an (PDF-Vorschau)
+    // 12. Admin sieht dieselbe Gutschrift direkt in der App an (PDF-Vorschau)
     await approvedRow.getByTestId("pdf-preview").click();
     const viewer = page.getByTestId("pdf-viewer");
     await expect(viewer).toBeVisible();
