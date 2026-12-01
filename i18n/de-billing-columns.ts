@@ -67,6 +67,8 @@ export const billingColumnsDe = {
     recipientsOne: "an 1 Empfänger:in",
     noRecipients: "keine Empfänger:innen",
     from: "von {name} · {iban}",
+    changePayer: "ändern",
+    changePayerTitle: "Auftraggeberkonto in Einstellungen › Firma › Bank ändern",
     legendPaid: "Bezahlt",
     legendReady: "Bereit",
     legendReview: "Noch in Prüfung",

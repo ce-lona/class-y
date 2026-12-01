@@ -64,6 +64,8 @@ export const billingColumnsEn: Messages["billingColumns"] = {
     recipientsOne: "to 1 recipient",
     noRecipients: "no recipients",
     from: "from {name} · {iban}",
+    changePayer: "change",
+    changePayerTitle: "Change the payer account in Settings › Company › Bank",
     legendPaid: "Paid",
     legendReady: "Ready",
     legendReview: "Still in review",

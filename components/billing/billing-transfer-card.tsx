@@ -38,6 +38,9 @@ function maskIban(iban: string | null | undefined): string {
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
+/** Einstellungen › Firma, Bank-Kachel (öffnet sich über den Anker direkt zum Bearbeiten). */
+const PAYER_SETTINGS_HREF = "/settings?section=company#payer-account";
+
 /**
  * Abrechnung › Freelancer, rechte Spalte: Betrag „Bereit zur Überweisung“, gestapelter Balken
  * (Bezahlt / Bereit / Noch in Prüfung, Zeilen filtern die Liste in der Mitte), SEPA-Datei und CSV,
@@ -53,6 +56,8 @@ export function BillingTransferCard({
   onFilter?: (filter: TransferFilter) => void;
 }) {
   const readOnly = isBillingReadOnly(company.role);
+  // Firmenkonto-Einstellungen öffnen nur Firmen-Admins.
+  const canEditSettings = company.role === "company_admin";
   const [executionDate, setExecutionDate] = useState<string>(() => nextBusinessDay());
   const [exportedFor, setExportedFor] = useState<string | null>(null);
   const [markedCount, setMarkedCount] = useState<number | null>(null);
@@ -180,15 +185,30 @@ export function BillingTransferCard({
               )}
               <br />
               {payerReady ? (
-                fill(T.from, { name: rules?.payer_name ?? "", iban: maskIban(rules?.payer_iban) })
+                <span data-testid="payer-account">
+                  {fill(T.from, { name: rules?.payer_name ?? "", iban: maskIban(rules?.payer_iban) })}
+                  {canEditSettings && (
+                    <>
+                      {" · "}
+                      <Link
+                        href={PAYER_SETTINGS_HREF}
+                        title={T.changePayerTitle}
+                        className="hover:text-foreground hover:underline"
+                        data-testid="payer-change"
+                      >
+                        {T.changePayer}
+                      </Link>
+                    </>
+                  )}
+                </span>
               ) : (
                 <span className="text-warning" data-testid="payer-missing">
                   <AlertTriangle className="mr-1 inline-block size-3.5 align-[-2px]" />
                   {P.payerMissing}
-                  {!readOnly && (
+                  {canEditSettings && (
                     <>
                       {" "}
-                      <Link href="/settings?section=company#payer-account" className="font-semibold underline">
+                      <Link href={PAYER_SETTINGS_HREF} className="font-semibold underline">
                         {P.payerLink}
                       </Link>
                     </>
