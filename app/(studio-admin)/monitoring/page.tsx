@@ -202,7 +202,7 @@ function CoursesView() {
         subtitle={fillTemplate(t.courses.subtitle, { scope: scopeLabel })}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" className="gap-1.5" onClick={() => setLogOpen(true)}>
+            <Button type="button" className="gap-1.5" onClick={() => setLogOpen(true)}>
               <Plus className="size-4" />
               <span>{t.adminLogCourse.action}</span>
             </Button>
