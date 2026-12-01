@@ -1338,6 +1338,7 @@ export const de = {
     colTrainer: "Trainer:in",
     colParticipants: "TN",
     colStatus: "Status",
+    colNotes: "Kommentar",
     colCompleted: "Erfasst",
     colOverdue: "Überfällig",
     colSubstitutions: "Vertretungen",

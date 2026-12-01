@@ -548,16 +548,25 @@ export function ListTable({
   minWidth = 640,
   testId,
   className,
+  layout = "fixed",
 }: {
   children: ReactNode;
   /** Mindestbreite der Tabelle in px, darunter scrollt die Card. */
   minWidth?: number;
   testId?: string;
   className?: string;
+  /**
+   * „fixed“: Breiten aus der colgroup. „auto“: jede Spalte so breit wie ihr Inhalt; eine Spalte
+   * mit `ListCell fill` bekommt den Rest und kürzt ihren Text.
+   */
+  layout?: "fixed" | "auto";
 }) {
   return (
     <div className={cn("relative overflow-x-auto rounded-xl border border-border bg-card", className)} data-testid={testId}>
-      <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth }}>
+      <table
+        className={cn("w-full border-collapse text-sm", layout === "fixed" ? "table-fixed" : "table-auto")}
+        style={{ minWidth }}
+      >
         {children}
       </table>
     </div>
@@ -649,6 +658,7 @@ export function ListCell({
   className,
   title,
   stop,
+  fill,
 }: {
   children?: ReactNode;
   align?: "left" | "right";
@@ -656,6 +666,8 @@ export function ListCell({
   title?: string;
   /** Klicks in der Zelle öffnen die Zeile nicht (Knöpfe, Checkboxen). */
   stop?: boolean;
+  /** Nur bei `ListTable layout="auto"`: Zelle nimmt den Restplatz, Inhalt wird gekürzt statt die Spalte zu verbreitern. */
+  fill?: boolean;
 }) {
   return (
     <td
@@ -663,6 +675,7 @@ export function ListCell({
       onClick={stop ? (e) => e.stopPropagation() : undefined}
       className={cn(
         "overflow-hidden px-4 py-0 align-middle text-ellipsis whitespace-nowrap",
+        fill && "w-full max-w-0",
         align === "right" && "text-right tabular-nums",
         className,
       )}

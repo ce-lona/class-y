@@ -175,7 +175,7 @@ function CoursesView() {
   const filteredRows = [...list.filtered].sort(
     (a, b) => (a.status === "overdue" ? 0 : 1) - (b.status === "overdue" ? 0 : 1),
   );
-  const colCount = multiStudio ? 7 : 6;
+  const colCount = multiStudio ? 8 : 7;
 
   return (
     <ListPage width={1200}>
@@ -214,16 +214,7 @@ function CoursesView() {
           ) : isError ? (
             <p className="text-sm text-destructive">{t.common.error}</p>
           ) : (
-            <ListTable minWidth={multiStudio ? 1010 : 870} testId="monitoring-list">
-              <colgroup>
-                <col className="w-[52px]" />
-                <col className="w-[150px]" />
-                <col />
-                {multiStudio && <col className="w-[16%]" />}
-                <col className="w-[22%]" />
-                <col className="w-[70px]" />
-                <col className="w-[210px]" />
-              </colgroup>
+            <ListTable layout="auto" minWidth={multiStudio ? 1000 : 860} testId="monitoring-list">
               <thead>
                 <tr>
                   <th className="h-11 border-b border-border pl-4 text-left">
@@ -244,6 +235,7 @@ function CoursesView() {
                   <ListTh filter={<ColumnFilter list={list} column="trainer" />}>{t.monitoring.colTrainer}</ListTh>
                   <ListTh>{t.monitoring.colParticipants}</ListTh>
                   <ListTh filter={<ColumnFilter list={list} column="status" />}>{t.monitoring.colStatus}</ListTh>
+                  <ListTh>{t.monitoring.colNotes}</ListTh>
                 </tr>
               </thead>
               <tbody>
@@ -315,7 +307,7 @@ function CoursesView() {
   );
 }
 
-/** Eine Kurszeile, 53px hoch; Notizen und „eingetragen von“ stehen einzeilig gekürzt hinter dem Kursnamen, vollständig im Tooltip. */
+/** Eine Kurszeile, 53px hoch; Spalten so breit wie ihr Inhalt, Notizen und „eingetragen von“ füllen den Rest (gekürzt, vollständig im Tooltip). */
 function CourseRow({
   row,
   multiStudio,
@@ -360,10 +352,10 @@ function CourseRow({
         />
       </ListCell>
       <ListCell className="text-muted-foreground tabular-nums">{formatCourseDateCell(row)}</ListCell>
-      <ListCell title={details || undefined}>
-        <span className="flex min-w-0 items-center gap-1.5">
+      <ListCell>
+        <span className="flex items-center gap-1.5">
           {row.is_special && <Sparkles className="size-3.5 shrink-0 text-primary" />}
-          <span className="truncate font-semibold text-foreground">{courseName(row)}</span>
+          <span className="font-semibold text-foreground">{courseName(row)}</span>
           {row.is_ad_hoc && (
             <Badge variant="outline" className="shrink-0 text-[11px]">
               {t.trainer.adHocBadge}
@@ -377,22 +369,16 @@ function CourseRow({
               {t.courses.reviewRejectedBadge}
             </Badge>
           )}
-          {details && (
-            <span className="ml-1 flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
-              <MessageSquare className="size-3.5 shrink-0" aria-label={t.listSchema.courses.notesHint} />
-              <span className="min-w-0 truncate">{details}</span>
-            </span>
-          )}
         </span>
       </ListCell>
       {multiStudio && <ListCell className="text-muted-foreground">{row.studio_name}</ListCell>}
       <ListCell title={[trainerName, trainerExtra].filter(Boolean).join(" ")}>
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex items-center gap-2.5">
           <ListAvatar
             initials={row.trainer_id ? getInitials(row.trainer_name, row.trainer_email) : "?"}
             className="bg-accent text-accent-foreground"
           />
-          <span className="min-w-0 truncate">
+          <span>
             <span className="font-medium text-foreground">{trainerName}</span>
             {trainerExtra && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">{trainerExtra}</span>}
             {row.pending_substitute_name && (
@@ -405,7 +391,7 @@ function CourseRow({
       </ListCell>
       <ListCell className="text-muted-foreground tabular-nums">{row.participant_count ?? ""}</ListCell>
       <ListCell>
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex items-center gap-1.5">
           <StatusTag color={STATUS_COLOR[row.status]}>{t.monitoring.status[row.status]}</StatusTag>
           {row.is_substitution && <StatusTag color={STATUS_COLOR.substitution}>{t.trainer.substitutionBadge}</StatusTag>}
           {row.status === "overdue" && row.course_plan_slot_id && (
@@ -421,6 +407,14 @@ function CourseRow({
             </Button>
           )}
         </span>
+      </ListCell>
+      <ListCell fill title={details || undefined}>
+        {details && (
+          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+            <MessageSquare className="size-3.5 shrink-0" aria-label={t.listSchema.courses.notesHint} />
+            <span className="min-w-0 truncate">{details}</span>
+          </span>
+        )}
       </ListCell>
     </ListRow>
   );
