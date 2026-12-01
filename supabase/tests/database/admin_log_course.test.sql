@@ -1,13 +1,14 @@
 -- pgTAP-Test: Admins tragen Kurse ohne Plan-Termin für Trainer:innen ein
 -- (Migration 20261201125000_admin_log_course_for_trainer). Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, email, aud, role)
 values
   ('00000000-0000-0000-0000-00000000f0a1', 'admin@adminlog.test', 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-00000000f0a2', 'koord@adminlog.test', 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-00000000f0b1', 'sabine@adminlog.test', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-00000000f0b2', 'tom@adminlog.test', 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-00000000f0c1', 'outsider@adminlog.test', 'authenticated', 'authenticated');
 
 update profiles set full_name = 'Anna Admin' where id = '00000000-0000-0000-0000-00000000f0a1';
@@ -40,9 +41,14 @@ grant all on tmp_al to authenticated;
 select pg_temp.login('00000000-0000-0000-0000-00000000f0a1');
 insert into tmp_al
 select 'c1', offer_contract('00000000-0000-0000-0000-00000000f090', 'sabine@adminlog.test', 'freelancer', 'per_course', 50, current_date - 30, null);
+insert into tmp_al
+select 'c2', offer_contract('00000000-0000-0000-0000-00000000f090', 'tom@adminlog.test', 'freelancer', 'per_course', 40, current_date - 30, null);
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-00000000f0b1');
 select accept_contract((select id from tmp_al where k = 'c1'));
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-00000000f0b2');
+select accept_contract((select id from tmp_al where k = 'c2'));
 
 -- Kursplan, damit Kurse ohne Plan-Termin als Abweichung gelten (Prüfliste).
 reset role;
@@ -140,6 +146,38 @@ select results_eq(
        current_date - 1, current_date - 1, null) where session_id = (select id from tmp_al where k = 's1') $$,
   $$ values ('completed'::text, true, 'Kora Koord'::text) $$,
   'Kursliste zeigt den Kurs als Ad-hoc mit „Eingetragen von“'
+);
+
+-- 4b. Team Teach: zweite Person bekommt eigenen Eintrag, nur wenn die Firma Team Teach erlaubt
+select throws_ok(
+  $$ select log_course_for_trainer('00000000-0000-0000-0000-00000000f091', '00000000-0000-0000-0000-00000000f0b1',
+       current_date - 3, '18:00', '19:00', '00000000-0000-0000-0000-00000000f093', null, null,
+       '00000000-0000-0000-0000-00000000f0b2') $$,
+  'team_teach_disabled', 'Team Teach nur, wenn die Firma es erlaubt'
+);
+
+reset role;
+update company_course_settings set team_teach = true where company_id = '00000000-0000-0000-0000-00000000f090';
+select pg_temp.login('00000000-0000-0000-0000-00000000f0a1');
+insert into tmp_al
+select 'tt', log_course_for_trainer('00000000-0000-0000-0000-00000000f091', '00000000-0000-0000-0000-00000000f0b1',
+  current_date - 3, '18:00', '19:00', '00000000-0000-0000-0000-00000000f093', 12, null,
+  '00000000-0000-0000-0000-00000000f0b2');
+
+reset role;
+select results_eq(
+  $$ select trainer_id, (team_teach_of is not null), participant_count, review_status
+     from course_sessions
+     where date = current_date - 3 and studio_id = '00000000-0000-0000-0000-00000000f091'
+     order by trainer_id $$,
+  $$ values ('00000000-0000-0000-0000-00000000f0b1'::uuid, false, 12, 'approved'::text),
+            ('00000000-0000-0000-0000-00000000f0b2'::uuid, true, 12, 'approved'::text) $$,
+  'Team Teach: zwei Einträge, die zweite Person im Team-Teach-Modell, beide geprüft'
+);
+select is(
+  (select status from team_teach_invites where session_id = (select id from tmp_al where k = 'tt')),
+  'accepted',
+  'Team-Teach-Einladung ist als angenommen hinterlegt'
 );
 
 -- 5. Trainer:in sieht, wer eingetragen hat

@@ -35,7 +35,10 @@ export function ParticipantsField({
   value,
   onChange,
   inverted = false,
+  labelIcon,
 }: {
+  /** Icon vor der Beschriftung (z. B. im Admin-Formular). */
+  labelIcon?: React.ReactNode;
   id: string;
   mode: ParticipantsMode;
   value: string;
@@ -54,6 +57,7 @@ export function ParticipantsField({
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className={inverted ? "text-primary-foreground" : undefined}>
+        {labelIcon}
         {t.trainer.participantsLabel}
         {mode === "optional" && (
           <span className={inverted ? "font-normal text-primary-foreground/80" : "font-normal text-muted-foreground"}>

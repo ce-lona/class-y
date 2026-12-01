@@ -7,7 +7,9 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { AlertCircle, AlertTriangle, Calendar, Check, Eye, Info, Plus, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
-import { SearchSelect, type SearchSelectOption } from "@/components/search-select";
+import { SearchSelect } from "@/components/search-select";
+import { CourseTypeIcon } from "@/components/course-type-icon";
+import { TrainerChipsField } from "@/components/trainer-chips-field";
 import { useStudios } from "@/hooks/useStudios";
 import { useCompanyContracts } from "@/hooks/useContracts";
 import { diffPlan, overlaps, type PlanDiff } from "@/lib/planDiff";
@@ -24,7 +26,7 @@ import {
 } from "@/hooks/useCoursePlans";
 import { isCourseTypeAvailableInStudio, type CourseType } from "@/lib/courseTypes";
 import type { ActiveCompanyTrainer, CoursePlan, PlanSlotDetailed } from "@/lib/coursePlans";
-import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, getInitials, todayISO } from "@/lib/format";
+import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, todayISO } from "@/lib/format";
 import { openSlotLabel } from "@/lib/courseSettings";
 import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
@@ -62,9 +64,6 @@ function formatDuration(min: number): string {
   return m ? fillTemplate(t.plans.durationHoursMinutes, { h, m }) : fillTemplate(t.plans.durationHours, { h });
 }
 
-function trainerSearchOptions(list: ActiveCompanyTrainer[]): SearchSelectOption[] {
-  return list.map((tr) => ({ value: tr.trainer_id, label: tr.full_name || tr.email, description: tr.email }));
-}
 
 type SlotDraft = Omit<TimetableSlot, "id">;
 
@@ -459,7 +458,6 @@ function SlotForm({
     .filter((tr): tr is ActiveCompanyTrainer => !!tr);
   const maxTrainers = teamTeachAllowed || trainerIds.length > 1 ? 2 : 1;
   const trainersFull = selectedTrainers.length >= maxTrainers;
-  const addableTrainers = (trainers ?? []).filter((tr) => !trainerIds.includes(tr.trainer_id));
 
   const duration = minutesBetween(startTime, endTime);
 
@@ -601,6 +599,7 @@ function SlotForm({
                 ...(courseTypes ?? []).map((ct) => ({
                   value: ct.id,
                   label: ct.name,
+                  icon: <CourseTypeIcon courseTypeId={ct.id} name={ct.name} variant="plain" />,
                   description: `${ct.durations.join(" · ")} ${t.courseTypes.minutesUnit}`,
                 })),
               ]}
@@ -661,52 +660,15 @@ function SlotForm({
             {maxTrainers > 1 ? t.plans.trainers : t.plans.trainer}
             {optional}
           </Label>
-          <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card px-1.5 py-1">
-            {selectedTrainers.map((tr) => {
-              const name = tr.full_name || tr.email;
-              return (
-                <span
-                  key={tr.trainer_id}
-                  data-testid="slot-trainer-chip"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 py-0.5 pr-1 pl-0.5 text-sm font-semibold text-primary-700 dark:bg-primary-950/60 dark:text-primary-200"
-                >
-                  <span className="grid size-[22px] place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-                    {getInitials(tr.full_name, tr.email)}
-                  </span>
-                  {name}
-                  <button
-                    type="button"
-                    onClick={() => setTrainerIds((prev) => prev.filter((x) => x !== tr.trainer_id))}
-                    aria-label={fillTemplate(t.plans.removeTrainerNamed, { name })}
-                    title={t.plans.removeTrainer}
-                    className="grid size-5 place-items-center rounded-full opacity-70 hover:bg-foreground/10 hover:opacity-100"
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              );
-            })}
-            {!trainersFull && (
-              <SearchSelect
-                id={id("trainer")}
-                aria-label={selectedTrainers.length ? t.plans.addSecondTrainer : t.plans.selectTrainer}
-                className="h-7 min-w-36 flex-1 border-0 bg-transparent px-1.5 focus-visible:ring-2"
-                value=""
-                onValueChange={(tid) => setTrainerIds((prev) => (prev.includes(tid) ? prev : [...prev, tid]))}
-                disabled={noTrainers}
-                options={trainerSearchOptions(addableTrainers)}
-                placeholder={
-                  selectedTrainers.length
-                    ? t.plans.addSecondTrainer
-                    : isSpecial
-                      ? t.plans.trainerOpenOrSearch
-                      : t.plans.searchTrainer
-                }
-                searchPlaceholder={t.plans.searchTrainer}
-                emptyText={t.plans.searchTrainerEmpty}
-              />
-            )}
-          </div>
+          <TrainerChipsField
+            id={id("trainer")}
+            trainers={trainers ?? []}
+            value={trainerIds}
+            onChange={setTrainerIds}
+            max={maxTrainers}
+            disabled={noTrainers}
+            emptyPlaceholder={isSpecial ? t.plans.trainerOpenOrSearch : t.plans.searchTrainer}
+          />
           <p className="text-xs text-muted-foreground">
             {maxTrainers > 1 ? (trainersFull ? t.plans.trainersMaxReached : t.plans.trainersHint) : null}
           </p>

@@ -229,6 +229,8 @@ export interface LogCourseForTrainerInput {
   courseTypeId: string;
   participantCount?: number | null;
   notes?: string | null;
+  /** Team Teach: zweite Person, bekommt einen eigenen Eintrag. */
+  teamTeachTrainerId?: string | null;
 }
 
 /** Admin/Studio-Admin trägt einen gegebenen Kurs ohne Plan-Termin für eine Trainer:in ein. */
@@ -243,6 +245,7 @@ export async function logCourseForTrainer(input: LogCourseForTrainerInput): Prom
     p_course_type_id: input.courseTypeId,
     p_participant_count: input.participantCount ?? null,
     p_notes: input.notes?.trim() || null,
+    p_team_teach_trainer_id: input.teamTeachTrainerId ?? null,
   });
   if (error) throw error;
   return data as string;

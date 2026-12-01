@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Check, Info } from "lucide-react";
+import { AlertCircle, Building2, CalendarDays, Check, Clock, Dumbbell, Info, StickyNote, UserRound, Users } from "lucide-react";
 import { DurationChoice, keptDuration } from "@/components/duration-choice";
 import { ChoicePills } from "@/components/choice-pills";
 import { SearchSelect } from "@/components/search-select";
+import { TrainerChipsField } from "@/components/trainer-chips-field";
+import { CourseTypeIcon } from "@/components/course-type-icon";
 import {
   ParticipantsField,
   parseParticipants,
@@ -25,6 +27,8 @@ import { addMinutesToTime, todayISO } from "@/lib/format";
 import { t } from "@/i18n";
 
 const L = t.adminLogCourse;
+/** Icons vor den Feldbeschriftungen. */
+const ICON = "size-4 text-muted-foreground";
 /** Ab so vielen Kurstypen eine Suche statt Pills. */
 const MAX_TYPE_PILLS = 6;
 
@@ -72,7 +76,8 @@ function AdminLogCourseForm({
   defaultStudioId: string | null;
   onDone: () => void;
 }) {
-  const [trainerId, setTrainerId] = useState("");
+  // Erste Person gibt den Kurs, eine zweite im Team Teach (eigener Eintrag).
+  const [trainerIds, setTrainerIds] = useState<string[]>([]);
   const [studioId, setStudioId] = useState(
     defaultStudioId ?? (studios.length === 1 ? studios[0].id : ""),
   );
@@ -96,10 +101,17 @@ function AdminLogCourseForm({
   );
   const courseType = courseTypes.find((ct) => ct.id === courseTypeId) ?? null;
 
-  const trainerOptions = (trainers ?? [])
-    .map((tr) => ({ value: tr.trainer_id, label: tr.full_name || tr.email, description: tr.email }))
-    .sort((a, b) => a.label.localeCompare(b.label, "de", { sensitivity: "base" }));
-  const courseTypeOptions = courseTypes.map((ct) => ({ value: ct.id, label: ct.name }));
+  const teamTeach = !!settings?.team_teach;
+  const courseTypeOptions = courseTypes.map((ct) => ({
+    value: ct.id,
+    label: ct.name,
+    icon: <CourseTypeIcon courseTypeId={ct.id} name={ct.name} variant="plain" />,
+  }));
+  const courseTypePills = courseTypes.map((ct) => ({
+    value: ct.id,
+    label: ct.name,
+    mark: <CourseTypeIcon courseTypeId={ct.id} name={ct.name} variant="plain" />,
+  }));
 
   function pickCourseType(nextId: string) {
     setCourseTypeId(nextId);
@@ -117,6 +129,7 @@ function AdminLogCourseForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    const [trainerId, partnerId] = trainerIds;
     if (!trainerId) return setErrorMsg(L.errors.trainer_required);
     if (!effectiveStudioId) return setErrorMsg(L.errors.studio_required);
     if (!date) return setErrorMsg(L.errors.date_required);
@@ -130,6 +143,7 @@ function AdminLogCourseForm({
       await logCourse.mutateAsync({
         studioId: effectiveStudioId,
         trainerId,
+        teamTeachTrainerId: partnerId ?? null,
         date,
         startTime,
         endTime,
@@ -143,6 +157,8 @@ function AdminLogCourseForm({
       setErrorMsg(
         code === "month_invoiced"
           ? t.platformInvoices.lockError
+          : code === "team_teach_disabled"
+            ? t.resolveOverdue.errors.team_teach_disabled
           : code in L.errors
             ? L.errors[code as keyof typeof L.errors]
             : L.errors.generic,
@@ -158,22 +174,30 @@ function AdminLogCourseForm({
       </p>
 
       <div className="space-y-1.5">
-        <Label htmlFor="admin-log-trainer">{L.trainerLabel}</Label>
-        <SearchSelect
+        <Label htmlFor="admin-log-trainer">
+          <UserRound className={ICON} aria-hidden="true" />
+          {L.trainerLabel}
+        </Label>
+        <TrainerChipsField
           id="admin-log-trainer"
-          value={trainerId}
-          onValueChange={setTrainerId}
-          options={trainerOptions}
-          placeholder={L.trainerPlaceholder}
+          trainers={trainers ?? []}
+          value={trainerIds}
+          onChange={setTrainerIds}
+          max={teamTeach || trainerIds.length > 1 ? 2 : 1}
+          emptyPlaceholder={L.trainerPlaceholder}
           searchPlaceholder={L.trainerSearch}
           emptyText={trainers && trainers.length === 0 ? L.noTrainers : L.trainerEmpty}
         />
+        {teamTeach && <p className="text-xs text-muted-foreground">{t.plans.trainersHint}</p>}
       </div>
 
       {/* Nur bei mehreren Studios eine Auswahl, sonst ist das Studio klar. */}
       {studios.length > 1 && (
         <div className="space-y-1.5">
-          <div className="text-sm font-semibold">{L.studioLabel}</div>
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Building2 className={ICON} aria-hidden="true" />
+            {L.studioLabel}
+          </div>
           <ChoicePills
             label={L.studioLabel}
             value={effectiveStudioId || null}
@@ -188,27 +212,41 @@ function AdminLogCourseForm({
 
       <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="admin-log-date">{L.dateLabel}</Label>
+          <Label htmlFor="admin-log-date">
+            <CalendarDays className={ICON} aria-hidden="true" />
+            {L.dateLabel}
+          </Label>
           <DateInput id="admin-log-date" value={date} onChange={setDate} max={todayISO()} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="admin-log-start">{L.startLabel}</Label>
+          <Label htmlFor="admin-log-start">
+            <Clock className={ICON} aria-hidden="true" />
+            {L.startLabel}
+          </Label>
           <TimeInput id="admin-log-start" value={startTime} onChange={changeStart} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="admin-log-end">{L.endLabel}</Label>
+          <Label htmlFor="admin-log-end">
+            <Clock className={ICON} aria-hidden="true" />
+            {L.endLabel}
+          </Label>
           <TimeInput id="admin-log-end" value={endTime} onChange={setEndTime} />
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="admin-log-course-type">{L.courseTypeLabel}</Label>
+      {/* Kurstyp und Teilnehmerzahl in einer Zeile */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+      <div className="min-w-0 space-y-1.5">
+        <Label htmlFor="admin-log-course-type">
+          <Dumbbell className={ICON} aria-hidden="true" />
+          {L.courseTypeLabel}
+        </Label>
         {courseTypeOptions.length <= MAX_TYPE_PILLS ? (
           <ChoicePills
             label={L.courseTypeLabel}
             value={courseType?.id ?? null}
             onChange={pickCourseType}
-            options={courseTypeOptions}
+            options={courseTypePills}
           />
         ) : (
           <SearchSelect
@@ -224,15 +262,20 @@ function AdminLogCourseForm({
         <DurationChoice courseType={courseType} startTime={startTime} endTime={endTime} onPick={setEndTime} />
       </div>
 
-      <ParticipantsField
-        id="admin-log-participants"
-        mode={participantsMode}
-        value={participants}
-        onChange={setParticipants}
-      />
+      <div className="shrink-0">
+        <ParticipantsField
+          id="admin-log-participants"
+          mode={participantsMode}
+          value={participants}
+          onChange={setParticipants}
+          labelIcon={<Users className={ICON} aria-hidden="true" />}
+        />
+      </div>
+      </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="admin-log-notes">
+          <StickyNote className={ICON} aria-hidden="true" />
           {t.resolveOverdue.notesLabel}{" "}
           <span className="font-normal text-muted-foreground">({t.trainer.optional})</span>
         </Label>
@@ -254,12 +297,13 @@ function AdminLogCourseForm({
         </div>
       )}
 
-      <div className="space-y-2">
-        <Button type="submit" size="lg" disabled={logCourse.isPending} className="h-11 w-full gap-2">
+      {/* Mobil: Eintragen oben, volle Breite. Desktop: Abbrechen links, Eintragen rechts. */}
+      <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
+        <Button type="submit" size="lg" disabled={logCourse.isPending} className="h-11 w-full gap-2 sm:w-auto">
           <Check className="size-4" />
           <span>{L.save}</span>
         </Button>
-        <Button type="button" variant="ghost" onClick={onDone} className="w-full">
+        <Button type="button" variant="ghost" onClick={onDone} className="w-full sm:w-auto">
           {t.common.cancel}
         </Button>
       </div>

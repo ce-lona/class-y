@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { matchesSearch } from "@/components/list-toolbar";
@@ -11,6 +11,8 @@ export interface SearchSelectOption {
   label: string;
   /** Zweite Zeile, z. B. E-Mail; wird mit durchsucht. */
   description?: string | null;
+  /** Vorangestelltes Icon, z. B. Kurstyp-Icon in seiner Farbe (auch im Feld). */
+  icon?: ReactNode;
 }
 
 /**
@@ -77,7 +79,10 @@ export function SearchSelect({
           className,
         )}
       >
-        <span className="truncate">{selected ? selected.label : placeholder}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          {selected?.icon}
+          <span className="truncate">{selected ? selected.label : placeholder}</span>
+        </span>
         <ChevronDown className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
       </Popover.Trigger>
       <Popover.Portal>
@@ -128,6 +133,7 @@ export function SearchSelect({
                     )}
                   >
                     <Check className={cn("size-4 shrink-0", o.value === value ? "opacity-100" : "opacity-0")} />
+                    {o.icon}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{o.label}</span>
                       {o.description && o.description !== o.label && (
