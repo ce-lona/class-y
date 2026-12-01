@@ -93,6 +93,45 @@ export function ListHeader({
   );
 }
 
+/* ---------------------------------------------------------- Lange Listen */
+
+/** Lange Listen zeigen zuerst so viele Zeilen … */
+export const COLLAPSED_ROWS = 10;
+/** … außer es wären nur so wenige mehr: dann gleich alle (kein „1 weitere“). */
+const COLLAPSE_SLACK = 2;
+
+/**
+ * Kürzt lange Listen auf die ersten {@link COLLAPSED_ROWS} Einträge (bei höchstens 12 stehen alle da).
+ * `expanded` (z. B. aktive Suche oder ein Filter ≠ Alle) zeigt alle Treffer, ohne den Auf-/Zu-Zustand
+ * zu ändern. Den Knopf darunter liefert {@link CollapseToggle}.
+ */
+export function useCollapsedList<T>(items: readonly T[], { expanded = false }: { expanded?: boolean } = {}) {
+  const [open, setOpen] = useState(false);
+  const collapsible = !expanded && items.length > COLLAPSED_ROWS + COLLAPSE_SLACK;
+  return {
+    visible: collapsible && !open ? items.slice(0, COLLAPSED_ROWS) : items,
+    collapsible,
+    open,
+    total: items.length,
+    toggle: () => setOpen((v) => !v),
+  };
+}
+
+export type CollapsedList = Pick<ReturnType<typeof useCollapsedList>, "collapsible" | "open" | "total" | "toggle">;
+
+/** Zeile unter einer gekürzten Liste: „Alle N anzeigen“ bzw. „Weniger anzeigen“. */
+export function CollapseToggle({ list, testId = "collapse-toggle" }: { list: CollapsedList; testId?: string }) {
+  if (!list.collapsible) return null;
+  return (
+    <div className="flex justify-center border-t border-border p-1">
+      <ReviewButton onClick={list.toggle} aria-expanded={list.open} data-testid={testId}>
+        {list.open ? <ChevronUp /> : <ChevronDown />}
+        {list.open ? t.listSchema.showLess : fillTemplate(t.listSchema.showAll, { count: list.total })}
+      </ReviewButton>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- Prüf-Card */
 
 /** Text-Knopf in der Prüf-Card (Nebenaktion grau, Hauptaktion in Primärfarbe). */

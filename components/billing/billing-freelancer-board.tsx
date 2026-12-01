@@ -20,7 +20,7 @@ import { AdminEditCourseDrawer, type CorrectionRequestContext } from "@/componen
 import { BillingBlock, BlockEmpty, IconAction, Modal, PdfIcon } from "@/components/billing/billing-ui";
 import { buildBillingDocumentPdfFile, buildBillingDraftPdfFile, downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
 import { BillingTransferCard, type TransferFilter } from "@/components/billing/billing-transfer-card";
-import { CompactFilterBar, FilterPill, ListAvatar } from "@/components/list-page";
+import { CollapseToggle, CompactFilterBar, FilterPill, ListAvatar, useCollapsedList } from "@/components/list-page";
 import { matchesSearch } from "@/components/list-toolbar";
 import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
@@ -471,15 +471,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   );
 
   // ── Spalte 1: Offen ────────────────────────────────────────────────
-  const reviewCard =
-    canIssue && skipped.length + requests.length > 0 ? (
-      <BillingBlock
-        icon={<AlertTriangle />}
-        title={K.reviewTitle}
-        count={skipped.length + requests.length}
-        testId="billing-review"
-      >
-        {skipped.map((r) => {
+  const reviewRows = useCollapsedList<ReactNode>([
+        ...skipped.map((r) => {
           const href = fixLink(r);
           return (
             <OpenRow
@@ -502,8 +495,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               )}
             />
           );
-        })}
-        {requests.map((d) => {
+        }),
+        ...requests.map((d) => {
           const comment = requestComments.get(d.id);
           const ready = changed.some((r) => r.current_document_id === d.id);
           return (
@@ -567,9 +560,18 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               </div>
             </div>
           );
-        })}
+        }),
+  ]);
+  const reviewCard =
+    canIssue && reviewRows.total > 0 ? (
+      <BillingBlock icon={<AlertTriangle />} title={K.reviewTitle} count={reviewRows.total} testId="billing-review">
+        {reviewRows.visible}
+        <CollapseToggle list={reviewRows} testId="billing-review-toggle" />
       </BillingBlock>
     ) : null;
+
+  const changedRows = useCollapsedList(changed);
+  const freshRows = useCollapsedList(fresh);
 
   const correctionsCard = (
     <BillingBlock
@@ -583,7 +585,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
         <BlockEmpty>{K.correctionsEmpty}</BlockEmpty>
       ) : (
         <>
-          {changed.map((r) => (
+          {changedRows.visible.map((r) => (
             <OpenRow
               key={`changed-${r.trainer_id}-${r.purpose}`}
               testId="billing-preview-row"
@@ -616,6 +618,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               action={rowActions(r, draftButton(r))}
             />
           ))}
+          <CollapseToggle list={changedRows} testId="billing-corrections-toggle" />
           <p className="border-t border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">{K.correctionsHint}</p>
         </>
       )}
@@ -633,22 +636,25 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       {fresh.length === 0 ? (
         <BlockEmpty>{monthOpen ? B.monthOpen : K.freshEmpty}</BlockEmpty>
       ) : (
-        fresh.map((r) => (
-          <OpenRow
-            key={`fresh-${r.trainer_id}-${r.purpose}`}
-            testId="billing-preview-row"
-            name={r.trainer_name}
-            tag={
-              <>
-                {kuMark(r)}
-                {lateTag(r)}
-              </>
-            }
-            details={contentLine(r)}
-            amount={formatEuro(Number(r.gross))}
-            action={rowActions(r, draftButton(r))}
-          />
-        ))
+        <>
+          {freshRows.visible.map((r) => (
+            <OpenRow
+              key={`fresh-${r.trainer_id}-${r.purpose}`}
+              testId="billing-preview-row"
+              name={r.trainer_name}
+              tag={
+                <>
+                  {kuMark(r)}
+                  {lateTag(r)}
+                </>
+              }
+              details={contentLine(r)}
+              amount={formatEuro(Number(r.gross))}
+              action={rowActions(r, draftButton(r))}
+            />
+          ))}
+          <CollapseToggle list={freshRows} testId="billing-fresh-toggle" />
+        </>
       )}
     </BillingBlock>
   );
@@ -661,6 +667,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       (activeFilter === "all" || docStatusValue(d) === activeFilter) &&
       matchesSearch(search, d.trainer_name, d.number),
   );
+  // Lange Liste gekürzt; bei Suche oder Filter-Pill ≠ Alle stehen alle Treffer da.
+  const createdRows = useCollapsedList(visible, { expanded: search.trim() !== "" || activeFilter !== "all" });
   const createdSum = docs
     .filter((d) => d.kind === "credit_note" && docStatusValue(d) !== "cancelled" && d.gross != null)
     .reduce((acc, d) => acc + Number(d.gross), 0);
@@ -713,7 +721,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
           {visible.length === 0 ? (
             <BlockEmpty>{K.noMatches}</BlockEmpty>
           ) : (
-            visible.map((d) => {
+            createdRows.visible.map((d) => {
               const status = docStatusValue(d);
               const tag = (
                 <StatusTag
@@ -785,6 +793,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               );
             })
           )}
+          <CollapseToggle list={createdRows} testId="billing-created-toggle" />
         </>
       )}
     </section>

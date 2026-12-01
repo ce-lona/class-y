@@ -9,7 +9,7 @@ import {
   loginAsPlatformAdmin,
   uniqueEmail,
   uniqueName,
-  openEmailLink, logAdHocCourse as logAdHocViaForm } from "./helpers";
+  openEmailLink, logAdHocCourse as logAdHocViaForm, revealBillingRow } from "./helpers";
 
 /** Wählt in Abrechnung › Gutschriften den Vormonat (Standard ist der nächste nicht abgerechnete Monat). */
 async function showPreviousBillingMonth(page: Page) {
@@ -186,6 +186,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     await page.goto("/billing");
     await showPreviousBillingMonth(page);
     const freshRow = page.getByTestId("billing-fresh").getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    await revealBillingRow(page, freshRow);
     await expect(freshRow).toContainText("68,43");
     await page.getByTestId("issue-billing-fresh").click();
     await page.getByTestId("confirm-issue").click();
@@ -233,6 +234,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     // Neu laden hebt den Filter auf „bereit“ auf: die Zeile steht jetzt als „Bezahlt“ in der Mitte.
     await page.reload();
     await showPreviousBillingMonth(page);
+    await revealBillingRow(page, payRow);
     await expect(payRow).toContainText("Bezahlt");
 
     // 8. Trainer:in sieht „Bezahlt“

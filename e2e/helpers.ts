@@ -294,3 +294,18 @@ export async function showPastCourses(page: Page) {
   await direction.getByRole("radio", { name: "Vorbei" }).click();
   await expect(direction.getByRole("radio", { name: "Vorbei" })).toHaveAttribute("aria-checked", "true");
 }
+
+/**
+ * Lange Listen der Abrechnung (Freelancer) zeigen zuerst nur 10 Zeilen, der Rest steht hinter
+ * „Alle N anzeigen“. Wartet, bis `row` sichtbar ist, und klappt dazu nacheinander die zugeklappten
+ * Listen auf, solange die Zeile fehlt.
+ */
+export async function revealBillingRow(page: Page, row: Locator) {
+  const collapsed = page
+    .getByTestId(/^billing-(review|corrections|fresh|created)-toggle$/)
+    .and(page.locator('[aria-expanded="false"]'));
+  await expect(async () => {
+    if ((await row.count()) === 0 && (await collapsed.count()) > 0) await collapsed.first().click();
+    await expect(row.first()).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+}
