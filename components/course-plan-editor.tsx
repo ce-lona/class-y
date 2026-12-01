@@ -1,6 +1,6 @@
 "use client";
 
-import { DurationChoice, keptDuration } from "@/components/duration-choice";
+import { DurationChoice, durationForCourseType, keptDuration, minutesBetween } from "@/components/duration-choice";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
@@ -50,19 +50,7 @@ function trainerLabel(s: TimetableSlot): string {
 /** Auswahlwert für „offen“ bei Kursspecials (Kurstyp bzw. Trainer:in wird nicht festgelegt). */
 const OPEN = "__open";
 
-function minutesBetween(start: string, end: string): number | null {
-  const a = /^(\d{1,2}):(\d{2})/.exec(start);
-  const b = /^(\d{1,2}):(\d{2})/.exec(end);
-  if (!a || !b) return null;
-  return Number(b[1]) * 60 + Number(b[2]) - (Number(a[1]) * 60 + Number(a[2]));
-}
 
-function formatDuration(min: number): string {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  if (!h) return fillTemplate(t.plans.durationMinutes, { m });
-  return m ? fillTemplate(t.plans.durationHoursMinutes, { h, m }) : fillTemplate(t.plans.durationHours, { h });
-}
 
 
 type SlotDraft = Omit<TimetableSlot, "id">;
@@ -470,7 +458,7 @@ function SlotForm({
   function handleCourseTypeChange(nextId: string) {
     setCourseTypeId(nextId);
     const ct = courseTypes?.find((item) => item.id === nextId);
-    if (ct) setEndTime(addMinutesToTime(startTime, ct.default_duration_min));
+    if (ct && startTime) setEndTime(addMinutesToTime(startTime, durationForCourseType(ct, startTime, endTime)));
   }
 
   function handleStartTimeChange(nextStart: string) {
@@ -531,8 +519,65 @@ function SlotForm({
   return (
     <>
       <div className="grid gap-3.5">
-        {/* Wochentag und Zeit in einer Zeile */}
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1.25fr)_auto]">
+        {/* Zeile 1: Kurstyp (mit Schalter für offene Kursslots) | Wochentag */}
+        <div className="grid gap-3.5 sm:grid-cols-[minmax(0,1fr)_15rem]">
+          <div className="space-y-1.5">
+            <Label htmlFor={id("course-type")} className="gap-1.5">
+              {t.plans.courseType}
+              {optional}
+            </Label>
+            <div className="flex items-start gap-2">
+              <SearchSelect
+                id={id("course-type")}
+                className="flex-1"
+                value={courseTypeOpen ? OPEN : courseTypeId}
+                onValueChange={handleCourseTypeChange}
+                disabled={noCourseTypes && !isSpecial}
+                options={[
+                  ...(isSpecial ? [{ value: OPEN, label: t.plans.specialCourseTypeOpen }] : []),
+                  ...(courseTypes ?? []).map((ct) => ({
+                    value: ct.id,
+                    label: ct.name,
+                    icon: <CourseTypeIcon courseTypeId={ct.id} name={ct.name} variant="plain" />,
+                    description: `${ct.durations.join(" · ")} ${t.courseTypes.minutesUnit}`,
+                  })),
+                ]}
+                placeholder={t.plans.selectCourseType}
+                searchPlaceholder={t.plans.searchCourseType}
+                emptyText={t.plans.searchCourseTypeEmpty}
+              />
+              {showSpecialOption && (
+                <label
+                  htmlFor={id("special")}
+                  className={cn(
+                    "group relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold whitespace-nowrap select-none transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+                    isSpecial ? "border-transparent bg-warning-bg" : "border-input hover:bg-muted",
+                  )}
+                >
+                  <input
+                    id={id("special")}
+                    type="checkbox"
+                    checked={isSpecial}
+                    onChange={(e) => handleSpecialChange(e.target.checked)}
+                    aria-describedby={id("special-tip")}
+                    className="size-4 accent-primary"
+                  />
+                  <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                  <span className="max-w-40 truncate">{openSlotName}</span>
+                  {!isSpecial && (
+                    <span
+                      id={id("special-tip")}
+                      role="tooltip"
+                      className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-20 w-64 rounded-lg bg-foreground px-3 py-2 text-xs font-normal whitespace-normal text-background opacity-0 shadow-md transition-opacity group-hover:visible group-hover:opacity-100 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100"
+                    >
+                      {t.plans.specialHint}
+                    </span>
+                  )}
+                </label>
+              )}
+            </div>
+            {isSpecial && <p className="text-xs text-warning">{t.plans.specialActiveHint}</p>}
+          </div>
           <div className="space-y-1.5">
             <Label id={id("weekday-label")}>{t.plans.weekday}</Label>
             <div
@@ -563,82 +608,19 @@ function SlotForm({
               })}
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={id("start")}>{t.plans.time}</Label>
-            <div className="flex items-center gap-2">
-              <TimeInput id={id("start")} aria-label={t.plans.startTime} value={startTime} onChange={handleStartTimeChange} className="w-[5.5rem] text-center" />
-              <span className="text-muted-foreground">–</span>
-              <TimeInput id={id("end")} aria-label={t.plans.endTime} value={endTime} onChange={setEndTime} className="w-[5.5rem] text-center" />
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-xs whitespace-nowrap tabular-nums",
-                  duration !== null && duration <= 0 ? "bg-destructive-bg text-destructive" : "bg-muted text-muted-foreground",
-                )}
-              >
-                {duration === null ? "–" : duration <= 0 ? t.plans.endBeforeStart : formatDuration(duration)}
-              </span>
-            </div>
-          </div>
         </div>
 
-        {/* Kurstyp, daneben der Schalter für offene Kursslots */}
-        <div className="space-y-1.5">
-          <Label htmlFor={id("course-type")} className="gap-1.5">
-            {t.plans.courseType}
-            {optional}
-          </Label>
-          <div className="flex items-start gap-2">
-            <SearchSelect
-              id={id("course-type")}
-              className="flex-1"
-              value={courseTypeOpen ? OPEN : courseTypeId}
-              onValueChange={handleCourseTypeChange}
-              disabled={noCourseTypes && !isSpecial}
-              options={[
-                ...(isSpecial ? [{ value: OPEN, label: t.plans.specialCourseTypeOpen }] : []),
-                ...(courseTypes ?? []).map((ct) => ({
-                  value: ct.id,
-                  label: ct.name,
-                  icon: <CourseTypeIcon courseTypeId={ct.id} name={ct.name} variant="plain" />,
-                  description: `${ct.durations.join(" · ")} ${t.courseTypes.minutesUnit}`,
-                })),
-              ]}
-              placeholder={t.plans.selectCourseType}
-              searchPlaceholder={t.plans.searchCourseType}
-              emptyText={t.plans.searchCourseTypeEmpty}
-            />
-            {showSpecialOption && (
-              <label
-                htmlFor={id("special")}
-                className={cn(
-                  "group relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold whitespace-nowrap select-none transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
-                  isSpecial ? "border-transparent bg-warning-bg" : "border-input hover:bg-muted",
-                )}
-              >
-                <input
-                  id={id("special")}
-                  type="checkbox"
-                  checked={isSpecial}
-                  onChange={(e) => handleSpecialChange(e.target.checked)}
-                  aria-describedby={id("special-tip")}
-                  className="size-4 accent-primary"
-                />
-                <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-                <span className="max-w-40 truncate">{openSlotName}</span>
-                {!isSpecial && (
-                  <span
-                    id={id("special-tip")}
-                    role="tooltip"
-                    className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-20 w-64 rounded-lg bg-foreground px-3 py-2 text-xs font-normal whitespace-normal text-background opacity-0 shadow-md transition-opacity group-hover:visible group-hover:opacity-100 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100"
-                  >
-                    {t.plans.specialHint}
-                  </span>
-                )}
-              </label>
-            )}
+        {/* Zeile 2: Beginn – Ende | Dauer */}
+        <div className="grid gap-3.5 sm:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="space-y-1.5">
+            <Label htmlFor={id("start")}>{t.plans.startEnd}</Label>
+            <div className="flex items-center gap-2">
+              <TimeInput id={id("start")} aria-label={t.plans.startTime} value={startTime} onChange={handleStartTimeChange} className="w-24 text-center" />
+              <span className="text-muted-foreground">–</span>
+              <TimeInput id={id("end")} aria-label={t.plans.endTime} value={endTime} onChange={setEndTime} className="w-24 text-center" />
+            </div>
           </div>
-          {isSpecial && <p className="text-xs text-warning">{t.plans.specialActiveHint}</p>}
-          <DurationChoice courseType={selectedCourseType} startTime={startTime} endTime={endTime} onPick={setEndTime} />
+          <DurationChoice courseType={selectedCourseType} courseTypes={courseTypes} startTime={startTime} endTime={endTime} onPick={setEndTime} />
         </div>
 
         {isSpecial && (
@@ -728,7 +710,7 @@ function SlotDialog({
           className={cn(
             "fixed inset-0 z-50 flex flex-col bg-card shadow-xl outline-none transition-[opacity,transform] duration-150",
             "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-            "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border"
+            "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[min(40rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border"
           )}
         >
           {open && (

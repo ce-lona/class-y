@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlertCircle, Building2, CalendarDays, Check, Clock, Dumbbell, Info, StickyNote, UserRound, Users } from "lucide-react";
-import { DurationChoice, keptDuration } from "@/components/duration-choice";
+import { DurationChoice, durationForCourseType, keptDuration } from "@/components/duration-choice";
 import { ChoicePills } from "@/components/choice-pills";
 import { SearchSelect } from "@/components/search-select";
 import { TrainerChipsField } from "@/components/trainer-chips-field";
@@ -29,8 +29,6 @@ import { t } from "@/i18n";
 const L = t.adminLogCourse;
 /** Icons vor den Feldbeschriftungen. */
 const ICON = "size-4 text-muted-foreground";
-/** Ab so vielen Kurstypen eine Suche statt Pills. */
-const MAX_TYPE_PILLS = 6;
 
 /**
  * „Kurs für Trainer:in eintragen“: Plattform-, Firmen- und Studio-Admins tragen einen gegebenen
@@ -52,7 +50,7 @@ export function AdminLogCourseDrawer({
   defaultStudioId: string | null;
 }) {
   return (
-    <Drawer open={open} onClose={onClose} title={L.title} description={L.description}>
+    <Drawer open={open} onClose={onClose} title={L.title} description={L.description} className="max-w-lg">
       {open && (
         <AdminLogCourseForm
           companyId={companyId}
@@ -107,16 +105,11 @@ function AdminLogCourseForm({
     label: ct.name,
     icon: <CourseTypeIcon courseTypeId={ct.id} name={ct.name} variant="plain" />,
   }));
-  const courseTypePills = courseTypes.map((ct) => ({
-    value: ct.id,
-    label: ct.name,
-    mark: <CourseTypeIcon courseTypeId={ct.id} name={ct.name} variant="plain" />,
-  }));
 
   function pickCourseType(nextId: string) {
     setCourseTypeId(nextId);
     const ct = courseTypes.find((item) => item.id === nextId);
-    if (ct && startTime) setEndTime(addMinutesToTime(startTime, ct.default_duration_min));
+    if (ct && startTime) setEndTime(addMinutesToTime(startTime, durationForCourseType(ct, startTime, endTime)));
   }
 
   function changeStart(nextStart: string) {
@@ -210,45 +203,13 @@ function AdminLogCourseForm({
         </div>
       )}
 
-      <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="admin-log-date">
-            <CalendarDays className={ICON} aria-hidden="true" />
-            {L.dateLabel}
+      {/* Kurstyp | Datum */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor="admin-log-course-type">
+            <Dumbbell className={ICON} aria-hidden="true" />
+            {L.courseTypeLabel}
           </Label>
-          <DateInput id="admin-log-date" value={date} onChange={setDate} max={todayISO()} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="admin-log-start">
-            <Clock className={ICON} aria-hidden="true" />
-            {L.startLabel}
-          </Label>
-          <TimeInput id="admin-log-start" value={startTime} onChange={changeStart} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="admin-log-end">
-            <Clock className={ICON} aria-hidden="true" />
-            {L.endLabel}
-          </Label>
-          <TimeInput id="admin-log-end" value={endTime} onChange={setEndTime} />
-        </div>
-      </div>
-
-      {/* Kurstyp und Teilnehmerzahl in einer Zeile */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-      <div className="min-w-0 space-y-1.5">
-        <Label htmlFor="admin-log-course-type">
-          <Dumbbell className={ICON} aria-hidden="true" />
-          {L.courseTypeLabel}
-        </Label>
-        {courseTypeOptions.length <= MAX_TYPE_PILLS ? (
-          <ChoicePills
-            label={L.courseTypeLabel}
-            value={courseType?.id ?? null}
-            onChange={pickCourseType}
-            options={courseTypePills}
-          />
-        ) : (
           <SearchSelect
             id="admin-log-course-type"
             value={courseType?.id ?? ""}
@@ -258,20 +219,39 @@ function AdminLogCourseForm({
             searchPlaceholder={L.courseTypeSearch}
             emptyText={L.courseTypeEmpty}
           />
-        )}
-        <DurationChoice courseType={courseType} startTime={startTime} endTime={endTime} onPick={setEndTime} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="admin-log-date">
+            <CalendarDays className={ICON} aria-hidden="true" />
+            {L.dateLabel}
+          </Label>
+          <DateInput id="admin-log-date" value={date} onChange={setDate} max={todayISO()} />
+        </div>
       </div>
 
-      <div className="shrink-0">
-        <ParticipantsField
-          id="admin-log-participants"
-          mode={participantsMode}
-          value={participants}
-          onChange={setParticipants}
-          labelIcon={<Users className={ICON} aria-hidden="true" />}
-        />
+      {/* Beginn – Ende | Dauer */}
+      <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="space-y-1.5">
+          <Label htmlFor="admin-log-start">
+            <Clock className={ICON} aria-hidden="true" />
+            {t.plans.startEnd}
+          </Label>
+          <div className="flex items-center gap-2">
+            <TimeInput id="admin-log-start" aria-label={L.startLabel} value={startTime} onChange={changeStart} className="w-24 text-center" />
+            <span className="text-muted-foreground">–</span>
+            <TimeInput id="admin-log-end" aria-label={L.endLabel} value={endTime} onChange={setEndTime} className="w-24 text-center" />
+          </div>
+        </div>
+        <DurationChoice courseType={courseType} courseTypes={courseTypes} startTime={startTime} endTime={endTime} onPick={setEndTime} />
       </div>
-      </div>
+
+      <ParticipantsField
+        id="admin-log-participants"
+        mode={participantsMode}
+        value={participants}
+        onChange={setParticipants}
+        labelIcon={<Users className={ICON} aria-hidden="true" />}
+      />
 
       <div className="space-y-1.5">
         <Label htmlFor="admin-log-notes">

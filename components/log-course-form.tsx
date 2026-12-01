@@ -1,6 +1,6 @@
 "use client";
 
-import { DurationChoice, keptDuration } from "@/components/duration-choice";
+import { DurationChoice, durationForCourseType, keptDuration } from "@/components/duration-choice";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -173,8 +173,8 @@ export function LogCourseForm({
     if (!nextId) return;
     setCourseTypeId(nextId);
     const ct = courseTypes?.find((item) => item.id === nextId);
-    if (ct) {
-      setEndTime(addMinutesToTime(startTime, ct.default_duration_min));
+    if (ct && startTime) {
+      setEndTime(addMinutesToTime(startTime, durationForCourseType(ct, startTime, endTime)));
     }
   }
 
@@ -502,16 +502,6 @@ export function LogCourseForm({
                   />
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="adhoc-start">{t.trainer.startTime}</Label>
-                  <TimeInput id="adhoc-start" value={startTime} onChange={handleStartTimeChange} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="adhoc-end">{t.trainer.endTime}</Label>
-                  <TimeInput id="adhoc-end" value={endTime} onChange={setEndTime} />
-                </div>
-              </div>
               <div className="space-y-1.5">
                 <div className="text-sm font-semibold">{t.trainer.courseType}</div>
                 {courseTypeOptions.length <= 3 ? (
@@ -531,13 +521,22 @@ export function LogCourseForm({
                     options={courseTypeOptions}
                   />
                 )}
-                <DurationChoice
-                  courseType={effectiveCourseType}
-                  startTime={startTime}
-                  endTime={endTime}
-                  onPick={setEndTime}
-                />
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="adhoc-start">{t.plans.startEnd}</Label>
+                <div className="flex items-center gap-2">
+                  <TimeInput id="adhoc-start" aria-label={t.trainer.startTime} value={startTime} onChange={handleStartTimeChange} className="text-center" />
+                  <span className="text-muted-foreground">–</span>
+                  <TimeInput id="adhoc-end" aria-label={t.trainer.endTime} value={endTime} onChange={setEndTime} className="text-center" />
+                </div>
+              </div>
+              <DurationChoice
+                courseType={effectiveCourseType}
+                courseTypes={courseTypes}
+                startTime={startTime}
+                endTime={endTime}
+                onPick={setEndTime}
+              />
               <p className="text-xs text-muted-foreground">{t.trainer.adhocReviewHint}</p>
             </div>
           </Collapsible>
