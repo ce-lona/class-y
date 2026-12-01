@@ -1603,7 +1603,7 @@ export const en: Messages = {
       iban_missing: "IBAN missing",
       tax_number_missing: "Tax number missing",
       consent_missing: "Consent to credit notes missing",
-      employment_type_unresolved: "Employment type unresolved – no credit note until resolved",
+      employment_type_unresolved: "Employment type unresolved",
     },
     previewTitle: "Preview {month}",
     previewEmpty: "No billable classes this month.",

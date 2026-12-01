@@ -1603,7 +1603,7 @@ export const de = {
       iban_missing: "IBAN fehlt",
       tax_number_missing: "Steuernummer fehlt",
       consent_missing: "Zustimmung zur Gutschrift fehlt",
-      employment_type_unresolved: "Beschäftigungsart ungeklärt – keine Gutschrift, bis geklärt",
+      employment_type_unresolved: "Beschäftigungsart ungeklärt",
     },
     previewTitle: "Vorschau {month}",
     previewEmpty: "Keine abrechenbaren Kurse in diesem Monat.",

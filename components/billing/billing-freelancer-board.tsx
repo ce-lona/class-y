@@ -96,6 +96,9 @@ export function docStatusValue(d: BillingDocumentListItem): DocStatus {
 }
 
 const skipLabel = (reason: string) => C.skipReasons[reason as keyof typeof C.skipReasons] ?? reason;
+// „Kurs ohne gültige Vereinbarung“ sagt neben „Keine gültige Vereinbarung in diesem Monat“ nichts Neues.
+const skipReasonsDeduped = (reasons: readonly string[]) =>
+  reasons.includes("no_active_contract") ? reasons.filter((r) => r !== "course_without_contract") : [...reasons];
 // Fehlende Stammdaten (Gründe aus billing_master_data_gaps) für die Prüfung „Stammdaten der Trainer:innen“.
 const MASTER_DATA_GAPS = new Set<string>(["name_missing", "address_missing", "iban_missing", "tax_number_missing", "consent_missing"]);
 const SUPPLIER_GAP = "supplier_missing";
@@ -146,7 +149,7 @@ function OpenRow({
         {details && <div className="mt-0.5 text-xs [overflow-wrap:anywhere] text-muted-foreground">{details}</div>}
       </div>
       <div className="text-right font-semibold whitespace-nowrap tabular-nums">{amount}</div>
-      <div className="flex items-center">{action}</div>
+      <div className="flex shrink-0 items-center justify-end">{action}</div>
     </div>
   );
 }
@@ -474,25 +477,32 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const reviewRows = useCollapsedList<ReactNode>([
         ...skipped.map((r) => {
           const href = fixLink(r);
+          const reasons = skipReasonsDeduped(r.skip_reasons);
           return (
             <OpenRow
               key={`skipped-${r.trainer_id}-${r.purpose}`}
               testId="billing-preview-row"
               name={r.trainer_name}
-              tag={<HintBadge tone="danger">{skipLabel(r.skip_reasons[0])}</HintBadge>}
-              details={r.skip_reasons.length > 1 ? r.skip_reasons.slice(1).map(skipLabel).join(", ") : B.fixProfile}
-              action={rowActions(
-                r,
-                href ? (
-                  <Link
-                    href={href}
-                    className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-semibold text-primary hover:bg-accent"
-                  >
-                    {K.profileLink}
-                    <ChevronRight className="size-3.5" />
-                  </Link>
-                ) : null,
-              )}
+              tag={
+                <HintBadge tone="danger" className="max-w-full shrink whitespace-normal">
+                  {skipLabel(reasons[0])}
+                </HintBadge>
+              }
+              details={reasons.length > 1 ? reasons.slice(1).map(skipLabel).join(" · ") : B.fixProfile}
+              action={
+                <>
+                  {undoDeferButton(r)}
+                  {href ? (
+                    <Link
+                      href={href}
+                      className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-semibold whitespace-nowrap text-primary hover:bg-accent"
+                    >
+                      {K.profileLink}
+                      <ChevronRight className="size-3.5" />
+                    </Link>
+                  ) : null}
+                </>
+              }
             />
           );
         }),
