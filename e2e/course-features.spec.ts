@@ -116,6 +116,8 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     // Kursspecial: feste Zeit, Format und Trainer:in offen
     await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
     await page.getByLabel(/Kursspecial/).check();
+    // Der Dialog startet bei jedem Kurs neu (Montag): Wochentag wie beim ersten Kurs auf heute.
+    await page.getByRole("radio", { name: todayWeekdayDE() }).click();
     await page.locator("#slot-title").fill(specialTitle);
     await page.locator("#slot-start").fill("00:00");
     await page.locator("#slot-end").fill("01:00");
