@@ -10,6 +10,7 @@ import {
   getBillingComments,
   getBillingDocument,
   getBillingDocuments,
+  getBillingPendingCount,
   getBillingPreview,
   getBillingSettings,
   getMyBillingDetails,
@@ -53,6 +54,20 @@ export function useBillingPreview(params: {
     queryFn: () =>
       getBillingPreview({ companyId: params.companyId!, month: params.month }),
     enabled: !!params.companyId && params.enabled,
+  });
+}
+
+/**
+ * Zähler „Abrechnung“ in der Sidebar. Der Query-Key beginnt mit ["billing-preview", companyId],
+ * damit Erstellen, Freigeben usw. ihn über die bestehenden Invalidierungen mit aktualisieren.
+ */
+export function useBillingPendingCount(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ["billing-preview", companyId, "pending"],
+    queryFn: () => getBillingPendingCount(companyId!),
+    enabled: !!companyId,
+    staleTime: 60_000,
+    retry: false,
   });
 }
 

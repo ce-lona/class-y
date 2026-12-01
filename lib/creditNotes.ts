@@ -400,6 +400,38 @@ export async function saveBillingSettings(companyId: string, input: BillingSetti
 // Studio-Seite
 // ─────────────────────────────────────────────────────────────────
 
+/** Zähler „Abrechnung“ (Sidebar): je Monat, Belegart und Kategorie. Siehe Migration 20261201220000. */
+export interface BillingPendingRow {
+  month: string;
+  kind: "credit_note" | "statement";
+  /** new = neu zu erstellen, changed = Korrektur zu erstellen, request = offener Korrekturwunsch. */
+  category: "new" | "changed" | "request";
+  count: number;
+}
+
+export interface BillingPendingSummary {
+  total: number;
+  new: number;
+  changed: number;
+  request: number;
+}
+
+export async function getBillingPendingCount(companyId: string): Promise<BillingPendingRow[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_billing_pending_count", { target_company_id: companyId });
+  if (error) throw error;
+  return ((data ?? []) as BillingPendingRow[]).map((r) => ({ ...r, count: Number(r.count) || 0 }));
+}
+
+export function summarizeBillingPending(rows: readonly BillingPendingRow[] | undefined): BillingPendingSummary {
+  const sum = { total: 0, new: 0, changed: 0, request: 0 };
+  for (const r of rows ?? []) {
+    sum[r.category] += r.count;
+    sum.total += r.count;
+  }
+  return sum;
+}
+
 export async function getBillingPreview(params: {
   companyId: string;
   month: string;

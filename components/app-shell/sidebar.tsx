@@ -38,6 +38,8 @@ import { countContractsNeedingAction } from "@/components/profile/profile-parts"
 import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { useSupportInboxCounts } from "@/hooks/useSupport";
 import { useCorrectionRequests } from "@/hooks/usePlatformInvoices";
+import { useBillingPendingCount } from "@/hooks/useCreditNotes";
+import { summarizeBillingPending } from "@/lib/creditNotes";
 import { ALL_STUDIOS } from "@/store/studioFilterStore";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { useSidebarStore } from "@/store/sidebarStore";
@@ -55,6 +57,8 @@ export interface NavItem {
   /** Pfad-Präfixe, unter denen der Eintrag ebenfalls aktiv ist (z. B. Detailseiten). */
   prefixes?: string[];
   count?: number;
+  /** Tooltip beim Darüberfahren, z. B. Aufschlüsselung des Zählers. */
+  hint?: string;
   /** Farbe des Zählers: rot (Standard) oder amber für „zu prüfen“. */
   countTone?: "warning";
   /** Auch für die Buchhaltung sichtbar (sonst nur Admins/Studio-Admins). */
@@ -84,7 +88,7 @@ function NavLink({
     <Link
       href={item.href}
       data-tour={item.href}
-      title={collapsed ? item.label : undefined}
+      title={collapsed ? item.label : item.count ? item.hint : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14.5px] font-semibold transition-colors",
@@ -98,6 +102,7 @@ function NavLink({
       {!collapsed && <span className="truncate">{item.label}</span>}
       {!collapsed && !!item.count && (
         <span
+          data-testid={`nav-count-${item.href.split("/").pop()}`}
           className={cn(
             "ml-auto rounded-full px-1.5 text-xs leading-[19px] font-bold",
             item.countTone === "warning" ? "bg-warning-bg text-warning" : "bg-destructive-bg text-destructive",
@@ -217,6 +222,18 @@ export function useAdminNavItems(): NavItem[] {
   const reviewCount = (pendingReviews ?? []).filter(
     (r) => !queryStudioId || r.studio_id === queryStudioId,
   ).length;
+  // Abrechnung: Belege, die in der Firma zu erstellen oder zu prüfen sind (Zählregel in der
+  // Migration 20261201220000_billing_pending_count.sql). Ohne Recht zum Erstellen bleibt es leer.
+  const { data: pendingBilling } = useBillingPendingCount(myCompany && !isBookkeeper ? myCompany.id : undefined);
+  const billingPending = summarizeBillingPending(pendingBilling);
+  const P = t.shell.billingPending;
+  const billingHint = [
+    billingPending.new && (billingPending.new === 1 ? P.newOne : fillTemplate(P.newMany, { count: billingPending.new })),
+    billingPending.changed &&
+      (billingPending.changed === 1 ? P.changedOne : fillTemplate(P.changedMany, { count: billingPending.changed })),
+    billingPending.request &&
+      (billingPending.request === 1 ? P.requestOne : fillTemplate(P.requestMany, { count: billingPending.request })),
+  ].filter(Boolean);
   const items: NavItem[] = [
     { href: "/overview", label: t.shell.overview, icon: Home },
     { href: "/monitoring", label: t.shell.courses, icon: List, count: reviewCount, countTone: "warning" },
@@ -225,7 +242,16 @@ export function useAdminNavItems(): NavItem[] {
       ? { href: "/trainers", label: t.shell.trainers, icon: Users }
       : { href: "/team", label: t.shell.team, icon: Users, also: ["/trainers"], count: pending, countTone: "warning" },
     // class-y-Rechnungen stehen unter Abrechnung › Nutzungsgebühren (/invoices leitet dorthin um).
-    { href: "/billing", label: t.shell.billing, icon: Receipt, bookkeeper: true, also: ["/invoices"] },
+    {
+      href: "/billing",
+      label: t.shell.billing,
+      icon: Receipt,
+      bookkeeper: true,
+      also: ["/invoices"],
+      count: billingPending.total,
+      countTone: "warning",
+      hint: [fillTemplate(P.title, { count: billingPending.total }), ...billingHint].join("\n"),
+    },
   ];
   // Buchhaltung: nur Einträge mit bookkeeper-Flag (erlaubte Pfade: BOOKKEEPER_PATHS).
   return isBookkeeper ? items.filter((item) => item.bookkeeper) : items;

@@ -12,6 +12,20 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Abrechnung › Badge mit offenen Belegen in der Sidebar (2026-12-01)
+
+- Ziel: Zähler (amber) am Menüpunkt „Abrechnung“: Belege, die in der gewählten Firma zu erstellen oder
+  zu prüfen sind. Prototyp `design/prototypes/abrechnung-badge.html` (Artifact
+  https://claude.ai/artifact/TUtBYZyTXi2Lj7dwTBBES5), Zählregel von Jennifer freigegeben (01.12.).
+- Entscheidungen: laufender Monat zählt nicht; fehlende Stammdaten zählen nicht (stehen an „Personal“);
+  Korrekturwunsch + geänderte Kurse zählt einmal; automatische Erstellung: neue Belege des Vormonats erst
+  ab Stichtag; Tätigkeitsnachweise nur wenn eingeschaltet; Buchhaltung/Koordination ohne Recht: kein Zähler.
+- [x] Migration `20261201220000_billing_pending_count.sql` (RPC `get_billing_pending_count`, letzte 12
+  abgeschlossene Monate über `billing_preview_rows`), pgTAP `billing_pending_count.test.sql`.
+- [x] Sidebar (`useAdminNavItems`): Zähler + Tooltip mit Aufschlüsselung, Hook `useBillingPendingCount`
+  (Query-Key unter `billing-preview`, wird nach Erstellen/Freigeben mit aktualisiert). tsc/eslint grün.
+- [ ] Commit, Push, CI. Danach Migration von Jennifer mit `supabase db push --linked` einspielen.
+
 ## Pflichtangaben bene System prüfen (2026-12-01)
 
 - [x] Legacy-Daten (Downloads, G-System) abgeglichen: neueste Belege vom 01.12.2026 (Gutschriften
