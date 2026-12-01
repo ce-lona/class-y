@@ -16,11 +16,21 @@ export function SearchInput({
   onChange,
   placeholder = t.lists.searchPlaceholder,
   className,
+  small,
+  autoFocus,
+  onEscape,
+  testId,
 }: {
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
   className?: string;
+  /** 32px hoch statt 36px, passend zu den Filter-Pills in schmalen Spalten. */
+  small?: boolean;
+  autoFocus?: boolean;
+  /** Escape im Feld; ohne Angabe bleibt das Browser-Verhalten. */
+  onEscape?: () => void;
+  testId?: string;
 }) {
   return (
     <div className={cn("relative w-full sm:w-72", className)}>
@@ -29,9 +39,21 @@ export function SearchInput({
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={
+          onEscape
+            ? (e) => {
+                if (e.key === "Escape") onEscape();
+              }
+            : undefined
+        }
+        autoFocus={autoFocus}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-9 w-full min-w-0 rounded-lg border border-input bg-card pr-8 pl-9 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
+        data-testid={testId}
+        className={cn(
+          "w-full min-w-0 rounded-lg border border-input bg-card pr-8 pl-9 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden",
+          small ? "h-8" : "h-9",
+        )}
       />
       {value && (
         <button

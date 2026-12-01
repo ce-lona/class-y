@@ -2,6 +2,9 @@
 
 import {
   Children,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -380,6 +383,141 @@ export function FilterBar<R>({
         )}
       </div>
       {list && <ActiveFilterChips list={list} />}
+    </div>
+  );
+}
+
+/** Breite des Suchfelds in der einzeiligen Filterleiste: höchstens 240px, mindestens 180px. */
+const COMPACT_SEARCH_MIN = 180;
+/** Filter-Icon (16px) und die beiden Abstände (je 6px) neben Pills und Suchfeld. */
+const COMPACT_BAR_CHROME = 16 + 6 + 6;
+
+/**
+ * Einzeilige Filterleiste für schmale Spalten (z. B. Abrechnung › Erstellt): Filter-Icon, Pills links,
+ * Suchfeld rechts. Reicht die Breite des Containers (nicht des Fensters) nicht für Pills und ein
+ * mindestens 180px breites Suchfeld, steht rechts nur die Lupe; sie öffnet das Suchfeld an Stelle
+ * der Pills. `children` = Pills.
+ */
+export function CompactFilterBar({
+  pillsLabel = t.listSchema.shortcutsLabel,
+  children,
+  search,
+  onSearch,
+  searchPlaceholder,
+  pillsTestId,
+  searchTestId,
+  searchOpenTestId,
+}: {
+  pillsLabel?: string;
+  children: ReactNode;
+  search: string;
+  onSearch: (value: string) => void;
+  searchPlaceholder?: string;
+  pillsTestId?: string;
+  searchTestId?: string;
+  searchOpenTestId?: string;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const pillsRef = useRef<HTMLDivElement>(null);
+  // Zuletzt gemessene Breite der Pills; bleibt erhalten, solange das Suchfeld sie verdeckt.
+  const pillsWidth = useRef(0);
+  const [fits, setFits] = useState(true);
+  const [open, setOpen] = useState(false);
+
+  const measure = useCallback(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    if (pillsRef.current) pillsWidth.current = pillsRef.current.scrollWidth;
+    setFits(box.clientWidth >= pillsWidth.current + COMPACT_BAR_CHROME + COMPACT_SEARCH_MIN);
+  }, []);
+
+  // Nach jedem Rendern: Pills können sich geändert haben (Anzahl, aktive Pill).
+  useLayoutEffect(measure);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  // Wird die Suche von außen geleert (z. B. beim Wechsel des Filters), schließt das Feld wieder,
+  // außer man tippt gerade darin.
+  useEffect(() => {
+    if (!search && !boxRef.current?.contains(document.activeElement)) setOpen(false);
+  }, [search]);
+
+  function close() {
+    onSearch("");
+    setOpen(false);
+  }
+
+  const showField = !fits && (open || search !== "");
+
+  return (
+    <div ref={boxRef} className="flex min-h-8 items-center gap-1.5">
+      {showField ? (
+        <>
+          <SearchInput
+            small
+            autoFocus={open}
+            value={search}
+            onChange={onSearch}
+            onEscape={close}
+            placeholder={searchPlaceholder}
+            className="min-w-0 flex-1 sm:w-auto"
+            testId={searchTestId}
+          />
+          <button
+            type="button"
+            title={t.listSchema.searchClose}
+            aria-label={t.listSchema.searchClose}
+            onClick={close}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </>
+      ) : (
+        <>
+          <FunnelIcon className="size-4 shrink-0 text-muted-foreground" />
+          <div
+            ref={pillsRef}
+            role="group"
+            aria-label={pillsLabel}
+            className={cn(
+              "flex gap-1.5",
+              fits ? "shrink-0" : "min-w-0 shrink overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            )}
+            data-testid={pillsTestId}
+          >
+            {children}
+          </div>
+          {fits ? (
+            <SearchInput
+              small
+              value={search}
+              onChange={onSearch}
+              onEscape={() => onSearch("")}
+              placeholder={searchPlaceholder}
+              className="ml-auto w-60 min-w-[180px] shrink sm:w-60"
+              testId={searchTestId}
+            />
+          ) : (
+            <button
+              type="button"
+              title={t.listSchema.searchOpen}
+              aria-label={t.listSchema.searchOpen}
+              onClick={() => setOpen(true)}
+              data-testid={searchOpenTestId}
+              className="ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Search className="size-4" />
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }

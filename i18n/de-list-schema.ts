@@ -6,6 +6,8 @@ export const listSchemaDe = {
   filter: "Filter",
   all: "Alle",
   shortcutsLabel: "Schnellfilter",
+  searchOpen: "Suchen",
+  searchClose: "Suche schließen",
   filterColumn: "{column} filtern",
   searchColumn: "{column} suchen…",
   selectAll: "Alle",

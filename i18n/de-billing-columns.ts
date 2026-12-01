@@ -43,8 +43,6 @@ export const billingColumnsDe = {
 
   // Mitte: erstellte Gutschriften
   filterLabel: "Nach Status filtern",
-  searchOpen: "Suchen",
-  searchClose: "Suche schließen",
   all: "Alle",
   status: {
     open: "In Prüfung",

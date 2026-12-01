@@ -41,8 +41,6 @@ export const billingColumnsEn: Messages["billingColumns"] = {
   confirmCorrectionsButtonOne: "Create 1 correction",
 
   filterLabel: "Filter by status",
-  searchOpen: "Search",
-  searchClose: "Close search",
   all: "All",
   status: {
     open: "In review",

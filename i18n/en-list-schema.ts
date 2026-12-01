@@ -5,6 +5,8 @@ export const listSchemaEn: Messages["listSchema"] = {
   filter: "Filter",
   all: "All",
   shortcutsLabel: "Quick filters",
+  searchOpen: "Search",
+  searchClose: "Close search",
   filterColumn: "Filter {column}",
   searchColumn: "Search {column}…",
   selectAll: "All",

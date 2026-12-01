@@ -12,7 +12,6 @@ import {
   Info,
   Plus,
   RefreshCw,
-  Search,
   Send,
   Undo2,
   X,
@@ -21,7 +20,7 @@ import { AdminEditCourseDrawer, type CorrectionRequestContext } from "@/componen
 import { BillingBlock, BlockEmpty, IconAction, Modal, PdfIcon } from "@/components/billing/billing-ui";
 import { buildBillingDocumentPdfFile, buildBillingDraftPdfFile, downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
 import { BillingTransferCard, type TransferFilter } from "@/components/billing/billing-transfer-card";
-import { FilterPill, FunnelIcon, ListAvatar } from "@/components/list-page";
+import { CompactFilterBar, FilterPill, ListAvatar } from "@/components/list-page";
 import { matchesSearch } from "@/components/list-toolbar";
 import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
@@ -191,14 +190,12 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const [actionError, setActionError] = useState<string | null>(null);
   const [filter, setFilter] = useState<DocStatus | "all">("all");
   const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [rejecting, setRejecting] = useState<BillingDocumentListItem | null>(null);
   const [deferring, setDeferring] = useState<BillingPreviewRow | null>(null);
   const [approving, setApproving] = useState<BillingDocumentListItem | null>(null);
   const [rejectComment, setRejectComment] = useState("");
   const [correcting, setCorrecting] = useState<CorrectionRequestContext | null>(null);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
   const createdRef = useRef<HTMLDivElement>(null);
 
 
@@ -375,7 +372,6 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   function showFilter(next: DocStatus | "all") {
     setFilter(next);
     setSearch("");
-    setSearchOpen(false);
     // Unter ~1180px steht die Liste weiter oben: hinscrollen.
     if (typeof window !== "undefined" && window.innerWidth < 1180) {
       createdRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -670,63 +666,31 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
     .reduce((acc, d) => acc + Number(d.gross), 0);
   const anyAmounts = docs.some((d) => d.can_view_amounts);
 
-  function closeSearch() {
-    setSearch("");
-    setSearchOpen(false);
-  }
-
   const filterBar =
     docs.length > 0 ? (
-      <div className="flex min-h-8 items-center gap-1.5">
-        {searchOpen ? (
-          <>
-            <input
-              ref={searchRef}
-              autoFocus
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") closeSearch();
-              }}
-              placeholder={LS.searchPlaceholder}
-              aria-label={LS.searchPlaceholder}
-              className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              data-testid="billing-search"
+      <CompactFilterBar
+        pillsLabel={K.filterLabel}
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder={LS.searchPlaceholder}
+        pillsTestId="billing-status-pills"
+        searchTestId="billing-search"
+        searchOpenTestId="billing-search-open"
+      >
+        <FilterPill
+          pill={{ label: K.all, count: docs.length, active: activeFilter === "all" }}
+          onClick={() => setFilter("all")}
+        />
+        {counts
+          .filter((c) => c.n > 0)
+          .map((c) => (
+            <FilterPill
+              key={c.s}
+              pill={{ label: K.status[c.s], count: c.n, active: activeFilter === c.s, color: DOC_STATUS_COLOR[c.s] }}
+              onClick={() => setFilter(c.s)}
             />
-            <IconAction label={K.searchClose} onClick={closeSearch}>
-              <X className="size-4" />
-            </IconAction>
-          </>
-        ) : (
-          <>
-            <FunnelIcon className="size-4 shrink-0 text-muted-foreground" />
-            <div
-              role="group"
-              aria-label={K.filterLabel}
-              className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              data-testid="billing-status-pills"
-            >
-              <FilterPill
-                pill={{ label: K.all, count: docs.length, active: activeFilter === "all" }}
-                onClick={() => setFilter("all")}
-              />
-              {counts
-                .filter((c) => c.n > 0)
-                .map((c) => (
-                  <FilterPill
-                    key={c.s}
-                    pill={{ label: K.status[c.s], count: c.n, active: activeFilter === c.s, color: DOC_STATUS_COLOR[c.s] }}
-                    onClick={() => setFilter(c.s)}
-                  />
-                ))}
-            </div>
-            <IconAction label={K.searchOpen} onClick={() => setSearchOpen(true)} testId="billing-search-open">
-              <Search className="size-4" />
-            </IconAction>
-          </>
-        )}
-      </div>
+          ))}
+      </CompactFilterBar>
     ) : null;
 
   const createdList = (
