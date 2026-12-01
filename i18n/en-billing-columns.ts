@@ -60,6 +60,11 @@ export const billingColumnsEn: Messages["billingColumns"] = {
     markPaid: "Mark as paid",
     reviewHint: "Credit notes in review are added once they are approved.",
     execution: "Execution on",
+    sepaTitle: "Create SEPA file",
+    sepaSummary: "{count} transfers · {amount}",
+    sepaSummaryOne: "1 transfer · {amount}",
+    sepaFrom: "Payer account: {name} · {iban}",
+    sepaCreate: "Create file",
     excluded: "Not included: {names}",
   },
 

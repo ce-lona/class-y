@@ -216,7 +216,13 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     const payRow = page.getByTestId("billing-created").getByTestId("billing-document-row").filter({ hasText: trainerName });
     await expect(payRow).toContainText("68,43");
     await expect(payRow).toContainText("Freigegeben");
-    const [xml] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-sepa").click()]);
+    // „SEPA-Datei“ öffnet den Dialog mit Ausführungsdatum und Zusammenfassung
+    await page.getByTestId("download-sepa").click();
+    const sepa = page.getByRole("dialog", { name: "SEPA-Datei erstellen" });
+    await expect(sepa.locator("#execution-date")).not.toHaveValue("");
+    await expect(sepa.getByTestId("sepa-summary")).toContainText("Überweisung");
+    const [xml] = await Promise.all([page.waitForEvent("download"), sepa.getByTestId("confirm-sepa").click()]);
+    await expect(sepa).toHaveCount(0);
     expect(xml.suggestedFilename()).toMatch(/^sammelueberweisung-\d{4}-\d{2}\.xml$/);
     const content = await (await xml.createReadStream()).toArray();
     const text = Buffer.concat(content).toString("utf8");

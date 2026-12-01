@@ -63,6 +63,11 @@ export const billingColumnsDe = {
     markPaid: "Als bezahlt markieren",
     reviewHint: "Gutschriften in Prüfung kommen dazu, sobald sie freigegeben sind.",
     execution: "Ausführung am",
+    sepaTitle: "SEPA-Datei erstellen",
+    sepaSummary: "{count} Überweisungen · {amount}",
+    sepaSummaryOne: "1 Überweisung · {amount}",
+    sepaFrom: "Auftraggeber-Konto: {name} · {iban}",
+    sepaCreate: "Datei erstellen",
     excluded: "Nicht enthalten: {names}",
   },
 

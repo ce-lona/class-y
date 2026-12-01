@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, ChevronRight, Download, Landmark } from "lucide-react";
+import { Modal } from "@/components/billing/billing-ui";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useMarkDocumentsPaid, usePaymentDocuments } from "@/hooks/useBillingRules";
@@ -54,6 +55,7 @@ export function BillingTransferCard({
   const [executionDate, setExecutionDate] = useState<string>(() => nextBusinessDay());
   const [exportedFor, setExportedFor] = useState<string | null>(null);
   const [markedCount, setMarkedCount] = useState<number | null>(null);
+  const [sepaOpen, setSepaOpen] = useState(false);
   const documents = usePaymentDocuments(company.id, month);
   const { data: rules } = usePaymentSettings(company.id);
   const markPaid = useMarkDocumentsPaid(company.id);
@@ -80,9 +82,14 @@ export function BillingTransferCard({
 
   const payerReady = !!rules?.payer_iban && !!rules?.payer_name;
   const noTransfersReason = run.transfers.length === 0 ? P.disabledNoTransfers : null;
-  const xmlBlockedReason = !payerReady
-    ? P.disabledPayer
-    : (noTransfersReason ?? (!executionDate ? P.disabledExecution : null));
+  const xmlBlockedReason = !payerReady ? P.disabledPayer : noTransfersReason;
+  const executionBlockedReason = !executionDate || executionDate < today ? P.disabledExecution : null;
+
+  function openSepa() {
+    // Nicht in der Vergangenheit: ein alter Wert springt auf den nächsten Bankarbeitstag.
+    if (!executionDate || executionDate < today) setExecutionDate(nextBusinessDay());
+    setSepaOpen(true);
+  }
   const fileMonth = month.slice(0, 7);
 
   function onXml() {
@@ -96,6 +103,7 @@ export function BillingTransferCard({
       reference,
     });
     downloadFile(content, fill(P.fileXml, { month: fileMonth }), "application/xml");
+    setSepaOpen(false);
     setExportedFor(month);
     setMarkedCount(null);
   }
@@ -198,16 +206,12 @@ export function BillingTransferCard({
             )}
           </div>
           <div className="flex flex-col items-center gap-2 border-t border-border px-4 pt-3 pb-3.5">
-            <label className="flex w-full items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>{T.execution}</span>
-              <DateInput id="execution-date" value={executionDate} min={today} onChange={setExecutionDate} className="w-40" />
-            </label>
             <div className="grid w-full grid-cols-[1fr_auto] gap-2">
               <Button
                 className="gap-1.5"
                 disabled={!!xmlBlockedReason}
                 disabledReason={xmlBlockedReason}
-                onClick={onXml}
+                onClick={openSepa}
                 data-testid="download-sepa"
               >
                 <Download className="size-4" />
@@ -252,6 +256,42 @@ export function BillingTransferCard({
             {review.length > 0 && <p className="text-center text-[11.5px] text-muted-foreground">{T.reviewHint}</p>}
           </div>
         </>
+      )}
+      {sepaOpen && (
+        <Modal title={T.sepaTitle} onClose={() => setSepaOpen(false)}>
+          <div className="space-y-3 text-sm" data-testid="sepa-dialog">
+            <label className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{T.execution}</span>
+              <DateInput id="execution-date" value={executionDate} min={today} onChange={setExecutionDate} className="w-40" />
+            </label>
+            <div className="rounded-lg bg-muted px-3 py-2 text-[13px]">
+              <p className="font-semibold tabular-nums" data-testid="sepa-summary">
+                {fill(run.transfers.length === 1 ? T.sepaSummaryOne : T.sepaSummary, {
+                  count: run.transfers.length,
+                  amount: formatEuro(run.total),
+                })}
+              </p>
+              <p className="text-muted-foreground">
+                {fill(T.sepaFrom, { name: rules?.payer_name ?? "", iban: maskIban(rules?.payer_iban) })}
+              </p>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <Button variant="outline" onClick={() => setSepaOpen(false)}>
+                {t.common.cancel}
+              </Button>
+              <Button
+                className="gap-1.5"
+                disabled={!!executionBlockedReason || !!xmlBlockedReason}
+                disabledReason={executionBlockedReason ?? xmlBlockedReason}
+                onClick={onXml}
+                data-testid="confirm-sepa"
+              >
+                <Download className="size-4" />
+                {T.sepaCreate}
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
     </section>
   );
