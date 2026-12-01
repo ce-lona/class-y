@@ -62,7 +62,7 @@ Regeln für alle Agenten:
   Eintragen per `resolve_overdue_course`, Zusatzkurs per `log_course_for_trainer`; ohne Plan-Termine ist
   „Zusatzkurs“ vorgewählt), Texte de/en, E2E `admin-log-course.spec.ts`, pgTAP `admin_log_plan_course.test.sql`.
   tsc/eslint grün; pgTAP/E2E nur in CI (kein lokales Supabase). „Erledigen“ in der Kursliste bleibt.
-- [ ] Commit, Push, CI. Migration danach von Jennifer mit `supabase db push --linked` einspielen.
+- [x] Gepusht (34c35fd, CI-Fix 4c6028d), Migration am 01.12. 17:06 auf Prod eingespielt. Offen: Dialog im Browser prüfen.
 
 ## Personal › Person als Seitenpanel (2026-12-01)
 
