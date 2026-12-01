@@ -440,7 +440,9 @@ function SlotForm({
     trainerOpen || partnerId === NO_PARTNER
       ? null
       : (partnerOptions.find((tr) => tr.trainer_id === partnerId) ?? null);
-  const showPartner = !trainerOpen && (teamTeachAllowed || partnerId !== NO_PARTNER);
+  // Zweite Person als eigene Zeile unter der Trainer:in; "" = Zeile hinzugefügt, noch niemand gewählt.
+  const showPartner = !trainerOpen && partnerId !== NO_PARTNER;
+  const canAddPartner = !trainerOpen && teamTeachAllowed && partnerId === NO_PARTNER && partnerOptions.length > 0;
 
   function handleSpecialChange(next: boolean) {
     setIsSpecial(next);
@@ -603,6 +605,44 @@ function SlotForm({
               ))}
             </SelectContent>
           </Select>
+          {showPartner && (
+            <div className="flex items-center gap-2">
+              <Select value={selectedPartner?.trainer_id ?? ""} onValueChange={(v) => v && setPartnerId(v)}>
+                <SelectTrigger id={id("team-teach")} aria-label={t.plans.secondTrainerLabel} className="w-full">
+                  <SelectValue placeholder={t.plans.selectTrainer}>
+                    {(value: string) => {
+                      const tr = partnerOptions.find((item) => item.trainer_id === value);
+                      return tr ? tr.full_name || tr.email : t.plans.selectTrainer;
+                    }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {partnerOptions.map((tr) => (
+                    <SelectItem key={tr.trainer_id} value={tr.trainer_id}>
+                      {tr.full_name ? `${tr.full_name} (${tr.email})` : tr.email}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setPartnerId(NO_PARTNER)}
+                aria-label={t.plans.removeTrainer}
+                title={t.plans.removeTrainer}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+          )}
+          {canAddPartner && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setPartnerId("")} className="gap-1.5 px-1.5 text-primary">
+              <Plus className="size-4" />
+              <span>{t.plans.addTrainer}</span>
+            </Button>
+          )}
+          {showPartner && <p className="text-xs text-muted-foreground">{t.plans.teamTeachPartnerHint}</p>}
         </div>
       </div>
 
@@ -623,31 +663,6 @@ function SlotForm({
             <span className="block max-w-md text-xs text-muted-foreground">{t.plans.specialHint}</span>
           </span>
         </label>
-        {showPartner && (
-          <div className="space-y-1.5">
-            <Label htmlFor={id("team-teach")}>{t.plans.teamTeachPartner}</Label>
-            <Select value={selectedPartner?.trainer_id ?? NO_PARTNER} onValueChange={(v) => v && setPartnerId(v)}>
-              <SelectTrigger id={id("team-teach")} className="w-full">
-                <SelectValue>
-                  {(value: string) => {
-                    if (value === NO_PARTNER) return t.plans.teamTeachNone;
-                    const tr = partnerOptions.find((item) => item.trainer_id === value);
-                    return tr ? tr.full_name || tr.email : t.plans.teamTeachNone;
-                  }}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_PARTNER}>{t.plans.teamTeachNone}</SelectItem>
-                {partnerOptions.map((tr) => (
-                  <SelectItem key={tr.trainer_id} value={tr.trainer_id}>
-                    {tr.full_name ? `${tr.full_name} (${tr.email})` : tr.email}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">{t.plans.teamTeachPartnerHint}</p>
-          </div>
-        )}
         {isSpecial && (
           <div className="space-y-1.5">
             <Label htmlFor={id("title")}>{t.plans.specialTitleLabel}</Label>

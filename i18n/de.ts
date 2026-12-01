@@ -785,10 +785,12 @@ export const de = {
     invalidTimeRange: "Die Endzeit muss nach der Startzeit liegen.",
     selectCourseType: "Kurstyp wählen",
     selectTrainer: "Trainer:in wählen",
+    addTrainer: "Trainer:in hinzufügen",
+    secondTrainerLabel: "Weitere Trainer:in",
+    removeTrainer: "Trainer:in entfernen",
     teamTeachPartner: "Team Teach mit",
-    teamTeachNone: "Niemand",
     teamTeachPartnerHint:
-      "Zweite Trainer:in, die den Kurs regelmäßig mitgibt. Beide sehen den Kurs in ihrem Stundenplan und werden nach ihrer eigenen Vereinbarung vergütet.",
+      "Gibt den Kurs regelmäßig mit (Team Teach). Beide sehen den Kurs in ihrem Stundenplan und werden nach ihrer eigenen Vereinbarung vergütet.",
     teamTeachDisabledError:
       "Team Teach ist nicht erlaubt (Einstellungen › Kurse). Entferne die zweite Trainer:in oder schalte Team Teach ein.",
     missingCourseTypes: "Lege zuerst mindestens einen Kurstyp an.",

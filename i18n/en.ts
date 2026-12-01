@@ -787,8 +787,10 @@ export const en: Messages = {
     invalidTimeRange: "The end time must be after the start time.",
     selectCourseType: "Choose class type",
     selectTrainer: "Choose trainer",
+    addTrainer: "Add trainer",
+    secondTrainerLabel: "Additional trainer",
+    removeTrainer: "Remove trainer",
     teamTeachPartner: "Team teach with",
-    teamTeachNone: "Nobody",
     teamTeachPartnerHint:
       "A second trainer who regularly co-teaches the class. Both see the class in their timetable and are paid according to their own agreement.",
     teamTeachDisabledError:
