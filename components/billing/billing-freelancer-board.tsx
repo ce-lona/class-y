@@ -902,28 +902,74 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
           }
           onClose={() => setConfirming(null)}
         >
-          <p className="mb-2 text-sm text-muted-foreground">
-            {confirming === "new"
-              ? fill(K.confirmFreshText, { days: settings?.review_days ?? 0 })
-              : K.confirmCorrectionsText}
-          </p>
-          <ul className="mb-1 max-h-60 list-disc overflow-y-auto pl-5 text-sm">
-            {confirmList.map((r) => (
-              <li key={`${r.trainer_id}-${r.purpose}`}>
-                {r.trainer_name}
-                {r.purpose === "coordination" ? ` (${B.coordination})` : ""} · {formatEuro(Number(r.gross))}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setConfirming(null)}>
-              {t.common.cancel}
-            </Button>
-            <Button onClick={onIssue} className="gap-1.5" data-testid="confirm-issue">
-              <Send className="size-4" />
-              {B.create}
-            </Button>
-          </div>
+          {(() => {
+            const n = confirmList.length;
+            const isNew = confirming === "new";
+            const days = settings?.review_days ?? 0;
+            const period = days === 1 ? K.confirmDaysOne : fill(K.confirmDays, { days });
+            const mailText = fill(settings?.notify_document_ready === false ? K.confirmMailOff : K.confirmMailOn, {
+              period,
+            });
+            const sum = confirmList.reduce((acc, r) => acc + Number(r.gross), 0);
+            return (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  {isNew ? mailText : `${K.confirmCorrectionsText} ${mailText}`}
+                </p>
+                <div className="overflow-hidden rounded-lg border border-border" data-testid="confirm-issue-list">
+                  <ul className="max-h-80 divide-y divide-border overflow-y-auto text-sm">
+                    {confirmList.map((r) => (
+                      <li key={`${r.trainer_id}-${r.purpose}`} className="flex items-baseline gap-3 px-3 py-2">
+                        <span className="min-w-0 flex-1 truncate">
+                          {r.trainer_name}
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {r.purpose === "coordination" ? `${B.coordination} · ` : ""}
+                            {r.course_count === 1 ? B.coursesOne : fill(B.courses, { count: r.course_count })}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right tabular-nums">
+                          {!isNew && r.current_gross != null && (
+                            <>
+                              <s className="text-xs text-muted-foreground">{formatEuro(Number(r.current_gross))}</s>
+                              <span className="mx-1 text-xs text-muted-foreground">→</span>
+                            </>
+                          )}
+                          {formatEuro(Number(r.gross))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex items-baseline gap-3 border-t border-border bg-muted px-3 py-2 text-sm font-semibold">
+                    <span className="flex-1">
+                      {isNew
+                        ? n === 1
+                          ? K.confirmSumOne
+                          : fill(K.confirmSum, { count: n })
+                        : n === 1
+                          ? K.confirmCorrectionsSumOne
+                          : fill(K.confirmCorrectionsSum, { count: n })}
+                    </span>
+                    <span className="text-right tabular-nums">{formatEuro(sum)}</span>
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setConfirming(null)}>
+                    {t.common.cancel}
+                  </Button>
+                  <Button onClick={onIssue} className="gap-1.5" data-testid="confirm-issue">
+                    <Send className="size-4" />
+                    {isNew
+                      ? n === 1
+                        ? K.confirmFreshButtonOne
+                        : fill(K.confirmFreshButton, { count: n })
+                      : n === 1
+                        ? K.confirmCorrectionsButtonOne
+                        : fill(K.confirmCorrectionsButton, { count: n })}
+                  </Button>
+                </div>
+              </>
+            );
+          })()}
         </Modal>
       )}
 
