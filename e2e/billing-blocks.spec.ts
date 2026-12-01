@@ -118,7 +118,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
   await payer.getByLabel("IBAN").fill("DE02 1203 0000 0000 2020 51");
   await payer.getByLabel("BIC").fill("BYLADEM1001");
   await payer.getByRole("button", { name: "Speichern" }).click();
-  await expect(payer.getByText("Gespeichert.")).toBeVisible();
+  await expect(payer.getByText("Gespeichert.", { exact: true })).toBeVisible();
 
   await page.goto("/studios");
   await page.getByRole("button", { name: "Neues Studio" }).click();

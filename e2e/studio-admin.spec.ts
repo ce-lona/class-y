@@ -131,21 +131,30 @@ test("Plattform: Als Firmen-Admin ansehen ist nur lesend und steht im Verlauf", 
   const bar = page.getByTestId("view-as-bar");
   await expect(bar).toContainText("nur lesend");
 
-  // Schreibende Knöpfe sind gesperrt, Navigation bleibt bedienbar
-  await page.goto("/settings?section=studios");
-  const newStudio = page.getByRole("button", { name: "Neues Studio" });
-  await newStudio.hover();
-  const reason = page.getByRole("tooltip").filter({ hasText: "Änderungen gesperrt" });
-  await expect(reason).toBeVisible();
-  // Klick wird abgefangen: kein Formular, stattdessen der Grund
-  await newStudio.click();
-  await expect(reason).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  try {
+    // Schreibende Knöpfe sind gesperrt, Navigation bleibt bedienbar
+    await page.goto("/settings?section=studios");
+    await expect(page.getByRole("main")).toHaveAttribute("data-readonly", "");
+    const newStudio = page.getByRole("button", { name: "Neues Studio" });
+    await newStudio.hover();
+    const reason = page.getByRole("tooltip").filter({ hasText: "Änderungen gesperrt" });
+    await expect(reason).toBeVisible();
+    // Klick wird abgefangen: kein Formular, stattdessen der Grund
+    await newStudio.click();
+    await expect(reason).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await page.goto("/settings?section=log");
-  await expect(page.getByTestId("audit-log").getByText(/Als Firmen-Admin angesehen/).first()).toBeVisible();
+    await page.goto("/settings?section=log");
+    await expect(page.getByTestId("audit-log").getByText(/Als Firmen-Admin angesehen/).first()).toBeVisible();
 
-  await bar.getByRole("button", { name: "Ansicht beenden" }).click();
-  await expect(bar).toHaveCount(0);
-  await expect(page.getByRole("main")).not.toHaveAttribute("data-readonly");
+    await bar.getByRole("button", { name: "Ansicht beenden" }).click();
+    await expect(bar).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toHaveAttribute("data-readonly");
+  } finally {
+    const end = page.getByTestId("view-as-end");
+    if (await end.isVisible()) {
+      await end.click();
+      await expect(end).toHaveCount(0);
+    }
+  }
 });

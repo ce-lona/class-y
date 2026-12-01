@@ -49,6 +49,11 @@ test("Plattform: Als Person ansehen zeigt die Trainer-Sicht nur lesend und steht
     await expect(log.getByText(`Als ${name} angesehen (nur lesend)`).first()).toBeVisible();
     await expect(log.getByText(`Ansicht als ${name} beendet`).first()).toBeVisible();
   } finally {
+    const end = page.getByTestId("view-as-end");
+    if (await end.isVisible()) {
+      await end.click();
+      await expect(end).toHaveCount(0);
+    }
     await endTrainerContract(page, email);
     await context.close();
   }

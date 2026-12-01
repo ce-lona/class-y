@@ -308,6 +308,7 @@
 /* Aktions-Buttons bleiben erreichbar, damit der Grund erscheint (components/app-shell/read-only-hint.tsx
    fängt den Klick ab und zeigt ihn an). Felder bleiben ganz gesperrt. */
 main[data-readonly] [data-slot="button"]:is([data-variant="default"], [data-variant="destructive"]):not([data-ro-allow]),
+main[data-readonly] [data-ro-block],
 main[data-readonly] form button[type="submit"]:not([data-ro-allow]) {
   cursor: not-allowed;
   opacity: 0.45;

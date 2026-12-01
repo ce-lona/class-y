@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 
 /** Muss zu den Button-Regeln für main[data-readonly] in app/globals.css passen. */
 const BLOCKED =
-  '[data-slot="button"]:is([data-variant="default"], [data-variant="destructive"]):not([data-ro-allow]), form button[type="submit"]:not([data-ro-allow])';
+  '[data-slot="button"]:is([data-variant="default"], [data-variant="destructive"]):not([data-ro-allow]), [data-ro-block], form button[type="submit"]:not([data-ro-allow])';
 
 /**
  * „Als Firmen-Admin ansehen“ / „Als Person ansehen“: gesperrte Aktions-Buttons zeigen beim Überfahren, Fokus oder Antippen,

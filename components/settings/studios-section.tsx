@@ -211,6 +211,7 @@ export function StudiosSection({ compact = false }: { compact?: boolean } = {}) 
             onClick={() => setFormOpen(true)}
             variant={compact ? "outline" : "default"}
             size={compact ? "sm" : "default"}
+            data-ro-block
             className="gap-1.5"
           >
             <Plus className="size-4" />

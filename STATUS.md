@@ -12,6 +12,18 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Rote CI auf main reparieren (2026-12-01)
+
+- Ziel: CI seit `5aa670e` rot (Lauf #147 auf `27a2206`: 7 E2E-Tests rot). Ursache: `studio-admin` „Als Firmen-Admin
+  ansehen“ fand den Tooltip am Knopf „Neues Studio“ nicht mehr (Knopf ist in der kompakten Studio-Liste `outline`,
+  zählte nicht als gesperrt). Die Ansicht blieb serverseitig aktiv, deshalb liefen danach alle Tests des Plattform-Admins
+  im Nur-lesen-Modus und scheiterten an „E-Mail-Adresse der Person“ / „Buchhaltung“ (Folgefehler, kein Dialog-Problem).
+  `billing-blocks`: „Gespeichert.“ traf auch „… noch nicht gespeichert“.
+- [x] `data-ro-block` am Knopf „Neues Studio“ (CSS + `read-only-hint.tsx`), `studio-admin`/`view-as-person` beenden die
+  Ansicht im `finally`, `billing-blocks` prüft „Gespeichert.“ exakt. eslint grün.
+- [ ] Push, CI grün.
+- [ ] Migration `20261201230000` (Plattform-Rechnungen) auf Prod – Jennifer hat am 01.12. freigegeben (Dry-Run zuerst).
+
 ## Einstellungen › Speicherverhalten vereinheitlichen (2026-12-01)
 
 - Ziel: Einheitliches Speicherverhalten in den Company-Admin-Einstellungen (`/settings`): Rechte der Kurskoordination direkt speichern, Verlassen-Warnung für alle Firmendaten-Kacheln & Tab-Wechsel, vorübergehendes Auto-Save-Häkchen.
@@ -20,6 +32,37 @@ Regeln für alle Agenten:
 - [x] `useTransientSaveState`: `✓`-Badge in Kurskoordination, Kurserfassung und Abrechnung blendet sich nach 3 s automatisch wieder aus.
 - [x] E2E `e2e/settings-save.spec.ts` ergänzt; `typecheck` & `eslint` grün.
 - [ ] Commit, Push & CI prüfen.
+
+## Nummernkreise-Konfigurator (2026-12-01, offen – neu mit Claude)
+
+- Ziel: Firmen können ihre Nummernkreise selbst zusammenstellen/-klicken (Standard `G-{YYYY}-{MM}` + fortlaufende Nummer).
+- Anforderungen:
+  - Eigene Nummer/Variante für **Kurskoordinatoren**, wenn diese abgerechnet werden.
+  - Eigene Nummer/Variante für **Belege für Angestellte**, wenn aktiviert.
+  - Bausteine: Jahr, Monat, fortlaufende Nummer, eigene Kürzel sowie eigene Varianten für Koordination/Belege (wenn vorhanden).
+  - Live-Prüfung, ob das zusammengestellte Schema gültig bzw. fortlaufend ist.
+- [ ] Neuen Prototyp mit Claude entwerfen (erster Entwurf `design/prototypes/nummernkreise.html` gefiel Jennifer nicht).
+- [ ] Nach Freigabe des Prototyps in Einstellungen › Abrechnung & DB umsetzen.
+
+## Datenkorrektur beneFit Münster 10.11./17.11. (2026-12-01)
+
+- Ziel: Kursmeldungen an die Angaben der Studioleitung angleichen (10.11. 9/10 Uhr Trainerin A, 17.11. 9/10 Uhr Trainerin S. 15/6 TN).
+- Erledigt in Prod (nur Daten, kein Code): von Trainerin A zwei Meldungen (14/2 TN) vom 17.11. auf den 10.11. verschoben; Sabines Meldungen vom 17.11. wieder auf „gegeben“; alle vier Prüfungen bestätigt. Die ausgefallene Kurse am 10.11. unverändert.
+- GS-2026-00007 (Sabine) auf jd-Entscheid unter gleicher Nummer neu berechnet (87,50 → 147,50 €, noch nicht zugestellt): Guard billing_documents_guard einmalig in einer Transaktion aus- und wieder eingeschaltet, Eintrag im audit_log (action correct_in_place).
+- [x] von Trainerin A Tätigkeitsnachweis sauber als Version 1 neu erstellt (60,00 €, 10.11. 09:00/10:00, statt Korrektur v2); 0 offene Korrekturen in beneFit MS1.
+- [x] Legacy-Nummernkreis (`monthly`) auf Prod aktiviert (`BFCN` für bene System, `BFMS` für beneFit MS1) und alle 39 November-Belege atomar neu erzeugt (1:1 geprüfte Summen, 0 Mails eingereiht, jetzt alle 25 bene-System-Gutschriften ebenfalls mit Pflichtangaben-Fuß, alle 6 beneFit-Nachweise mit `B-BFMS-2026-11-…`).
+- [x] TEST-Firma Testdaten vom 01.12. aufgeräumt (GS-2026-00002/00003 gelöscht, Zähler auf 1, Lenas confirmed_at zurückgesetzt, Testkonto testkonto@example.com entfernt).
+
+## Trainer-Info-Mail über IONOS (2026-12-01)
+
+- Ziel: Jennifers finale Info-Mail („Gutschriften kommen ab jetzt über class-y“) aus ihrem IONOS-Webmail an alle
+  Trainer:innen mit Belegen/Gutschriften für November 2026 (alle Firmen, ohne TEST-Firma/Testkonten) schicken.
+  Nur BCC oder einzeln, nie offen in An/CC. Absender bevorzugt die gsystem-Adresse. Senden erst nach ihrem „senden“.
+- Abfrage (nur lesend): /mnt/project-files/trainer-info-mail/empfaenger_november.sql (Projektdateien).
+- [x] Empfängerliste aus Prod: 38 Personen (32 Gutschrift, 6 Tätigkeitsnachweis; bene System + beneFit MS1),
+  Liste in /mnt/project-files/trainer-info-mail/empfaenger_november.csv
+- [x] IONOS: einziger Absender gutschriften@class-y.de (keine gsystem-Adresse), Name wird nicht angezeigt. Liste gezeigt, wartet auf „senden“
+- [ ] Nach „senden“ verschicken, Anzahl/Fehler melden
 
 ## Trainer › Start am Handy (2026-12-01)
 
@@ -34,7 +77,7 @@ Regeln für alle Agenten:
   „Ergänzen“ über `ContractAcceptanceDrawer`. Vertretung anfragen bleibt in Meine Kurse.
 - [x] `trainer-bottom-bar.tsx`, `profile-avatar-link.tsx` (Kopfzeile), `app/page.tsx` (Handy → /home), Texte
   `t.trainerHome.navStart` / `t.trainerHome.mobile` (de/en), E2E `trainer-mobile`, `sidebar-sections`. tsc/eslint grün.
-- [ ] Push, CI (Push nur über Jennifers Mac, siehe HANDOFF). Nicht im Browser geprüft (kein lokales Supabase).
+- [x] Push, CI (`ec8346a` auf `origin/main`). Nicht im Browser geprüft (kein lokales Supabase).
 
 ## Abrechnung › Badge mit offenen Belegen in der Sidebar (2026-12-01)
 
@@ -48,14 +91,14 @@ Regeln für alle Agenten:
   abgeschlossene Monate über `billing_preview_rows`), pgTAP `billing_pending_count.test.sql`.
 - [x] Sidebar (`useAdminNavItems`): Zähler + Tooltip mit Aufschlüsselung, Hook `useBillingPendingCount`
   (Query-Key unter `billing-preview`, wird nach Erstellen/Freigeben mit aktualisiert). tsc/eslint grün.
-- [ ] Commit, Push, CI. Danach Migration von Jennifer mit `supabase db push --linked` einspielen.
+- [x] Commit, Push, CI (`9c847e8`, Test-Fix `6d8df46`) und Migration `20261201220000` auf Prod eingespielt.
 
 ## Pflichtangaben bene System prüfen (2026-12-01)
 
 - [x] Legacy-Daten (Downloads, G-System) abgeglichen: neueste Belege vom 01.12.2026 (Gutschriften
   November 2026) zeigen dieselben Werte wie `scripts/ops/20261201_firmen_pflichtangaben.sql`.
 - [x] Jennifer bestätigt (01.12.2026): Die Angaben auf den neuen Belegen bzw. in den Templates stimmen.
-- [ ] `scripts/ops/20261201_firmen_pflichtangaben.sql` im SQL-Editor ausführen (bene System freigegeben).
+- [x] `scripts/ops/20261201_firmen_pflichtangaben.sql` auf Prod ausgeführt (bene System komplett eingetragen).
 - Offen: beneFit MS1 hat in den Legacy-Daten nur USt-IdNr. DE987654321 und St.-Nr. 99/999/99999;
   Amtsgericht, HRB und Geschäftsführung fehlen. Die alte CSV nennt noch das Einzelunternehmen
   „Inh. Inhaber (Bestandskunde)“.
@@ -108,6 +151,8 @@ Regeln für alle Agenten:
 - Offen: OK von jd, dann Vorschau-SELECT und UPDATE (nur leere Nummern) im SQL-Editor. Supabase-CLI-Abfrage auf Prod war für den Agenten gesperrt.
 
 ## Gutschriften und Belege
+
+- [x] Pflichtangaben bene System im Gutschrift-Fuß auf Prod (01.12.); beneFit MS1: alte USt-IdNr. entfernt, Sitz optional (Fallback Ort).
 
 - Iteration 1 live in Prod (seit 2026-11-28): Gutschriften, Stornos, Nachweise, täglicher Job 5:05 Berlin.
 - E-Mail-Benachrichtigungen zu Gutschriften gepusht (Commit 6ae57f8), Links auf `APP_URL` class-y.de.
