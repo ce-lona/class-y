@@ -5,7 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
-import { AlertCircle, AlertTriangle, Calendar, Check, Eye, Info, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, Calendar, Check, Eye, Info, Plus, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { SearchSelect, type SearchSelectOption } from "@/components/search-select";
 import { useStudios } from "@/hooks/useStudios";
@@ -14,13 +14,6 @@ import { diffPlan, overlaps, type PlanDiff } from "@/lib/planDiff";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { WeeklyTimetable, type TimetableSlot } from "@/components/weekly-timetable";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { useCourseSettings } from "@/hooks/useCourseSettings";
@@ -31,7 +24,8 @@ import {
 } from "@/hooks/useCoursePlans";
 import { isCourseTypeAvailableInStudio, type CourseType } from "@/lib/courseTypes";
 import type { ActiveCompanyTrainer, CoursePlan, PlanSlotDetailed } from "@/lib/coursePlans";
-import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, todayISO } from "@/lib/format";
+import { addMinutesToTime, fillTemplate, formatDateDE, formatTimeShort, getInitials, todayISO } from "@/lib/format";
+import { openSlotLabel } from "@/lib/courseSettings";
 import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
 import { TimeInput } from "@/components/ui/time-input";
@@ -40,8 +34,8 @@ import { t } from "@/i18n";
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 /** Name eines Slots für Listen: Kursspecial mit Titel, sonst Kurstyp. */
-function slotLabel(s: TimetableSlot): string {
-  if (s.is_special) return s.title || s.course_type_name || t.plans.specialDefaultTitle;
+function slotLabel(s: TimetableSlot, specialName: string = t.plans.specialDefaultTitle): string {
+  if (s.is_special) return s.title || s.course_type_name || specialName;
   return s.course_type_name ?? "";
 }
 
@@ -53,8 +47,20 @@ function trainerLabel(s: TimetableSlot): string {
 }
 /** Auswahlwert für „offen“ bei Kursspecials (Kurstyp bzw. Trainer:in wird nicht festgelegt). */
 const OPEN = "__open";
-/** Auswahlwert für „kein Team Teach“. */
-const NO_PARTNER = "__none";
+
+function minutesBetween(start: string, end: string): number | null {
+  const a = /^(\d{1,2}):(\d{2})/.exec(start);
+  const b = /^(\d{1,2}):(\d{2})/.exec(end);
+  if (!a || !b) return null;
+  return Number(b[1]) * 60 + Number(b[2]) - (Number(a[1]) * 60 + Number(a[2]));
+}
+
+function formatDuration(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (!h) return fillTemplate(t.plans.durationMinutes, { m });
+  return m ? fillTemplate(t.plans.durationHoursMinutes, { h, m }) : fillTemplate(t.plans.durationHours, { h });
+}
 
 function trainerSearchOptions(list: ActiveCompanyTrainer[]): SearchSelectOption[] {
   return list.map((tr) => ({ value: tr.trainer_id, label: tr.full_name || tr.email, description: tr.email }));
@@ -192,6 +198,16 @@ export function CoursePlanEditor({
     setEditingSlotId(null);
   }
 
+  /** Eine Änderung zurücknehmen: neuer Kurs weg, geänderter wie vorher, gelöschter wieder da. */
+  function handleUndo(slotId: string) {
+    setPublishError(null);
+    const original = originalSlots.find((s) => s.id === slotId);
+    setDraftSlots((prev) => {
+      const rest = prev.filter((s) => s.id !== slotId);
+      return original ? [...rest, original] : rest;
+    });
+  }
+
   async function handlePublish() {
     setPublishError(null);
     if (!validFrom) {
@@ -234,11 +250,14 @@ export function CoursePlanEditor({
     noCourseTypes,
     noTrainers,
     teamTeachAllowed: !!courseSettings?.team_teach,
+    openSlotsAllowed: !!courseSettings?.open_slots,
+    openSlotName: openSlotLabel(courseSettings),
   };
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-primary-200 bg-primary-50/70 p-4 dark:border-primary-800 dark:bg-primary-950/50">
+      <div className="rounded-xl border border-primary-200 bg-primary-50/70 dark:border-primary-800 dark:bg-primary-950/50">
+      <div className="flex flex-wrap items-start justify-between gap-4 p-4">
         <div className="flex items-start gap-3">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" />
           <p className="max-w-2xl text-sm text-foreground">{t.plans.versionBanner}</p>
@@ -277,6 +296,18 @@ export function CoursePlanEditor({
             <span>{t.common.cancel}</span>
           </Button>
         </div>
+      </div>
+      {existingPlan && (
+        <PendingChanges
+          diff={diff}
+          openSlotName={formProps.openSlotName}
+          onUndo={handleUndo}
+          onUndoAll={() => {
+            setPublishError(null);
+            setDraftSlots(originalSlots);
+          }}
+        />
+      )}
       </div>
 
       {publishError && (
@@ -333,21 +364,9 @@ export function CoursePlanEditor({
           onEditSlot={(slot) => setEditingSlotId(slot.id)}
           editingSlotId={editingSlotId}
           markers={existingPlan ? diff.markers : undefined}
+          specialLabel={formProps.openSlotName}
           warnings={warnings}
         />
-        {existingPlan && diff.removed.length > 0 && (
-          <div className="mt-3 rounded-xl border border-dashed border-border bg-card p-3" data-testid="plan-removed">
-            <p className="mb-2 text-xs font-bold text-muted-foreground">{t.plans.removedTitle}</p>
-            <ul className="flex flex-wrap gap-2">
-              {diff.removed.map((slot) => (
-                <li key={slot.id} className="rounded-lg bg-muted px-2.5 py-1 text-[13px] text-muted-foreground line-through">
-                  {t.plans.weekdaysShort[slot.weekday as keyof typeof t.plans.weekdaysShort]}{" "}
-                  {slot.start_time} {slotLabel(slot)} · {trainerLabel(slot)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
 
       <SlotDialog
@@ -390,6 +409,9 @@ type SlotFormData = {
   noTrainers: boolean;
   /** Einstellung „Team Teach erlauben“ der Company. */
   teamTeachAllowed: boolean;
+  /** Einstellung „Offene Kursslots erlauben“ der Company und ihr Name (z. B. „Kursspecial“). */
+  openSlotsAllowed: boolean;
+  openSlotName: string;
 };
 
 /**
@@ -404,6 +426,8 @@ function SlotForm({
   noCourseTypes,
   noTrainers,
   teamTeachAllowed,
+  openSlotsAllowed,
+  openSlotName,
   onSubmit,
   renderActions,
 }: SlotFormData & {
@@ -414,76 +438,61 @@ function SlotForm({
   renderActions: (args: { submit: () => void; disabled: boolean; disabledReason: string | null }) => ReactNode;
 }) {
   const id = (name: string) => `${idPrefix}-${name}`;
-  const [weekday, setWeekday] = useState<string>(String(initial?.weekday ?? 1));
+  const [weekday, setWeekday] = useState<number>(initial?.weekday ?? 1);
   const [startTime, setStartTime] = useState<string>(initial ? formatTimeShort(initial.start_time) : "18:00");
   const [endTime, setEndTime] = useState<string>(initial ? formatTimeShort(initial.end_time) : "19:00");
   const [isSpecial, setIsSpecial] = useState<boolean>(initial?.is_special ?? false);
   const [title, setTitle] = useState<string>(initial?.title ?? "");
   const [courseTypeId, setCourseTypeId] = useState<string>(initial ? (initial.course_type_id ?? OPEN) : "");
-  const [trainerId, setTrainerId] = useState<string>(initial ? (initial.trainer_id ?? OPEN) : "");
-  const [partnerId, setPartnerId] = useState<string>(initial?.team_teach_trainer_id ?? NO_PARTNER);
+  // Trainer:innen als Liste: erste = Trainer:in des Slots, zweite = Team Teach.
+  const [trainerIds, setTrainerIds] = useState<string[]>(
+    [initial?.trainer_id, initial?.team_teach_trainer_id].filter((x): x is string => !!x),
+  );
   const [error, setError] = useState<string | null>(null);
 
-  // Bei Kursspecials sind „offen“ (OPEN) und damit kein Kurstyp bzw. keine Trainer:in erlaubt.
-  const courseTypeOpen = isSpecial && courseTypeId === OPEN;
-  const trainerOpen = isSpecial && trainerId === OPEN;
-  const selectedCourseType = courseTypeOpen
-    ? null
-    : (courseTypes?.find((ct) => ct.id === courseTypeId) ?? courseTypes?.[0] ?? null);
-  const effectiveCourseTypeId = courseTypeOpen ? OPEN : courseTypeId && courseTypeId !== OPEN ? courseTypeId : selectedCourseType?.id || "";
+  // Offene Kursslots: Option nur, wenn die Firma sie erlaubt (ein schon offener Slot bleibt bearbeitbar).
+  const showSpecialOption = openSlotsAllowed || !!initial?.is_special;
+  const courseTypeOpen = isSpecial && (courseTypeId === OPEN || !courseTypeId);
+  const selectedCourseType = courseTypeOpen ? null : (courseTypes?.find((ct) => ct.id === courseTypeId) ?? null);
+  const selectedTrainers = trainerIds
+    .map((tid) => trainers?.find((tr) => tr.trainer_id === tid))
+    .filter((tr): tr is ActiveCompanyTrainer => !!tr);
+  const maxTrainers = teamTeachAllowed || trainerIds.length > 1 ? 2 : 1;
+  const trainersFull = selectedTrainers.length >= maxTrainers;
+  const addableTrainers = (trainers ?? []).filter((tr) => !trainerIds.includes(tr.trainer_id));
 
-  const selectedTrainer = trainerOpen
-    ? null
-    : (trainers?.find((tr) => tr.trainer_id === trainerId) ?? trainers?.[0] ?? null);
-  const effectiveTrainerId = trainerOpen ? OPEN : trainerId && trainerId !== OPEN ? trainerId : selectedTrainer?.trainer_id || "";
-
-  // Team Teach im Plan: nur mit fester erster Trainer:in und wenn die Einstellung „Team Teach
-  // erlauben“ an ist. Eine schon gesetzte zweite Trainer:in bleibt sichtbar, damit sie sich
-  // entfernen lässt.
-  const partnerOptions = (trainers ?? []).filter((tr) => tr.trainer_id !== selectedTrainer?.trainer_id);
-  const selectedPartner =
-    trainerOpen || partnerId === NO_PARTNER
-      ? null
-      : (partnerOptions.find((tr) => tr.trainer_id === partnerId) ?? null);
-  // Zweite Person als eigene Zeile unter der Trainer:in; "" = Zeile hinzugefügt, noch niemand gewählt.
-  const showPartner = !trainerOpen && partnerId !== NO_PARTNER;
-  const canAddPartner = !trainerOpen && teamTeachAllowed && partnerId === NO_PARTNER && partnerOptions.length > 0;
+  const duration = minutesBetween(startTime, endTime);
 
   function handleSpecialChange(next: boolean) {
     setIsSpecial(next);
-    if (next) {
-      setCourseTypeId(OPEN);
-      setTrainerId(OPEN);
-    } else {
-      if (courseTypeId === OPEN) setCourseTypeId("");
-      if (trainerId === OPEN) setTrainerId("");
-    }
+    if (next && !courseTypeId) setCourseTypeId(OPEN);
+    if (!next && courseTypeId === OPEN) setCourseTypeId("");
   }
 
-  function handleCourseTypeChange(nextId: string | null) {
-    if (!nextId) return;
+  function handleCourseTypeChange(nextId: string) {
     setCourseTypeId(nextId);
     const ct = courseTypes?.find((item) => item.id === nextId);
-    if (ct) {
-      setEndTime(addMinutesToTime(startTime, ct.default_duration_min));
-    }
+    if (ct) setEndTime(addMinutesToTime(startTime, ct.default_duration_min));
   }
 
   function handleStartTimeChange(nextStart: string) {
     setStartTime(nextStart);
-    if (selectedCourseType && nextStart) {
+    if (!nextStart) return;
+    if (selectedCourseType) {
       setEndTime(addMinutesToTime(nextStart, keptDuration(selectedCourseType, startTime, endTime)));
+    } else if (duration !== null && duration > 0) {
+      setEndTime(addMinutesToTime(nextStart, duration));
     }
   }
 
   function submit() {
     setError(null);
     if (!courseTypeOpen && !selectedCourseType) {
-      setError(t.plans.missingCourseTypes);
+      setError(noCourseTypes ? t.plans.missingCourseTypes : t.plans.courseTypeRequired);
       return;
     }
-    if (!trainerOpen && !selectedTrainer) {
-      setError(t.plans.missingTrainers);
+    if (!isSpecial && selectedTrainers.length === 0) {
+      setError(noTrainers ? t.plans.missingTrainers : t.plans.trainerRequired);
       return;
     }
     if (!startTime || !endTime || endTime <= startTime) {
@@ -495,19 +504,19 @@ function SlotForm({
       setError(t.plans.specialTitleTooLong);
       return;
     }
-
+    const [main, partner] = selectedTrainers;
     onSubmit({
-      weekday: Number(weekday),
+      weekday,
       start_time: startTime,
       end_time: endTime,
       course_type_id: selectedCourseType?.id ?? null,
       course_type_name: selectedCourseType?.name ?? null,
-      trainer_id: selectedTrainer?.trainer_id ?? null,
-      trainer_name: selectedTrainer?.full_name ?? null,
-      trainer_email: selectedTrainer?.email ?? null,
-      team_teach_trainer_id: selectedPartner?.trainer_id ?? null,
-      team_teach_trainer_name: selectedPartner?.full_name ?? null,
-      team_teach_trainer_email: selectedPartner?.email ?? null,
+      trainer_id: main?.trainer_id ?? null,
+      trainer_name: main?.full_name ?? null,
+      trainer_email: main?.email ?? null,
+      team_teach_trainer_id: partner?.trainer_id ?? null,
+      team_teach_trainer_name: partner?.full_name ?? null,
+      team_teach_trainer_email: partner?.email ?? null,
       is_special: isSpecial,
       title: isSpecial ? trimmedTitle || null : null,
     });
@@ -519,138 +528,120 @@ function SlotForm({
     disabledReason: noCourseTypes ? t.hints.slotNoCourseTypes : noTrainers ? t.hints.slotNoTrainers : null,
   });
 
+  const optional = isSpecial ? <span className="font-normal text-muted-foreground">{t.plans.optionalSuffix}</span> : null;
+
   return (
     <>
-      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-        <div className="col-span-2 space-y-1.5 sm:col-span-1">
-          <Label htmlFor={id("weekday")}>{t.plans.weekday}</Label>
-          <Select value={weekday} onValueChange={(v) => v && setWeekday(v)}>
-            <SelectTrigger id={id("weekday")} className="w-full">
-              <SelectValue>
-                {(value: string) =>
-                  t.plans.weekdays[Number(value) as keyof typeof t.plans.weekdays]
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {WEEKDAYS.map((day) => (
-                <SelectItem key={day} value={String(day)}>
-                  {t.plans.weekdays[day]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor={id("start")}>{t.plans.startTime}</Label>
-          <TimeInput id={id("start")} value={startTime} onChange={handleStartTimeChange} />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor={id("end")}>{t.plans.endTime}</Label>
-          <TimeInput id={id("end")} value={endTime} onChange={setEndTime} />
-        </div>
-
-        <div className="col-span-2 space-y-1.5 sm:col-span-3">
-          <Label htmlFor={id("course-type")}>{t.plans.courseType}</Label>
-          <Select
-            value={effectiveCourseTypeId}
-            onValueChange={handleCourseTypeChange}
-            disabled={noCourseTypes && !isSpecial}
-          >
-            <SelectTrigger id={id("course-type")} className="w-full">
-              <SelectValue placeholder={t.plans.selectCourseType}>
-                {(value: string) =>
-                  value === OPEN
-                    ? t.plans.specialCourseTypeOpen
-                    : (courseTypes?.find((ct) => ct.id === value)?.name ?? t.plans.selectCourseType)
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {isSpecial && <SelectItem value={OPEN}>{t.plans.specialCourseTypeOpen}</SelectItem>}
-              {(courseTypes ?? []).map((ct) => (
-                <SelectItem key={ct.id} value={ct.id}>
-                  {ct.name} ({ct.durations.join(" · ")} {t.courseTypes.minutesUnit})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <DurationChoice
-            courseType={selectedCourseType}
-            startTime={startTime}
-            endTime={endTime}
-            onPick={setEndTime}
-          />
-        </div>
-
-        <div className="col-span-2 space-y-1.5 sm:col-span-3">
-          <Label htmlFor={id("trainer")}>{t.plans.trainer}</Label>
-          <SearchSelect
-            id={id("trainer")}
-            value={effectiveTrainerId}
-            onValueChange={setTrainerId}
-            disabled={noTrainers && !isSpecial}
-            options={[
-              ...(isSpecial ? [{ value: OPEN, label: t.plans.specialTrainerOpen }] : []),
-              ...trainerSearchOptions(trainers ?? []),
-            ]}
-            placeholder={t.plans.selectTrainer}
-            searchPlaceholder={t.plans.searchTrainer}
-            emptyText={t.plans.searchTrainerEmpty}
-          />
-          {showPartner && (
-            <div className="flex items-center gap-2">
-              <SearchSelect
-                id={id("team-teach")}
-                aria-label={t.plans.secondTrainerLabel}
-                value={selectedPartner?.trainer_id ?? ""}
-                onValueChange={setPartnerId}
-                options={trainerSearchOptions(partnerOptions)}
-                placeholder={t.plans.selectTrainer}
-                searchPlaceholder={t.plans.searchTrainer}
-                emptyText={t.plans.searchTrainerEmpty}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setPartnerId(NO_PARTNER)}
-                aria-label={t.plans.removeTrainer}
-                title={t.plans.removeTrainer}
-              >
-                <X className="size-4" />
-              </Button>
+      <div className="grid gap-3.5">
+        {/* Wochentag und Zeit in einer Zeile */}
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1.25fr)_auto]">
+          <div className="space-y-1.5">
+            <Label id={id("weekday-label")}>{t.plans.weekday}</Label>
+            <div
+              id={id("weekday")}
+              role="radiogroup"
+              aria-labelledby={id("weekday-label")}
+              className="flex h-9 overflow-hidden rounded-lg border border-input"
+            >
+              {WEEKDAYS.map((day) => {
+                const selected = weekday === day;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={t.plans.weekdays[day]}
+                    title={t.plans.weekdays[day]}
+                    onClick={() => setWeekday(day)}
+                    className={cn(
+                      "flex-1 border-l border-border/70 text-[13px] font-semibold transition-colors first:border-l-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                      selected ? "bg-primary text-primary-foreground" : "bg-card text-foreground/80 hover:bg-muted",
+                    )}
+                  >
+                    {t.plans.weekdaysShort[day]}
+                  </button>
+                );
+              })}
             </div>
-          )}
-          {canAddPartner && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setPartnerId("")} className="gap-1.5 px-1.5 text-primary">
-              <Plus className="size-4" />
-              <span>{t.plans.addTrainer}</span>
-            </Button>
-          )}
-          {showPartner && <p className="text-xs text-muted-foreground">{t.plans.teamTeachPartnerHint}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={id("start")}>{t.plans.time}</Label>
+            <div className="flex items-center gap-2">
+              <TimeInput id={id("start")} aria-label={t.plans.startTime} value={startTime} onChange={handleStartTimeChange} className="w-[5.5rem] text-center" />
+              <span className="text-muted-foreground">–</span>
+              <TimeInput id={id("end")} aria-label={t.plans.endTime} value={endTime} onChange={setEndTime} className="w-[5.5rem] text-center" />
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-xs whitespace-nowrap tabular-nums",
+                  duration !== null && duration <= 0 ? "bg-destructive-bg text-destructive" : "bg-muted text-muted-foreground",
+                )}
+              >
+                {duration === null ? "–" : duration <= 0 ? t.plans.endBeforeStart : formatDuration(duration)}
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="mt-3 flex flex-col items-stretch gap-3 border-t border-border pt-3">
-        <label htmlFor={id("special")} className="flex cursor-pointer items-start gap-2.5">
-          <input
-            id={id("special")}
-            type="checkbox"
-            checked={isSpecial}
-            onChange={(e) => handleSpecialChange(e.target.checked)}
-            className="mt-0.5 size-4 accent-primary"
-          />
-          <span>
-            <span className="flex items-center gap-1.5 text-sm font-semibold">
-              <Sparkles className="size-3.5 text-primary" />
-              {t.plans.specialLabel}
-            </span>
-            <span className="block max-w-md text-xs text-muted-foreground">{t.plans.specialHint}</span>
-          </span>
-        </label>
+        {/* Kurstyp, daneben der Schalter für offene Kursslots */}
+        <div className="space-y-1.5">
+          <Label htmlFor={id("course-type")} className="gap-1.5">
+            {t.plans.courseType}
+            {optional}
+          </Label>
+          <div className="flex items-start gap-2">
+            <SearchSelect
+              id={id("course-type")}
+              className="flex-1"
+              value={courseTypeOpen ? OPEN : courseTypeId}
+              onValueChange={handleCourseTypeChange}
+              disabled={noCourseTypes && !isSpecial}
+              options={[
+                ...(isSpecial ? [{ value: OPEN, label: t.plans.specialCourseTypeOpen }] : []),
+                ...(courseTypes ?? []).map((ct) => ({
+                  value: ct.id,
+                  label: ct.name,
+                  description: `${ct.durations.join(" · ")} ${t.courseTypes.minutesUnit}`,
+                })),
+              ]}
+              placeholder={t.plans.selectCourseType}
+              searchPlaceholder={t.plans.searchCourseType}
+              emptyText={t.plans.searchCourseTypeEmpty}
+            />
+            {showSpecialOption && (
+              <label
+                htmlFor={id("special")}
+                className={cn(
+                  "group relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold whitespace-nowrap select-none transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+                  isSpecial ? "border-transparent bg-warning-bg" : "border-input hover:bg-muted",
+                )}
+              >
+                <input
+                  id={id("special")}
+                  type="checkbox"
+                  checked={isSpecial}
+                  onChange={(e) => handleSpecialChange(e.target.checked)}
+                  aria-describedby={id("special-tip")}
+                  className="size-4 accent-primary"
+                />
+                <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                <span className="max-w-40 truncate">{openSlotName}</span>
+                {!isSpecial && (
+                  <span
+                    id={id("special-tip")}
+                    role="tooltip"
+                    className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-20 w-64 rounded-lg bg-foreground px-3 py-2 text-xs font-normal whitespace-normal text-background opacity-0 shadow-md transition-opacity group-hover:visible group-hover:opacity-100 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100"
+                  >
+                    {t.plans.specialHint}
+                  </span>
+                )}
+              </label>
+            )}
+          </div>
+          {isSpecial && <p className="text-xs text-warning">{t.plans.specialActiveHint}</p>}
+          <DurationChoice courseType={selectedCourseType} startTime={startTime} endTime={endTime} onPick={setEndTime} />
+        </div>
+
         {isSpecial && (
           <div className="space-y-1.5">
             <Label htmlFor={id("title")}>{t.plans.specialTitleLabel}</Label>
@@ -663,6 +654,63 @@ function SlotForm({
             />
           </div>
         )}
+
+        {/* Trainer:innen als Chips, bis zu zwei (Team Teach) */}
+        <div className="space-y-1.5">
+          <Label htmlFor={id("trainer")} className="gap-1.5">
+            {maxTrainers > 1 ? t.plans.trainers : t.plans.trainer}
+            {optional}
+          </Label>
+          <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card px-1.5 py-1">
+            {selectedTrainers.map((tr) => {
+              const name = tr.full_name || tr.email;
+              return (
+                <span
+                  key={tr.trainer_id}
+                  data-testid="slot-trainer-chip"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 py-0.5 pr-1 pl-0.5 text-sm font-semibold text-primary-700 dark:bg-primary-950/60 dark:text-primary-200"
+                >
+                  <span className="grid size-[22px] place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                    {getInitials(tr.full_name, tr.email)}
+                  </span>
+                  {name}
+                  <button
+                    type="button"
+                    onClick={() => setTrainerIds((prev) => prev.filter((x) => x !== tr.trainer_id))}
+                    aria-label={fillTemplate(t.plans.removeTrainerNamed, { name })}
+                    title={t.plans.removeTrainer}
+                    className="grid size-5 place-items-center rounded-full opacity-70 hover:bg-foreground/10 hover:opacity-100"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              );
+            })}
+            {!trainersFull && (
+              <SearchSelect
+                id={id("trainer")}
+                aria-label={selectedTrainers.length ? t.plans.addSecondTrainer : t.plans.selectTrainer}
+                className="h-7 min-w-36 flex-1 border-0 bg-transparent px-1.5 focus-visible:ring-2"
+                value=""
+                onValueChange={(tid) => setTrainerIds((prev) => (prev.includes(tid) ? prev : [...prev, tid]))}
+                disabled={noTrainers}
+                options={trainerSearchOptions(addableTrainers)}
+                placeholder={
+                  selectedTrainers.length
+                    ? t.plans.addSecondTrainer
+                    : isSpecial
+                      ? t.plans.trainerOpenOrSearch
+                      : t.plans.searchTrainer
+                }
+                searchPlaceholder={t.plans.searchTrainer}
+                emptyText={t.plans.searchTrainerEmpty}
+              />
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {maxTrainers > 1 ? (trainersFull ? t.plans.trainersMaxReached : t.plans.trainersHint) : null}
+          </p>
+        </div>
       </div>
 
       {error && (
@@ -731,7 +779,7 @@ function SlotDialog({
                   {slot && (
                     <Dialog.Description className="mt-0.5 truncate text-xs text-muted-foreground">
                       {t.plans.weekdays[slot.weekday as keyof typeof t.plans.weekdays]} {slot.start_time} –{" "}
-                      {slot.end_time} · {slotLabel(slot)}
+                      {slot.end_time} · {slotLabel(slot, formProps.openSlotName)}
                     </Dialog.Description>
                   )}
                 </div>
@@ -923,6 +971,144 @@ function PlanPreview({
           {t.common.cancel}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Unterschiede eines geänderten Kurses als „Feld: vorher → nachher“. */
+function changeParts(before: TimetableSlot, after: TimetableSlot, openSlotName: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  const line = (label: string, from: string, to: string) =>
+    parts.push(
+      <span key={label}>
+        {label}: <s className="text-muted-foreground">{from}</s> → {to}
+      </span>,
+    );
+  const people = (s: TimetableSlot) =>
+    [s.trainer_name || s.trainer_email, s.team_teach_trainer_id ? s.team_teach_trainer_name || s.team_teach_trainer_email : null]
+      .filter(Boolean)
+      .join(" & ") || t.plans.specialTrainerOpen;
+  if (before.weekday !== after.weekday) line(t.plans.weekday, weekdayLong(before.weekday), weekdayLong(after.weekday));
+  if (before.start_time !== after.start_time || before.end_time !== after.end_time) {
+    line(t.plans.time, `${before.start_time}–${before.end_time}`, `${after.start_time}–${after.end_time}`);
+  }
+  if ((before.course_type_id ?? "") !== (after.course_type_id ?? "")) {
+    line(t.plans.courseType, before.course_type_name ?? t.plans.specialTrainerOpen, after.course_type_name ?? t.plans.specialTrainerOpen);
+  }
+  if (people(before) !== people(after)) {
+    const many = !!before.team_teach_trainer_id || !!after.team_teach_trainer_id;
+    line(many ? t.plans.trainers : t.plans.trainer, people(before), people(after));
+  }
+  if (!!before.is_special !== !!after.is_special) {
+    parts.push(
+      <span key="special">
+        {fillTemplate(after.is_special ? t.plans.changeNowSpecial : t.plans.changeNoLongerSpecial, { name: openSlotName })}
+      </span>,
+    );
+  }
+  if ((before.title ?? "") !== (after.title ?? "") && after.is_special) {
+    line(t.plans.specialTitleLabel, before.title || "–", after.title || "–");
+  }
+  return parts;
+}
+
+/**
+ * „Noch nicht veröffentlicht“ im Bearbeiten-Banner: jede Änderung als schmale Karte mit Etikett
+ * (Geändert/Neu/Gelöscht), vorher → nachher und „Rückgängig“; daneben „Alle verwerfen“.
+ */
+function PendingChanges({
+  diff,
+  openSlotName,
+  onUndo,
+  onUndoAll,
+}: {
+  diff: PlanDiff;
+  openSlotName: string;
+  onUndo: (slotId: string) => void;
+  onUndoAll: () => void;
+}) {
+  type Item = { kind: "changed" | "added" | "removed"; slot: TimetableSlot; before?: TimetableSlot };
+  const items: Item[] = [
+    ...diff.changed.map((c) => ({ kind: "changed" as const, slot: c.after, before: c.before })),
+    ...diff.added.map((slot) => ({ kind: "added" as const, slot })),
+    ...diff.removed.map((slot) => ({ kind: "removed" as const, slot })),
+  ].sort((a, b) => a.slot.weekday - b.slot.weekday || a.slot.start_time.localeCompare(b.slot.start_time));
+
+  const badge: Record<Item["kind"], { label: string; cls: string }> = {
+    changed: { label: t.plans.changeEdited, cls: "bg-warning-bg text-warning" },
+    added: { label: t.plans.changeAdded, cls: "bg-success-bg text-success" },
+    removed: { label: t.plans.changeRemoved, cls: "bg-destructive-bg text-destructive" },
+  };
+  const people = (s: TimetableSlot) =>
+    [s.trainer_name || s.trainer_email, s.team_teach_trainer_id ? s.team_teach_trainer_name || s.team_teach_trainer_email : null]
+      .filter(Boolean)
+      .join(" & ") || t.plans.specialTrainerOpen;
+
+  return (
+    <div className="border-t border-primary-200 px-4 pt-2.5 pb-3 dark:border-primary-800" data-testid="plan-pending-changes">
+      <div className="mb-1.5 flex items-center gap-2.5">
+        <b className="text-sm">{t.plans.pendingTitle}</b>
+        {items.length > 0 && (
+          <>
+            <span className="rounded-full bg-primary px-2 text-xs font-bold text-primary-foreground tabular-nums">{items.length}</span>
+            <Button type="button" variant="ghost" size="xs" onClick={onUndoAll} className="text-muted-foreground">
+              {t.plans.pendingUndoAll}
+            </Button>
+          </>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t.plans.pendingEmpty}</p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),25rem))] gap-2">
+          {items.map((item) => {
+            const s = item.slot;
+            const name = slotLabel(s, openSlotName);
+            const detail =
+              item.kind === "changed" && item.before
+                ? changeParts(item.before, s, openSlotName)
+                : item.kind === "added"
+                  ? [<span key="a">{`${s.start_time}–${s.end_time}, ${people(s)}`}</span>]
+                  : [<span key="r">{t.plans.changeRemovedHint}</span>];
+            return (
+              <li
+                key={`${item.kind}-${s.id}`}
+                data-testid="plan-pending-change"
+                className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-2 gap-y-0.5 rounded-lg border border-border bg-card py-2 pr-2 pl-3"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className={cn("shrink-0 rounded-md px-1.5 text-[11.5px] font-bold", badge[item.kind].cls)}>
+                    {badge[item.kind].label}
+                  </span>
+                  <span className="truncate text-sm font-semibold">
+                    {t.plans.weekdaysShort[s.weekday as keyof typeof t.plans.weekdaysShort]} {s.start_time}{" "}
+                    <span className="font-normal text-muted-foreground">·</span> {name}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onUndo(s.id)}
+                  title={t.plans.pendingUndoHint}
+                  className="gap-1 text-primary"
+                >
+                  <Undo2 className="size-3.5" />
+                  {t.plans.pendingUndo}
+                </Button>
+                <p className="col-span-2 text-[13px] leading-snug text-foreground/80">
+                  {detail.map((part, i) => (
+                    <span key={i}>
+                      {i > 0 && <span className="text-muted-foreground"> · </span>}
+                      {part}
+                    </span>
+                  ))}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

@@ -75,6 +75,9 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await page.locator("#slot-end").fill("19:00");
   await page.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+  // Trainer:in wählen (keine Vorauswahl mehr)
+  await page.locator("#slot-trainer").click();
+  await page.getByRole("option").first().click();
   await page.getByTestId("slot-add-dialog").getByRole("button", { name: "Hinzufügen", exact: true }).click();
 
   await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
@@ -88,12 +91,14 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await page.getByRole("button", { name: "Kursplan ändern" }).click();
   await page.locator("#plan-valid-from").fill("2027-01-01");
   await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
-  await page.locator("#slot-weekday").click();
-  await page.getByRole("option", { name: "Mittwoch" }).click();
+  await page.getByRole("radio", { name: "Mittwoch" }).click();
   await page.locator("#slot-start").fill("07:30");
   await page.locator("#slot-end").fill("08:30");
   await page.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+  // Trainer:in wählen (keine Vorauswahl mehr)
+  await page.locator("#slot-trainer").click();
+  await page.getByRole("option").first().click();
   await page.getByTestId("slot-add-dialog").getByRole("button", { name: "Hinzufügen", exact: true }).click();
 
   // Klick auf einen Kurs öffnet den Bearbeiten-Dialog; Löschen fragt per Popconfirm nach
@@ -107,12 +112,14 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   // Slot erneut über den Dialog hinzufügen und danach im Bearbeiten-Dialog die Endzeit ändern
   const addDialog = page.getByTestId("slot-add-dialog");
   await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
-  await addDialog.locator("#slot-weekday").click();
-  await page.getByRole("option", { name: "Mittwoch" }).click();
+  await addDialog.getByRole("radio", { name: "Mittwoch" }).click();
   await addDialog.locator("#slot-start").fill("07:30");
   await addDialog.locator("#slot-end").fill("08:30");
   await addDialog.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+  // Trainer:in wählen (keine Vorauswahl mehr)
+  await addDialog.locator("#slot-trainer").click();
+  await page.getByRole("option").first().click();
   await addDialog.getByRole("button", { name: "Hinzufügen", exact: true }).click();
   await expect(addDialog).toBeHidden();
   await page.getByRole("button", { name: `${courseTypeName}, Mittwoch 07:30–08:30 bearbeiten` }).click();

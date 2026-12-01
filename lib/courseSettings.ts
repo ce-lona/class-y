@@ -6,18 +6,31 @@ export type ParticipantsMode = "off" | "optional" | "required";
 export interface CourseSettings {
   participants_mode: ParticipantsMode;
   team_teach: boolean;
+  /** Offene Kursslots (is_special) im Kursplan erlauben. */
+  open_slots: boolean;
+  /** Bezeichnung offener Kursslots in dieser Firma, z. B. „Kursspecial“. */
+  open_slot_label: string;
 }
+
+export const DEFAULT_OPEN_SLOT_LABEL = "Kursspecial";
 
 export const DEFAULT_COURSE_SETTINGS: CourseSettings = {
   participants_mode: "off",
   team_teach: false,
+  open_slots: false,
+  open_slot_label: DEFAULT_OPEN_SLOT_LABEL,
 };
+
+/** Bezeichnung offener Kursslots, leer → Standard. */
+export function openSlotLabel(settings: Pick<CourseSettings, "open_slot_label"> | null | undefined): string {
+  return settings?.open_slot_label?.trim() || DEFAULT_OPEN_SLOT_LABEL;
+}
 
 export async function getCourseSettings(companyId: string): Promise<CourseSettings> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("company_course_settings")
-    .select("participants_mode, team_teach")
+    .select("participants_mode, team_teach, open_slots, open_slot_label")
     .eq("company_id", companyId)
     .maybeSingle();
   if (error) throw error;

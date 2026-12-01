@@ -13,6 +13,8 @@ import {
 import { WeeklyTimetable } from "@/components/weekly-timetable";
 import { CoursePlanEditor } from "@/components/course-plan-editor";
 import { useCoursePlans, usePlanSlots } from "@/hooks/useCoursePlans";
+import { useCourseSettings } from "@/hooks/useCourseSettings";
+import { openSlotLabel } from "@/lib/courseSettings";
 import type { CoursePlan } from "@/lib/coursePlans";
 import { formatDateDE } from "@/lib/format";
 import { t } from "@/i18n";
@@ -39,6 +41,7 @@ export function StudioScheduleSection({
   onEditDone?: () => void;
 }) {
   const { data: plans, isLoading: plansLoading } = useCoursePlans(studioId);
+  const { data: courseSettings } = useCourseSettings(companyId);
   const activePlan = plans?.find((p) => p.status === "active") ?? null;
 
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
@@ -205,6 +208,7 @@ export function StudioScheduleSection({
         <WeeklyTimetable
           header={planToolbar}
           slots={displayedSlots ?? []}
+          specialLabel={openSlotLabel(courseSettings)}
           onEditSlot={
             displayedPlan.status === "active" ? (slot) => startEditing(slot.id) : undefined
           }

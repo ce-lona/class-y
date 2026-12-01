@@ -29,7 +29,7 @@ function todayISO(): string {
 /** Einstellungen › Kurse: Teilnehmerzahl und Bezahltes Team Teach per Slider setzen (speichert direkt). */
 async function configureCourseSettings(
   page: Page,
-  settings: { participants: "Aus" | "Optional" | "Pflicht"; teamTeach: boolean },
+  settings: { participants: "Aus" | "Optional" | "Pflicht"; teamTeach: boolean; openSlots?: boolean },
 ) {
   await page.goto("/settings?section=courses");
   const card = page.getByTestId("course-settings");
@@ -49,6 +49,15 @@ async function configureCourseSettings(
     await ttRadio.click();
     await expect(card.getByLabel("Einstellungen gespeichert.")).toBeVisible();
   }
+  if (settings.openSlots !== undefined) {
+    const osRadio = card
+      .getByRole("radiogroup", { name: "Offene Kursslots" })
+      .getByRole("radio", { name: settings.openSlots ? "An" : "Aus" });
+    if ((await osRadio.getAttribute("aria-checked")) !== "true") {
+      await osRadio.click();
+      await expect(card.getByLabel("Einstellungen gespeichert.")).toBeVisible();
+    }
+  }
 }
 
 test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", async ({ page, browser }, testInfo) => {
@@ -64,8 +73,8 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
   let marco: Awaited<ReturnType<typeof createActiveTrainer>> | undefined;
 
   try {
-    // 1. Company-Einstellungen: Teilnehmerzahl Pflicht, Team Teach an (Prüfliste ist immer aktiv)
-    await configureCourseSettings(page, { participants: "Pflicht", teamTeach: true });
+    // 1. Company-Einstellungen: Teilnehmerzahl Pflicht, Team Teach und offene Kursslots an (Prüfliste ist immer aktiv)
+    await configureCourseSettings(page, { participants: "Pflicht", teamTeach: true, openSlots: true });
 
     // 2. Zwei Trainer:innen mit aktivem Vertrag
     const marcoName = uniqueName("E2E Marco");
@@ -94,8 +103,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     await page.locator("#plan-valid-from").fill(todayISO());
 
     await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
-    await page.locator("#slot-weekday").click();
-    await page.getByRole("option", { name: todayWeekdayDE() }).click();
+    await page.getByRole("radio", { name: todayWeekdayDE() }).click();
     await page.locator("#slot-start").fill("00:00");
     await page.locator("#slot-end").fill("00:45");
     await page.locator("#slot-course-type").click();

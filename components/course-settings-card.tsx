@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Check } from "lucide-react";
 import { useCourseSettings, useSaveCourseSettings } from "@/hooks/useCourseSettings";
-import type { CourseSettings, ParticipantsMode } from "@/lib/courseSettings";
+import { DEFAULT_OPEN_SLOT_LABEL, type CourseSettings, type ParticipantsMode } from "@/lib/courseSettings";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
@@ -62,6 +63,8 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
   const [optimistic, setOptimistic] = useState<CourseSettings | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Bezeichnung offener Kursslots: tippen lokal, gespeichert beim Verlassen des Felds.
+  const [labelDraft, setLabelDraft] = useState<string | null>(null);
 
   if (isLoading || !saved) {
     return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
@@ -145,6 +148,42 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
             />
           </div>
           <p className="text-xs text-muted-foreground">{T.teamTeachDescription}</p>
+        </div>
+        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3 lg:mr-3" data-testid="open-slots-setting">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{T.openSlotsLabel}</span>
+            <Segmented
+              name={T.openSlotsLabel}
+              value={current.open_slots ? "on" : "off"}
+              options={teamTeachOptions}
+              disabled={!canEdit || save.isPending}
+              onChange={(next) => void applyChange({ open_slots: next === "on" })}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{T.openSlotsDescription}</p>
+          {current.open_slots && (
+            <label className="mt-2 block space-y-1">
+              <span className="text-xs font-semibold text-muted-foreground">{T.openSlotsNameLabel}</span>
+              <Input
+                value={labelDraft ?? current.open_slot_label}
+                maxLength={24}
+                placeholder={DEFAULT_OPEN_SLOT_LABEL}
+                disabled={!canEdit}
+                onChange={(e) => setLabelDraft(e.target.value)}
+                onBlur={() => {
+                  if (labelDraft === null) return;
+                  const next = labelDraft.trim() || DEFAULT_OPEN_SLOT_LABEL;
+                  setLabelDraft(null);
+                  if (next !== current.open_slot_label) void applyChange({ open_slot_label: next });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
+                className="h-8"
+              />
+              <span className="block text-xs text-muted-foreground">{T.openSlotsNameHint}</span>
+            </label>
+          )}
         </div>
       </div>
     </section>

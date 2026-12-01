@@ -52,7 +52,10 @@ function SlotCard({
   hideTrainer,
   marker,
   warning,
+  specialLabel = t.plans.specialDefaultTitle,
 }: {
+  /** Name offener Kursslots in der Firma (Einstellung), Standard „Kursspecial“. */
+  specialLabel?: string;
   slot: TimetableSlot;
   onEdit?: (slot: TimetableSlot) => void;
   isEditing?: boolean;
@@ -67,7 +70,7 @@ function SlotCard({
   const trainerName = slot.trainer_name || slot.trainer_email || t.plans.specialTrainerOpen;
   const displayName = partnerName ? `${trainerName} + ${partnerName}` : trainerName;
   const heading = slot.is_special
-    ? slot.title || slot.course_type_name || t.plans.specialDefaultTitle
+    ? slot.title || slot.course_type_name || specialLabel
     : (slot.course_type_name ?? "");
 
   return (
@@ -122,7 +125,7 @@ function SlotCard({
       {/* Kursspecial-Hinweis nur, solange das Format offen ist. Mit Kurstyp sieht der Slot aus wie ein normaler Kurs. */}
       {slot.is_special && !slot.course_type_id && (
         <p className="mt-1 text-[10px] font-extrabold tracking-wide text-primary uppercase">
-          {t.plans.specialBadge}
+          {specialLabel}
         </p>
       )}
       <p className="mt-1 flex items-start gap-1.5 font-heading text-sm font-bold leading-snug text-foreground">
@@ -193,6 +196,7 @@ export function WeeklyTimetable({
   hideTrainer = false,
   markers,
   warnings,
+  specialLabel,
   header,
 }: {
   slots: TimetableSlot[];
@@ -202,6 +206,8 @@ export function WeeklyTimetable({
   hideTrainer?: boolean;
   markers?: Record<string, SlotMarker>;
   warnings?: Record<string, string>;
+  /** Name offener Kursslots in der Firma (Einstellung „Offene Kursslots“). */
+  specialLabel?: string;
   /** Optionale Kopfzeile innerhalb der Karte (z. B. Status und Aktionen des Plans). */
   header?: React.ReactNode;
 }) {
@@ -246,6 +252,7 @@ export function WeeklyTimetable({
                       hideTrainer={hideTrainer}
                       marker={markers?.[slot.id]}
                       warning={warnings?.[slot.id]}
+                      specialLabel={specialLabel}
                     />
                   ))
                 ) : (

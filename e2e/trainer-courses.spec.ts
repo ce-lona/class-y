@@ -83,8 +83,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await page.getByRole("button", { name: "Kursplan anlegen" }).click();
   await page.locator("#plan-valid-from").fill(todayISO());
   await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
-  await page.locator("#slot-weekday").click();
-  await page.getByRole("option", { name: todayWeekdayDE() }).click();
+  await page.getByRole("radio", { name: todayWeekdayDE() }).click();
   // Kurz nach Mitternacht: „gegeben“ geht erst ab Kursbeginn.
   await page.locator("#slot-start").fill("00:00");
   await page.locator("#slot-end").fill("00:45");

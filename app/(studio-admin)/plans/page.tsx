@@ -13,6 +13,8 @@ import { useMyCompany } from "@/hooks/useCompanyAdmins";
 import { useStudios } from "@/hooks/useStudios";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyActiveSlots } from "@/hooks/useCoursePlans";
+import { useCourseSettings } from "@/hooks/useCourseSettings";
+import { openSlotLabel } from "@/lib/courseSettings";
 import type { Studio } from "@/lib/studios";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
@@ -27,6 +29,7 @@ function AllStudiosTimetable({
   onEditSlot: (studioId: string, slotId: string) => void;
 }) {
   const { data: slots, isLoading } = useCompanyActiveSlots(companyId, studios);
+  const { data: courseSettings } = useCourseSettings(companyId);
   const [courseTypeFilter, setCourseTypeFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
 
@@ -138,6 +141,7 @@ function AllStudiosTimetable({
       {filtered.length > 0 ? (
         <WeeklyTimetable
           slots={filtered}
+          specialLabel={openSlotLabel(courseSettings)}
           onEditSlot={(slot) => {
             if (slot.studio_id && slot.source_slot_id) {
               onEditSlot(slot.studio_id, slot.source_slot_id);
