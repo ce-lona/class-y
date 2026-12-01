@@ -186,6 +186,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [rejecting, setRejecting] = useState<BillingDocumentListItem | null>(null);
+  const [approving, setApproving] = useState<BillingDocumentListItem | null>(null);
   const [rejectComment, setRejectComment] = useState("");
   const [correcting, setCorrecting] = useState<CorrectionRequestContext | null>(null);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
@@ -712,7 +713,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
                         label={K.approveNow}
                         testId="approve-now"
                         disabled={approve.isPending}
-                        onClick={() => run(() => approve.mutateAsync(d.id), K.approved)}
+                        onClick={() => setApproving(d)}
                       >
                         <Check className="size-4" />
                       </IconAction>
@@ -970,6 +971,35 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               </>
             );
           })()}
+        </Modal>
+      )}
+
+      {approving && (
+        <Modal title={K.approveTitle} onClose={() => setApproving(null)}>
+          <p className="text-sm text-muted-foreground">
+            {fill(approving.review_due ? K.approveText : K.approveTextNoDate, {
+              name: approving.trainer_name ?? "",
+              date: approving.review_due ? formatDateDE(approving.review_due) : "",
+            })}
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setApproving(null)}>
+              {t.common.cancel}
+            </Button>
+            <Button
+              disabled={approve.isPending}
+              className="gap-1.5"
+              data-testid="confirm-approve"
+              onClick={() => {
+                const doc = approving;
+                setApproving(null);
+                run(() => approve.mutateAsync(doc.id), K.approved);
+              }}
+            >
+              <Check className="size-4" />
+              {K.approveConfirm}
+            </Button>
+          </div>
         </Modal>
       )}
 
