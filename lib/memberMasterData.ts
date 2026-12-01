@@ -18,6 +18,8 @@ export interface MemberMasterData {
   kleinunternehmer: boolean;
   tax_number: string | null;
   iban: string | null;
+  /** Firmenname für Gutschriften (optional, Freelancer:innen). */
+  company_name: string | null;
 }
 
 export async function getMemberMasterData(companyId: string, userId: string): Promise<MemberMasterData | null> {
@@ -54,6 +56,7 @@ export async function setMemberMasterData(input: {
     p_kleinunternehmer: d.kleinunternehmer,
     p_tax_number: d.tax_number,
     p_iban: d.iban,
+    p_company_name: d.company_name?.trim() || null,
   });
   if (error) throw error;
 }

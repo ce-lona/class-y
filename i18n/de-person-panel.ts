@@ -34,6 +34,7 @@ export const personPanelDe = {
     taxNumber: "Steuernummer",
     iban: "IBAN",
     vat: "Steuerstatus",
+    companyName: "Firmenname",
   },
   values: {
     missing: "fehlt",
@@ -45,6 +46,7 @@ export const personPanelDe = {
     vatSmall: "Kleinunternehmer (§ 19 UStG)",
     vatRegular: "Regelbesteuert",
     notNeeded: "nicht nötig",
+    companyNamePlaceholder: "optional, z. B. Muster GmbH",
     countries: { DE: "Deutschland", AT: "Österreich", CH: "Schweiz" },
   },
   edit: {

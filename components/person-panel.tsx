@@ -438,6 +438,7 @@ export function PersonPanel({
         kleinunternehmer: d?.kleinunternehmer ?? false,
         tax_number: d?.tax_number ?? "",
         iban: formatIban(d?.iban),
+        company_name: d?.company_name ?? "",
       });
     }
     setEditing(key);
@@ -516,7 +517,12 @@ export function PersonPanel({
     try {
       await saveMaster.mutateAsync({
         userId,
-        data: { ...mdDraft, iban: mdDraft.iban?.replace(/\s+/g, "") || null, tax_number: mdDraft.tax_number?.trim() || null },
+        data: {
+          ...mdDraft,
+          iban: mdDraft.iban?.replace(/\s+/g, "") || null,
+          tax_number: mdDraft.tax_number?.trim() || null,
+          company_name: mdDraft.company_name?.trim() || null,
+        },
       });
       cancelEdit();
       onMessage(P.saved);
@@ -857,6 +863,7 @@ export function PersonPanel({
           </Field>
           {isTrainer && (
             <>
+              {isFreelancer && md.company_name && <Field label={P.fields.companyName}>{md.company_name}</Field>}
               <Field label={P.fields.taxNumber}>
                 {md.tax_number || (isFreelancer ? <Missing /> : <span className="font-normal text-muted-foreground">{P.values.notNeeded}</span>)}
               </Field>
@@ -1206,6 +1213,17 @@ function MasterDataForm({
           onChange={(country) => setDraft({ ...draft, country })}
         />
       </EditField>
+      {isTrainer && isFreelancer && (
+        <EditField label={P.fields.companyName} htmlFor="md-company">
+          <Input
+            id="md-company"
+            value={draft.company_name ?? ""}
+            onChange={set("company_name")}
+            placeholder={P.values.companyNamePlaceholder}
+            maxLength={200}
+          />
+        </EditField>
+      )}
       {isTrainer && (
         <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
           <EditField label={P.fields.taxNumber} htmlFor="md-tax">

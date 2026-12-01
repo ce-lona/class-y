@@ -23,8 +23,11 @@ export const profileCardsDe = {
   rowTaxNumber: "Steuernummer",
   rowVatId: "USt-IdNr.",
   vatIdPlaceholder: "optional",
+  rowCompanyName: "Firmenname",
+  companyNamePlaceholder: "optional, z. B. Muster GmbH",
+  companyNameHint: "Nur wenn du über eine Firma abrechnest. Steht dann auf der Gutschrift über deinem Namen.",
   clearBilling: "Abrechnungsdaten leeren",
-  clearBillingAsk: "IBAN, Steuernummer und USt-IdNr. leeren? Gelöscht wird erst beim Speichern.",
+  clearBillingAsk: "Firmenname, IBAN, Steuernummer und USt-IdNr. leeren? Gelöscht wird erst beim Speichern.",
   yes: "Ja",
   billingSaveError: "Die Abrechnungsdaten konnten nicht gespeichert werden.",
 

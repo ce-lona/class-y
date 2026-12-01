@@ -183,6 +183,8 @@ export interface BillingSnapshot {
     vat_id: string | null;
     iban: string | null;
     kleinunternehmer: boolean;
+    /** Firmenname der Freelancer:in (seit Dez. 2026, nur Gutschriften, optional). */
+    company_name?: string | null;
     /** Lieferantennummer aus dem Vertrag (seit Nov. 2026, ältere Belege ohne). */
     supplier_number?: string | null;
   };
@@ -238,6 +240,8 @@ export interface MyBillingDetails {
   tax_number: string | null;
   vat_id: string | null;
   iban: string | null;
+  /** Firmenname (Firmierung) für Gutschriften, optional, nur Freelancer:innen. */
+  company_name: string | null;
 }
 
 export interface ContractMasterDataInput {
@@ -319,7 +323,7 @@ export async function getMyBillingDetails(): Promise<MyBillingDetails> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("get_my_billing_details");
   if (error) throw error;
-  return ((data ?? []) as MyBillingDetails[])[0] ?? { tax_number: null, vat_id: null, iban: null };
+  return ((data ?? []) as MyBillingDetails[])[0] ?? { tax_number: null, vat_id: null, iban: null, company_name: null };
 }
 
 export async function saveMyBillingDetails(input: MyBillingDetails): Promise<void> {
@@ -335,6 +339,7 @@ export async function saveMyBillingDetails(input: MyBillingDetails): Promise<voi
     tax_number: input.tax_number?.trim() || null,
     vat_id: input.vat_id?.trim() || null,
     iban: input.iban ? normalizeIban(input.iban) : null,
+    company_name: input.company_name?.trim() || null,
   });
   if (error) throw error;
 }

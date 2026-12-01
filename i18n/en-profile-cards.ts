@@ -22,8 +22,11 @@ export const profileCardsEn: Messages["profileCards"] = {
   rowTaxNumber: "Tax number",
   rowVatId: "VAT ID",
   vatIdPlaceholder: "optional",
+  rowCompanyName: "Company name",
+  companyNamePlaceholder: "optional, e.g. Example Ltd",
+  companyNameHint: "Only if you bill through a company. It then appears above your name on the credit note.",
   clearBilling: "Clear billing details",
-  clearBillingAsk: "Clear IBAN, tax number and VAT ID? They are only deleted when you save.",
+  clearBillingAsk: "Clear company name, IBAN, tax number and VAT ID? They are only deleted when you save.",
   yes: "Yes",
   billingSaveError: "Your billing details could not be saved.",
 

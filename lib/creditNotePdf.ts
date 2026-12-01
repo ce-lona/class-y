@@ -104,6 +104,10 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   const issuer = s.issuer;
   const recipient = s.recipient;
   const issuerName = issuer.name ?? "";
+  const recipientCompany = isStatement ? null : recipient.company_name?.trim() || null;
+  const providerName = recipientCompany
+    ? `${recipientCompany} (${recipient.name ?? ""})`
+    : (recipient.name ?? "");
   let y = 0;
 
   // ── Kopf: Absenderzeile, Anschrift Leistende:r, Block Company rechts ──
@@ -112,6 +116,11 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
     pdf.text(M_LEFT, 60, senderLine, { size: 7, color: MUTED, maxWidth: 260 });
     pdf.line(M_LEFT, 64, M_LEFT + 260, 64, 0.4, RULE);
     let ay = 80;
+    // Firmenname (Freelancer:innen mit Firma) über dem Namen, wie die Anschrift auf einem Brief.
+    if (recipientCompany) {
+      pdf.text(M_LEFT, ay, recipientCompany, { size: 10, maxWidth: 260 });
+      ay += 13;
+    }
     pdf.text(M_LEFT, ay, recipient.name ?? "", { size: 10, maxWidth: 260 });
     for (const line of addressLines(recipient)) {
       ay += 13;
@@ -150,7 +159,7 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
       ]
     : [
         [P.date, formatDateDE(doc.issue_date), P.period, period],
-        [P.provider, recipient.name ?? "", taxLabel, taxValue],
+        [P.provider, providerName, taxLabel, taxValue],
         [P.recipient, issuerName, P.courses, String(s.course_count)],
       ];
   if (!isStatement && recipient.supplier_number) meta.push([P.supplierNumber, recipient.supplier_number, "", ""]);

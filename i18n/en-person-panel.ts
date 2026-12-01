@@ -32,6 +32,7 @@ export const personPanelEn: Messages["personPanel"] = {
     country: "Country",
     taxNumber: "Tax number",
     iban: "IBAN",
+    companyName: "Company name",
     vat: "Tax status",
   },
   values: {
@@ -44,6 +45,7 @@ export const personPanelEn: Messages["personPanel"] = {
     vatSmall: "Small business (§ 19 UStG)",
     vatRegular: "Standard VAT",
     notNeeded: "not needed",
+    companyNamePlaceholder: "optional, e.g. Example Ltd",
     countries: { DE: "Germany", AT: "Austria", CH: "Switzerland" },
   },
   edit: {

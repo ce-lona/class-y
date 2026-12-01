@@ -44,6 +44,7 @@ function toForm(profile: Profile | undefined, details: MyBillingDetails | undefi
     iban: formatIban(details?.iban),
     tax_number: details?.tax_number ?? "",
     vat_id: details?.vat_id ?? "",
+    company_name: details?.company_name ?? "",
   };
 }
 
@@ -120,6 +121,7 @@ export function ProfileMasterDataCard({
           iban: values.iban || null,
           tax_number: values.tax_number || null,
           vat_id: values.vat_id || null,
+          company_name: values.company_name || null,
         });
       } catch (e) {
         const key = creditNoteErrorCode(e) as keyof typeof t.creditNotes.errors;
@@ -294,6 +296,7 @@ export function ProfileMasterDataCard({
                       setValue("iban", "", opts);
                       setValue("tax_number", "", opts);
                       setValue("vat_id", "", opts);
+                      setValue("company_name", "", opts);
                     }}
                   >
                     <Trash2 className="size-3.5" />
@@ -325,6 +328,21 @@ export function ProfileMasterDataCard({
               </Row>
               {showBilling && (
                 <>
+                  <Row label={P.rowCompanyName} error={editing ? errors.company_name?.message : undefined}>
+                    {editing ? (
+                      <Input
+                        className={inputClass}
+                        aria-label={P.rowCompanyName}
+                        placeholder={P.companyNamePlaceholder}
+                        title={P.companyNameHint}
+                        autoComplete="organization"
+                        maxLength={200}
+                        {...register("company_name")}
+                      />
+                    ) : (
+                      <Value muted={!details?.company_name}>{details?.company_name || "–"}</Value>
+                    )}
+                  </Row>
                   <Row label={P.rowIban} error={editing ? errors.iban?.message : undefined}>
                     {editing ? (
                       <Input

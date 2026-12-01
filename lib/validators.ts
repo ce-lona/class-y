@@ -209,5 +209,6 @@ export const billingDetailsSchema = z.object({
     .refine((value) => value === "" || isValidIbanInput(value), t.creditNotes.ibanInvalid),
   tax_number: z.string().trim(),
   vat_id: z.string().trim(),
+  company_name: z.string().trim().max(200),
 });
 export type BillingDetailsFormInput = z.infer<typeof billingDetailsSchema>;

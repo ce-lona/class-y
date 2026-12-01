@@ -2,7 +2,7 @@
 -- nur Firmen-/Plattform-Admins, nur Personen mit angenommener Vereinbarung oder Rolle in der Firma,
 -- Firma-Eingabe gilt als bestätigt, IBAN wird geprüft.
 begin;
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -101,6 +101,24 @@ select isnt(
 select is(
   (select confirmed_by from contracts where id = '00000000-0000-0000-0000-00000000de01'),
   '00000000-0000-0000-0000-000000000da1'::uuid, 'Bestätigt von der Person, die gespeichert hat');
+
+-- ─── Firmenname (optional, Freelancer:innen) ─────────────────────
+select pg_temp.login('00000000-0000-0000-0000-000000000da1');
+select lives_ok(
+  $$ select set_member_master_data('00000000-0000-0000-0000-00000000dc01',
+       '00000000-0000-0000-0000-000000000da2', 'Tina Trainer', '0151 1', 'Hauptstr.', '5', '48143',
+       'Münster', 'DE', true, '336/5130/2207', 'DE89370400440532013000', '  Tina  Fit GmbH ') $$,
+  'Firmen-Admin speichert einen Firmennamen');
+select is(
+  (select company_name from get_member_master_data('00000000-0000-0000-0000-00000000dc01',
+     '00000000-0000-0000-0000-000000000da2')),
+  'Tina Fit GmbH', 'Firmenname normalisiert gespeichert');
+reset role;
+select is(
+  (select billing_document_snapshot('00000000-0000-0000-0000-00000000dc01', '2026-11-01', null,
+     '00000000-0000-0000-0000-000000000da2', 'credit_note', 'courses', 'freelancer', true,
+     '[]'::jsonb, null, 0, 0, '{}'::jsonb) -> 'recipient' ->> 'company_name'),
+  'Tina Fit GmbH', 'Firmenname steht im Gutschrift-Snapshot');
 
 select * from finish();
 rollback;
