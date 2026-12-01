@@ -8,11 +8,13 @@ import {
   CheckCircle2,
   ChevronRight,
   Download,
+  Forward,
   Info,
   Plus,
   RefreshCw,
   Search,
   Send,
+  Undo2,
   X,
 } from "lucide-react";
 import { AdminEditCourseDrawer, type CorrectionRequestContext } from "@/components/admin-edit-course-drawer";
@@ -34,8 +36,10 @@ import {
   useBillingDocuments,
   useBillingPreview,
   useBillingSettings,
+  useDeferBillingCourses,
   useIssueBillingDocuments,
   useRejectCorrectionRequest,
+  useUndoBillingCourseDeferral,
 } from "@/hooks/useCreditNotes";
 import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
@@ -61,6 +65,7 @@ const B = t.billingPage;
 const C = t.creditNotes;
 const K = t.billingColumns;
 const LS = t.listSchema.billing;
+const L = t.billingColumns.late;
 
 export type DocStatus = "open" | "correction_requested" | "approved" | "paid" | "cancelled";
 /** Reihenfolge der Liste und der Filter-Pills. */
@@ -172,6 +177,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const issue = useIssueBillingDocuments(company.id);
   const approve = useAdminApproveBillingDocument(company.id);
   const reject = useRejectCorrectionRequest(company.id);
+  const defer = useDeferBillingCourses(company.id);
+  const undoDefer = useUndoBillingCourseDeferral(company.id);
   const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin);
   const { data: platformInvoices } = useCompanyPlatformInvoices(canReadAll ? company.id : undefined);
   const { data: studios } = useStudios(company.id);
@@ -186,6 +193,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [rejecting, setRejecting] = useState<BillingDocumentListItem | null>(null);
+  const [deferring, setDeferring] = useState<BillingPreviewRow | null>(null);
   const [approving, setApproving] = useState<BillingDocumentListItem | null>(null);
   const [rejectComment, setRejectComment] = useState("");
   const [correcting, setCorrecting] = useState<CorrectionRequestContext | null>(null);
@@ -297,6 +305,73 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
     );
   }
 
+  // ── Nachmeldungen ──────────────────────────────────────────────────
+  async function onDefer() {
+    if (!deferring) return;
+    const r = deferring;
+    setDeferring(null);
+    await run(async () => {
+      const res = await defer.mutateAsync({ month, trainerId: r.trainer_id });
+      setNotice(
+        fill(res.count === 1 ? L.deferredOne : L.deferred, {
+          count: res.count,
+          name: r.trainer_name,
+          month: formatMonth(res.target_month.slice(0, 7)),
+        }),
+      );
+    });
+  }
+
+  async function onUndoDefer(r: BillingPreviewRow) {
+    await run(
+      () => undoDefer.mutateAsync({ month, trainerId: r.trainer_id }),
+      fill(L.undone, { name: r.trainer_name }),
+    );
+  }
+
+  // Nur vergangene Monate: noch nicht abgerechnete Kurse auf die nächste Gutschrift schieben.
+  const deferButton = (r: BillingPreviewRow) =>
+    canIssue && !monthOpen && r.purpose === "courses" && r.course_count > 0 ? (
+      <IconAction
+        label={L.defer}
+        testId="defer-billing-courses"
+        disabled={defer.isPending}
+        onClick={() => setDeferring(r)}
+      >
+        <Forward className="size-4" />
+      </IconAction>
+    ) : null;
+  const undoDeferButton = (r: BillingPreviewRow) =>
+    canIssue && r.extras?.late && r.change !== "unchanged" ? (
+      <IconAction
+        label={L.undo}
+        testId="undo-billing-deferral"
+        disabled={undoDefer.isPending}
+        onClick={() => onUndoDefer(r)}
+      >
+        <Undo2 className="size-4" />
+      </IconAction>
+    ) : null;
+  const lateTag = (r: BillingPreviewRow) =>
+    r.extras?.late ? (
+      <HintBadge tone="info" title={lateDetails(r) ?? undefined}>
+        {L.tag}
+      </HintBadge>
+    ) : null;
+  const lateDetails = (r: BillingPreviewRow) => {
+    const late = r.extras?.late;
+    if (!late) return null;
+    const months = late.months.map((m) => formatMonth(m)).join(", ");
+    return late.count === 1 ? fill(L.detailsOne, { months }) : fill(L.details, { count: late.count, months });
+  };
+  const rowActions = (r: BillingPreviewRow, extra?: ReactNode) => (
+    <div className="flex items-center">
+      {undoDeferButton(r)}
+      {deferButton(r)}
+      {extra}
+    </div>
+  );
+
   function showFilter(next: DocStatus | "all") {
     setFilter(next);
     setSearch("");
@@ -369,6 +444,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
       r.purpose === "coordination" ? B.coordination : r.course_count === 1 ? B.coursesOne : fill(B.courses, { count: r.course_count }),
       r.extras?.provision ? B.provision : null,
       r.purpose !== "coordination" && r.extras?.coordination?.length ? B.coordination : null,
+      lateDetails(r),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -416,7 +492,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               name={r.trainer_name}
               tag={<HintBadge tone="danger">{skipLabel(r.skip_reasons[0])}</HintBadge>}
               details={r.skip_reasons.length > 1 ? r.skip_reasons.slice(1).map(skipLabel).join(", ") : B.fixProfile}
-              action={
+              action={rowActions(
+                r,
                 href ? (
                   <Link
                     href={href}
@@ -425,8 +502,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
                     {K.profileLink}
                     <ChevronRight className="size-3.5" />
                   </Link>
-                ) : null
-              }
+                ) : null,
+              )}
             />
           );
         })}
@@ -515,9 +592,15 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               key={`changed-${r.trainer_id}-${r.purpose}`}
               testId="billing-preview-row"
               name={r.trainer_name}
-              tag={kuMark(r)}
+              tag={
+                <>
+                  {kuMark(r)}
+                  {lateTag(r)}
+                </>
+              }
               details={
                 <>
+                  {r.extras?.late && <span className="block">{lateDetails(r)}</span>}
                   {r.changed_lines > 0 && (
                     <span className="block">
                       {r.changed_lines === 1 ? B.changedLinesOne : fill(B.changedLines, { count: r.changed_lines })}
@@ -534,7 +617,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
                   {formatEuro(Number(r.gross))}
                 </>
               }
-              action={draftButton(r)}
+              action={rowActions(r, draftButton(r))}
             />
           ))}
           <p className="border-t border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">{K.correctionsHint}</p>
@@ -559,10 +642,15 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             key={`fresh-${r.trainer_id}-${r.purpose}`}
             testId="billing-preview-row"
             name={r.trainer_name}
-            tag={kuMark(r)}
+            tag={
+              <>
+                {kuMark(r)}
+                {lateTag(r)}
+              </>
+            }
             details={contentLine(r)}
             amount={formatEuro(Number(r.gross))}
-            action={draftButton(r)}
+            action={rowActions(r, draftButton(r))}
           />
         ))
       )}
@@ -998,6 +1086,23 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             >
               <Check className="size-4" />
               {K.approveConfirm}
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {deferring && (
+        <Modal title={L.deferTitle} onClose={() => setDeferring(null)}>
+          <p className="mb-2 text-sm text-muted-foreground">
+            {fill(L.deferText, { name: deferring.trainer_name, month: formatMonth(month) })}
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeferring(null)}>
+              {t.common.cancel}
+            </Button>
+            <Button onClick={onDefer} className="gap-1.5" data-testid="confirm-defer">
+              <Forward className="size-4" />
+              {L.deferConfirm}
             </Button>
           </div>
         </Modal>

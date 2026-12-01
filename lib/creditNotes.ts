@@ -25,6 +25,8 @@ export interface BillingExtras {
   coordination?: { studio_id: string; studio: string; amount: number }[];
   deduction?: { label: string; amount: number };
   summary?: { label: string; amount: number };
+  /** Nachmeldungen aus früheren Monaten: Anzahl, frühestes Kursdatum, Monate (YYYY-MM). */
+  late?: { count: number; from: string; months: string[] };
 }
 export type BillingSkipReason =
   | "contract_not_confirmed"
@@ -165,6 +167,8 @@ export interface BillingLine {
   /** Nur bei Provision: Teilnehmerzahl und Provision des Kurses. */
   participants?: number;
   provision?: number;
+  /** Nachmeldung: Kurs aus einem früheren Monat. */
+  late?: boolean;
 }
 
 export interface BillingAddress {
@@ -463,6 +467,44 @@ export async function getBillingDraft(params: {
   };
 }
 
+export interface DeferResult {
+  count: number;
+  /** Monat (YYYY-MM-01), in dem die Kurse abgerechnet werden. */
+  target_month: string;
+}
+
+/** „Auf nächste Gutschrift“: noch nicht abgerechnete Kurse der Person aus einem vergangenen Monat. */
+export async function deferBillingCourses(params: {
+  companyId: string;
+  month: string;
+  trainerId: string;
+}): Promise<DeferResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("defer_billing_courses", {
+    target_company_id: params.companyId,
+    p_month: monthParam(params.month),
+    p_trainer_id: params.trainerId,
+  });
+  if (error) throw error;
+  return data as DeferResult;
+}
+
+/** Nachmeldungen im Monat zurücknehmen (solange sie auf keinem Beleg stehen). */
+export async function undoBillingCourseDeferral(params: {
+  companyId: string;
+  month: string;
+  trainerId: string;
+}): Promise<number> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("undo_billing_course_deferral", {
+    target_company_id: params.companyId,
+    p_month: monthParam(params.month),
+    p_trainer_id: params.trainerId,
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 export async function getBillingDocuments(companyId: string, month: string): Promise<BillingDocumentListItem[]> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("get_billing_documents", {
@@ -595,6 +637,7 @@ export function creditNoteErrorCode(error: unknown): string {
     "contract_not_found_or_not_acceptable",
     "month_invoiced",
     "document_not_correction_requested",
+    "nothing_to_defer",
   ];
   return known.find((code) => message.includes(code)) ?? "generic";
 }

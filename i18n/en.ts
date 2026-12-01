@@ -1825,6 +1825,10 @@ export const en: Messages = {
       footerPage: "Page {page} of {pages}",
       minutes: "{count} min",
       hours: "{count} h",
+      lateNote: "Late report",
+      lateIntro:
+        "Includes late reports from {months}: courses that were not billed in their month and are billed with this credit note.",
+      lateIntroStatement: "Includes late reports from {months}.",
     },
     errors: {
       company_billing_address_missing: "The company's billing address is incomplete.",
@@ -1843,6 +1847,7 @@ export const en: Messages = {
       comment_required: "Please enter a comment.",
       contract_not_found_or_not_acceptable: "The offer has expired or has already been answered.",
       month_invoiced: platformInvoicesEn.lockError,
+      nothing_to_defer: "There are no unbilled courses left.",
       generic: "Action failed. Please try again.",
     },
   },

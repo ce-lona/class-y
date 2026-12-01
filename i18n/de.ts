@@ -1830,6 +1830,10 @@ export const de = {
       footerPage: "Seite {page} von {pages}",
       minutes: "{count} min",
       hours: "{count} h",
+      lateNote: "Nachmeldung",
+      lateIntro:
+        "Enthält Nachmeldungen aus {months}: Kurse, die im jeweiligen Monat nicht abgerechnet wurden und mit dieser Gutschrift abgerechnet werden.",
+      lateIntroStatement: "Enthält Nachmeldungen aus {months}.",
     },
     errors: {
       company_billing_address_missing: "Die Rechnungsanschrift der Firma ist unvollständig.",
@@ -1848,6 +1852,7 @@ export const de = {
       comment_required: "Bitte einen Kommentar eingeben.",
       contract_not_found_or_not_acceptable: "Das Angebot ist abgelaufen oder bereits beantwortet.",
       month_invoiced: platformInvoicesDe.lockError,
+      nothing_to_defer: "Es gibt keine Kurse mehr, die noch nicht abgerechnet sind.",
       generic: "Aktion fehlgeschlagen. Bitte versuche es erneut.",
     },
   },

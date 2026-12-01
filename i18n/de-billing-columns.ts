@@ -93,6 +93,22 @@ export const billingColumnsDe = {
   optional: "(optional)",
   rejectPlaceholder: "z. B. Der Kurs am 14.10. wurde laut Anwesenheitsliste von Anna gegeben.",
   rejectConfirm: "Ablehnen",
+
+  // Nachmeldungen: Kurse aus einem vergangenen Monat mit der nächsten Gutschrift abrechnen
+  late: {
+    defer: "Auf nächste Gutschrift",
+    deferTitle: "Auf die nächste Gutschrift?",
+    deferText:
+      "Die noch nicht abgerechneten Kurse von {name} aus {month} werden mit der nächsten Gutschrift abgerechnet, die für {name} noch nicht erstellt ist. Dort stehen sie als Nachmeldung.",
+    deferConfirm: "Auf nächste Gutschrift",
+    deferred: "{count} Kurse von {name} werden mit der Gutschrift für {month} abgerechnet.",
+    deferredOne: "1 Kurs von {name} wird mit der Gutschrift für {month} abgerechnet.",
+    tag: "Nachmeldung",
+    details: "davon {count} Nachmeldungen aus {months}",
+    detailsOne: "davon 1 Nachmeldung aus {months}",
+    undo: "Nachmeldung zurücknehmen",
+    undone: "Nachmeldung von {name} zurückgenommen: Die Kurse stehen wieder in ihrem eigenen Monat.",
+  },
   rejected: "Abgelehnt und freigegeben.",
   rejectedWithComment: "Abgelehnt, Kommentar gesendet.",
   approved: "Freigegeben.",

@@ -89,6 +89,21 @@ export const billingColumnsEn: Messages["billingColumns"] = {
   optional: "(optional)",
   rejectPlaceholder: "e.g. According to the attendance list, Anna taught the course on 14 Oct.",
   rejectConfirm: "Decline",
+
+  late: {
+    defer: "Move to next credit note",
+    deferTitle: "Move to the next credit note?",
+    deferText:
+      "{name}'s unbilled courses from {month} will be billed with the next credit note that hasn't been created for {name} yet. They show up there as a late report.",
+    deferConfirm: "Move to next credit note",
+    deferred: "{count} courses of {name} will be billed with the credit note for {month}.",
+    deferredOne: "1 course of {name} will be billed with the credit note for {month}.",
+    tag: "Late report",
+    details: "incl. {count} late reports from {months}",
+    detailsOne: "incl. 1 late report from {months}",
+    undo: "Undo late report",
+    undone: "Late report of {name} undone: the courses are back in their own month.",
+  },
   rejected: "Declined and approved.",
   rejectedWithComment: "Declined, comment sent.",
   approved: "Approved.",

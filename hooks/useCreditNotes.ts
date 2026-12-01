@@ -6,6 +6,7 @@ import {
   approveBillingDocument,
   commentBillingDocument,
   confirmContract,
+  deferBillingCourses,
   getBillingComments,
   getBillingDocument,
   getBillingDocuments,
@@ -18,6 +19,7 @@ import {
   resolveBillingComment,
   saveBillingSettings,
   saveMyBillingDetails,
+  undoBillingCourseDeferral,
   type BillingSettingsInput,
   type MyBillingDetails,
 } from "@/lib/creditNotes";
@@ -103,6 +105,23 @@ export function useIssueBillingDocuments(companyId: string) {
   return useMutation({
     mutationFn: (params: { month: string; kind?: "credit_note" | "statement"; change?: "new" | "changed" }) =>
       issueBillingDocuments({ companyId, ...params }),
+    onSuccess: () => invalidateBilling(queryClient, companyId),
+  });
+}
+
+/** „Auf nächste Gutschrift“ bzw. zurücknehmen; betrifft die Vorschau mehrerer Monate. */
+export function useDeferBillingCourses(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { month: string; trainerId: string }) => deferBillingCourses({ companyId, ...params }),
+    onSuccess: () => invalidateBilling(queryClient, companyId),
+  });
+}
+
+export function useUndoBillingCourseDeferral(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { month: string; trainerId: string }) => undoBillingCourseDeferral({ companyId, ...params }),
     onSuccess: () => invalidateBilling(queryClient, companyId),
   });
 }

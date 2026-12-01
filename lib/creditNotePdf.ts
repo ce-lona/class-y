@@ -90,6 +90,12 @@ export function creditNotePdfFileName(doc: BillingDocument, trainerName?: string
   return `${kind}_${id}${name ? `_${name}` : ""}.pdf`;
 }
 
+/** „Oktober 2026“, „September und Oktober 2026“ bzw. „A, B und C“. */
+function joinGerman(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} und ${items[items.length - 1]}`;
+}
+
 /** Logo-Box oben rechts (pt). */
 const LOGO_TOP = 30;
 const LOGO_MAX_W = 150;
@@ -148,7 +154,10 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   pdf.text(M_LEFT, y, title, { size: 15, bold: true });
   y += 22;
 
-  const period = `${formatDateDE(s.period_from)} – ${formatDateDE(s.period_to)}`;
+  // Nachmeldungen: Leistungszeitraum ab dem frühesten nachgemeldeten Kurs.
+  const late = s.extras?.late;
+  const lateMonths = late ? joinGerman(late.months.map((m) => formatMonthDE(m))) : "";
+  const period = `${formatDateDE(late?.from && late.from < s.period_from ? late.from : s.period_from)} – ${formatDateDE(s.period_to)}`;
   const taxLabel = recipient.vat_id && !recipient.tax_number ? P.vatId : P.taxNumber;
   const taxValue = recipient.tax_number ?? recipient.vat_id ?? "–";
   const meta: [string, string, string, string][] = isStatement
@@ -199,6 +208,7 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   // ── Einleitung ──
   if (isStatement) {
     paragraph(P.statementIntro);
+    if (late) paragraph(fill(P.lateIntroStatement, { months: lateMonths }), 8.5);
   } else if (isCancellation) {
     paragraph(
       fill(P.cancellationIntro, {
@@ -218,6 +228,7 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
       );
     }
     paragraph(P.intro);
+    if (late) paragraph(fill(P.lateIntro, { months: lateMonths }), 8.5);
     if (s.extras?.summary) paragraph(t.billingBlocks.pdf.summaryIntro, 8.5);
   }
 
@@ -226,7 +237,8 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
     `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`),
   );
   const fee = (line: BillingLine) => (line.fee == null ? "–" : formatEuro(sign * Number(line.fee)));
-  const noteFor = (line: BillingLine) => (line.substitution ? P.substitution : "");
+  const noteFor = (line: BillingLine) =>
+    [line.substitution ? P.substitution : null, line.late ? P.lateNote : null].filter(Boolean).join(", ");
   const courseFor = (line: BillingLine) => line.course;
 
   if (isStatement) {
@@ -323,7 +335,7 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
       pdf.text(col.time, y, `${formatTimeShort(line.start)} – ${formatTimeShort(line.end)}`, { size: 8 });
       pdf.text(col.studio, y, line.studio, { size: 8, maxWidth: col.course - col.studio - 6 });
       pdf.text(col.course, y, courseFor(line), { size: 8, maxWidth: col.note - col.course - 6 });
-      pdf.text(col.note, y, noteFor(line), { size: 8, maxWidth: col.dur - col.note - 36 });
+      pdf.text(col.note, y, noteFor(line), { size: 8, maxWidth: col.dur - col.note - 31 });
       pdf.text(col.dur, y, minutesLabel(line.minutes), { size: 8, align: "right" });
       pdf.text(col.fee, y, fee(line), { size: 8, align: "right" });
       y += 13;
