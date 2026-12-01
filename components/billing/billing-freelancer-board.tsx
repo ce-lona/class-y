@@ -92,6 +92,10 @@ export function docStatusValue(d: BillingDocumentListItem): DocStatus {
 }
 
 const skipLabel = (reason: string) => C.skipReasons[reason as keyof typeof C.skipReasons] ?? reason;
+// Fehlende Stammdaten (Gründe aus billing_master_data_gaps) für die Prüfung „Stammdaten der Trainer:innen“.
+const MASTER_DATA_GAPS = new Set<string>(["name_missing", "address_missing", "iban_missing", "tax_number_missing", "consent_missing"]);
+const SUPPLIER_GAP = "supplier_missing";
+const gapLabel = (gap: string) => (gap === SUPPLIER_GAP ? B.gapSupplier : skipLabel(gap));
 const initials = (name: string | null | undefined) => getInitials(name, "") || "?";
 
 function ColumnHead({ label, count, right }: { label: string; count?: number; right?: ReactNode }) {
@@ -217,18 +221,25 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
   }, [comments.data]);
   const requests = docs.filter((d) => d.kind === "credit_note" && d.status === "correction_requested");
 
-  const withoutSupplier = Array.from(
-    new Set(
-      ok
-        .filter(
-          (r) =>
-            Number(r.gross) > 0 &&
-            (billingOptions ?? []).some((o) => o.trainer_id === r.trainer_id) &&
-            !(billingOptions ?? []).some((o) => o.trainer_id === r.trainer_id && !!o.supplier_number?.trim()),
-        )
-        .map((r) => r.trainer_name),
-    ),
-  );
+  // Stammdaten der Trainer:innen: Lücken aus der Berechnung (billing_master_data_gaps über die
+  // Gründe der Übersprungenen) plus fehlende Abrechnungsnummer (nur Admins sehen die Vereinbarungen).
+  const masterDataGaps = useMemo(() => {
+    const byTrainer = new Map<string, { row: BillingPreviewRow; gaps: string[] }>();
+    for (const r of rows) {
+      const gaps: string[] = r.skip_reasons.filter((g) => MASTER_DATA_GAPS.has(g));
+      const options = (billingOptions ?? []).filter((o) => o.trainer_id === r.trainer_id);
+      const counts = r.skip_reasons.length > 0 || Number(r.gross) > 0;
+      if (counts && options.length > 0 && !options.some((o) => !!o.supplier_number?.trim())) gaps.push(SUPPLIER_GAP);
+      if (gaps.length === 0) continue;
+      const entry = byTrainer.get(r.trainer_id);
+      if (entry) entry.gaps = Array.from(new Set([...entry.gaps, ...gaps]));
+      else byTrainer.set(r.trainer_id, { row: r, gaps });
+    }
+    return Array.from(byTrainer.values()).sort((a, b) =>
+      (a.row.trainer_name ?? "").localeCompare(b.row.trainer_name ?? "", "de"),
+    );
+  }, [rows, billingOptions]);
+  const [gapsOpen, setGapsOpen] = useState(false);
 
   const lastIssue = docs.reduce<string | null>((max, d) => (max == null || d.issue_date > max ? d.issue_date : max), null);
   const runDate = settings ? `${shiftMonth(month, 1).slice(0, 8)}${String(settings.run_day).padStart(2, "0")}` : null;
@@ -503,12 +514,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
               key={`changed-${r.trainer_id}-${r.purpose}`}
               testId="billing-preview-row"
               name={r.trainer_name}
-              tag={
-                <>
-                  {kuMark(r)}
-                  <HintBadge tone="warn">{LS.tagCorrection}</HintBadge>
-                </>
-              }
+              tag={kuMark(r)}
               details={
                 <>
                   {r.changed_lines > 0 && (
@@ -552,12 +558,7 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             key={`fresh-${r.trainer_id}-${r.purpose}`}
             testId="billing-preview-row"
             name={r.trainer_name}
-            tag={
-              <>
-                {kuMark(r)}
-                <HintBadge tone="info">{K.tagFresh}</HintBadge>
-              </>
-            }
+            tag={kuMark(r)}
             details={contentLine(r)}
             amount={formatEuro(Number(r.gross))}
             action={draftButton(r)}
@@ -778,15 +779,24 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
                   </Link>
                 </span>
               )}
-              {isAdmin && (
-                <span
-                  className={cn("inline-flex items-center gap-1.5", withoutSupplier.length ? "text-warning" : "text-success")}
-                  data-testid={withoutSupplier.length ? "checklist-supplier-missing" : undefined}
+              {!preview.data ? null : masterDataGaps.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setGapsOpen((v) => !v)}
+                  aria-expanded={gapsOpen}
+                  className="inline-flex items-center gap-1.5 text-warning hover:underline"
+                  data-testid="checklist-master-data-missing"
                 >
-                  {withoutSupplier.length ? <AlertTriangle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
-                  {withoutSupplier.length
-                    ? fill(B.checkSupplierMissing, { names: withoutSupplier.join(", ") })
-                    : B.checkSupplierOk}
+                  <AlertTriangle className="size-3.5" />
+                  {masterDataGaps.length === 1
+                    ? B.checkMasterDataMissingOne
+                    : fill(B.checkMasterDataMissing, { count: masterDataGaps.length })}
+                  <ChevronRight className={cn("size-3.5 transition-transform", gapsOpen && "rotate-90")} />
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-success" data-testid="checklist-master-data-ok">
+                  <CheckCircle2 className="size-3.5" />
+                  {B.checkMasterDataOk}
                 </span>
               )}
               {skipped.length > 0 && (
@@ -798,6 +808,32 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
             </span>
           )}
         </div>
+        {canIssue && !readOnly && gapsOpen && masterDataGaps.length > 0 && (
+          <div className="border-t border-border px-4 py-2.5 text-xs" data-testid="master-data-gaps">
+            <ul className="space-y-1">
+              {masterDataGaps.map(({ row, gaps }) => {
+                const href = fixLink(row);
+                return (
+                  <li key={row.trainer_id} className="flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="master-data-gap-row">
+                    <span className="font-semibold">{row.trainer_name}</span>
+                    {gaps.map((g) => (
+                      <HintBadge key={g} tone={g === SUPPLIER_GAP ? "warn" : "danger"}>
+                        {gapLabel(g)}
+                      </HintBadge>
+                    ))}
+                    {href && (
+                      <Link href={href} className="inline-flex items-center gap-0.5 font-semibold text-primary hover:underline">
+                        {K.profileLink}
+                        <ChevronRight className="size-3.5" />
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-2 text-muted-foreground">{B.masterDataHint}</p>
+          </div>
+        )}
         {(result || issueErrorKey || notice || actionError || (canIssue && preview.isError)) && (
           <div className="space-y-1 border-t border-border px-4 py-2.5 text-sm">
             {result && (
