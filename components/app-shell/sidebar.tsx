@@ -31,6 +31,9 @@ import { UserMenu } from "@/components/app-shell/user-menu";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyContracts, useMyContracts } from "@/hooks/useContracts";
+import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
+import { useContractBillingOptions } from "@/hooks/useBillingRules";
+import { latestContracts, nextStep } from "@/lib/contractWorkflow";
 import { countContractsNeedingAction } from "@/components/profile/profile-parts";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
 import { useSupportInboxCounts } from "@/hooks/useSupport";
@@ -188,10 +191,25 @@ export function useAdminNavItems(): NavItem[] {
   const { data: contracts } = useCompanyContracts(
     myCompany && !isCoordinator && !isBookkeeper ? myCompany.id : undefined,
   );
-  const pending = (contracts ?? []).filter(
-    (c) => c.status === "pending" && c.approval_status === "pending_approval",
-  ).length;
   const { queryStudioId } = useStudioFilter();
+  // Personal: so viele Personen wie in der Card „Zu prüfen“ der Personal-Seite (components/team-groups.tsx):
+  // jüngste Vereinbarung je Person mit nächstem Schritt „todo“ oder „wait“, im gewählten Studio.
+  const peopleCompanyId = myCompany && !isCoordinator && !isBookkeeper ? myCompany.id : undefined;
+  const { data: employmentRequests } = useCompanyEmploymentTypeRequests(peopleCompanyId);
+  const { data: billingOptions } = useContractBillingOptions(peopleCompanyId);
+  const requestContracts = new Set((employmentRequests ?? []).map((r) => r.contract_id));
+  const supplierByContract = new Map((billingOptions ?? []).map((o) => [o.contract_id, o.supplier_number]));
+  const pending = [...latestContracts(contracts ?? []).values()].filter((c) => {
+    const ids = c.studio_ids ?? [];
+    if (queryStudioId && ids.length > 0 && !ids.includes(queryStudioId)) return false;
+    const { group } = nextStep(c, {
+      isFullAdmin: true,
+      canEditEmployment: true,
+      hasRequest: requestContracts.has(c.id),
+      supplierMissing: supplierByContract.has(c.id) && !supplierByContract.get(c.id)?.trim(),
+    });
+    return group === "todo" || group === "wait";
+  }).length;
   const { data: pendingReviews } = useCourseReviews(
     myCompany && !isBookkeeper ? myCompany.id : undefined,
     "pending",
@@ -205,7 +223,7 @@ export function useAdminNavItems(): NavItem[] {
     { href: "/plans", label: t.shell.plans, icon: CalendarDays },
     isCoordinator
       ? { href: "/trainers", label: t.shell.trainers, icon: Users }
-      : { href: "/team", label: t.shell.team, icon: Users, also: ["/trainers"], count: pending },
+      : { href: "/team", label: t.shell.team, icon: Users, also: ["/trainers"], count: pending, countTone: "warning" },
     // class-y-Rechnungen stehen unter Abrechnung › Nutzungsgebühren (/invoices leitet dorthin um).
     { href: "/billing", label: t.shell.billing, icon: Receipt, bookkeeper: true, also: ["/invoices"] },
   ];
