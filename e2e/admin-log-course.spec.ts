@@ -4,6 +4,7 @@ import {
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
+  showPastCourses,
   uniqueName,
 } from "./helpers";
 
@@ -92,6 +93,8 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
 
     // Die Trainer:in sieht den Kurs mit Hinweis, wer ihn eingetragen hat.
     await tina.trainer.goto("/courses");
+    // Der Kurs von heute 00:00 liegt schon unter „Vorbei“.
+    await showPastCourses(tina.trainer);
     await expect(tina.trainer.getByText(courseTypeName).first()).toBeVisible();
     await expect(tina.trainer.getByText(/Eingetragen von/).first()).toBeVisible();
   } finally {
