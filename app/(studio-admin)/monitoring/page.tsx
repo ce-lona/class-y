@@ -255,11 +255,7 @@ function CoursesView() {
         title={t.courses.title}
         subtitle={fillTemplate(t.courses.subtitle, { scope: scopeLabel })}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" className="gap-1.5" onClick={() => setLogOpen(true)}>
-              <Plus className="size-4" />
-              <span>{t.adminLogCourse.action}</span>
-            </Button>
+          <>
             {tab === "courses" && view === "list" && (
               <Button
                 type="button"
@@ -272,15 +268,25 @@ function CoursesView() {
                 <span>{exportMode ? t.monitoring.exportEnd : t.bulk.export}</span>
               </Button>
             )}
-            <PeriodControl
-              value={period}
-              onChange={setPeriod}
-              allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
-            />
-            {tab === "courses" && <ViewToggle value={view} onChange={setView} />}
-          </div>
+            <Button type="button" className="gap-1.5" onClick={() => setLogOpen(true)}>
+              <Plus className="size-4" />
+              <span>{t.adminLogCourse.action}</span>
+            </Button>
+          </>
         }
       />
+
+      {/* Ansicht links, Zeitauswahl rechts */}
+      <div className="flex flex-wrap items-center gap-2">
+        {tab === "courses" && <ViewToggle value={view} onChange={setView} />}
+        <div className="ml-auto">
+          <PeriodControl
+            value={period}
+            onChange={setPeriod}
+            allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
+          />
+        </div>
+      </div>
 
       {tab === "review" ? (
         <div className="space-y-3">
