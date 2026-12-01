@@ -139,7 +139,7 @@ export function PlatformInvoiceIssuerSettingsCard() {
             {s(issuer?.iban) ? <span className="tabular-nums">{formatIban(issuer!.iban!)}</span> : dash}
           </KV>
           <KV label={t.platformAdmin.numberPrefix}>
-            <span className="font-mono text-[13px]">{(issuer?.number_prefix || "CY").toUpperCase()}</span>
+            <span className="font-mono text-[13px]">{issuer?.number_template || "CY-{FK}-{YYYY}-{MM}"}</span>
           </KV>
         </div>
       )}

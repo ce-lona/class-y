@@ -33,7 +33,7 @@ Regeln für alle Agenten:
 - [x] E2E `e2e/settings-save.spec.ts` ergänzt; `typecheck` & `eslint` grün.
 - [ ] Commit, Push & CI prüfen.
 
-## Nummernkreise-Konfigurator (2026-12-01, offen – neu mit Claude)
+## Nummernkreise, Ausstellungsdatum, Plattform-Rechnungen: Prototypen (2026-12-01, wartet auf Jennifer)
 
 - Ziel: Firmen können ihre Nummernkreise selbst zusammenstellen/-klicken (Standard `G-{YYYY}-{MM}` + fortlaufende Nummer).
 - Anforderungen:
@@ -41,7 +41,15 @@ Regeln für alle Agenten:
   - Eigene Nummer/Variante für **Belege für Angestellte**, wenn aktiviert.
   - Bausteine: Jahr, Monat, fortlaufende Nummer, eigene Kürzel sowie eigene Varianten für Koordination/Belege (wenn vorhanden).
   - Live-Prüfung, ob das zusammengestellte Schema gültig bzw. fortlaufend ist.
-- [ ] Neuen Prototyp mit Claude entwerfen (erster Entwurf `design/prototypes/nummernkreise.html` gefiel Jennifer nicht).
+- [x] Neuer Prototyp `design/prototypes/nummernkreise-v2.html` (01.12.): auf jds Wunsch maximal kompakt: je Belegart ein Textfeld mit Platzhaltern ({YYYY}, {MM}, {KÜRZEL}, {NR:4}, {ABRNR}, {NUMMER} nur Storno), darunter Beispiel aus aktuellem Input bzw. Fehlermeldung.
+- [x] Begleitend: `ausstellungsdatum.html` (Einstellungen › Abrechnung) und `plattform-rechnungen.html` (Plattform-Rechnungsnummer, Rechnungsdatum, globale Freigrenze).
+- [x] 01.12. abends nach jds Feedback alle drei maximal kompakt: Platzhalter `{YYYY} {YY} {MM} {FK} {NR:4} {ABRNR}`, für Storno/Korrektur `{NUMMER} {N} {N:2} {V}`; Ausstellungsdatum nur Pills (gilt auch für Stornos/Korrekturen); Plattform: Vorlagen-Felder + Kürzel-Doppelt-Prüfung.
+- Vorschläge (warten auf jd): neue Firmen `G-{YYYY}-{MM}-{NR:4}`, `GK-…`, `TN-…`, Storno `{NUMMER}-S{N}`, Korrektur `{NUMMER}-{N:2}`; class-y ab 1.1.2027 `CY-{FK}-{YYYY}-{MM}` mit denselben Storno/Korrektur-Regeln (Backend `20261201230000` hat noch `CY-{YYYY}-{MM}-{KÜRZEL}` → bei Umsetzung anpassen); Ausstellungsdatum Standard 1. des Folgemonats.
+- [x] 01.12. 21:57 von Jennifer freigegeben („ok umsetzen“).
+- [x] Migration `20261201235900_number_templates_issue_date.sql`: Platzhalter-Funktionen `number_template_render`/`number_template_problem`; `company_billing_settings.number_tpl_*` + `issue_date_mode` (Standard neue Firmen s. o., Altsystem-Firmen auf `G-{FK}-…-{ABRNR}`, `{NUMMER}-S`, `{NUMMER}-{V}` umgestellt, `{FK}` = `companies.studio_code`, bei fehlendem Kürzel aus `number_prefix` übernommen); Trigger `billing_documents_number_scheme` vergibt Nummer + Ausstellungsdatum für alle Belege ohne explizite Nummer (Zähler `billing_number_counters`); `billing_issue_internal` übergibt keine Vorab-Nummer mehr. Plattform: `platform_invoice_issuer.number_template/cancellation_template/correction_template/issue_date_mode/freelancer_min_net`, `company_platform_pricing.freelancer_min_net` nullable (null = Standard, 50 € → null), Nummern `CY-{FK}-{YYYY}-{MM}`, Storno/Korrektur an der Originalnummer.
+- [x] UI: `components/number-template-editor.tsx` (gemeinsam), `components/settings/number-templates-card.tsx`, Ausstellungsdatum-Pills in `billing-settings-section.tsx` (alte Kürzel/Schema-Zeile entfernt), `components/platform-invoices/invoice-numbers-card.tsx` in Plattform › Einstellungen, Freigrenze je Firma leer = Standard (`pricing-card.tsx`). pgTAP `billing_number_scheme.test.sql` neu, `credit_notes`/`platform_invoices` angepasst; E2E `billing-settings.spec.ts` angepasst. tsc + eslint lokal grün, pgTAP/E2E nur in CI.
+- [ ] Commit/Push, CI prüfen.
+- [ ] Prod: `supabase db push --linked` nur mit OK von Jennifer (vorher prüfen, ob `20261201230000` schon auf Prod ist; beide Migrationen zusammen einspielen). Danach Nummern in Einstellungen › Abrechnung von bene System/beneFit MS1 prüfen (müssen Altsystem-Vorlagen zeigen).
 - [ ] Nach Freigabe des Prototyps in Einstellungen › Abrechnung & DB umsetzen.
 
 ## Datenkorrektur beneFit Münster 10.11./17.11. (2026-12-01)

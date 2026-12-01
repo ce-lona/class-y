@@ -8,14 +8,19 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCompanyPlatformPricing, useSaveCompanyPlatformPricing } from "@/hooks/usePlatformInvoices";
+import {
+  useCompanyPlatformPricing,
+  usePlatformInvoiceIssuer,
+  useSaveCompanyPlatformPricing,
+} from "@/hooks/usePlatformInvoices";
+import { formatEuro } from "@/lib/billingExport";
 import {
   DEFAULT_PRICING,
   monthFromInput,
   monthInputValue,
   type CompanyPlatformPricing,
 } from "@/lib/platformInvoices";
-import { todayISO } from "@/lib/format";
+import { fillTemplate, todayISO } from "@/lib/format";
 import { MonthInput } from "@/components/ui/date-input";
 import { t } from "@/i18n";
 
@@ -30,7 +35,7 @@ const schema = z.object({
   extra_studio_fee: money,
   freelancer_fee: money,
   employee_fee: money,
-  freelancer_min_net: money,
+  freelancer_min_net: z.string().trim().regex(/^(\d{1,5}([.,]\d{1,2})?)?$/),
   billing_start: month,
   discount_label: z.string().trim().min(1),
   discount_percent: percent,
@@ -49,7 +54,7 @@ function toForm(p: CompanyPlatformPricing | null | undefined): FormIn {
     extra_studio_fee: d.extra_studio_fee,
     freelancer_fee: d.freelancer_fee,
     employee_fee: d.employee_fee,
-    freelancer_min_net: d.freelancer_min_net,
+    freelancer_min_net: p?.freelancer_min_net == null ? "" : String(p.freelancer_min_net).replace(".", ","),
     billing_start: monthInputValue(p?.billing_start ?? todayISO()),
     discount_label: d.discount_label,
     discount_percent: d.discount_percent,
@@ -63,6 +68,7 @@ function toForm(p: CompanyPlatformPricing | null | undefined): FormIn {
 /** Plattform-Admin, Company-Detailseite: Preise und Rabatt für die class-y-Rechnung. */
 export function CompanyPlatformPricingCard({ companyId }: { companyId: string }) {
   const { data: pricing, isLoading } = useCompanyPlatformPricing(companyId);
+  const { data: issuer } = usePlatformInvoiceIssuer();
   const save = useSaveCompanyPlatformPricing();
   const [saved, setSaved] = useState(false);
   const { register, control, handleSubmit, reset, formState } = useForm<FormIn, unknown, FormOut>({
@@ -83,7 +89,7 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
         extra_studio_fee: v.extra_studio_fee,
         freelancer_fee: v.freelancer_fee,
         employee_fee: v.employee_fee,
-        freelancer_min_net: v.freelancer_min_net,
+        freelancer_min_net: v.freelancer_min_net === "" ? null : Number(v.freelancer_min_net.replace(",", ".")),
         billing_start: monthFromInput(v.billing_start)!,
         discount_label: v.discount_label,
         discount_percent: v.discount_percent,
@@ -132,7 +138,12 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
         <div className="grid gap-4 sm:grid-cols-4">
           <div className="space-y-1.5">
             <Label htmlFor="pricing-freelancer_min_net">{L.freelancerMinNet}</Label>
-            <Input id="pricing-freelancer_min_net" {...moneyProps} {...register("freelancer_min_net")} />
+            <Input
+              id="pricing-freelancer_min_net"
+              inputMode="decimal"
+              placeholder={fillTemplate(L.freelancerMinNetStandard, { amount: formatEuro(issuer?.freelancer_min_net ?? 50) })}
+              {...register("freelancer_min_net")}
+            />
             <p className="text-xs text-muted-foreground">{L.freelancerMinNetHint}</p>
             {formState.errors.freelancer_min_net && <p className="text-sm text-destructive">{L.errors.generic}</p>}
           </div>

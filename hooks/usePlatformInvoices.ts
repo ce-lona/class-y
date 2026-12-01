@@ -7,6 +7,9 @@ import {
   getCompanyPlatformInvoiceEstimate,
   getCompanyPricingSummary,
   getCompanyPlatformPricing,
+  getCompanyCodes,
+  savePlatformNumberSettings,
+  type PlatformNumberSettings,
   getPlatformInvoiceIssuer,
   getPlatformInvoiceOverview,
   getPlatformInvoicePreview,
@@ -145,6 +148,18 @@ export function useSavePlatformInvoiceIssuer() {
     mutationFn: (input: PlatformInvoiceIssuer) => savePlatformInvoiceIssuer(input),
     onSuccess: invalidate,
   });
+}
+
+export function useSavePlatformNumberSettings() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: PlatformNumberSettings) => savePlatformNumberSettings(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useCompanyCodes(enabled = true) {
+  return useQuery({ queryKey: [KEY, "company-codes"], queryFn: getCompanyCodes, enabled });
 }
 
 export function useCompanyPlatformPricing(companyId: string | undefined) {

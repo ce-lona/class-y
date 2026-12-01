@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePlatformInvoiceIssuer, useSavePlatformInvoiceIssuer } from "@/hooks/usePlatformInvoices";
 import { formatIban, isValidIban, normalizeIban } from "@/lib/creditNotes";
-import { fillTemplate } from "@/lib/format";
 import type { PlatformInvoiceIssuer } from "@/lib/platformInvoices";
 import { addressFields } from "@/lib/validators";
 import { t } from "@/i18n";
@@ -139,13 +138,11 @@ export function PlatformInvoiceIssuerCard() {
 
   const filled = (...keys: (keyof FormIn)[]) => keys.every((k) => String(values[k] ?? "").trim() !== "");
   const hasTax = filled("tax_number") || filled("vat_id");
-  const now = new Date();
-  const example = `${(values.number_prefix || "CY").toUpperCase()}-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-BFCN`;
 
   return (
     <section className="space-y-4">
       <FormHeader icon={UserRound} title={L.issuerTitle} description={L.issuerHint} />
-      <FormWithPreview preview={<IssuerPreview v={values} />}>
+      <FormWithPreview preview={<IssuerPreview v={{ ...values, number_template: issuer?.number_template }} />}>
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <FormSections>
             <FormSection
@@ -247,21 +244,6 @@ export function PlatformInvoiceIssuerCard() {
             </FormSection>
 
             <FormSection icon={FileText} title={F.invoice} description={F.invoiceHint}>
-              <FormField
-                id="issuer-number_prefix"
-                label={F.prefix}
-                span={4}
-                half
-                error={errors.number_prefix?.message}
-                hint={fillTemplate(L.issuerPrefixHint, { example })}
-              >
-                <Input
-                  id="issuer-number_prefix"
-                  maxLength={8}
-                  className="font-mono uppercase"
-                  {...register("number_prefix")}
-                />
-              </FormField>
               <FormField
                 id="issuer-payment_days"
                 label={F.paymentDays}

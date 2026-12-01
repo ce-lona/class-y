@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
+import { COMPANY_NUMBER_DEFAULTS, type IssueDateMode } from "@/lib/numberTemplates";
+
 import { t } from "@/i18n";
 
 /**
@@ -39,6 +41,14 @@ export type BillingSkipReason =
   | "consent_missing"
   | "employment_type_unresolved";
 
+type NumberSettingKey =
+  | "number_tpl_credit"
+  | "number_tpl_coordination"
+  | "number_tpl_statement"
+  | "number_tpl_cancellation"
+  | "number_tpl_correction"
+  | "issue_date_mode";
+
 export interface BillingSettings {
   company_id: string;
   mode: "manual" | "scheduled";
@@ -56,6 +66,14 @@ export interface BillingSettings {
   correction_coordinators: boolean;
   /** "sequential" = GS-JJJJ-00001, "monthly" = G-Kürzel-JJJJ-MM-Lieferantennr. wie im Altsystem. */
   number_scheme: "sequential" | "monthly";
+  /** Nummernkreise als Vorlagen mit Platzhaltern (siehe lib/numberTemplates.ts). */
+  number_tpl_credit: string;
+  number_tpl_coordination: string;
+  number_tpl_statement: string;
+  number_tpl_cancellation: string;
+  number_tpl_correction: string;
+  /** Ausstellungsdatum: Letzter des Monats, 1. des Folgemonats oder Tag der Erstellung. */
+  issue_date_mode: IssueDateMode;
   billing_address_complete: boolean;
   can_edit: boolean;
 }
@@ -369,20 +387,28 @@ export async function getBillingSettings(companyId: string): Promise<BillingSett
     target_company_id: companyId,
   });
   if (error) throw error;
-  const row = (data as Omit<BillingSettings, "correction_admin_ids" | "correction_coordinators" | "number_scheme">[] | null)?.[0];
+  const row = (data as Omit<BillingSettings, "correction_admin_ids" | "correction_coordinators" | "number_scheme" | NumberSettingKey>[] | null)?.[0];
   if (!row) throw new Error("not_found");
   // Empfänger der Korrekturwunsch-Mails stehen nur in der Tabelle (RLS: Admins und Koordinator:innen).
   const { data: extra } = await supabase
     .from("company_billing_settings")
-    .select("correction_admin_ids, correction_coordinators, number_scheme")
+    .select(
+      "correction_admin_ids, correction_coordinators, number_scheme, number_tpl_credit, number_tpl_coordination, number_tpl_statement, number_tpl_cancellation, number_tpl_correction, issue_date_mode",
+    )
     .eq("company_id", companyId)
     .maybeSingle();
-  const e = extra as Pick<BillingSettings, "correction_admin_ids" | "correction_coordinators" | "number_scheme"> | null;
+  const e = extra as Pick<BillingSettings, "correction_admin_ids" | "correction_coordinators" | "number_scheme" | NumberSettingKey> | null;
   return {
     ...row,
     correction_admin_ids: e?.correction_admin_ids ?? null,
     correction_coordinators: e?.correction_coordinators ?? true,
     number_scheme: e?.number_scheme ?? "sequential",
+    number_tpl_credit: e?.number_tpl_credit ?? COMPANY_NUMBER_DEFAULTS.number_tpl_credit,
+    number_tpl_coordination: e?.number_tpl_coordination ?? COMPANY_NUMBER_DEFAULTS.number_tpl_coordination,
+    number_tpl_statement: e?.number_tpl_statement ?? COMPANY_NUMBER_DEFAULTS.number_tpl_statement,
+    number_tpl_cancellation: e?.number_tpl_cancellation ?? COMPANY_NUMBER_DEFAULTS.number_tpl_cancellation,
+    number_tpl_correction: e?.number_tpl_correction ?? COMPANY_NUMBER_DEFAULTS.number_tpl_correction,
+    issue_date_mode: e?.issue_date_mode ?? "first",
   };
 }
 

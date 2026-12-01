@@ -172,9 +172,9 @@ select is(
 );
 
 select is(
-  (select count(distinct number) from get_billing_documents('00000000-0000-0000-0000-00000000b090', pg_temp.m()) where number like 'GS-' || extract(year from current_date) || '-0000_'),
+  (select count(distinct number) from get_billing_documents('00000000-0000-0000-0000-00000000b090', pg_temp.m()) where number like 'G-' || to_char(pg_temp.m(), 'YYYY-MM') || '-000_'),
   2::bigint,
-  'Fortlaufende Nummern aus dem Nummernkreis'
+  'Fortlaufende Nummern aus dem Standard-Nummernkreis G-{YYYY}-{MM}-{NR:4}'
 );
 
 select is(
@@ -272,9 +272,9 @@ select is(
 );
 
 select is(
-  (select number is null and gross = 22.50 from get_billing_documents('00000000-0000-0000-0000-00000000b090', pg_temp.m()) where kind = 'statement'),
+  (select number = 'TN-' || to_char(pg_temp.m(), 'YYYY-MM') || '-0001' and gross = 22.50 from get_billing_documents('00000000-0000-0000-0000-00000000b090', pg_temp.m()) where kind = 'statement'),
   true,
-  'Nachweis ohne Nummer, 1,5 Std. à 15 €'
+  'Nachweis mit TN-Nummer, 1,5 Std. à 15 €'
 );
 
 reset role;

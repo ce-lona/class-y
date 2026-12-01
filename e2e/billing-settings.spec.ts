@@ -44,12 +44,23 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
   await expect(page.getByTestId("billing-credit").locator("#billing-run-day")).toHaveValue("5");
   await expect(page.getByTestId("billing-credit").locator("#billing-review-days")).toHaveValue("4");
 
-  // Nummernkreis nach Monat und Abrechnungsnummer: Beispiel passt sich an, danach zurück.
-  const scheme = page.getByTestId("billing-credit").getByRole("radiogroup", { name: "Nummernkreis" });
-  await scheme.getByRole("radio", { name: "Monat + Abrechnungsnr." }).click();
-  await expect(page.getByTestId("billing-credit").getByText(/^G-.+-\d{4}-\d{2}-1234$/)).toBeVisible();
-  await scheme.getByRole("radio", { name: "Fortlaufend" }).click();
-  await expect(scheme.getByRole("radio", { name: "Fortlaufend" })).toHaveAttribute("aria-checked", "true");
+  // Ausstellungsdatum: Pills, danach zurück auf den Standard „1. des Folgemonats“.
+  const issueDate = page.getByTestId("billing-issue-date");
+  await issueDate.getByRole("radio", { name: "Letzter des Monats" }).click();
+  await expect(issueDate.getByRole("radio", { name: "Letzter des Monats" })).toHaveAttribute("aria-checked", "true");
+  await issueDate.getByRole("radio", { name: "1. des Folgemonats" }).click();
+  await expect(issueDate.getByRole("radio", { name: "1. des Folgemonats" })).toHaveAttribute("aria-checked", "true");
+
+  // Nummernkreise: Beispiel unter dem Feld, Fehler bei ungültiger Vorlage, Verwerfen.
+  const numbers = page.getByTestId("billing-numbers-editor");
+  const creditTpl = numbers.locator("#numtpl-number_tpl_credit");
+  const original = await creditTpl.inputValue();
+  await expect(numbers.getByTestId("numtpl-number_tpl_credit-hint")).not.toContainText("Braucht");
+  await creditTpl.fill("G-{YYYY}-{MM}");
+  await expect(numbers.getByTestId("numtpl-number_tpl_credit-hint")).toContainText("Braucht {NR:4} oder {ABRNR}");
+  await expect(numbers.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await numbers.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(creditTpl).toHaveValue(original);
 
   // Für andere Tests wieder auf den Standard: manuell, 3 Tage Prüffrist.
   const credit2 = page.getByTestId("billing-credit");

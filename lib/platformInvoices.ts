@@ -205,6 +205,21 @@ export interface PlatformInvoiceIssuer {
   number_prefix: string;
   payment_days: number;
   creditor_id: string | null;
+  /** Rechnungsnummer als Vorlage, z. B. CY-{FK}-{YYYY}-{MM}; Storno/Korrektur hängen an der Originalnummer. */
+  number_template?: string;
+  cancellation_template?: string;
+  correction_template?: string;
+  issue_date_mode?: "last" | "first" | "created";
+  /** Standard-Freigrenze für Freiberufliche (Netto vor Abzug), je Firma überschreibbar. */
+  freelancer_min_net?: number;
+}
+
+export interface PlatformNumberSettings {
+  number_template: string;
+  cancellation_template: string;
+  correction_template: string;
+  issue_date_mode: "last" | "first" | "created";
+  freelancer_min_net: number;
 }
 
 export interface CompanyPlatformPricing {
@@ -213,8 +228,8 @@ export interface CompanyPlatformPricing {
   extra_studio_fee: number;
   freelancer_fee: number;
   employee_fee: number;
-  /** Freigrenze (Netto vor Abzug) für Freiberufliche; 0 = keine Grenze. */
-  freelancer_min_net: number;
+  /** Eigene Freigrenze (Netto vor Abzug) für Freiberufliche; null = Plattform-Standard, 0 = keine Grenze. */
+  freelancer_min_net: number | null;
   billing_start: string;
   discount_label: string;
   discount_percent: number;
@@ -470,6 +485,27 @@ export async function savePlatformInvoiceIssuer(input: PlatformInvoiceIssuer): P
   if (error) throw error;
 }
 
+/** Nummern, Rechnungsdatum und Freigrenze-Standard der class-y-Rechnungen (nur diese Spalten). */
+export async function savePlatformNumberSettings(input: PlatformNumberSettings): Promise<void> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { error } = await supabase
+    .from("platform_invoice_issuer")
+    .update({ ...input, updated_at: new Date().toISOString(), updated_by: user?.id ?? null })
+    .eq("id", true);
+  if (error) throw error;
+}
+
+/** Firmen mit Kürzel (für die Prüfung „Kürzel fehlt/doppelt“ in den Plattform-Einstellungen). */
+export async function getCompanyCodes(): Promise<{ id: string; name: string; studio_code: string | null }[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.from("companies").select("id, name, studio_code").order("name");
+  if (error) throw error;
+  return (data ?? []) as { id: string; name: string; studio_code: string | null }[];
+}
+
 export async function getCompanyPlatformPricing(companyId: string): Promise<CompanyPlatformPricing | null> {
   const supabase = createClient();
   const { data, error } = await supabase
@@ -486,7 +522,7 @@ export async function getCompanyPlatformPricing(companyId: string): Promise<Comp
     extra_studio_fee: num(row.extra_studio_fee),
     freelancer_fee: num(row.freelancer_fee),
     employee_fee: num(row.employee_fee),
-    freelancer_min_net: num(row.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net),
+    freelancer_min_net: row.freelancer_min_net == null ? null : num(row.freelancer_min_net),
     discount_percent: num(row.discount_percent),
     discount_base_only: Boolean(row.discount_base_only),
     followup_discount_percent: num(row.followup_discount_percent),

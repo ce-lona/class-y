@@ -1,4 +1,5 @@
 import { PaperLines, PreviewFrame } from "@/components/forms/document-preview";
+import { renderNumberTemplate } from "@/lib/numberTemplates";
 import { formatIban } from "@/lib/creditNotes";
 import { fillTemplate } from "@/lib/format";
 import { t } from "@/i18n";
@@ -22,6 +23,7 @@ export interface IssuerPreviewValues {
   iban: string;
   bank_name: string;
   number_prefix: string;
+  number_template?: string;
   payment_days: unknown;
 }
 
@@ -32,7 +34,10 @@ export function IssuerPreview({ v }: { v: IssuerPreviewValues }) {
   const city = [s(v.postal_code), s(v.city)].filter(Boolean).join(" ");
   const contact = [s(v.email), s(v.phone), s(v.website)].filter(Boolean).join(" · ");
   const now = new Date();
-  const number = `${(s(v.number_prefix) || "CY").toUpperCase()}-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-BFCN`;
+  const number = renderNumberTemplate(s(v.number_template) || "CY-{FK}-{YYYY}-{MM}", {
+    month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+    fk: "BFCN",
+  });
   const taxParts = [
     s(v.tax_number) ? fillTemplate(P.taxNumber, { value: s(v.tax_number) }) : null,
     s(v.vat_id) ? fillTemplate(P.vatId, { value: s(v.vat_id) }) : null,

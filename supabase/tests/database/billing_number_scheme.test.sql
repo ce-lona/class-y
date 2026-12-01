@@ -1,8 +1,8 @@
--- pgTAP-Test: Nummernkreis „Nach Monat und Lieferantennummer“
--- (Migration 20261130211000_billing_number_scheme). Wird zurückgerollt.
+-- pgTAP-Test: Nummernkreise als Vorlagen mit Platzhaltern und Ausstellungsdatum
+-- (Migration 20261201235900_number_templates_issue_date). Wird zurückgerollt.
 begin;
 set local class_y.allow_future_completed = 'on';
-select plan(4);
+select plan(12);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -10,8 +10,9 @@ values
   ('00000000-0000-0000-0000-0000000029b1', 'free@nr.test', 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-0000000029b2', 'mini@nr.test', 'authenticated', 'authenticated');
 
-insert into companies (id, name, street, house_number, postal_code, city)
-values ('00000000-0000-0000-0000-00000000a090', 'Nummer GmbH', 'Musterstraße', '1', '48143', 'Münster');
+insert into companies (id, name, studio_code, street, house_number, postal_code, city)
+values ('00000000-0000-0000-0000-00000000a090', 'Nummer GmbH', 'BFMS', 'Musterstraße', '1', '48143', 'Münster'),
+       ('00000000-0000-0000-0000-00000000a091', 'Standard GmbH', null, 'Weg', '2', '48143', 'Münster');
 insert into company_admins (user_id, company_id)
 values ('00000000-0000-0000-0000-0000000029a1', '00000000-0000-0000-0000-00000000a090');
 insert into studios (id, company_id, name)
@@ -45,8 +46,21 @@ values
 update profiles set full_name = 'Frida Frei', street = 'Weg', house_number = '1', postal_code = '48143', city = 'Münster'
 where id = '00000000-0000-0000-0000-0000000029b1';
 update profiles set full_name = 'Mia Mini' where id = '00000000-0000-0000-0000-0000000029b2';
-insert into company_billing_settings (company_id, employee_statements, number_prefix, number_scheme)
-values ('00000000-0000-0000-0000-00000000a090', true, 'BFMS', 'monthly');
+insert into company_billing_settings (company_id, employee_statements, number_tpl_credit, number_tpl_coordination,
+                                      number_tpl_statement, number_tpl_cancellation, number_tpl_correction)
+values ('00000000-0000-0000-0000-00000000a090', true, 'G-{FK}-{YYYY}-{MM}-{ABRNR}', 'G-{FK}-{YYYY}-{MM}-{ABRNR}-K',
+        'B-{FK}-{YYYY}-{MM}-{ABRNR}', '{NUMMER}-S', '{NUMMER}-{V}');
+
+-- ── Platzhalter ──
+select is(number_template_render('G-{FK}-{YY}{MM}-{NR:4}', '2026-11-01', 'BFMS', 7, null, null, null),
+  'G-BFMS-2611-0007', 'Platzhalter Jahr kurz, Monat, Kürzel, Nummer mit 4 Stellen');
+select is(number_template_render('{NUMMER}-S{N}/{N:2}/{V}', '2026-11-01', null, null, null, 'CY-X-2026-11', 2),
+  'CY-X-2026-11-S2/02/3', 'Storno-Platzhalter {NUMMER}, {N}, {N:2} und {V}');
+select is(number_template_problem('G-{FK}-{YYYY}-{ABRNR}', 'base'), 'abrnr_needs_month',
+  'Abrechnungsnummer ohne Monat wird abgelehnt');
+select is(number_template_problem('{NUMMER}-S{N}', 'follow'), null, 'Storno-Vorlage ist gültig');
+select is(number_template_problem('CY-{YYYY}-{MM}', 'platform'), 'platform_needs_code',
+  'class-y-Rechnung braucht das Firmenkürzel');
 
 insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status, participant_count)
 values
@@ -62,24 +76,24 @@ select ok(
 );
 reset role;
 
+-- ── Altsystem-Schema ──
 select is(
-  (select number from billing_documents
+  (select number || ' ' || issue_date from billing_documents
    where company_id = '00000000-0000-0000-0000-00000000a090' and kind = 'statement'),
-  'B-BFMS-' || to_char(pg_temp.m(), 'YYYY-MM') || '-5678',
-  'Tätigkeitsnachweis: B-Kürzel-Monat-Lieferantennummer'
+  'B-BFMS-' || to_char(pg_temp.m(), 'YYYY-MM') || '-5678 ' || (pg_temp.m() + interval '1 month')::date,
+  'Tätigkeitsnachweis B-{FK}-{YYYY}-{MM}-{ABRNR}, datiert auf den 1. des Folgemonats'
 );
 
--- Gutschrift direkt angelegt (wie beim Ausstellen): Nummer kommt aus dem Trigger, Dublette bekommt -2.
-insert into billing_documents (company_id, trainer_id, month, kind, purpose, number, status, net, gross, snapshot)
+insert into billing_documents (company_id, trainer_id, month, kind, purpose, status, net, gross, snapshot)
 values
   ('00000000-0000-0000-0000-00000000a090', '00000000-0000-0000-0000-0000000029b1', pg_temp.m(), 'credit_note',
-   'courses', 'X-1', 'open', 30, 30, '{}'::jsonb),
+   'courses', 'open', 30, 30, '{}'::jsonb),
   ('00000000-0000-0000-0000-00000000a090', '00000000-0000-0000-0000-0000000029b1', pg_temp.m(), 'credit_note',
-   'coordination', 'X-2', 'open', 100, 100, '{}'::jsonb),
+   'coordination', 'open', 100, 100, '{}'::jsonb),
   ('00000000-0000-0000-0000-00000000a090', '00000000-0000-0000-0000-0000000029b1', pg_temp.m(), 'credit_note',
-   'courses', 'X-3', 'open', 30, 30, '{}'::jsonb);
+   'courses', 'open', 30, 30, '{}'::jsonb);
 select is(
-  (select string_agg(number, ' ' order by created_at, number) from billing_documents
+  (select string_agg(number, ' ' order by number) from billing_documents
    where company_id = '00000000-0000-0000-0000-00000000a090' and kind = 'credit_note'),
   'G-BFMS-' || to_char(pg_temp.m(), 'YYYY-MM') || '-1234 '
   || 'G-BFMS-' || to_char(pg_temp.m(), 'YYYY-MM') || '-1234-2 '
@@ -87,13 +101,51 @@ select is(
   'Gutschrift, zweite Gutschrift mit -2, Kurskoordination mit -K'
 );
 
--- Ohne Monats-Schema bleibt der fortlaufende Nummernkreis.
-update company_billing_settings set number_scheme = 'sequential'
-where company_id = '00000000-0000-0000-0000-00000000a090';
+-- ── Standard für neue Firmen: Storno und Korrektur mehrfach ──
+create temp table tmp_doc (k text primary key, id uuid);
+create function pg_temp.doc(p_k text, p_kind text, p_purpose text, p_cancels text, p_replaces text)
+returns void language plpgsql as $$
+declare v uuid;
+begin
+  insert into billing_documents (company_id, trainer_id, month, kind, purpose, status, net, gross, snapshot,
+                                 cancels_id, replaces_id)
+  values ('00000000-0000-0000-0000-00000000a091', '00000000-0000-0000-0000-0000000029b1', pg_temp.m(), p_kind,
+          p_purpose, case when p_kind = 'cancellation' then 'issued' else 'open' end, 10, 10, '{}'::jsonb,
+          (select id from tmp_doc where k = p_cancels), (select id from tmp_doc where k = p_replaces))
+  returning id into v;
+  insert into tmp_doc values (p_k, v);
+end;
+$$;
+select pg_temp.doc('g1', 'credit_note', 'courses', null, null);
+select pg_temp.doc('g2', 'credit_note', 'courses', null, null);
+select pg_temp.doc('k1', 'credit_note', 'coordination', null, null);
+select pg_temp.doc('s1', 'cancellation', 'courses', 'g1', null);
+select pg_temp.doc('c1', 'credit_note', 'courses', null, 'g1');
+select pg_temp.doc('s2', 'cancellation', 'courses', 'c1', null);
+select pg_temp.doc('c2', 'credit_note', 'courses', null, 'c1');
 select is(
-  (billing_settings_for('00000000-0000-0000-0000-00000000a090')).number_scheme,
-  'sequential',
-  'Standard ist fortlaufend'
+  (select string_agg(regexp_replace(d.number, '^(G|GK)-\d{4}-\d{2}-', '\1-'), ' ' order by t.k)
+   from tmp_doc t join billing_documents d on d.id = t.id),
+  'G-0001-01 G-0001-02 G-0001 G-0002 GK-0001 G-0001-S1 G-0001-S2',
+  'Standard G-/GK-{YYYY}-{MM}-{NR:4}, Storno -S1/-S2 und Korrektur -01/-02 an der Originalnummer'
+);
+
+update company_billing_settings set issue_date_mode = 'last'
+where company_id = '00000000-0000-0000-0000-00000000a090';
+insert into billing_documents (company_id, trainer_id, month, kind, purpose, status, net, gross, snapshot)
+values ('00000000-0000-0000-0000-00000000a090', '00000000-0000-0000-0000-0000000029b2', pg_temp.m(), 'credit_note',
+        'courses', 'open', 5, 5, '{}'::jsonb);
+select is(
+  (select issue_date from billing_documents where company_id = '00000000-0000-0000-0000-00000000a090'
+   and trainer_id = '00000000-0000-0000-0000-0000000029b2' and kind = 'credit_note'),
+  (pg_temp.m() + interval '1 month' - interval '1 day')::date,
+  'Ausstellungsdatum „Letzter des Monats“'
+);
+
+select throws_ok(
+  $$ update company_billing_settings set number_tpl_credit = 'G-{YYYY}-{MM}'
+     where company_id = '00000000-0000-0000-0000-00000000a090' $$,
+  '23514', null, 'Vorlage ohne {NR} oder {ABRNR} wird abgelehnt'
 );
 
 select * from finish();

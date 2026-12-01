@@ -158,7 +158,7 @@ select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f091', 
 -- ── Ausstellen ──
 insert into tmp_inv (k, id) select 'inv', issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m());
 select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
-  'CY-' || to_char(pg_temp.m(), 'YYYY-MM') || '-BFCN', 'Nummer aus Präfix, Leistungsmonat und Firmenkürzel');
+  'CY-BFCN-' || to_char(pg_temp.m(), 'YYYY-MM'), 'Nummer aus Vorlage CY-{FK}-{YYYY}-{MM}');
 select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
   29.77::numeric, 'Betrag wird gespeichert');
 select is((select snapshot->'recipient'->>'name' from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
@@ -205,12 +205,12 @@ insert into tmp_inv (k, id) select 'storno', cancel_platform_invoice((select id 
 select is((select status from platform_invoices where id = (select id from tmp_inv where k = 'inv')), 'cancelled',
   'Original ist storniert');
 select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'storno')),
-  'CY-' || to_char(pg_temp.m(), 'YYYY-MM') || '-BFCN-S1', 'Stornorechnung erhält -S1');
+  'CY-BFCN-' || to_char(pg_temp.m(), 'YYYY-MM') || '-S1', 'Stornorechnung erhält -S1');
 select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'storno')), -29.77::numeric,
   'Stornorechnung mit negativem Betrag');
 insert into tmp_inv (k, id) select 'inv2', issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m());
 select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'inv2')),
-  'CY-' || to_char(pg_temp.m(), 'YYYY-MM') || '-BFCN-01', 'Neuausstellung nach Storno erhält -01');
+  'CY-BFCN-' || to_char(pg_temp.m(), 'YYYY-MM') || '-01', 'Neuausstellung nach Storno erhält -01');
 reset role;
 
 -- ── Gutschriften-Zählung (mehrfache Kurs-Gutschriften, KK-Fallback, Freigrenze vor Abzug) ──

@@ -10,7 +10,6 @@ import {
   CircleMinus,
   Clock,
   FileText,
-  Hash,
   Hourglass,
   Layers,
   MessageSquare,
@@ -50,6 +49,8 @@ import {
 import { formatEuro } from "@/lib/billingExport";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import type { BillingSettings, BillingSettingsInput } from "@/lib/creditNotes";
+import { issueDateFor } from "@/lib/numberTemplates";
+import { NumberTemplatesCard } from "@/components/settings/number-templates-card";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import { DEFAULT_PRICING, discountedFee } from "@/lib/platformInvoices";
 import { useCompanyPricingSummary } from "@/hooks/usePlatformInvoices";
@@ -379,7 +380,13 @@ export function BillingSettingsSection({ company }: { company: ManagedCompany })
           isAdmin && "lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]",
         )}
       >
-        <CreditColumn company={company} settings={settings} canEdit={canEdit} isAdmin={isAdmin} />
+        <CreditColumn
+          company={company}
+          settings={settings}
+          canEdit={canEdit}
+          isAdmin={isAdmin}
+          showCoordination={rules ? rules.coordination_enabled && rules.coordination_document === "own" : true}
+        />
         {isAdmin && rules && <ExtrasColumn companyId={company.id} rules={rules} />}
         {isAdmin && rules && <ProvisionColumn companyId={company.id} rules={rules} />}
       </div>
@@ -405,6 +412,12 @@ function settingsInput(s: BillingSettings): BillingSettingsInput {
     correction_admin_ids: s.correction_admin_ids,
     correction_coordinators: s.correction_coordinators,
     number_scheme: s.number_scheme,
+    number_tpl_credit: s.number_tpl_credit,
+    number_tpl_coordination: s.number_tpl_coordination,
+    number_tpl_statement: s.number_tpl_statement,
+    number_tpl_cancellation: s.number_tpl_cancellation,
+    number_tpl_correction: s.number_tpl_correction,
+    issue_date_mode: s.issue_date_mode,
   };
 }
 
@@ -440,22 +453,18 @@ function CreditColumn({
   settings,
   canEdit,
   isAdmin,
+  showCoordination,
 }: {
   company: ManagedCompany;
   settings: BillingSettings;
   canEdit: boolean;
   isAdmin: boolean;
+  showCoordination: boolean;
 }) {
   const save = useSaveBillingSettings(company.id);
   const { data: team } = useCompanyTeam(company.id, isAdmin);
   const feedback = useTransientSaveState();
   const [statementsDialog, setStatementsDialog] = useState(false);
-  const [prefixDraft, setPrefixDraft] = useState(settings.number_prefix);
-  const [prefixSynced, setPrefixSynced] = useState(settings.number_prefix);
-  if (prefixSynced !== settings.number_prefix) {
-    setPrefixSynced(settings.number_prefix);
-    setPrefixDraft(settings.number_prefix);
-  }
 
   async function patch(p: Partial<BillingSettingsInput>) {
     if (!canEdit) return;
@@ -477,13 +486,11 @@ function CreditColumn({
     void patch({ [key]: n });
   }
 
-  const prefixOk = /^[A-Z0-9]{1,8}$/.test(prefixDraft.trim());
-  const code = (prefixDraft.trim() || "GS").toUpperCase();
-  const now = new Date();
-  const example =
-    settings.number_scheme === "monthly"
-      ? `G-${code}-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-1234`
-      : `${code}-${now.getFullYear()}-00001`;
+  const lastMonth = new Date();
+  lastMonth.setDate(1);
+  lastMonth.setMonth(lastMonth.getMonth() - 1);
+  const issueExampleMonth = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, "0")}`;
+  const issueExampleMonthLabel = lastMonth.toLocaleDateString(intlLocale(), { month: "long" });
   const admins = (team ?? []).filter((m) => m.role === "company_admin");
   const selectedAdmins = settings.correction_admin_ids;
   const isSelected = (id: string) => selectedAdmins == null || selectedAdmins.includes(id);
@@ -568,66 +575,43 @@ function CreditColumn({
             }
           />
           <Row
-            icon={Hash}
-            title={T.prefixTitle}
-            desc={
-              prefixOk ? (
-                <>
-                  {fill(T.prefixDesc, { example: "" })}
-                  <b className="font-semibold text-foreground">{example}</b>
-                </>
-              ) : (
-                <span className="text-destructive">{T.prefixInvalid}</span>
-              )
-            }
-            control={
-              <span className="inline-flex h-8 w-24 items-center rounded-lg border border-input bg-card px-2 text-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-                <input
-                  id="billing-prefix"
-                  aria-label={T.prefixTitle}
-                  value={prefixDraft}
-                  maxLength={8}
-                  disabled={!canEdit}
-                  onChange={(e) => setPrefixDraft(e.target.value.toUpperCase())}
-                  onBlur={() => {
-                    const v = prefixDraft.trim().toUpperCase();
-                    if (v !== settings.number_prefix && /^[A-Z0-9]{1,8}$/.test(v)) void patch({ number_prefix: v });
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                  }}
-                  className="w-full min-w-0 bg-transparent font-semibold tracking-wide outline-none"
-                />
-              </span>
-            }
+            icon={CalendarDays}
+            title={T.issueDateTitle}
+            desc={fill(T.issueDateDesc, {
+              month: issueExampleMonthLabel,
+              date:
+                settings.issue_date_mode === "created"
+                  ? T.issueDateCreatedExample
+                  : formatDateDE(issueDateFor(settings.issue_date_mode, issueExampleMonth, "")),
+            })}
           >
             <div
               role="radiogroup"
-              aria-label={T.schemeLabel}
+              aria-label={T.issueDateTitle}
+              data-testid="billing-issue-date"
               className="inline-flex flex-wrap gap-0.5 rounded-[9px] border border-border bg-muted p-[2px]"
             >
-              {(["sequential", "monthly"] as const).map((v) => (
+              {(["last", "first", "created"] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
                   role="radio"
-                  aria-checked={settings.number_scheme === v}
+                  aria-checked={settings.issue_date_mode === v}
                   disabled={!canEdit || save.isPending}
                   onClick={() => {
-                    if (settings.number_scheme !== v) void patch({ number_scheme: v });
+                    if (settings.issue_date_mode !== v) void patch({ issue_date_mode: v });
                   }}
                   className={cn(
                     "cursor-pointer rounded-[7px] px-2.5 py-0.5 text-xs font-semibold disabled:cursor-default",
-                    settings.number_scheme === v
+                    settings.issue_date_mode === v
                       ? "bg-card text-foreground shadow-sm ring-1 ring-border"
                       : "text-muted-foreground",
                   )}
                 >
-                  {v === "sequential" ? T.schemeSequential : T.schemeMonthly}
+                  {v === "last" ? T.issueDateLast : v === "first" ? T.issueDateFirst : T.issueDateCreated}
                 </button>
               ))}
             </div>
-            {settings.number_scheme === "monthly" && <p className="mt-1 text-xs text-muted-foreground">{T.schemeMonthlyHint}</p>}
           </Row>
           <Row
             icon={FileText}
@@ -654,6 +638,14 @@ function CreditColumn({
           />
         </div>
       </section>
+
+      <NumberTemplatesCard
+        companyId={company.id}
+        settings={settings}
+        settingsInput={settingsInput}
+        canEdit={canEdit}
+        showCoordination={showCoordination}
+      />
 
       {isAdmin && (
         <section data-testid="billing-mails">
