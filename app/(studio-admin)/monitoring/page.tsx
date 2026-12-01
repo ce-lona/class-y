@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCheck, Download, MessageSquare, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, CheckCheck, Download, MessageSquare, Sparkles } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -173,7 +173,7 @@ function CoursesView() {
   const filteredRows = [...list.filtered].sort(
     (a, b) => (a.status === "overdue" ? 0 : 1) - (b.status === "overdue" ? 0 : 1),
   );
-  const colCount = multiStudio ? 6 : 5;
+  const colCount = multiStudio ? 7 : 6;
 
   return (
     <ListPage width={1200}>
@@ -212,13 +212,14 @@ function CoursesView() {
           ) : isError ? (
             <p className="text-sm text-destructive">{t.common.error}</p>
           ) : (
-            <ListTable minWidth={multiStudio ? 940 : 800} testId="monitoring-list">
+            <ListTable minWidth={multiStudio ? 1010 : 870} testId="monitoring-list">
               <colgroup>
                 <col className="w-[52px]" />
                 <col className="w-[150px]" />
                 <col />
                 {multiStudio && <col className="w-[16%]" />}
                 <col className="w-[22%]" />
+                <col className="w-[70px]" />
                 <col className="w-[210px]" />
               </colgroup>
               <thead>
@@ -239,6 +240,7 @@ function CoursesView() {
                     <ListTh filter={<ColumnFilter list={list} column="studio" />}>{t.monitoring.colStudio}</ListTh>
                   )}
                   <ListTh filter={<ColumnFilter list={list} column="trainer" />}>{t.monitoring.colTrainer}</ListTh>
+                  <ListTh>{t.monitoring.colParticipants}</ListTh>
                   <ListTh filter={<ColumnFilter list={list} column="status" />}>{t.monitoring.colStatus}</ListTh>
                 </tr>
               </thead>
@@ -283,12 +285,20 @@ function CoursesView() {
               const chosen = (rows ?? []).filter((r) => selected.includes(r.row_key));
               downloadCsv(
                 `kurse-${range.from}-${range.to}`,
-                [t.monitoring.colDate, t.monitoring.colCourse, t.monitoring.colStudio, t.monitoring.colTrainer, t.monitoring.colStatus],
+                [
+                  t.monitoring.colDate,
+                  t.monitoring.colCourse,
+                  t.monitoring.colStudio,
+                  t.monitoring.colTrainer,
+                  t.monitoring.colParticipants,
+                  t.monitoring.colStatus,
+                ],
                 chosen.map((r) => [
                   formatCourseDateCell(r),
                   r.course_type_name,
                   r.studio_name,
                   r.trainer_name || r.trainer_email,
+                  r.participant_count ?? "",
                   t.monitoring.status[r.status],
                 ]),
               );
@@ -303,7 +313,7 @@ function CoursesView() {
   );
 }
 
-/** Eine Kurszeile, 53px hoch; Notizen und „eingetragen von“ stehen im Tooltip des Kursnamens. */
+/** Eine Kurszeile, 53px hoch; Notizen und „eingetragen von“ stehen einzeilig gekürzt hinter dem Kursnamen, vollständig im Tooltip. */
 function CourseRow({
   row,
   multiStudio,
@@ -357,12 +367,6 @@ function CourseRow({
               {t.trainer.adHocBadge}
             </Badge>
           )}
-          {row.participant_count != null && (
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">
-              <Users className="size-3" />
-              {fillTemplate(t.courses.participantsShort, { count: row.participant_count })}
-            </span>
-          )}
           {row.review_status === "pending" && (
             <Badge className="shrink-0 bg-warning-bg text-[11px] text-warning">{t.courses.reviewPendingBadge}</Badge>
           )}
@@ -372,10 +376,10 @@ function CourseRow({
             </Badge>
           )}
           {details && (
-            <MessageSquare
-              className="size-3.5 shrink-0 text-muted-foreground"
-              aria-label={t.listSchema.courses.notesHint}
-            />
+            <span className="ml-1 flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
+              <MessageSquare className="size-3.5 shrink-0" aria-label={t.listSchema.courses.notesHint} />
+              <span className="min-w-0 truncate">{details}</span>
+            </span>
           )}
         </span>
       </ListCell>
@@ -397,6 +401,7 @@ function CourseRow({
           </span>
         </span>
       </ListCell>
+      <ListCell className="text-muted-foreground tabular-nums">{row.participant_count ?? ""}</ListCell>
       <ListCell>
         <span className="flex min-w-0 items-center gap-1.5">
           <StatusTag color={STATUS_COLOR[row.status]}>{t.monitoring.status[row.status]}</StatusTag>

@@ -1331,6 +1331,7 @@ export const en: Messages = {
     colCourse: "Class",
     colStudio: "Studio",
     colTrainer: "Trainer",
+    colParticipants: "Part.",
     colStatus: "Status",
     colCompleted: "Logged",
     colOverdue: "Overdue",

@@ -1331,6 +1331,7 @@ export const de = {
     colCourse: "Kurs",
     colStudio: "Studio",
     colTrainer: "Trainer:in",
+    colParticipants: "TN",
     colStatus: "Status",
     colCompleted: "Erfasst",
     colOverdue: "Überfällig",
