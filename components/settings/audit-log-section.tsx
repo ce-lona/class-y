@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
 import { PILL_ACTIVE, PILL_ACTIVE_COUNT } from "@/lib/pillStyles";
 
-const AREAS: AuditArea[] = ["contract", "plan", "course_type", "permissions", "team", "billing", "studio", "platform"];
+const AREAS: AuditArea[] = ["contract", "plan", "course_type", "course", "permissions", "team", "billing", "studio", "platform"];
 
 type RangeKey = "all" | "7d" | "30d" | "12m" | "custom";
 const RANGES: RangeKey[] = ["all", "7d", "30d", "12m", "custom"];

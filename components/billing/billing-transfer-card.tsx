@@ -16,6 +16,7 @@ import { fillTemplate as fill, todayISO } from "@/lib/format";
 import {
   buildPaymentRun,
   buildSepaXml,
+  logPaymentExport,
   nextBusinessDay,
   paymentCsvRows,
   type PaymentTransfer,
@@ -92,6 +93,11 @@ export function BillingTransferCard({
   }
   const fileMonth = month.slice(0, 7);
 
+  // Verlauf: Fehler beim Protokollieren halten den Download nicht auf.
+  function logExport(format: "sepa" | "csv", execution?: string) {
+    logPaymentExport(company.id, month, format, run.transfers.length, run.total, execution).catch(() => {});
+  }
+
   function onXml() {
     if (!rules?.payer_iban || !rules.payer_name) return;
     const content = buildSepaXml({
@@ -103,6 +109,7 @@ export function BillingTransferCard({
       reference,
     });
     downloadFile(content, fill(P.fileXml, { month: fileMonth }), "application/xml");
+    logExport("sepa", executionDate);
     setSepaOpen(false);
     setExportedFor(month);
     setMarkedCount(null);
@@ -110,6 +117,7 @@ export function BillingTransferCard({
 
   function onCsv() {
     downloadCsv(fill(P.fileCsv, { month: fileMonth }), [...P.csvHeader], paymentCsvRows(run.transfers, reference));
+    logExport("csv");
     setExportedFor(month);
     setMarkedCount(null);
   }

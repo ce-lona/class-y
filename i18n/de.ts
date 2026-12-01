@@ -175,6 +175,7 @@ export const de = {
       contract: "Vereinbarung",
       plan: "Kursplan",
       course_type: "Kurstyp",
+      course: "Kurs",
       permissions: "Rechte",
       team: "Personal",
       billing: "Abrechnung",

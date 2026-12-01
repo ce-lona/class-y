@@ -4,6 +4,7 @@ export type AuditArea =
   | "contract"
   | "plan"
   | "course_type"
+  | "course"
   | "permissions"
   | "team"
   | "billing"

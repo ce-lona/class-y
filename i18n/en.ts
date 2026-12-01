@@ -178,6 +178,7 @@ export const en: Messages = {
       contract: "Agreement",
       plan: "Class schedule",
       course_type: "Class type",
+      course: "Class",
       permissions: "Permissions",
       team: "Staff",
       billing: "Billing",

@@ -104,6 +104,27 @@ export async function markDocumentsPaid(companyId: string, documentIds: string[]
   return Number(data ?? 0);
 }
 
+/** Verlauf: SEPA-Datei bzw. CSV wurde erstellt (die Datei selbst entsteht im Browser). */
+export async function logPaymentExport(
+  companyId: string,
+  month: string,
+  format: "sepa" | "csv",
+  count: number,
+  total: number,
+  executionDate?: string,
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("log_billing_payment_export", {
+    target_company_id: companyId,
+    p_month: `${month.slice(0, 7)}-01`,
+    p_format: format,
+    p_count: count,
+    p_total: total,
+    p_execution_date: executionDate ?? null,
+  });
+  if (error) throw error;
+}
+
 const CURRENT_CREDIT = new Set(["open", "approved", "auto_approved", "correction_requested"]);
 
 /** Entscheidet je Beleg, ob er in die Datei kommt, und bildet eine Überweisung je Person. */
