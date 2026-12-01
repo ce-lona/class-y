@@ -60,6 +60,15 @@ interface Task {
   hint?: string;
   href?: string;
   onClick?: () => void;
+  /** Betrifft der Punkt genau eine Firma, wird sie vor dem Öffnen als aktive Firma gewählt. */
+  companyId?: string;
+}
+
+/** Die eine Firma, auf die sich alle Einträge beziehen; sonst undefined. */
+function singleCompany(ids: (string | null | undefined)[]): string | undefined {
+  const unique = new Set(ids);
+  const [only] = unique;
+  return unique.size === 1 && only ? only : undefined;
 }
 
 const toneClass: Record<Task["tone"], string> = {
@@ -121,6 +130,7 @@ export default function CompaniesPage() {
   const { data: supportPages, isLoading: supportLoading } = useSupportInbox(supportQuery, enabled);
   const { data: supportCounts } = useSupportInboxCounts({ state: "open", search: "" }, enabled);
   const pins = useCompanyStore((s) => s.pinnedCompanyIds);
+  const selectCompany = useCompanyStore((s) => s.selectCompany);
   const [filter, setFilter] = useState<OverviewFilter>("all");
   const [search, setSearch] = useState("");
   const [monthAgo] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString());
@@ -217,6 +227,7 @@ export default function CompaniesPage() {
       }),
       hint: readyInvoices.map((r) => r.company_name).join(", "),
       href: "/platform-invoices",
+      companyId: singleCompany(readyInvoices.map((r) => r.company_id)),
     });
   if (noPricing.length)
     tasks.push({
@@ -226,6 +237,7 @@ export default function CompaniesPage() {
       title: fillTemplate(noPricing.length === 1 ? P.taskNoPricingOne : P.taskNoPricing, { count: noPricing.length }),
       hint: noPricing.map((r) => r.company_name).join(", "),
       href: noPricing.length === 1 ? `/companies/${noPricing[0].company_id}` : "/platform-invoices",
+      companyId: singleCompany(noPricing.map((r) => r.company_id)),
     });
   if (openCorrections.length)
     tasks.push({
@@ -237,6 +249,7 @@ export default function CompaniesPage() {
       }),
       hint: openCorrections[0].message,
       href: "/platform-invoices",
+      companyId: singleCompany(openCorrections.map((r) => r.company_id)),
     });
   if (newWithoutStudio.length)
     tasks.push({
@@ -248,6 +261,7 @@ export default function CompaniesPage() {
       ...(newWithoutStudio.length === 1
         ? { href: `/companies/${newWithoutStudio[0].id}` }
         : { onClick: () => showCompanies("new") }),
+      companyId: singleCompany(newWithoutStudio.map((c) => c.id)),
     });
   if (inDeletion.length)
     tasks.push({
@@ -259,6 +273,7 @@ export default function CompaniesPage() {
         .map((c) => `${c.name} · ${formatDateDE(c.deletion_scheduled_for!.slice(0, 10))}`)
         .join(", "),
       ...(inDeletion.length === 1 ? { href: `/companies/${inDeletion[0].id}` } : { onClick: () => showCompanies("deletion") }),
+      companyId: singleCompany(inDeletion.map((c) => c.id)),
     });
 
   // Support
@@ -358,7 +373,11 @@ export default function CompaniesPage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         {task.href ? (
-                          <Link href={task.href} className={titleClass}>
+                          <Link
+                            href={task.href}
+                            className={titleClass}
+                            onClick={task.companyId ? () => selectCompany(task.companyId!) : undefined}
+                          >
                             {task.title}
                           </Link>
                         ) : (
