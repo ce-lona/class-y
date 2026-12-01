@@ -12,6 +12,15 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Einstellungen › Speicherverhalten vereinheitlichen (2026-12-01)
+
+- Ziel: Einheitliches Speicherverhalten in den Company-Admin-Einstellungen (`/settings`): Rechte der Kurskoordination direkt speichern, Verlassen-Warnung für alle Firmendaten-Kacheln & Tab-Wechsel, vorübergehendes Auto-Save-Häkchen.
+- [x] `StudioAdminPermissionsCard` speichert Änderungen sofort mit optimistischem Update und `✓`-Feedback (ohne Speichern-Button); `useStudioAdminPermissions` / `useCourseSettings` aktualisieren Query-Cache direkt (`setQueryData`).
+- [x] `useUnsavedChangesWarning` fängt zusätzlich `[data-unsaved-guard]` (Einstellungs-Tabs) ab; `CompanyBentoSection` schützt alle 4 Kacheln inkl. Wechsel zwischen Kacheln; Hinweis in `i18n/{de,en}-invoices.ts` allgemein formuliert.
+- [x] `useTransientSaveState`: `✓`-Badge in Kurskoordination, Kurserfassung und Abrechnung blendet sich nach 3 s automatisch wieder aus.
+- [x] E2E `e2e/settings-save.spec.ts` ergänzt; `typecheck` & `eslint` grün.
+- [ ] Commit, Push & CI prüfen.
+
 ## Trainer › Start am Handy (2026-12-01)
 
 - Ziel: Prototyp `design/prototypes/trainer-start-mobil.html` (Artifact https://claude.ai/artifact/BRFXq1D3beSWPd1b45GVJf,

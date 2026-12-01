@@ -37,6 +37,7 @@ import { useBillingSettings, useSaveBillingSettings } from "@/hooks/useCreditNot
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { useStudios } from "@/hooks/useStudios";
 import { useCompanyTeam } from "@/hooks/useTeam";
+import { useTransientSaveState, type TransientSaveState } from "@/hooks/useTransientSaveState";
 import {
   DEDUCTION_MAX,
   PROVISION_DAYS,
@@ -329,20 +330,21 @@ function Modal({
   );
 }
 
-function SaveState({ state }: { state: "idle" | "saved" | string }) {
-  if (state === "idle") return null;
-  if (state === "saved") {
+function SaveState({ state }: { state: TransientSaveState }) {
+  if (state.status === "idle") return null;
+  if (state.status === "saved") {
     return (
       <span
+        key={state.seq}
         title={T.saved}
         aria-label={T.saved}
-        className="inline-flex items-center rounded-full bg-success-bg px-1.5 py-0.5 text-success"
+        className="inline-flex items-center rounded-full bg-success-bg px-1.5 py-0.5 text-success animate-in fade-in duration-150"
       >
         <Check className="size-3" />
       </span>
     );
   }
-  return <span className="text-xs text-destructive">{state}</span>;
+  return <span className="text-xs text-destructive">{state.message}</span>;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -446,7 +448,7 @@ function CreditColumn({
 }) {
   const save = useSaveBillingSettings(company.id);
   const { data: team } = useCompanyTeam(company.id, isAdmin);
-  const [state, setState] = useState<"idle" | "saved" | string>("idle");
+  const feedback = useTransientSaveState();
   const [statementsDialog, setStatementsDialog] = useState(false);
   const [prefixDraft, setPrefixDraft] = useState(settings.number_prefix);
   const [prefixSynced, setPrefixSynced] = useState(settings.number_prefix);
@@ -457,19 +459,19 @@ function CreditColumn({
 
   async function patch(p: Partial<BillingSettingsInput>) {
     if (!canEdit) return;
-    setState("idle");
+    feedback.markPending();
     try {
       await save.mutateAsync({ ...settingsInput(settings), ...p });
-      setState("saved");
+      feedback.markSaved();
     } catch (err) {
-      setState(errorText(err));
+      feedback.markError(errorText(err));
     }
   }
 
   function commitNumber(key: "run_day" | "review_days" | "payment_days", raw: string, min: number, max: number) {
     const n = Number(raw.trim());
     if (!Number.isInteger(n) || n < min || n > max) {
-      setState(fill(T.numberInvalid, { min, max }));
+      feedback.markError(fill(T.numberInvalid, { min, max }));
       return;
     }
     void patch({ [key]: n });
@@ -505,7 +507,7 @@ function CreditColumn({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <section data-testid="billing-credit">
-        <SectionLabel extra={<SaveState state={state} />}>{T.sectionCredit}</SectionLabel>
+        <SectionLabel extra={<SaveState state={feedback.state} />}>{T.sectionCredit}</SectionLabel>
         <div className="rounded-xl border border-border bg-card">
           <Row
             icon={Repeat}
@@ -737,17 +739,17 @@ function CreditColumn({
 function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingRules }) {
   const save = useSaveBillingRules(companyId);
   const prices = useEffectivePrices(companyId, true);
-  const [state, setState] = useState<"idle" | "saved" | string>("idle");
+  const feedback = useTransientSaveState();
   const [deductionDialog, setDeductionDialog] = useState(false);
   const [deductionCheck, setDeductionCheck] = useState(false);
 
   async function patch(input: BillingRulesInput) {
-    setState("idle");
+    feedback.markPending();
     try {
       await save.mutateAsync({ current: rules, input });
-      setState("saved");
+      feedback.markSaved();
     } catch (err) {
-      setState(errorText(err));
+      feedback.markError(errorText(err));
     }
   }
 
@@ -755,7 +757,7 @@ function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingR
     const n = parseRateAmount(raw);
     const max = key === "deduction_amount" ? DEDUCTION_MAX : 100000;
     if (!Number.isFinite(n) || n < 0 || n > max) {
-      setState(
+      feedback.markError(
         key === "deduction_amount"
           ? fill(t.billingBlocks.deduction.amountInvalid, { max: formatEuro(DEDUCTION_MAX) })
           : t.billingBlocks.deduction.minInvalid,
@@ -775,7 +777,7 @@ function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingR
 
   return (
     <section className="min-w-0" data-testid="billing-extras">
-      <SectionLabel extra={<span className="inline-flex items-center gap-2">{T.adminsOnly} <SaveState state={state} /></span>}>
+      <SectionLabel extra={<span className="inline-flex items-center gap-2">{T.adminsOnly} <SaveState state={feedback.state} /></span>}>
         {T.sectionExtras}
       </SectionLabel>
       <div className="rounded-xl border border-border bg-card">
@@ -810,7 +812,7 @@ function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingR
                     maxLength={60}
                     onCommit={(v) => {
                       if (v.trim()) void patch({ deduction_label: v.trim() });
-                      else setState(t.billingBlocks.deduction.labelRequired);
+                      else feedback.markError(t.billingBlocks.deduction.labelRequired);
                     }}
                   />
                 </label>
@@ -1264,19 +1266,19 @@ function ProvisionColumn({ companyId, rules }: { companyId: string; rules: Billi
   const deleteRule = useDeleteProvisionRule(companyId);
   const { data: studios } = useStudios(companyId);
   const { data: courseTypes } = useCourseTypes(companyId, { approvedOnly: true });
-  const [state, setState] = useState<"idle" | "saved" | string>("idle");
+  const feedback = useTransientSaveState();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pickFormat, setPickFormat] = useState(false);
   const multi = (studios ?? []).length > 1;
   const studioList = multi ? studios ?? [] : [];
 
   async function patchRules(input: BillingRulesInput) {
-    setState("idle");
+    feedback.markPending();
     try {
       await save.mutateAsync({ current: rules, input });
-      setState("saved");
+      feedback.markSaved();
     } catch (err) {
-      setState(errorText(err));
+      feedback.markError(errorText(err));
     }
   }
 
@@ -1295,14 +1297,14 @@ function ProvisionColumn({ companyId, rules }: { companyId: string; rules: Billi
     if (!draft) return;
     const threshold = parseThreshold(draft.threshold);
     if (threshold === "invalid" || (draft.kind === "window" && threshold == null)) {
-      setState(T.provisionThresholdInvalid);
+      feedback.markError(T.provisionThresholdInvalid);
       return;
     }
     const studiosInput: Record<string, number | null> = {};
     for (const st of studioList) {
       const v = parseThreshold(draft.studios[st.id] ?? "");
       if (v === "invalid") {
-        setState(T.provisionThresholdInvalid);
+        feedback.markError(T.provisionThresholdInvalid);
         return;
       }
       studiosInput[st.id] = v;
@@ -1311,13 +1313,13 @@ function ProvisionColumn({ companyId, rules }: { companyId: string; rules: Billi
     let end: string | null = null;
     if (draft.kind === "window" && (draft.start || draft.end)) {
       if (!TIME_RE.test(draft.start) || !TIME_RE.test(draft.end) || draft.start >= draft.end) {
-        setState(T.provisionTimesInvalid);
+        feedback.markError(T.provisionTimesInvalid);
         return;
       }
       start = draft.start;
       end = draft.end === "24:00" ? "00:00" : draft.end;
     }
-    setState("idle");
+    feedback.markPending();
     try {
       await saveRule.mutateAsync({
         id: draft.id,
@@ -1331,9 +1333,9 @@ function ProvisionColumn({ companyId, rules }: { companyId: string; rules: Billi
         studios: studiosInput,
       });
       setDraft(null);
-      setState("saved");
+      feedback.markSaved();
     } catch (err) {
-      setState(errorText(err));
+      feedback.markError(errorText(err));
     }
   }
 
@@ -1495,7 +1497,7 @@ function ProvisionColumn({ companyId, rules }: { companyId: string; rules: Billi
 
   return (
     <section className="min-w-0" data-testid="billing-provision">
-      <SectionLabel extra={<SaveState state={state} />}>&nbsp;</SectionLabel>
+      <SectionLabel extra={<SaveState state={feedback.state} />}>&nbsp;</SectionLabel>
       <div className="rounded-xl border border-border bg-card">
         <Row
           id="sec-provision"
@@ -1523,7 +1525,7 @@ function ProvisionColumn({ companyId, rules }: { companyId: string; rules: Billi
                   onCommit={(v) => {
                     const n = parseRateAmount(v);
                     if (Number.isFinite(n) && n >= 0 && n <= 1000) void patchRules({ provision_amount: n });
-                    else setState(t.billingBlocks.provision.amountInvalid);
+                    else feedback.markError(t.billingBlocks.provision.amountInvalid);
                   }}
                 />
               </div>

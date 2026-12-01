@@ -354,8 +354,25 @@ export function CompanyBentoSection({
     });
   }, [fullCompany, rules, company.name, bankForm]);
 
-  // Bank-Kachel im Bearbeiten-Modus mit Änderungen: beim Verlassen (Tab schließen, Link) nachfragen.
-  useUnsavedChangesWarning(editingTile === "bank" && bankForm.formState.isDirty, B.unsavedChanges);
+  // Kachel im Bearbeiten-Modus mit Änderungen: beim Verlassen (Tab schließen, Link, Einstellungs-Tab, andere Kachel) nachfragen.
+  const hasUnsavedChanges =
+    (editingTile === "address" && addrForm.formState.isDirty) ||
+    (editingTile === "legal" && legalForm.formState.isDirty) ||
+    (editingTile === "tax" && taxForm.formState.isDirty) ||
+    (editingTile === "bank" && bankForm.formState.isDirty);
+  useUnsavedChangesWarning(hasUnsavedChanges, B.unsavedChanges);
+
+  function openTile(next: Exclude<ActiveTile, null>) {
+    if (hasUnsavedChanges) {
+      if (!window.confirm(B.unsavedChanges)) return;
+      if (editingTile === "address") addrForm.reset();
+      else if (editingTile === "legal") legalForm.reset();
+      else if (editingTile === "tax") taxForm.reset();
+      else if (editingTile === "bank") bankForm.reset();
+    }
+    setSavedTile(null);
+    setEditingTile(next);
+  }
 
   async function onSaveBank(values: BankForm) {
     setSavedTile(null);
@@ -575,10 +592,7 @@ export function CompanyBentoSection({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setSavedTile(null);
-                  setEditingTile("address");
-                }}
+                onClick={() => openTile("address")}
                 className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />
@@ -703,10 +717,7 @@ export function CompanyBentoSection({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setSavedTile(null);
-                  setEditingTile("legal");
-                }}
+                onClick={() => openTile("legal")}
                 className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />
@@ -873,10 +884,7 @@ export function CompanyBentoSection({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setSavedTile(null);
-                  setEditingTile("tax");
-                }}
+                onClick={() => openTile("tax")}
                 className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />
@@ -993,10 +1001,7 @@ export function CompanyBentoSection({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setSavedTile(null);
-                  setEditingTile("bank");
-                }}
+                onClick={() => openTile("bank")}
                 className="h-8 gap-1 px-3 text-sm"
               >
                 <Pencil className="size-3" />

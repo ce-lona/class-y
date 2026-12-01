@@ -4,8 +4,9 @@ import { useEffect } from "react";
 
 /**
  * Warnt vor dem Verlassen mit ungespeicherten Änderungen, solange `active` gilt: Tab schließen/neu
- * laden (beforeunload, Browser-Text) und Klicks auf interne Links (Rückfrage mit `message`).
- * Der App Router hat keine Navigations-Events; Links fangen wir deshalb in der Capture-Phase ab.
+ * laden (beforeunload, Browser-Text), Klicks auf interne Links und Klicks auf geschützte
+ * Navigations-Buttons (`data-unsaved-guard`, z. B. Einstellungs-Tabs).
+ * Der App Router hat keine Navigations-Events; Klicks fangen wir deshalb in der Capture-Phase ab.
  */
 export function useUnsavedChangesWarning(active: boolean, message: string) {
   useEffect(() => {
@@ -16,7 +17,16 @@ export function useUnsavedChangesWarning(active: boolean, message: string) {
     }
     function onClick(e: MouseEvent) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const link = (e.target as Element | null)?.closest?.("a[href]");
+      const target = e.target as Element | null;
+      const guarded = target?.closest?.("[data-unsaved-guard]");
+      if (guarded) {
+        if (!window.confirm(message)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
+      const link = target?.closest?.("a[href]");
       if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin) return;

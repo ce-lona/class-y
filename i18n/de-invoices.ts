@@ -421,5 +421,5 @@ export const companyBentoDe = {
   separatePayerSummary: "Separates Auszahlungskonto: {iban}",
   separatePayerHeading: "Abweichendes Auszahlungskonto (SEPA)",
   payerNotSaved: "Auftraggeberkonto für Überweisungen noch nicht gespeichert. Haken „Auch als Auftraggeberkonto …“ setzen und speichern.",
-  unsavedChanges: "Die Änderungen am Bankkonto sind noch nicht gespeichert. Seite trotzdem verlassen?",
+  unsavedChanges: "Die Änderungen sind noch nicht gespeichert. Seite trotzdem verlassen?",
 } as const;

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Check } from "lucide-react";
 import { useCourseSettings, useSaveCourseSettings } from "@/hooks/useCourseSettings";
+import { useTransientSaveState } from "@/hooks/useTransientSaveState";
 import { DEFAULT_OPEN_SLOT_LABEL, type CourseSettings, type ParticipantsMode } from "@/lib/courseSettings";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
@@ -61,8 +62,7 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
   const { data: saved, isLoading } = useCourseSettings(companyId);
   const save = useSaveCourseSettings(companyId);
   const [optimistic, setOptimistic] = useState<CourseSettings | null>(null);
-  const [justSaved, setJustSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const feedback = useTransientSaveState();
   // Bezeichnung offener Kursslots: tippen lokal, gespeichert beim Verlassen des Felds.
   const [labelDraft, setLabelDraft] = useState<string | null>(null);
 
@@ -76,16 +76,15 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
     if (!canEdit) return;
     const next: CourseSettings = { ...current, ...patch };
     setOptimistic(next);
-    setError(null);
-    setJustSaved(false);
+    feedback.markPending();
     try {
       await save.mutateAsync(next);
       setOptimistic(null);
-      setJustSaved(true);
+      feedback.markSaved();
     } catch (err) {
       console.error(err);
       setOptimistic(null);
-      setError(T.saveError);
+      feedback.markError(T.saveError);
     }
   }
 
@@ -101,13 +100,14 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
   ] as const;
 
   const saveState =
-    error ? (
-      <span className="text-xs text-destructive">{error}</span>
-    ) : justSaved ? (
+    feedback.state.status === "error" ? (
+      <span className="text-xs text-destructive">{feedback.state.message}</span>
+    ) : feedback.state.status === "saved" ? (
       <span
+        key={feedback.state.seq}
         title={T.saved}
         aria-label={T.saved}
-        className="inline-flex items-center rounded-full bg-success-bg px-1.5 py-0.5 text-success"
+        className="inline-flex items-center rounded-full bg-success-bg px-1.5 py-0.5 text-success animate-in fade-in duration-150"
       >
         <Check className="size-3" />
       </span>

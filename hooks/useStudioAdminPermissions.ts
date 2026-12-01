@@ -18,7 +18,8 @@ export function useSetStudioAdminPermissions(companyId: string) {
   return useMutation({
     mutationFn: (permissions: StudioAdminPermissions) =>
       setStudioAdminPermissions(companyId, permissions),
-    onSuccess: () => {
+    onSuccess: (_data, permissions) => {
+      queryClient.setQueryData(["studio-admin-permissions", companyId], permissions);
       queryClient.invalidateQueries({ queryKey: ["studio-admin-permissions", companyId] });
     },
   });

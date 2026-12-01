@@ -143,6 +143,7 @@ function SettingsContent() {
                 key={key}
                 type="button"
                 aria-current={selected ? "page" : undefined}
+                data-unsaved-guard={!selected ? "" : undefined}
                 onClick={() => router.replace(`/settings?section=${key}`, { scroll: false })}
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors",

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, ShieldCheck } from "lucide-react";
 import {
   useSetStudioAdminPermissions,
   useStudioAdminPermissions,
 } from "@/hooks/useStudioAdminPermissions";
+import { useTransientSaveState } from "@/hooks/useTransientSaveState";
 import type { PermissionLevel, StudioAdminPermissions } from "@/lib/studioAdminPermissions";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
@@ -31,30 +31,39 @@ function LevelPicker<L extends PermissionLevel>({
   onChange: (next: L) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={name} className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
-      {levels.map((level) => (
-        <button
-          key={level}
-          type="button"
-          role="radio"
-          aria-checked={value === level}
-          disabled={disabled}
-          onClick={() => onChange(level)}
-          className={cn(
-            "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-default",
-            value === level
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground enabled:hover:text-foreground"
-          )}
-        >
-          {levelLabels[level]}
-        </button>
-      ))}
+    <div
+      role="radiogroup"
+      aria-label={name}
+      className="inline-flex shrink-0 flex-wrap gap-0.5 rounded-[9px] border border-border bg-muted p-[2px]"
+    >
+      {levels.map((level) => {
+        const selected = value === level;
+        return (
+          <button
+            key={level}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            disabled={disabled}
+            onClick={() => {
+              if (!selected) onChange(level);
+            }}
+            className={cn(
+              "rounded-[7px] px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-default",
+              selected
+                ? "bg-card text-foreground shadow-sm ring-1 ring-border"
+                : "text-muted-foreground enabled:hover:text-foreground",
+            )}
+          >
+            {levelLabels[level]}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-/** Einstellungen → Konfiguration: Company-Admins legen fest, was Studio-Admins dürfen. */
+/** Einstellungen → Firma: Company-Admins legen fest, was Kurskoordinator:innen dürfen (speichert direkt). */
 export function StudioAdminPermissionsCard({
   companyId,
   canEdit,
@@ -64,34 +73,28 @@ export function StudioAdminPermissionsCard({
 }) {
   const { data: saved, isLoading } = useStudioAdminPermissions(companyId);
   const save = useSetStudioAdminPermissions(companyId);
-  const [draft, setDraft] = useState<StudioAdminPermissions | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [optimistic, setOptimistic] = useState<StudioAdminPermissions | null>(null);
+  const feedback = useTransientSaveState();
 
   if (isLoading || !saved) {
     return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
   }
 
-  const current = draft ?? saved;
-  const dirty =
-    draft !== null &&
-    (draft.course_types !== saved.course_types ||
-      draft.contracts !== saved.contracts ||
-      draft.billing !== saved.billing);
+  const current = optimistic ?? saved;
 
-  function update(patch: Partial<StudioAdminPermissions>) {
-    setMessage(null);
-    setDraft({ ...current, ...patch });
-  }
-
-  async function handleSave() {
-    if (!draft) return;
+  async function applyChange(patch: Partial<StudioAdminPermissions>) {
+    if (!canEdit) return;
+    const next: StudioAdminPermissions = { ...current, ...patch };
+    setOptimistic(next);
+    feedback.markPending();
     try {
-      await save.mutateAsync(draft);
-      setDraft(null);
-      setMessage(t.roleModel.permissionsSaved);
+      await save.mutateAsync(next);
+      setOptimistic(null);
+      feedback.markSaved();
     } catch (error) {
       console.error(error);
-      setMessage(t.roleModel.permissionsError);
+      setOptimistic(null);
+      feedback.markError(t.roleModel.permissionsError);
     }
   }
 
@@ -111,10 +114,24 @@ export function StudioAdminPermissionsCard({
   return (
     <div className="space-y-4" data-testid="studio-admin-permissions">
       <div>
-        <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-          <ShieldCheck className="size-5 text-primary" />
-          <span>{t.roleModel.permissionsTitle}</span>
-        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
+            <ShieldCheck className="size-5 text-primary" />
+            <span>{t.roleModel.permissionsTitle}</span>
+          </h2>
+          {feedback.state.status === "error" ? (
+            <span className="text-xs text-destructive">{feedback.state.message}</span>
+          ) : feedback.state.status === "saved" ? (
+            <span
+              key={feedback.state.seq}
+              title={t.roleModel.permissionsSaved}
+              aria-label={t.roleModel.permissionsSaved}
+              className="inline-flex items-center rounded-full bg-success-bg px-1.5 py-0.5 text-success animate-in fade-in duration-150"
+            >
+              <Check className="size-3" />
+            </span>
+          ) : null}
+        </div>
         <p className="text-sm text-muted-foreground">
           {canEdit ? t.roleModel.permissionsHint : t.roleModel.permissionsReadOnly}
         </p>
@@ -134,8 +151,8 @@ export function StudioAdminPermissionsCard({
               name={row.label}
               value={current[row.key]}
               levels={["allowed", "approval", "denied"] as const}
-              disabled={!canEdit}
-              onChange={(next) => update({ [row.key]: next })}
+              disabled={!canEdit || save.isPending}
+              onChange={(next) => void applyChange({ [row.key]: next })}
             />
           </div>
         ))}
@@ -148,20 +165,11 @@ export function StudioAdminPermissionsCard({
             name={t.roleModel.permBilling}
             value={current.billing}
             levels={["allowed", "denied"] as const}
-            disabled={!canEdit}
-            onChange={(next) => update({ billing: next })}
+            disabled={!canEdit || save.isPending}
+            onChange={(next) => void applyChange({ billing: next })}
           />
         </div>
       </div>
-
-      {canEdit && (
-        <div className="flex items-center gap-3">
-          <Button type="button" disabled={!dirty || save.isPending} disabledReason={!dirty ? t.hints.noChanges : null} onClick={handleSave}>
-            {t.common.save}
-          </Button>
-          {message && <p className="text-sm text-muted-foreground">{message}</p>}
-        </div>
-      )}
     </div>
   );
 }

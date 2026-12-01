@@ -13,7 +13,8 @@ export function useSaveCourseSettings(companyId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (settings: CourseSettings) => saveCourseSettings(companyId, settings),
-    onSuccess: () => {
+    onSuccess: (_data, settings) => {
+      queryClient.setQueryData(["course-settings", companyId], settings);
       queryClient.invalidateQueries({ queryKey: ["course-settings", companyId] });
       // Trainer:innen lesen die Einstellung über ihre Studio-Liste.
       queryClient.invalidateQueries({ queryKey: ["trainer", "studios"] });

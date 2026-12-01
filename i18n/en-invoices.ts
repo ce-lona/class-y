@@ -408,5 +408,5 @@ export const companyBentoEn: Messages["companyBento"] = {
   separatePayerSummary: "Separate payout account: {iban}",
   separatePayerHeading: "Separate payout account (SEPA)",
   payerNotSaved: "Originator account for transfers not saved yet. Tick “Also use as originator account …” and save.",
-  unsavedChanges: "Your bank account changes are not saved yet. Leave the page anyway?",
+  unsavedChanges: "Your changes are not saved yet. Leave the page anyway?",
 };
