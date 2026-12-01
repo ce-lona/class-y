@@ -335,3 +335,28 @@ export async function adminUpdateCourseSession(input: AdminUpdateCourseSessionIn
   if (error) throw error;
   return data as string;
 }
+
+/** Vereinbarung am Kurstag bzw. Nachmeldung (Hinweis in „Kurs für Trainer:in eintragen“). */
+export interface CourseEntryContractInfo {
+  cleared: boolean;
+  /** Abrechnungsmonat (YYYY-MM-01), wenn der Kurs als Nachmeldung eingetragen wird. */
+  late_month: string | null;
+  /** Beginn der späteren Vereinbarung (nur bei Nachmeldung). */
+  contract_from: string | null;
+}
+
+export async function getCourseEntryContractInfo(params: {
+  studioId: string;
+  trainerId: string;
+  date: string;
+}): Promise<CourseEntryContractInfo> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_course_entry_contract_info", {
+    p_studio_id: params.studioId,
+    p_trainer_id: params.trainerId,
+    p_date: params.date,
+  });
+  if (error) throw error;
+  const row = ((data ?? []) as CourseEntryContractInfo[])[0];
+  return row ?? { cleared: true, late_month: null, contract_from: null };
+}

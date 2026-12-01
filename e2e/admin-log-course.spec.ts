@@ -9,8 +9,8 @@ import {
 } from "./helpers";
 
 /**
- * Admins tragen einen Kurs ohne Plan-Termin für eine Trainer:in ein („Kurs eintragen“ in der
- * Kursliste). Die Trainer:in sieht den Kurs mit „Eingetragen von …“.
+ * Admins tragen einen Zusatzkurs (ohne Plan-Termin) für eine Trainer:in ein („Kurs eintragen“ in
+ * der Kursliste, „Welcher Kurs?“ › Zusatzkurs). Die Trainer:in sieht den Kurs mit „Eingetragen von …“.
  */
 test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo) => {
   // Trainer:in anlegen, Studio, Kurstyp, zwei Eintragungen und Aufräumen dauern länger als 30 s.
@@ -50,6 +50,10 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
     await page.getByRole("textbox", { name: "Name oder E-Mail suchen" }).fill(trainerName);
     await page.getByRole("option", { name: new RegExp(trainerName) }).click();
 
+    // Neues Studio ohne Kursplan: „Welcher Kurs?“ bietet nur den Zusatzkurs (vorgewählt).
+    const extra = form.getByRole("radio", { name: /Zusatzkurs/ });
+    await expect(extra).toHaveAttribute("aria-checked", "true");
+
     // Heute 00:00: hat sicher schon begonnen. Ende folgt aus der Kursdauer.
     await form.getByRole("textbox", { name: "Beginn", exact: true }).fill("00:00");
     const typePills = form.getByRole("radiogroup", { name: "Kurstyp" });
@@ -77,6 +81,7 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
     await form.locator("#admin-log-trainer").click();
     await page.getByRole("textbox", { name: "Name oder E-Mail suchen" }).fill(trainerName);
     await page.getByRole("option", { name: new RegExp(trainerName) }).click();
+    await extra.click();
     await form.getByRole("textbox", { name: "Beginn", exact: true }).fill("00:00");
     if (await typePills.isVisible()) {
       await typePills.getByRole("radio", { name: courseTypeName }).click();

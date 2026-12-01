@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   adminUpdateCourseSession,
   getCompanyMonitoring,
+  getCourseEntryContractInfo,
   getCourseSessionForEdit,
   logCourseForTrainer,
   resolveOverdueCourse,
@@ -46,6 +47,15 @@ export function useResolveOverdueCourse() {
 export function useLogCourseForTrainer() {
   const invalidate = useInvalidateCourseEntries();
   return useMutation({ mutationFn: logCourseForTrainer, onSuccess: invalidate });
+}
+
+/** Vereinbarung am Kurstag bzw. Nachmeldung für eine Trainer:in (Admins, Studio-Admins). */
+export function useCourseEntryContractInfo(params: { studioId: string; trainerId: string; date: string }) {
+  return useQuery({
+    queryKey: ["course-entry-contract", params.studioId, params.trainerId, params.date],
+    queryFn: () => getCourseEntryContractInfo(params),
+    enabled: !!params.studioId && !!params.trainerId && !!params.date,
+  });
 }
 
 /** Eingetragener Kurs zum Bearbeiten (Admins). */

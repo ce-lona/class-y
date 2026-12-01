@@ -12,6 +12,29 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Pflichtangaben bene System prüfen (2026-12-01)
+
+- [x] Legacy-Daten (Downloads, G-System) abgeglichen: neueste Belege vom 01.12.2026 (Gutschriften
+  November 2026) zeigen dieselben Werte wie `scripts/ops/20261201_firmen_pflichtangaben.sql`.
+- [x] Jennifer bestätigt (01.12.2026): Die Angaben auf den neuen Belegen bzw. in den Templates stimmen.
+- [ ] `scripts/ops/20261201_firmen_pflichtangaben.sql` im SQL-Editor ausführen (bene System freigegeben).
+- Offen: beneFit MS1 hat in den Legacy-Daten nur USt-IdNr. DE987654321 und St.-Nr. 99/999/99999;
+  Amtsgericht, HRB und Geschäftsführung fehlen. Die alte CSV nennt noch das Einzelunternehmen
+  „Inh. Inhaber (Bestandskunde)“.
+
+## Kurse › „Kurs eintragen“ mit Kursplan-Terminen (2026-12-01)
+
+- Ziel: Prototyp `design/prototypes/kurs-eintragen-plan.html` (von Jennifer freigegeben) umsetzen. Im Drawer
+  „Kurs für Trainer:in eintragen“ neuer Schritt „Welcher Kurs?“: Termine des Kursplans am gewählten Tag
+  (Erfasst/Überfällig/Vertretung) oder „Zusatzkurs“. Vertretung und Nachmeldung erkennt der Dialog selbst.
+- [x] Migration `20261201210000_admin_log_plan_course.sql`: `resolve_overdue_course` erlaubt Nachmeldungen
+  (vor Vertragsbeginn, Monat vorbei → `billing_month`), neue RPC `get_course_entry_contract_info` für den Hinweis.
+- [x] `components/admin-log-course-drawer.tsx` umgebaut (Plan-Termine über `get_company_monitoring` des Tags,
+  Eintragen per `resolve_overdue_course`, Zusatzkurs per `log_course_for_trainer`; ohne Plan-Termine ist
+  „Zusatzkurs“ vorgewählt), Texte de/en, E2E `admin-log-course.spec.ts`, pgTAP `admin_log_plan_course.test.sql`.
+  tsc/eslint grün; pgTAP/E2E nur in CI (kein lokales Supabase). „Erledigen“ in der Kursliste bleibt.
+- [ ] Commit, Push, CI. Migration danach von Jennifer mit `supabase db push --linked` einspielen.
+
 ## Personal › Person als Seitenpanel (2026-12-01)
 
 - [x] Neues Personen-Panel (`components/person-panel.tsx`, Prototyp `design/prototypes/person-detail.html`,
