@@ -2,7 +2,7 @@
 -- (Migration 20261201235900_number_templates_issue_date). Wird zurückgerollt.
 begin;
 set local class_y.allow_future_completed = 'on';
-select plan(12);
+select plan(11);
 
 insert into auth.users (id, email, aud, role)
 values
