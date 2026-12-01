@@ -54,13 +54,13 @@ export default function Home() {
     if (isPlatformAdmin && !viewingPerson && (!company || (companies?.length ?? 0) >= PLATFORM_OVERVIEW_THRESHOLD)) {
       router.replace("/companies");
     } else if (company && hasActiveTrainerContract && window.matchMedia("(max-width: 767px)").matches) {
-      // Admin mit eigener Vereinbarung startet auf dem Handy in „Meine Kurse“ (Admin-Ansicht am Desktop).
-      router.replace("/courses");
+      // Admin mit eigener Vereinbarung startet auf dem Handy im Start-Tab (Admin-Ansicht am Desktop).
+      router.replace("/home");
     } else if (company) {
       router.replace(company.role === "bookkeeper" ? "/billing" : "/overview");
     } else if (hasActiveTrainerContract || viewingPerson) {
-      // Trainer:innen starten am Desktop in der Übersicht, auf dem Handy in „Meine Kurse“.
-      router.replace(window.matchMedia("(max-width: 767px)").matches ? "/courses" : "/home");
+      // Trainer:innen starten auf Desktop und Handy in der Übersicht (/home, am Handy Tab „Start“).
+      router.replace("/home");
     }
   }, [roleLoading, isPlatformAdmin, viewingPerson, company, companies, hasActiveTrainerContract, router]);
 

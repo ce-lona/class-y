@@ -55,9 +55,9 @@ test("Sidebar: Admin mit aktiver Vereinbarung sieht Abschnitte Admin und Trainer
     await trainer.getByTestId("admin-on-desktop").getByRole("link", { name: "Zu Meine Kurse" }).click();
     await expect(trainer).toHaveURL(/\/courses$/);
     await expect(trainer.getByTestId("admin-on-desktop")).toHaveCount(0);
-    // Kein Avatar-Menü mehr oben: Hinweis, Darstellung und Abmelden stehen im Profil
+    // Kein Avatar-Menü oben: der Avatar öffnet das Profil mit Hinweis, Darstellung und Abmelden
     await expect(trainer.getByRole("button", { name: "Konto-Menü" })).toHaveCount(0);
-    await trainer.getByTestId("trainer-bottom-bar").getByRole("link", { name: "Profil" }).click();
+    await trainer.getByTestId("mobile-avatar").click();
     await expect(trainer.getByTestId("profile-app").getByTestId("admin-on-desktop-hint")).toBeVisible();
   } finally {
     await endTrainerContract(page, email);

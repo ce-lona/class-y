@@ -39,7 +39,7 @@ function PaidBadge({ paidAt }: { paidAt: string | null }) {
   );
 }
 
-function CommentDrawer({
+export function CommentDrawer({
   document,
   onClose,
 }: {

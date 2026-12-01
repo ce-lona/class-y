@@ -11,6 +11,7 @@ import { Sidebar } from "@/components/app-shell/sidebar";
 import { TrainerBottomBar } from "@/components/app-shell/trainer-bottom-bar";
 import { LogCourseSheet } from "@/components/log-course-sheet";
 import { UserMenu } from "@/components/app-shell/user-menu";
+import { ProfileAvatarLink } from "@/components/app-shell/profile-avatar-link";
 import { CompanyBadge } from "@/components/app-shell/company-badge";
 import { PLATFORM_PATHS, companyTier, isPlatformOnlyPath } from "@/components/app-shell/company-switcher";
 import { useAuthStore } from "@/store/authStore";
@@ -30,6 +31,7 @@ const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
  * Unbekannte Seiten zeigen das Logo. Erst beim Rendern lesen (Sprache).
  */
 function mobileTitle(pathname: string): string | null {
+  if (pathname === "/home") return t.trainerHome.navStart;
   if (pathname === "/courses") return t.shell.bottomCourses;
   if (pathname.startsWith("/courses/schedule")) return t.trainer.navSchedule;
   if (pathname.startsWith("/courses/billing")) return t.billing.title;
@@ -143,8 +145,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <CircleHelp className="size-[18px]" />
               </Link>
             )}
-            {/* Mit Bottom-Bar liegen Darstellung, Sprache und Abmelden im Profil; ohne (noch keine Rolle) bleibt das Menü. */}
-            {!mobileTrainer && <UserMenu roleLabel={t.nav.roleTrainer} collapsed compact />}
+            {/* Mit Bottom-Bar: Avatar öffnet das Profil (Darstellung, Sprache, Abmelden); ohne (noch keine Rolle) bleibt das Menü. */}
+            {mobileTrainer ? <ProfileAvatarLink /> : <UserMenu roleLabel={t.nav.roleTrainer} collapsed compact />}
           </header>
         )}
         {showTrainerSection && !onTrainerPage && (

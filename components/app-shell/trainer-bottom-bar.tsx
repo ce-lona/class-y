@@ -2,40 +2,38 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CalendarRange, Plus, Receipt, User } from "lucide-react";
+import { CalendarCheck, CalendarRange, House, Plus, Receipt } from "lucide-react";
 import { isActive, type NavItem } from "@/components/app-shell/sidebar";
-import { countContractsNeedingAction } from "@/components/profile/profile-parts";
-import { useMyContracts } from "@/hooks/useContracts";
 import { useMyBillingDocuments } from "@/hooks/useCreditNotes";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useLogCourseStore } from "@/store/logCourseStore";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
-const left: NavItem[] = [
+// Texte erst beim Rendern lesen (Sprache).
+const leftItems = (): NavItem[] => [
+  { href: "/home", label: t.trainerHome.navStart, icon: House, exact: true },
   { href: "/courses", label: t.shell.bottomCourses, icon: CalendarCheck, exact: true },
-  { href: "/courses/schedule", label: t.shell.bottomPlan, icon: CalendarRange },
 ];
-const right: NavItem[] = [
+const rightItems = (): NavItem[] => [
+  { href: "/courses/schedule", label: t.shell.bottomPlan, icon: CalendarRange },
   { href: "/courses/billing", label: t.shell.bottomBilling, icon: Receipt },
-  { href: "/profile", label: t.shell.bottomProfile, icon: User },
 ];
 
 /**
- * Mobile Bottom-Bar der Trainer:innen: Kurse, Plan, Plus (Kurs eintragen), Abrechnung, Profil.
- * Aktive Seite als türkise Pill hinter dem Icon; Zähler an Abrechnung (offene Belege) und Profil
- * (offene Vereinbarungen). Prototyp: design/prototypes/trainer-mobil.html.
+ * Mobile Bottom-Bar der Trainer:innen: Start, Kurse, Plus (Kurs eintragen), Plan, Abrechnung.
+ * Aktive Seite als türkise Pill hinter dem Icon; Zähler an Abrechnung (offene Belege). Das Profil
+ * liegt hinter dem Avatar oben rechts (ProfileAvatarLink, mit Zähler für offene Vereinbarungen).
+ * Prototypen: design/prototypes/trainer-mobil.html, trainer-start-mobil.html (Leiste B).
  */
 export function TrainerBottomBar() {
   const pathname = usePathname() ?? "";
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
-  const { data: myContracts } = useMyContracts();
-  const openContracts = countContractsNeedingAction(myContracts);
   const { data: myDocuments } = useMyBillingDocuments();
   const openDocuments = (myDocuments ?? []).filter(
     (d) => (d.kind === "credit_note" || d.kind === "statement") && d.status === "open",
   ).length;
-  const counts: Record<string, number> = { "/courses/billing": openDocuments, "/profile": openContracts };
+  const counts: Record<string, number> = { "/courses/billing": openDocuments };
   // „Als Person ansehen“ ist nur lesend: kein Kurs eintragen.
   const { viewingPerson } = useWorkspace();
 
@@ -79,7 +77,7 @@ export function TrainerBottomBar() {
       data-testid="trainer-bottom-bar"
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center border-t border-border bg-card px-1.5 pt-1.5 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
     >
-      {left.map(link)}
+      {leftItems().map(link)}
       {/* Sitzt in der Leiste statt darüber; gesperrt deckend grau statt durchscheinend. */}
       <button
         type="button"
@@ -91,7 +89,7 @@ export function TrainerBottomBar() {
       >
         <Plus className="size-6" />
       </button>
-      {right.map(link)}
+      {rightItems().map(link)}
     </nav>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -26,35 +26,18 @@ import { Button } from "@/components/ui/button";
 import { BillingStatusBadge } from "@/components/billing-status-badge";
 import { downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
 import { BannerScene, Kitty, AllDoneMark, timeOfDay, type TimeOfDay } from "@/components/overview/home-illustrations";
+import { TrainerHomeMobile } from "@/components/overview/trainer-home-mobile";
 import { useActingProfile } from "@/hooks/useProfile";
-import { useActingUserId } from "@/hooks/useViewAs";
-import { useMyContracts } from "@/hooks/useContracts";
-import {
-  useLogCourseSession,
-  useMyBilledMonths,
-  useMyCourseSessions,
-  useMyTeamTeachInvites,
-  useRespondTeamTeach,
-  useTrainerStudios,
-  useTrainerStudioSlots,
-  useUpdateCourseSessionStatus,
-} from "@/hooks/useCourseSessions";
-import {
-  useMySubstitutions,
-  useVisibleOpenSubstitutions,
-  useRespondSubstitution,
-  useTakeOpenSubstitution,
-} from "@/hooks/useSubstitutions";
-import { useMyBillingDocuments } from "@/hooks/useCreditNotes";
-import { useMyMonthBilling } from "@/hooks/useBillingExport";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useRespondTeamTeach } from "@/hooks/useCourseSessions";
+import { useRespondSubstitution, useTakeOpenSubstitution } from "@/hooks/useSubstitutions";
+import { courseName, useTrainerHome, weekdayShort } from "@/hooks/useTrainerHome";
 import { useLogCourseStore } from "@/store/logCourseStore";
-import { isSessionBilled } from "@/lib/courseSessions";
-import { buildMyOccurrences, myOccurrenceState, type MyOccurrence } from "@/lib/myCourseOccurrences";
-import { formatEuro, formatMonth, summarizeBilling } from "@/lib/billingExport";
-import { masterDataGapLabels, type MyBillingDocument } from "@/lib/creditNotes";
-import type { MyContract } from "@/lib/contracts";
-import { fillTemplate, formatDateDE, formatShortDayMonth, formatTimeShort, toLocalISO } from "@/lib/format";
-import { isoWeek, mondayOf } from "@/lib/period";
+import { type MyOccurrence } from "@/lib/myCourseOccurrences";
+import { formatEuro, formatMonth } from "@/lib/billingExport";
+import { masterDataGapLabels } from "@/lib/creditNotes";
+import { fillTemplate, formatDateDE, formatShortDayMonth, formatTimeShort } from "@/lib/format";
+import { isoWeek } from "@/lib/period";
 import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
 
@@ -106,151 +89,52 @@ function StateIcon({ icon: Icon, label, className }: { icon: LucideIcon; label: 
   );
 }
 
-function courseName(item: MyOccurrence): string {
-  if (item.slot.is_special) return item.slot.title || item.slot.course_type_name || t.plans.specialDefaultTitle;
-  return item.session?.course_type_name ?? item.slot.course_type_name ?? t.plans.specialDefaultTitle;
-}
-
-function weekdayShort(isoDate: string): string {
-  return new Date(`${isoDate}T00:00`).toLocaleDateString(intlLocale(), { weekday: "short" });
-}
-
-/** Satz der Vereinbarung am Kurstag, geschätzt je Kurs (Pauschale zählt nicht je Kurs). */
-function estimateFee(contracts: MyContract[], item: MyOccurrence): number {
-  const c = contracts.find(
-    (x) =>
-      x.status === "active" &&
-      x.company_id === item.slot.company_id &&
-      x.valid_from <= item.isoDate &&
-      (!x.valid_to || x.valid_to >= item.isoDate),
-  );
-  if (!c) return 0;
-  const [sh, sm] = formatTimeShort(item.slot.start_time).split(":").map(Number);
-  const [eh, em] = formatTimeShort(item.slot.end_time).split(":").map(Number);
-  const minutes = Math.max(0, eh * 60 + em - (sh * 60 + sm));
-  const amount = Number(c.rate_amount) || 0;
-  if (c.rate_model === "per_course") return amount;
-  if (c.rate_model === "hourly") return (amount * minutes) / 60;
-  if (c.rate_model === "per_minute") return amount * minutes;
-  return 0;
-}
-
 export default function TrainerHomePage() {
   const tod = useTimeOfDay();
   const greetTod = tod ?? "day";
   const H = t.trainerHome;
-  const actingUserId = useActingUserId();
   const { data: profile } = useActingProfile();
-  const { data: contracts } = useMyContracts();
-  const { data: slots } = useTrainerStudioSlots();
-  const { data: sessions } = useMyCourseSessions();
-  const { data: substitutions } = useMySubstitutions();
-  const { data: trainerStudios } = useTrainerStudios();
-  const { data: billedMonths } = useMyBilledMonths();
-  const { data: teamTeachInvites } = useMyTeamTeachInvites();
-  // Ohne ausgeblendete Ausschreibungen und Studios, die die Person in den Benachrichtigungen abgewählt hat.
-  const { visible: openSubs } = useVisibleOpenSubstitutions();
-  const { data: documents } = useMyBillingDocuments();
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
-
-  const logSession = useLogCourseSession();
-  const updateStatus = useUpdateCourseSessionStatus();
   const respondTeamTeach = useRespondTeamTeach();
   const respondSub = useRespondSubstitution();
   const takeOpen = useTakeOpenSubstitution();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const now = new Date();
-  const todayIso = toLocalISO(now);
-  const monday = mondayOf(now);
-  const weekDays = Array.from({ length: 7 }, (_, i) => toLocalISO(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
-  const monthStart = toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1));
-  const monthEnd = toLocalISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-  const prevMonthStart = toLocalISO(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-  const from = weekDays[0] < prevMonthStart ? weekDays[0] : prevMonthStart;
-  const to = weekDays[6] > monthEnd ? weekDays[6] : monthEnd;
-
-  const occurrences = buildMyOccurrences({ from, to, actingUserId, slots, sessions, substitutions, now });
-  const stateOf = (o: MyOccurrence) => myOccurrenceState(o, now);
-  const billed = (o: MyOccurrence) =>
-    isSessionBilled(billedMonths, { company_id: o.slot.company_id, studio_id: o.slot.studio_id, isoDate: o.isoDate });
-
-  const toConfirm = occurrences.filter((o) => stateOf(o) === "open" && !billed(o));
-  const participantsRequired = (o: MyOccurrence) =>
-    trainerStudios?.find((st) => st.studio_id === o.slot.studio_id)?.participants_mode === "required";
-  const quickConfirmable = (o: MyOccurrence) =>
-    !participantsRequired(o) &&
-    !!(o.session?.course_type_id ?? o.slot.course_type_id) &&
-    (o.session ? o.session.status === "planned" : !!o.slot.slot_id);
-  const confirmables = toConfirm.filter(quickConfirmable);
-
-  const pendingIncoming = (substitutions ?? []).filter(
-    (s) => s.direction === "incoming" && s.status === "pending" && s.date >= todayIso,
-  );
-  const invites = teamTeachInvites ?? [];
-  const pendingOffers = (contracts ?? []).filter((c) => c.status === "pending");
-  const openDocuments = (documents ?? []).filter(
-    (d) => (d.kind === "credit_note" || d.kind === "statement") && d.status === "open",
-  );
-  const requestCount = pendingIncoming.length + invites.length;
-  const todoCount = toConfirm.length + requestCount + pendingOffers.length + openDocuments.length;
-
-  const weekItems = occurrences.filter((o) => o.isoDate >= weekDays[0] && o.isoDate <= weekDays[6]);
-  const weekCount = weekItems.filter((o) => !["away", "cancelled"].includes(stateOf(o))).length;
-  const upcoming = weekItems.find((o) => stateOf(o) === "planned");
-
-  // Abrechnung des laufenden Monats
-  const monthKey = monthStart;
-  const monthLabel = new Date(`${monthStart}T00:00`).toLocaleDateString(intlLocale(), { month: "long" });
-  const billing = useMyMonthBilling(monthKey);
-  const summary = summarizeBilling(billing.rows);
-  const givenCount = summary.given + summary.substitution;
-  const remaining = occurrences.filter(
-    (o) => o.isoDate >= monthStart && o.isoDate <= monthEnd && ["open", "planned"].includes(stateOf(o)),
-  );
-  const plannedCount = givenCount + remaining.length;
-  const plannedAmount = summary.total + remaining.reduce((sum, o) => sum + estimateFee(contracts ?? [], o), 0);
-  const gaps = [...new Set((contracts ?? []).filter((c) => c.status === "active").flatMap((c) => c.master_data_gaps ?? []))];
-  const lastDocument: MyBillingDocument | undefined = (documents ?? [])
-    .filter((d) => (d.kind === "credit_note" || d.kind === "statement") && !["superseded", "cancelled"].includes(d.status))
-    .sort((a, b) => b.month.localeCompare(a.month) || b.issue_date.localeCompare(a.issue_date))[0];
+  const home = useTrainerHome();
+  const {
+    now,
+    todayIso,
+    weekDays,
+    stateOf,
+    toConfirm,
+    quickConfirmable,
+    confirmables,
+    pendingIncoming,
+    invites,
+    pendingOffers,
+    openDocuments,
+    requestCount,
+    todoCount,
+    weekItems,
+    weekCount,
+    upcoming,
+    openSubs,
+    monthLabel,
+    summary,
+    givenCount,
+    plannedCount,
+    plannedAmount,
+    gaps,
+    lastDocument,
+    busy,
+    error,
+    notice,
+    run,
+    setState,
+    confirmAll,
+  } = home;
   const courses = (n: number) => (n === 1 ? H.coursesOne : fillTemplate(H.courses, { count: n }));
 
-  async function run(key: string, fn: () => Promise<unknown>, done?: string) {
-    setBusy(key);
-    setError(null);
-    setNotice(null);
-    try {
-      await fn();
-      if (done) setNotice(done);
-    } catch (e) {
-      console.error(e);
-      setError(t.trainer.saveError);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  function setState(o: MyOccurrence, status: "completed" | "cancelled") {
-    if (o.session) return updateStatus.mutateAsync({ sessionId: o.session.id, status });
-    return logSession.mutateAsync({
-      studio_id: o.slot.studio_id,
-      course_plan_slot_id: o.slot.slot_id,
-      course_type_id: o.slot.course_type_id,
-      date: o.isoDate,
-      start_time: formatTimeShort(o.slot.start_time),
-      end_time: formatTimeShort(o.slot.end_time),
-      is_substitution: Boolean(o.incomingAcceptedSubstitution),
-      status,
-      notes: null,
-    });
-  }
-
-  async function confirmAll() {
-    for (const o of confirmables) await setState(o, "completed");
-  }
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  if (isMobile) return <TrainerHomeMobile home={home} />;
 
   // Satz zum Stand
   const parts: ReactNode[] = [];
@@ -582,11 +466,11 @@ export default function TrainerHomePage() {
           <div>
             <SectionHeading icon={Megaphone} title={H.subsTitle} meta={<span className="font-normal">· {H.subsMeta}</span>} />
             <Card testId="trainer-home-open-subs">
-              {(openSubs ?? []).length === 0 ? (
+              {openSubs.length === 0 ? (
                 <p className="px-4 py-5 text-center text-sm text-muted-foreground">{H.subsEmpty}</p>
               ) : (
                 <ul className="divide-y divide-border/60">
-                  {(openSubs ?? []).map((o) => (
+                  {openSubs.map((o) => (
                     <TodoRow
                       key={o.id}
                       title={

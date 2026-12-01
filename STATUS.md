@@ -12,6 +12,21 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Trainer › Start am Handy (2026-12-01)
+
+- Ziel: Prototyp `design/prototypes/trainer-start-mobil.html` (Artifact https://claude.ai/artifact/BRFXq1D3beSWPd1b45GVJf,
+  Leiste B mit Avatar, von Jennifer freigegeben 01.12.) umsetzen. Neuer Tab „Start“ (/home) am Handy mit nächstem
+  Kurs, „Zu erledigen“ (inkl. fehlende Stammdaten mit „Ergänzen“), Woche als Streifen, Vertretungen, Abrechnung.
+- Leiste: Start | Kurse | + | Plan | Abrechnung. Profil hinter dem Avatar oben rechts (alle Trainer-Seiten am Handy),
+  Zähler für offene Vereinbarungen. Handy startet auf /home statt /courses. Desktop-Übersicht bleibt wie sie ist.
+- [x] Datenlogik in `hooks/useTrainerHome.ts` (Desktop und Handy gemeinsam), mobile Ansicht
+  `components/overview/trainer-home-mobile.tsx` (unter 768 px statt der Spalten). Sheets: nächster Kurs,
+  Gutschrift/Nachweis prüfen (Freigeben, Korrektur anfordern über `CommentDrawer`), Vereinbarung und
+  „Ergänzen“ über `ContractAcceptanceDrawer`. Vertretung anfragen bleibt in Meine Kurse.
+- [x] `trainer-bottom-bar.tsx`, `profile-avatar-link.tsx` (Kopfzeile), `app/page.tsx` (Handy → /home), Texte
+  `t.trainerHome.navStart` / `t.trainerHome.mobile` (de/en), E2E `trainer-mobile`, `sidebar-sections`. tsc/eslint grün.
+- [ ] Push, CI (Push nur über Jennifers Mac, siehe HANDOFF). Nicht im Browser geprüft (kein lokales Supabase).
+
 ## Abrechnung › Badge mit offenen Belegen in der Sidebar (2026-12-01)
 
 - Ziel: Zähler (amber) am Menüpunkt „Abrechnung“: Belege, die in der gewählten Firma zu erstellen oder
