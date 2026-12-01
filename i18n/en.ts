@@ -1737,7 +1737,8 @@ export const en: Messages = {
     ibanLabel: "IBAN",
     ibanInvalid: "Please enter a valid IBAN",
     taxNumberLabel: "Tax number",
-    vatIdLabel: "VAT ID (optional, instead of tax number)",
+    vatIdLabel: "VAT ID",
+    taxOrVatHint: "One of the two is enough: tax number or VAT ID.",
     taxRequired: "Tax number or VAT ID is required",
     addressRequired: "Please enter your complete address",
     consentLabel:

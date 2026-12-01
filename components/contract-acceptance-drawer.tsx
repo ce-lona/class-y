@@ -145,7 +145,8 @@ export function ContractAcceptanceDrawer({
 
         {isFreelancer && (
           <>
-            <div className="grid gap-4 sm:grid-cols-2">
+            {/* items-end: Eingabefelder bleiben bündig, auch wenn ein Label umbricht (z. B. Englisch). */}
+            <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
               <div className="space-y-1.5">
                 <Label htmlFor="tax_number">{t.creditNotes.taxNumberLabel}</Label>
                 <Input id="tax_number" autoComplete="off" {...register("tax_number")} />
@@ -155,8 +156,10 @@ export function ContractAcceptanceDrawer({
                 <Input id="vat_id" autoComplete="off" {...register("vat_id")} />
               </div>
             </div>
-            {errors.tax_number && (
+            {errors.tax_number ? (
               <p className="-mt-3 text-sm text-destructive">{errors.tax_number.message}</p>
+            ) : (
+              <p className="-mt-3 text-sm text-muted-foreground">{t.creditNotes.taxOrVatHint}</p>
             )}
 
             <label className="flex items-start gap-3 text-sm">

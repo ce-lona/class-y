@@ -1740,7 +1740,8 @@ export const de = {
     ibanLabel: "IBAN",
     ibanInvalid: "Bitte eine gültige IBAN eingeben",
     taxNumberLabel: "Steuernummer",
-    vatIdLabel: "USt-IdNr. (optional, statt Steuernummer)",
+    vatIdLabel: "USt-IdNr.",
+    taxOrVatHint: "Eine von beiden genügt: Steuernummer oder USt-IdNr.",
     taxRequired: "Steuernummer oder USt-IdNr. ist erforderlich",
     addressRequired: "Bitte die vollständige Anschrift angeben",
     consentLabel:
