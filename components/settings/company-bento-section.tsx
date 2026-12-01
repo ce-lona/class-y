@@ -478,18 +478,34 @@ export function CompanyBentoSection({
               )}
             </button>
 
+            {/* Aktionen direkt am Logo: Ersetzen oben, Entfernen unten, so hoch wie das Logo. */}
             {canEdit && isCompanyAdmin && logoPath && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={logoBusy}
-                onClick={handleLogoRemove}
-                aria-label={L.remove}
-                className="text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
+              <div className="flex h-14 flex-col justify-between">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={logoBusy}
+                  onClick={() => logoInputRef.current?.click()}
+                  aria-label={L.replace}
+                  title={L.replace}
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={logoBusy}
+                  onClick={handleLogoRemove}
+                  aria-label={L.remove}
+                  title={L.remove}
+                  className="size-7 text-muted-foreground hover:bg-destructive-bg hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
             )}
           </div>
 
