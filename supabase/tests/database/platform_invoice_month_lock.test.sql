@@ -49,7 +49,8 @@ insert into platform_invoice_issuer (name, street, house_number, postal_code, ci
 values ('Jana Test', 'Weg', '2', '48149', 'Münster', '337/5000/1234')
 on conflict (id) do nothing;
 insert into company_platform_pricing (company_id, billing_start)
-values ('00000000-0000-0000-0000-00000000e090', pg_temp.m() - 31);
+-- billing_start muss ein Monatserster sein (m − 31 Tage ist es nicht, wenn der Vormonat 30 Tage hat).
+values ('00000000-0000-0000-0000-00000000e090', (pg_temp.m() - interval '1 month')::date);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
