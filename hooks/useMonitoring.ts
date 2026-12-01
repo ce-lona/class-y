@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCompanyMonitoring, resolveOverdueCourse } from "@/lib/monitoring";
+import { getCompanyMonitoring, logCourseForTrainer, resolveOverdueCourse } from "@/lib/monitoring";
 
 export function useCompanyMonitoring(params: {
   companyId: string;
@@ -20,16 +20,24 @@ export function useCompanyMonitoring(params: {
   });
 }
 
-export function useResolveOverdueCourse() {
+function useInvalidateCourseEntries() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: resolveOverdueCourse,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["monitoring"] });
-      queryClient.invalidateQueries({ queryKey: ["course-reviews"] });
-      queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-preview"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-export"] });
-    },
-  });
+  return () => {
+    queryClient.invalidateQueries({ queryKey: ["monitoring"] });
+    queryClient.invalidateQueries({ queryKey: ["course-reviews"] });
+    queryClient.invalidateQueries({ queryKey: ["course-sessions"] });
+    queryClient.invalidateQueries({ queryKey: ["billing-preview"] });
+    queryClient.invalidateQueries({ queryKey: ["billing-export"] });
+  };
+}
+
+export function useResolveOverdueCourse() {
+  const invalidate = useInvalidateCourseEntries();
+  return useMutation({ mutationFn: resolveOverdueCourse, onSuccess: invalidate });
+}
+
+/** Kurs ohne Plan-Termin für eine Trainer:in eintragen (Admins, Studio-Admins). */
+export function useLogCourseForTrainer() {
+  const invalidate = useInvalidateCourseEntries();
+  return useMutation({ mutationFn: logCourseForTrainer, onSuccess: invalidate });
 }

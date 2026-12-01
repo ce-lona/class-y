@@ -46,7 +46,13 @@ export function ResolveOverdueDrawer({
   onClose: () => void;
 }) {
   return (
-    <Drawer open={!!row} onClose={onClose} title={R.title} description={R.description}>
+    <Drawer
+      open={!!row}
+      onClose={onClose}
+      // Heute schon begonnen, aber noch nicht überfällig: neutraler Titel.
+      title={row?.status === "planned" ? R.titleStarted : R.title}
+      description={R.description}
+    >
       {/* key: Formular beim Wechsel des Termins frisch aufsetzen */}
       {row && <ResolveOverdueForm key={row.row_key} companyId={companyId} row={row} onDone={onClose} />}
     </Drawer>

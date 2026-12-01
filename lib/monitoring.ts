@@ -219,3 +219,31 @@ export async function resolveOverdueCourse(input: ResolveOverdueInput): Promise<
   if (error) throw error;
   return data as string;
 }
+
+export interface LogCourseForTrainerInput {
+  studioId: string;
+  trainerId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  courseTypeId: string;
+  participantCount?: number | null;
+  notes?: string | null;
+}
+
+/** Admin/Studio-Admin trägt einen gegebenen Kurs ohne Plan-Termin für eine Trainer:in ein. */
+export async function logCourseForTrainer(input: LogCourseForTrainerInput): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("log_course_for_trainer", {
+    p_studio_id: input.studioId,
+    p_trainer_id: input.trainerId,
+    p_date: input.date,
+    p_start_time: input.startTime,
+    p_end_time: input.endTime,
+    p_course_type_id: input.courseTypeId,
+    p_participant_count: input.participantCount ?? null,
+    p_notes: input.notes?.trim() || null,
+  });
+  if (error) throw error;
+  return data as string;
+}

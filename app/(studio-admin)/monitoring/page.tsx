@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCheck, Download, MessageSquare, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCheck, Download, MessageSquare, Plus, Sparkles } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,8 @@ import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { CourseReviewList } from "@/components/course-review-list";
 import { CourseReviewPanel } from "@/components/course-review-panel";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
+import { AdminLogCourseDrawer } from "@/components/admin-log-course-drawer";
+import { hasCourseStarted } from "@/lib/courseSessions";
 import { Button } from "@/components/ui/button";
 import { PeriodControl } from "@/components/period-control";
 import {
@@ -107,6 +109,7 @@ function CoursesView() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
 
   const range = useMemo(() => getRange(period), [period]);
   const { data: rows, isLoading, isError } = useCompanyMonitoring({
@@ -182,7 +185,15 @@ function CoursesView() {
       <ListHeader
         title={t.courses.title}
         subtitle={fillTemplate(t.courses.subtitle, { scope: scopeLabel })}
-        actions={<PeriodControl value={period} onChange={setPeriod} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" className="gap-1.5" onClick={() => setLogOpen(true)}>
+              <Plus className="size-4" />
+              <span>{t.adminLogCourse.action}</span>
+            </Button>
+            <PeriodControl value={period} onChange={setPeriod} />
+          </div>
+        }
       />
 
       {tab === "review" ? (
@@ -271,6 +282,13 @@ function CoursesView() {
         </>
       )}
       <ResolveOverdueDrawer companyId={companyId} row={resolveRow} onClose={() => setResolveRow(null)} />
+      <AdminLogCourseDrawer
+        open={logOpen}
+        onClose={() => setLogOpen(false)}
+        companyId={companyId}
+        studios={studios}
+        defaultStudioId={queryStudioId}
+      />
       {tab === "courses" && (
         <BulkBar count={selected.length} onClear={() => setSelected([])}>
           <BulkButton
@@ -394,7 +412,10 @@ function CourseRow({
         <span className="flex items-center gap-1.5">
           <StatusTag color={STATUS_COLOR[row.status]}>{t.monitoring.status[row.status]}</StatusTag>
           {row.is_substitution && <StatusTag color={STATUS_COLOR.substitution}>{t.trainer.substitutionBadge}</StatusTag>}
-          {row.status === "overdue" && row.course_plan_slot_id && (
+          {/* Überfällig oder heute schon begonnen: Admins tragen den Plan-Termin für die Trainer:in ein. */}
+          {(row.status === "overdue" ||
+            (row.status === "planned" && hasCourseStarted(row.course_date, formatTimeShort(row.start_time)))) &&
+            row.course_plan_slot_id && (
             <Button
               type="button"
               variant="outline"
