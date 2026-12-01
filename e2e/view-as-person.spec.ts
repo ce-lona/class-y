@@ -31,6 +31,10 @@ test("Plattform: Als Person ansehen zeigt die Trainer-Sicht nur lesend und steht
     await expect(page.getByRole("main")).toHaveAttribute("data-readonly", "");
     // Nur lesend: kein „Kurs eintragen“ in der Navigation
     await expect(page.getByRole("button", { name: "Kurs eintragen" })).toHaveCount(0);
+    // Nur die Bereiche der Person: kein Plattform-Abschnitt, Plattform-Seiten leiten weiter
+    await expect(page.getByTestId("nav-section-platform")).toHaveCount(0);
+    await page.goto("/companies");
+    await expect(page).not.toHaveURL(/\/companies/);
 
     // Profil zeigt die Person, nicht die Plattform-Admin
     await page.goto("/profile");

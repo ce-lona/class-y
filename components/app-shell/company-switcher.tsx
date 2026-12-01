@@ -27,6 +27,13 @@ export function companyTier(count: number): 1 | 2 | 3 {
 /** Plattform-Seiten, auf denen keine Company gewählt ist (für Plattform-Admins ab 20 Companies). */
 export const PLATFORM_PATHS = ["/companies", "/platform-admins", "/platform-settings", "/support"];
 
+/** Alle Seiten des Plattform-Bereichs; bei „Als Person ansehen“ nicht erreichbar. */
+export const PLATFORM_ONLY_PATHS = [...PLATFORM_PATHS, "/platform-invoices"];
+
+export function isPlatformOnlyPath(pathname: string): boolean {
+  return PLATFORM_ONLY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";

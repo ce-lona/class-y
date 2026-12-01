@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,7 +12,7 @@ import { TrainerBottomBar } from "@/components/app-shell/trainer-bottom-bar";
 import { LogCourseSheet } from "@/components/log-course-sheet";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { CompanyBadge } from "@/components/app-shell/company-badge";
-import { PLATFORM_PATHS, companyTier } from "@/components/app-shell/company-switcher";
+import { PLATFORM_PATHS, companyTier, isPlatformOnlyPath } from "@/components/app-shell/company-switcher";
 import { useAuthStore } from "@/store/authStore";
 import { useSidebarStore } from "@/store/sidebarStore";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -43,8 +43,8 @@ const TRAINER_PATHS = ["/home", "/courses", "/profile", "/help"];
 /** Kontextleiste für Plattform-Admins ab 20 Companies: „Du bist in X · Zur Plattform“. */
 function ContextBar() {
   const pathname = usePathname() ?? "";
-  const { hasPlatformRole, myCompanies, myCompany } = useWorkspace();
-  if (!hasPlatformRole || !myCompany || companyTier(myCompanies.length) < 3) return null;
+  const { hasPlatformRole, viewingPerson, myCompanies, myCompany } = useWorkspace();
+  if (!hasPlatformRole || viewingPerson || !myCompany || companyTier(myCompanies.length) < 3) return null;
   if (PLATFORM_PATHS.some((p) => pathname.startsWith(p))) return null;
   return (
     <div
@@ -79,6 +79,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { hasPlatformRole } = useWorkspace();
   const { data: viewSession } = useViewSession(hasPlatformRole);
   useResetOnPersonSwitch(hasPlatformRole ? viewSession?.viewed_user_id : null);
+  // „Als Person ansehen“: Plattform-Seiten gehören nicht zur Sicht der Person. Die Startseite
+  // leitet zur Startseite der angesehenen Person weiter.
+  const blockedPlatformPage = viewingPerson && isPlatformOnlyPath(pathname);
+  useEffect(() => {
+    if (blockedPlatformPage) router.replace("/");
+  }, [blockedPlatformPage, router]);
 
   if (!session || authPrefixes.some((p) => pathname.startsWith(p))) {
     return <>{children}</>;
@@ -158,7 +164,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {viewSession && (
             <ReadOnlyHint message={viewSession.viewed_user_id ? t.viewAs.blockedPerson : t.viewAs.blocked} />
           )}
-          <MobileHeaderActionsContext.Provider value={headerActions}>{children}</MobileHeaderActionsContext.Provider>
+          <MobileHeaderActionsContext.Provider value={headerActions}>
+            {blockedPlatformPage ? (
+              <div className="flex flex-1 items-center justify-center p-8">
+                <p className="text-muted-foreground">{t.common.loading}</p>
+              </div>
+            ) : (
+              children
+            )}
+          </MobileHeaderActionsContext.Provider>
         </main>
       </div>
       {mobileTrainer && <TrainerBottomBar />}

@@ -315,19 +315,20 @@ export function Sidebar({
     myCompanies,
   } = useWorkspace();
   const adminItems = useAdminNavItems();
-  const platformItems = usePlatformNavItems(hasPlatformRole);
+  // Bei „Als Person ansehen“ folgen alle Bereiche und die Rollen-Beschriftung der angesehenen
+  // Person: kein Plattform-Abschnitt, auch wenn die eingeloggte Person Plattform-Admin ist.
+  const platformLayout = hasPlatformRole && !viewingPerson;
+  const platformItems = usePlatformNavItems(platformLayout);
   const trainerItems = useTrainerNavItems();
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
 
-  // Bei „Als Person ansehen“ folgen Firmenbereich und Rollen-Beschriftung der angesehenen Person.
-  const platformLayout = hasPlatformRole && !viewingPerson;
   const tier3Platform = platformLayout && companyTier(myCompanies.length) === 3;
   const onPlatformPage = tier3Platform && PLATFORM_PATHS.some((p) => pathname.startsWith(p));
   const showCompanyItems = hasAdminRole && !onPlatformPage;
   const showCompanySection = hasAdminRole || onPlatformPage;
   // Überschriften pro Rolle, sobald jemand mehr als einen Bereich hat (Plattform immer).
   const sectioned =
-    hasPlatformRole || [showCompanySection, showTrainerSection].filter(Boolean).length > 1;
+    platformLayout || [showCompanySection, showTrainerSection].filter(Boolean).length > 1;
   const companySectionLabel = platformLayout
     ? t.shell.sectionCompany
     : isCoordinator
@@ -421,7 +422,7 @@ export function Sidebar({
           <NavLink item={trainerItems[2]} pathname={pathname} collapsed={collapsed} />
         )}
 
-        {hasPlatformRole && (
+        {platformLayout && (
           <Section id="platform" label={t.shell.sectionPlatform} collapsed={collapsed} first>
             {platformItems.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
@@ -435,7 +436,7 @@ export function Sidebar({
               id="company"
               label={companySectionLabel}
               collapsed={collapsed}
-              first={!hasPlatformRole}
+              first={!platformLayout}
             >
               {companyNav}
             </Section>
