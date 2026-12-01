@@ -824,8 +824,8 @@ export function BillingFreelancerBoard({ company, month }: { company: ManagedCom
           <div className="flex min-w-0 flex-col gap-3" data-testid="billing-col-open">
             <ColumnHead label={K.colOpen} count={skipped.length + requests.length + changed.length + fresh.length} />
             {reviewCard}
-            {correctionsCard}
             {freshCard}
+            {correctionsCard}
           </div>
         )}
         <div

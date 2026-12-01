@@ -185,9 +185,9 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     // 5. Gutschrift: 60,00 − 2,50 = 57,50 netto + 19 % = 68,43
     await page.goto("/billing");
     await showPreviousBillingMonth(page);
-    const freshRow = page.getByTestId("billing-review").getByTestId("billing-preview-row").filter({ hasText: trainerName });
+    const freshRow = page.getByTestId("billing-fresh").getByTestId("billing-preview-row").filter({ hasText: trainerName });
     await expect(freshRow).toContainText("68,43");
-    await page.getByTestId("issue-billing-documents").click();
+    await page.getByTestId("issue-billing-fresh").click();
     await page.getByTestId("confirm-issue").click();
     await expect(page.getByText(/^Erstellt:/)).toBeVisible();
 
@@ -208,12 +208,14 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     await openNote.getByRole("button", { name: "Freigeben" }).click();
     await expect(trainer.getByTestId("open-credit-note")).toHaveCount(0);
 
-    // 7. Überweisung (rechte Spalte unter Freelancer): freigegebene Gutschrift ist enthalten,
-    //    SEPA-XML, als bezahlt markieren
+    // 7. Überweisung (rechte Spalte unter Freelancer): der Empfänger:innen-Link filtert die Mitte
+    //    auf die überweisungsbereiten Gutschriften, die freigegebene ist dabei; SEPA-XML, als bezahlt markieren
     await page.reload();
     await showPreviousBillingMonth(page);
-    const payRow = page.getByTestId("billing-transfer").getByTestId("payment-row").filter({ hasText: trainerName });
+    await page.getByTestId("billing-transfer").getByTestId("payment-count").click();
+    const payRow = page.getByTestId("billing-created").getByTestId("billing-document-row").filter({ hasText: trainerName });
     await expect(payRow).toContainText("68,43");
+    await expect(payRow).toContainText("Freigegeben");
     const [xml] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-sepa").click()]);
     expect(xml.suggestedFilename()).toMatch(/^sammelueberweisung-\d{4}-\d{2}\.xml$/);
     const content = await (await xml.createReadStream()).toArray();
@@ -222,6 +224,9 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     expect(text).toContain("<InstdAmt Ccy=\"EUR\">68.43</InstdAmt>");
     await page.getByTestId("mark-paid").click();
     await expect(page.getByText(/Posten als bezahlt markiert/)).toBeVisible();
+    // Neu laden hebt den Filter auf „bereit“ auf: die Zeile steht jetzt als „Bezahlt“ in der Mitte.
+    await page.reload();
+    await showPreviousBillingMonth(page);
     await expect(payRow).toContainText("Bezahlt");
 
     // 8. Trainer:in sieht „Bezahlt“

@@ -141,8 +141,10 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
 
     // Belege nur lesend: Hinweis, kein „Erstellen“, keine Korrekturwünsche
     await expect(bookkeeper.getByTestId("billing-read-only")).toBeVisible();
-    await expect(bookkeeper.getByTestId("issue-billing-documents")).toHaveCount(0);
-    await expect(bookkeeper.getByRole("heading", { name: "Korrekturwünsche" })).toHaveCount(0);
+    // Spalte „Offen“ (Zu prüfen, Neu zu erstellen, Korrekturen mit Erstellen-Knöpfen) fehlt ganz
+    await expect(bookkeeper.getByTestId("billing-col-open")).toHaveCount(0);
+    await expect(bookkeeper.getByTestId("issue-billing-fresh")).toHaveCount(0);
+    await expect(bookkeeper.getByTestId("issue-billing-corrections")).toHaveCount(0);
 
     // Kein Monats-Export mehr; Tabs Freelancer | Angestellte | Nutzungsgebühren
     await expect(bookkeeper.getByRole("tab", { name: /Export/ })).toHaveCount(0);
