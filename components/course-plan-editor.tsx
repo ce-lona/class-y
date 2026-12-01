@@ -7,6 +7,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { AlertCircle, AlertTriangle, Calendar, Check, Eye, Info, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
+import { SearchSelect, type SearchSelectOption } from "@/components/search-select";
 import { useStudios } from "@/hooks/useStudios";
 import { useCompanyContracts } from "@/hooks/useContracts";
 import { diffPlan, overlaps, type PlanDiff } from "@/lib/planDiff";
@@ -54,6 +55,10 @@ function trainerLabel(s: TimetableSlot): string {
 const OPEN = "__open";
 /** Auswahlwert für „kein Team Teach“. */
 const NO_PARTNER = "__none";
+
+function trainerSearchOptions(list: ActiveCompanyTrainer[]): SearchSelectOption[] {
+  return list.map((tr) => ({ value: tr.trainer_id, label: tr.full_name || tr.email, description: tr.email }));
+}
 
 type SlotDraft = Omit<TimetableSlot, "id">;
 
@@ -582,48 +587,31 @@ function SlotForm({
 
         <div className="col-span-2 space-y-1.5 sm:col-span-3">
           <Label htmlFor={id("trainer")}>{t.plans.trainer}</Label>
-          <Select
+          <SearchSelect
+            id={id("trainer")}
             value={effectiveTrainerId}
-            onValueChange={(v) => v && setTrainerId(v)}
+            onValueChange={setTrainerId}
             disabled={noTrainers && !isSpecial}
-          >
-            <SelectTrigger id={id("trainer")} className="w-full">
-              <SelectValue placeholder={t.plans.selectTrainer}>
-                {(value: string) => {
-                  if (value === OPEN) return t.plans.specialTrainerOpen;
-                  const tr = trainers?.find((item) => item.trainer_id === value);
-                  return tr ? tr.full_name || tr.email : t.plans.selectTrainer;
-                }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {isSpecial && <SelectItem value={OPEN}>{t.plans.specialTrainerOpen}</SelectItem>}
-              {(trainers ?? []).map((tr) => (
-                <SelectItem key={tr.trainer_id} value={tr.trainer_id}>
-                  {tr.full_name ? `${tr.full_name} (${tr.email})` : tr.email}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            options={[
+              ...(isSpecial ? [{ value: OPEN, label: t.plans.specialTrainerOpen }] : []),
+              ...trainerSearchOptions(trainers ?? []),
+            ]}
+            placeholder={t.plans.selectTrainer}
+            searchPlaceholder={t.plans.searchTrainer}
+            emptyText={t.plans.searchTrainerEmpty}
+          />
           {showPartner && (
             <div className="flex items-center gap-2">
-              <Select value={selectedPartner?.trainer_id ?? ""} onValueChange={(v) => v && setPartnerId(v)}>
-                <SelectTrigger id={id("team-teach")} aria-label={t.plans.secondTrainerLabel} className="w-full">
-                  <SelectValue placeholder={t.plans.selectTrainer}>
-                    {(value: string) => {
-                      const tr = partnerOptions.find((item) => item.trainer_id === value);
-                      return tr ? tr.full_name || tr.email : t.plans.selectTrainer;
-                    }}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {partnerOptions.map((tr) => (
-                    <SelectItem key={tr.trainer_id} value={tr.trainer_id}>
-                      {tr.full_name ? `${tr.full_name} (${tr.email})` : tr.email}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchSelect
+                id={id("team-teach")}
+                aria-label={t.plans.secondTrainerLabel}
+                value={selectedPartner?.trainer_id ?? ""}
+                onValueChange={setPartnerId}
+                options={trainerSearchOptions(partnerOptions)}
+                placeholder={t.plans.selectTrainer}
+                searchPlaceholder={t.plans.searchTrainer}
+                emptyText={t.plans.searchTrainerEmpty}
+              />
               <Button
                 type="button"
                 variant="ghost"

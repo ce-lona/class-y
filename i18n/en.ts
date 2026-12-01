@@ -787,6 +787,8 @@ export const en: Messages = {
     invalidTimeRange: "The end time must be after the start time.",
     selectCourseType: "Choose class type",
     selectTrainer: "Choose trainer",
+    searchTrainer: "Search trainer…",
+    searchTrainerEmpty: "No trainer found.",
     addTrainer: "Add trainer",
     secondTrainerLabel: "Additional trainer",
     removeTrainer: "Remove trainer",

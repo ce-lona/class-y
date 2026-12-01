@@ -785,6 +785,8 @@ export const de = {
     invalidTimeRange: "Die Endzeit muss nach der Startzeit liegen.",
     selectCourseType: "Kurstyp wählen",
     selectTrainer: "Trainer:in wählen",
+    searchTrainer: "Trainer:in suchen…",
+    searchTrainerEmpty: "Keine Trainer:in gefunden.",
     addTrainer: "Trainer:in hinzufügen",
     secondTrainerLabel: "Weitere Trainer:in",
     removeTrainer: "Trainer:in entfernen",
