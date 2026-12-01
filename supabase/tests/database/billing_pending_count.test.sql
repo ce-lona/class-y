@@ -113,7 +113,7 @@ select is(
 );
 select is(
   pg_temp.summary((date_trunc('month', current_date) + interval '5 days')::date),
-  '1:statement:new=1 2:statement:changed=1',
+  '2:statement:changed=1 1:statement:new=1',
   'Ab dem Stichtag zählt er (Lauf hat ihn nicht erstellt)'
 );
 reset role;
