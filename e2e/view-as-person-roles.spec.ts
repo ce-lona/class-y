@@ -30,13 +30,14 @@ test("Plattform: Als Person ansehen zeigt bei Buchhaltung deren Abrechnungs-Sich
     await expect(bar).toContainText("nur lesend");
     await expect(page.getByRole("main")).toHaveAttribute("data-readonly", "");
 
-    // Navigation der Buchhaltung: Abrechnung ja, übrige Admin-Seiten und Einstellungen nein
+    // Navigation der Buchhaltung: Abrechnung ja, übrige Admin-Seiten und Einstellungen nein.
+    // Nach Ziel statt Name prüfen: der Plattform-Abschnitt hat ebenfalls eine „Übersicht“.
     const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
-    await expect(nav.getByRole("link", { name: "Abrechnung" })).toBeVisible();
-    for (const item of ["Übersicht", "Kurspläne", "Personal"]) {
-      await expect(nav.getByRole("link", { name: new RegExp(`^${item}(\\s+\\d+)?$`) })).toHaveCount(0);
+    await expect(nav.locator('a[href="/billing"]')).toBeVisible();
+    for (const href of ["/overview", "/monitoring", "/plans", "/team", "/trainers"]) {
+      await expect(nav.locator(`a[href="${href}"]`)).toHaveCount(0);
     }
-    await expect(page.getByRole("link", { name: "Einstellungen" })).toHaveCount(0);
+    await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
     await expect(page.getByTestId("billing-read-only")).toBeVisible();
 
     await bar.getByTestId("view-as-end").click();
