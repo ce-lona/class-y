@@ -99,7 +99,25 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PeriodControl } from "@/components/period-control";
-import { getDaysInRange, isoWeek, mondayOf, type Period } from "@/lib/period";
+import {
+  CALENDAR_UNITS,
+  getDaysInRange,
+  isoWeek,
+  mondayOf,
+  periodContaining,
+  toCalendarPeriod,
+  type Period,
+} from "@/lib/period";
+import {
+  CalendarDayList,
+  CalendarLegend,
+  CourseCalendar,
+  ViewToggle,
+  calendarDayTitleLong,
+  coursesCountLabel,
+  type CalendarEntry,
+  type CalendarTone,
+} from "@/components/course-calendar";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { t } from "@/i18n";
 import { PILL_ACTIVE } from "@/lib/pillStyles";
@@ -1332,7 +1350,13 @@ export default function TrainerCoursesPage() {
   const [stateFilter, setStateFilter] = useState<StateFilter | null>(null);
   // Zeitraum-Steuerung: Tag/Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor. Standard: aktueller Monat.
   const [period, setPeriod] = useState<Period>({ unit: "month", offset: 0 });
-  const [view, setView] = useState<"list" | "calendar">("list");
+  const [view, setViewState] = useState<"list" | "calendar">("list");
+  // Kalender kennt nur Tag, Woche und Monat (Quartal/Jahr bleiben der Liste vorbehalten).
+  function setView(next: "list" | "calendar") {
+    setViewState(next);
+    if (next === "calendar") setPeriod((p) => toCalendarPeriod(p));
+  }
+  const [dayOpen, setDayOpen] = useState<string | null>(null);
   // Im aktuellen Zeitraum: kommende oder vergangene Kurse (auf dem Gerät gemerkt), Start immer heute.
   const [direction, setDirectionState] = useState<ListDirection>(readListDirection);
   // Andere Zeiträume: Sortierung je Zeitraum umkehrbar.
@@ -1602,6 +1626,12 @@ export default function TrainerCoursesPage() {
   const waitingCount = toConfirm.length + incomingPendingRequests.length + (teamTeachInvites?.length ?? 0) + openSubsForBadge.length;
 
   const openItem = openKey ? (occurrences.find((item) => item.key === openKey) ?? null) : null;
+  // Kalender (Desktop): gleicher Stil wie bei Admins; Studio-Zeilen nur bei mehreren Studios.
+  const calendarEntries = visible.map(occurrenceEntry);
+  const calendarStudios = (studioFilter === "all" ? studios : studios.filter((st) => st.id === studioFilter)).map(
+    (st) => ({ id: st.id, name: st.name })
+  );
+  const dayEntries = dayOpen ? calendarEntries.filter((e) => e.date === dayOpen) : [];
 
   // Ohne Zusatzangaben erfassbar: noch kein Eintrag, Kurs hat begonnen, keine Pflicht-Teilnehmerzahl,
   // kein Kursspecial ohne Format.
@@ -1897,7 +1927,6 @@ export default function TrainerCoursesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodControl value={period} onChange={setPeriod} />
           <Link
             href="/courses/schedule"
             className={cn(buttonVariants({ variant: "outline", size: "default" }), "gap-1.5")}
@@ -1912,6 +1941,12 @@ export default function TrainerCoursesPage() {
               <span>{t.shell.trainerLogCourse}</span>
             </Link>
           )}
+          <PeriodControl
+            value={period}
+            onChange={setPeriod}
+            allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
+          />
+          <ViewToggle value={view} onChange={setView} />
         </div>
       </div>
 
@@ -2129,29 +2164,6 @@ export default function TrainerCoursesPage() {
             {loading ? "–" : fillTemplate(visible.length === 1 ? t.trainer.coursesCountOne : t.trainer.coursesCount, { count: visible.length })}
           </span>
         </div>
-        <div role="tablist" aria-label={t.trainer.viewLabel} className="inline-flex rounded-[9px] border border-border bg-card p-0.5 max-md:hidden">
-          {(
-            [
-              { key: "list", label: t.trainer.viewList, Icon: List },
-              { key: "calendar", label: t.trainer.viewWeek, Icon: CalendarDays },
-            ] as const
-          ).map(({ key, label, Icon }) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={view === key}
-              onClick={() => setView(key)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[13.5px] font-semibold",
-                view === key ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Icon className="size-4" />
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {actionError && (
@@ -2162,8 +2174,20 @@ export default function TrainerCoursesPage() {
         <p className="text-sm text-muted-foreground">{t.common.loading}</p>
       ) : view === "calendar" ? (
         <>
-          <div className="max-md:hidden">
-            <TrainerCalendar days={weekDays} items={visible} onOpen={setOpenKey} />
+          <div className="space-y-3 max-md:hidden">
+            <CalendarLegend studios={studios} studioId={studioFilter} onStudio={setStudioFilter} audience="trainer" />
+            {period.unit !== "custom" && (
+              <CourseCalendar
+                testId="trainer-week-grid"
+                unit={period.unit === "day" || period.unit === "week" ? period.unit : "month"}
+                days={weekDays}
+                entries={calendarEntries}
+                studios={calendarStudios}
+                onOpen={setOpenKey}
+                onOpenDay={setDayOpen}
+                monthTwoLines
+              />
+            )}
           </div>
           <MobileMonthCalendar days={weekDays} items={visible} onOpen={setOpenKey} todayIso={todayIso} />
         </>
@@ -2242,6 +2266,43 @@ export default function TrainerCoursesPage() {
       )}
 
       <Drawer
+        open={!!dayOpen}
+        onClose={() => setDayOpen(null)}
+        title={
+          dayOpen
+            ? `${dayOpen === todayIso ? `${t.courseCalendar.today}, ` : ""}${calendarDayTitleLong(dayOpen)}`
+            : ""
+        }
+        description={dayOpen ? coursesCountLabel(dayEntries.length) : undefined}
+      >
+        {dayOpen && (
+          <div className="space-y-5">
+            <CalendarDayList
+              entries={dayEntries}
+              studios={calendarStudios}
+              onOpen={(key) => {
+                setDayOpen(null);
+                setOpenKey(key);
+              }}
+            />
+            {period.unit !== "day" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPeriod(periodContaining("day", new Date(`${dayOpen}T12:00:00`)));
+                  setDayOpen(null);
+                }}
+              >
+                {t.courseCalendar.openInDayView}
+              </Button>
+            )}
+          </div>
+        )}
+      </Drawer>
+
+      <Drawer
         open={Boolean(openItem)}
         onClose={() => setOpenKey(null)}
         title={openItem ? slotName(openItem.slot) || t.trainer.adHocBadge : ""}
@@ -2275,128 +2336,62 @@ export default function TrainerCoursesPage() {
   );
 }
 
-/** Kalender „Meine Kurse“: Woche als Spalten, Monat/Quartal/Jahr als Monatsraster. */
-function TrainerCalendar({
-  days,
-  items,
-  onOpen,
-}: {
-  days: { weekday: number; isoDate: string; isToday: boolean }[];
-  items: WeekSlotOccurrence[];
-  onOpen: (key: string) => void;
-}) {
-  const compact = days.length > 7;
-  const lead = compact ? days[0].weekday - 1 : 0;
-  return (
-    <div className="overflow-x-auto pb-1" data-testid="trainer-week-grid">
-      {compact && (
-        <div className="mb-1.5 grid min-w-[640px] grid-cols-7 gap-1.5 px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          {[1, 2, 3, 4, 5, 6, 7].map((wd) => (
-            <span key={wd}>{t.plans.weekdaysShort[wd as keyof typeof t.plans.weekdaysShort]}</span>
-          ))}
-        </div>
-      )}
-      <div className={cn("grid grid-cols-7", compact ? "min-w-[640px] gap-1.5" : "min-w-[910px] gap-2.5")}>
-        {Array.from({ length: lead }, (_, i) => (
-          <div key={`lead-${i}`} />
-        ))}
-        {days.map((day) => {
-          const list = items.filter((item) => item.isoDate === day.isoDate);
-          return (
-            <div
-              key={day.isoDate}
-              className={cn(
-                "flex flex-col rounded-xl border border-border bg-card",
-                compact ? "min-h-24 gap-1 p-1.5" : "min-h-40",
-                day.isToday && "border-primary ring-1 ring-primary ring-inset"
-              )}
-            >
-              {compact ? (
-                <span className="px-0.5 text-xs font-bold tabular-nums">{Number(day.isoDate.slice(8))}</span>
-              ) : (
-                <div className="flex items-baseline justify-between border-b border-border/60 px-3 py-2">
-                  <b className="font-heading text-sm">
-                    {t.plans.weekdaysShort[day.weekday as keyof typeof t.plans.weekdaysShort]}{" "}
-                    {formatShortDayMonth(day.isoDate)}
-                  </b>
-                  <span className="text-xs text-muted-foreground">{list.length || ""}</span>
-                </div>
-              )}
-              {list.map((item) => {
-                const accent = getCourseTypeAccent(item.slot.course_type_id ?? item.session?.id ?? "special");
-                const state = occurrenceState(item);
-                const adhocPlanned = item.session && !item.session.course_plan_slot_id && state === "planned";
-                if (compact) {
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => onOpen(item.key)}
-                      title={`${formatTimeShort(item.slot.start_time)} ${slotName(item.slot)} · ${stateLabel[state]}`}
-                      className={cn(
-                        "flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-left text-xs leading-tight hover:bg-muted",
-                        state === "open" ? "bg-warning-bg" : "bg-muted/60"
-                      )}
-                    >
-                      <span className={cn("size-1.5 shrink-0 rounded-full", accent.dot)} aria-hidden="true" />
-                      <b className="tabular-nums">{formatTimeShort(item.slot.start_time)}</b>
-                      <span
-                        className={cn(
-                          "truncate",
-                          state === "cancelled" && "text-muted-foreground line-through"
-                        )}
-                      >
-                        {slotName(item.slot) || t.trainer.adHocBadge}
-                      </span>
-                    </button>
-                  );
-                }
-                const tn = item.session?.participant_count;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => onOpen(item.key)}
-                    className={cn(
-                      "mx-2 mt-2 rounded-lg border-l-[3px] px-2.5 py-2 text-left transition-colors hover:bg-muted",
-                      adhocPlanned ? "border border-dashed border-border bg-transparent" : "bg-background",
-                      accent.border
-                    )}
-                  >
-                    <div className="font-heading text-sm font-bold tabular-nums">
-                      {formatTimeShort(item.slot.start_time)}–{formatTimeShort(item.slot.end_time)}
-                    </div>
-                    <div
-                      className={cn(
-                        "text-sm leading-tight font-semibold",
-                        state === "cancelled" && "line-through decoration-muted-foreground"
-                      )}
-                    >
-                      {slotName(item.slot) || t.trainer.adHocBadge}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {[
-                        item.slot.studio_name,
-                        item.session && !item.session.course_plan_slot_id ? t.trainer.adHocBadge : null,
-                        item.incomingAcceptedSubstitution || item.session?.is_substitution
-                          ? t.trainer.substitutionBadge
-                          : null,
-                        tn != null ? fillTemplate(t.trainer.participantsShort, { count: tn }) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                    <StatePill state={state} className="mt-1 text-[11px]" />
-                  </button>
-                );
-              })}
-              {!compact && <div className="pb-2" />}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+const OCCURRENCE_TONE: Record<OccurrenceState, CalendarTone> = {
+  open: "overdue",
+  planned: "planned",
+  done: "completed",
+  cancelled: "cancelled",
+  away: "planned",
+};
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
+/**
+ * Termin als Kalendereintrag. Zeile 2 zeigt statt des eigenen Namens „mit …“ (Team Teach), „für …“
+ * (Vertretung) oder das Studio.
+ */
+function occurrenceEntry(item: WeekSlotOccurrence): CalendarEntry {
+  const s = item.session;
+  const state = occurrenceState(item);
+  const subFor =
+    item.incomingAcceptedSubstitution?.original_trainer_name ?? (s?.is_substitution ? s.scheduled_trainer_name : null);
+  const partner = s?.team_teach_lead_name ?? s?.team_teach_partner_name ?? (!s ? item.planPartnerName : null);
+  const away = state === "away";
+  const who = away
+    ? [stateLabel.away, item.outgoingSubstitution?.substitute_trainer_name].filter(Boolean).join(": ")
+    : subFor
+      ? fillTemplate(t.courseCalendar.for, { name: firstName(subFor) })
+      : partner
+        ? fillTemplate(t.courseCalendar.with, { names: firstName(partner) })
+        : item.slot.studio_name;
+  const name = slotName(item.slot) || t.trainer.adHocBadge;
+  const start = formatTimeShort(item.slot.start_time);
+  const end = formatTimeShort(item.slot.end_time);
+  const tn = s?.participant_count ?? null;
+  return {
+    key: item.key,
+    date: item.isoDate,
+    start,
+    end,
+    studioId: item.slot.studio_id,
+    studioName: item.slot.studio_name,
+    name,
+    who,
+    accentKey: item.slot.course_type_id ?? s?.id ?? "special",
+    tone: OCCURRENCE_TONE[state],
+    struck: state === "cancelled",
+    substitution: !!subFor || away,
+    pendingSubstitution: item.outgoingSubstitution?.status === "pending",
+    participants: tn,
+    tooltip: [
+      `${start}–${end} ${name} · ${item.slot.studio_name}`,
+      partner ? fillTemplate(t.trainer.teamTeachWith, { name: partner }) : null,
+      subFor ? `${t.trainer.substitutionFor} ${subFor}` : null,
+      `${stateLabel[state]}${tn != null ? ` · ${fillTemplate(t.trainer.participantsShort, { count: tn })}` : ""}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
 }
 
 /**

@@ -83,6 +83,20 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   await chips.getByRole("button", { name: "Alle Filter entfernen" }).click();
   await expect(chips).toHaveCount(0);
   await expect(courseRow).toBeVisible();
+  // Kalender-Ansicht (Umschalter neben dem Zeitraum): Woche als Studio × Tag, Tag als Zeitraster,
+  // Klick auf den Kurs öffnet das Detail in der Seitenleiste. Quartal/Jahr gibt es nur in der Liste.
+  await page.getByRole("tab", { name: "Kalender" }).click();
+  const calendar = page.getByTestId("monitoring-calendar");
+  await expect(calendar).toContainText(courseTypeName);
+  const periodGroup = page.getByRole("group", { name: "Zeitraum" });
+  await expect(periodGroup.getByRole("button", { name: "Quartal", exact: true })).toHaveCount(0);
+  await periodGroup.getByRole("button", { name: "Tag", exact: true }).click();
+  await calendar.getByTestId("calendar-entry").filter({ hasText: courseTypeName }).click();
+  const detail = page.getByTestId("admin-course-detail");
+  await expect(detail).toContainText("Erfasst");
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Liste" }).click();
+  await expect(courseRow).toBeVisible();
   // Filter zurücksetzen, damit folgende Tests alle Studios sehen
   await page.getByLabel("Studio-Filter").selectOption({ label: "Alle Studios" });
 });

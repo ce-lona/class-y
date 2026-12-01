@@ -1,6 +1,7 @@
 import { platformAdminEn } from "./en-platform-admin";
 import { overviewHomeEn } from "./en-overview-home";
 import { trainerHomeEn } from "./en-trainer-home";
+import { courseCalendarEn } from "./en-course-calendar";
 import { profileCardsEn } from "./en-profile-cards";
 import { teamGroupsEn } from "./en-team-groups";
 import { listSchemaEn } from "./en-list-schema";
@@ -2820,5 +2821,6 @@ export const en: Messages = {
   personPanel: personPanelEn,
   overviewHome: overviewHomeEn,
   trainerHome: trainerHomeEn,
+  courseCalendar: courseCalendarEn,
   platformAdmin: platformAdminEn,
 };

@@ -14,6 +14,17 @@ import { AdminLogCourseDrawer } from "@/components/admin-log-course-drawer";
 import { hasCourseStarted } from "@/lib/courseSessions";
 import { Button } from "@/components/ui/button";
 import { PeriodControl } from "@/components/period-control";
+import { Drawer } from "@/components/ui/drawer";
+import {
+  CalendarDayList,
+  CalendarLegend,
+  CourseCalendar,
+  ViewToggle,
+  calendarDayTitleLong,
+  coursesCountLabel,
+  type CalendarEntry,
+  type CalendarTone,
+} from "@/components/course-calendar";
 import {
   ColumnFilter,
   FilterBar,
@@ -28,17 +39,27 @@ import {
   useListFilters,
 } from "@/components/list-page";
 import { StatusTag } from "@/components/status-tag";
-import { DEFAULT_PERIOD, getRange, type Period } from "@/lib/period";
+import {
+  CALENDAR_UNITS,
+  DEFAULT_PERIOD,
+  getDaysInRange,
+  getRange,
+  periodContaining,
+  toCalendarPeriod,
+  type Period,
+} from "@/lib/period";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
 import { type MonitoringRow, type MonitoringStatus } from "@/lib/monitoring";
 import { groupMonitoringRows, type CourseGroup } from "@/lib/monitoringGroups";
 import type { FilterColumn, FilterPreset, FilterState, TagColor } from "@/lib/listFilters";
 import {
   fillTemplate,
+  formatDateDE,
   formatShortDayMonth,
   formatTimeShort,
   getInitials,
   getIsoWeekday,
+  toLocalISO,
 } from "@/lib/format";
 import { matchesSearch } from "@/components/list-toolbar";
 import { cn } from "@/lib/utils";
@@ -101,7 +122,7 @@ export default function MonitoringPage() {
  */
 function CoursesView() {
   const searchParams = useSearchParams();
-  const { companyId, queryStudioId, scopeLabel, studios } = useStudioFilter();
+  const { companyId, queryStudioId, scopeLabel, studios, studioId, setStudioId } = useStudioFilter();
 
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const router = useRouter();
@@ -118,6 +139,17 @@ function CoursesView() {
   };
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
   const [logOpen, setLogOpen] = useState(false);
+  // Liste oder Kalender (Tag/Woche/Monat); Filter, Suche und Studio gelten in beiden Ansichten.
+  const [view, setViewState] = useState<"list" | "calendar">("list");
+  const [dayOpen, setDayOpen] = useState<string | null>(null);
+  const [courseOpen, setCourseOpen] = useState<{ key: string; fromDay: string | null } | null>(null);
+  function setView(next: "list" | "calendar") {
+    setViewState(next);
+    if (next === "calendar") {
+      setPeriod((p) => toCalendarPeriod(p));
+      endExport();
+    }
+  }
 
   const range = useMemo(() => getRange(period), [period]);
   const { data: rows, isLoading, isError } = useCompanyMonitoring({
@@ -195,6 +227,26 @@ function CoursesView() {
   const filteredGroups = [...new Set(filteredRows.map((r) => groupByRow.get(r.row_key)).filter((g) => g != null))];
   const colCount = (multiStudio ? 7 : 6) + (exportMode ? 1 : 0);
 
+  // Kalender: ein Eintrag je Kurs (Team Teach zusammengefasst).
+  const calendarEntries = filteredGroups.map(groupToEntry);
+  const groupByKey = new Map(filteredGroups.map((g) => [g.key, g]));
+  const calendarStudios = queryStudioId ? studios.filter((s) => s.id === queryStudioId) : studios;
+  const openGroup = courseOpen ? (groupByKey.get(courseOpen.key) ?? null) : null;
+  function openCourse(key: string, fromDay: string | null = null) {
+    const group = groupByKey.get(key);
+    if (!group) return;
+    const resolvable = resolvableRow(group);
+    // Überfällig: direkt in der Seitenleiste eintragen.
+    if (resolvable && group.status === "overdue") {
+      setDayOpen(null);
+      setCourseOpen(null);
+      setResolveRow(resolvable);
+      return;
+    }
+    setDayOpen(null);
+    setCourseOpen({ key, fromDay });
+  }
+
   return (
     <ListPage width={1200}>
       <ListHeader
@@ -206,7 +258,7 @@ function CoursesView() {
               <Plus className="size-4" />
               <span>{t.adminLogCourse.action}</span>
             </Button>
-            {tab === "courses" && (
+            {tab === "courses" && view === "list" && (
               <Button
                 type="button"
                 variant={exportMode ? "secondary" : "outline"}
@@ -218,7 +270,12 @@ function CoursesView() {
                 <span>{exportMode ? t.monitoring.exportEnd : t.bulk.export}</span>
               </Button>
             )}
-            <PeriodControl value={period} onChange={setPeriod} />
+            <PeriodControl
+              value={period}
+              onChange={setPeriod}
+              allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
+            />
+            {tab === "courses" && <ViewToggle value={view} onChange={setView} />}
           </div>
         }
       />
@@ -237,7 +294,8 @@ function CoursesView() {
         </div>
       ) : (
         <>
-          <CourseReviewPanel companyId={companyId} studioId={queryStudioId} />
+          {/* Hinweis auf offene Prüfungen nur in der Liste, nicht im Kalender */}
+          {view === "list" && <CourseReviewPanel companyId={companyId} studioId={queryStudioId} />}
 
           <FilterBar
             list={list}
@@ -251,6 +309,22 @@ function CoursesView() {
             <p className="text-sm text-muted-foreground">{t.common.loading}</p>
           ) : isError ? (
             <p className="text-sm text-destructive">{t.common.error}</p>
+          ) : view === "calendar" && period.unit !== "custom" ? (
+            <div className="space-y-3">
+              <CalendarLegend studios={studios} studioId={studioId} onStudio={setStudioId} audience="admin" />
+              <CourseCalendar
+                testId="monitoring-calendar"
+                unit={period.unit as "day" | "week" | "month"}
+                days={getDaysInRange(period)}
+                entries={calendarEntries}
+                studios={calendarStudios}
+                onOpen={(key) => openCourse(key)}
+                onOpenDay={(iso) => {
+                  setCourseOpen(null);
+                  setDayOpen(iso);
+                }}
+              />
+            </div>
           ) : (
             <ListTable layout="auto" minWidth={multiStudio ? 1000 : 860} testId="monitoring-list">
               <thead>
@@ -273,9 +347,9 @@ function CoursesView() {
                     <ListTh filter={<ColumnFilter list={list} column="studio" />}>{t.monitoring.colStudio}</ListTh>
                   )}
                   <ListTh filter={<ColumnFilter list={list} column="trainer" />}>{t.monitoring.colTrainer}</ListTh>
+                  <ListTh>{t.monitoring.colNotes}</ListTh>
                   <ListTh>{t.monitoring.colParticipants}</ListTh>
                   <ListTh filter={<ColumnFilter list={list} column="status" />}>{t.monitoring.colStatus}</ListTh>
-                  <ListTh>{t.monitoring.colNotes}</ListTh>
                 </tr>
               </thead>
               <tbody>
@@ -311,6 +385,53 @@ function CoursesView() {
           )}
         </>
       )}
+      <Drawer
+        open={!!dayOpen}
+        onClose={() => setDayOpen(null)}
+        title={
+          dayOpen
+            ? `${dayOpen === toLocalISO(new Date()) ? `${t.courseCalendar.today}, ` : ""}${calendarDayTitleLong(dayOpen)}`
+            : ""
+        }
+        description={dayOpen ? dayDescription(calendarEntries.filter((e) => e.date === dayOpen)) : undefined}
+      >
+        {dayOpen && (
+          <div className="space-y-5">
+            <CalendarDayList
+              entries={calendarEntries.filter((e) => e.date === dayOpen)}
+              studios={calendarStudios}
+              onOpen={(key) => openCourse(key, dayOpen)}
+              summary={<DaySummary groups={filteredGroups.filter((g) => g.main.course_date === dayOpen)} />}
+            />
+            {period.unit !== "day" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPeriod(periodContaining("day", new Date(`${dayOpen}T12:00:00`)));
+                  setDayOpen(null);
+                }}
+              >
+                {t.courseCalendar.openInDayView}
+              </Button>
+            )}
+          </div>
+        )}
+      </Drawer>
+      <AdminCourseDrawer
+        group={openGroup}
+        fromDay={courseOpen?.fromDay ?? null}
+        onBack={() => {
+          setDayOpen(courseOpen?.fromDay ?? null);
+          setCourseOpen(null);
+        }}
+        onClose={() => setCourseOpen(null)}
+        onResolve={(row) => {
+          setCourseOpen(null);
+          setResolveRow(row);
+        }}
+      />
       <ResolveOverdueDrawer companyId={companyId} row={resolveRow} onClose={() => setResolveRow(null)} />
       <AdminLogCourseDrawer
         open={logOpen}
@@ -358,6 +479,206 @@ function CoursesView() {
   );
 }
 
+/** Überfällig oder heute schon begonnen: Admins tragen den Plan-Termin für die Trainer:in ein. */
+function resolvableRow(group: CourseGroup): MonitoringRow | undefined {
+  return group.rows.find(
+    (r) =>
+      r.course_plan_slot_id &&
+      (r.status === "overdue" ||
+        (r.status === "planned" && hasCourseStarted(r.course_date, formatTimeShort(r.start_time)))),
+  );
+}
+
+const TONE: Record<MonitoringStatus, CalendarTone> = {
+  completed: "completed",
+  overdue: "overdue",
+  planned: "planned",
+  cancelled: "cancelled",
+  not_given: "cancelled",
+};
+
+/** Personen eines Kurses alphabetisch, alle gleichwertig (Team Teach ohne „Leitung“). */
+function sortedPeople(group: CourseGroup) {
+  return group.people
+    .map((p) => ({ ...p, label: p.name || p.email || t.courses.openTrainer }))
+    .sort((a, b) => Number(a.absent) - Number(b.absent) || a.label.localeCompare(b.label, "de"));
+}
+
+function groupToEntry(group: CourseGroup): CalendarEntry {
+  const row = group.main;
+  const people = sortedPeople(group);
+  const present = people.filter((p) => !p.absent);
+  const name = courseName(row);
+  const participants = groupParticipants(group);
+  const pending = group.rows.find((r) => r.pending_substitute_name)?.pending_substitute_name;
+  return {
+    key: group.key,
+    date: row.course_date,
+    start: formatTimeShort(row.start_time),
+    end: formatTimeShort(row.end_time),
+    studioId: row.studio_id,
+    studioName: row.studio_name,
+    name,
+    who: (present.length ? present : people).map((p) => p.label.split(" ")[0]).join(" · "),
+    accentKey: row.course_type_id ?? row.session_id ?? "special",
+    tone: TONE[group.status],
+    struck: group.status === "cancelled" || group.status === "not_given",
+    substitution: group.rows.some((r) => r.is_substitution),
+    pendingSubstitution: !!pending,
+    participants,
+    tooltip: [
+      `${formatTimeShort(row.start_time)}–${formatTimeShort(row.end_time)} ${name} · ${row.studio_name}`,
+      people.map((p) => p.label).join(", "),
+      pending ? `${t.monitoring.pendingSubstitutionBadge}: ${pending}` : null,
+      `${t.monitoring.status[group.status]}${participants != null ? ` · ${participants} ${t.monitoring.colParticipants}` : ""}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
+}
+
+function dayDescription(entries: CalendarEntry[]): string {
+  const studioCount = new Set(entries.map((e) => e.studioId)).size;
+  const base = coursesCountLabel(entries.length);
+  return studioCount > 1 ? `${base} ${fillTemplate(t.courseCalendar.inStudios, { count: studioCount })}` : base;
+}
+
+/** Status-Tags mit Anzahl über der Tagesliste. */
+function DaySummary({ groups }: { groups: CourseGroup[] }) {
+  const counts = new Map<MonitoringStatus, number>();
+  for (const g of groups) counts.set(g.status, (counts.get(g.status) ?? 0) + 1);
+  if (!counts.size) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {(["completed", "overdue", "planned", "cancelled", "not_given"] as const)
+        .filter((s) => counts.get(s))
+        .map((s) => (
+          <StatusTag key={s} color={STATUS_COLOR[s]}>
+            {t.monitoring.status[s]} {counts.get(s)}
+          </StatusTag>
+        ))}
+    </div>
+  );
+}
+
+/** Kursdetail in der Seitenleiste (Kalender): Status, alle Trainer:innen gleichwertig, Angaben. */
+function AdminCourseDrawer({
+  group,
+  fromDay,
+  onBack,
+  onClose,
+  onResolve,
+}: {
+  group: CourseGroup | null;
+  fromDay: string | null;
+  onBack: () => void;
+  onClose: () => void;
+  onResolve: (row: MonitoringRow) => void;
+}) {
+  const C = t.courseCalendar;
+  const row = group?.main;
+  const people = group ? sortedPeople(group) : [];
+  const resolvable = group ? resolvableRow(group) : undefined;
+  const notes = group ? [...new Set(group.rows.map((r) => r.notes).filter(Boolean))].join(" · ") : "";
+  const loggedBy = group ? [...new Set(group.rows.map((r) => r.logged_by_name).filter(Boolean))].join(", ") : "";
+  const participants = group ? groupParticipants(group) : null;
+  const pending = group?.rows.find((r) => r.pending_substitute_name)?.pending_substitute_name;
+  return (
+    <Drawer
+      open={!!group}
+      onClose={onClose}
+      title={row ? courseName(row) : ""}
+      description={
+        row
+          ? `${formatDateDE(row.course_date)}, ${formatTimeShort(row.start_time)} – ${formatTimeShort(row.end_time)}`
+          : undefined
+      }
+    >
+      {group && row && (
+        <div className="space-y-5" data-testid="admin-course-detail">
+          {fromDay && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="size-4" />
+              {fillTemplate(C.backToDay, { day: formatShortDayMonth(fromDay) })}
+            </button>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusTag color={STATUS_COLOR[group.status]}>{t.monitoring.status[group.status]}</StatusTag>
+            {group.rows.some((r) => r.is_substitution) && (
+              <StatusTag color={STATUS_COLOR.substitution}>{t.trainer.substitutionBadge}</StatusTag>
+            )}
+            {row.is_ad_hoc && (
+              <Badge variant="outline" className="text-[11px]">
+                {t.trainer.adHocBadge}
+              </Badge>
+            )}
+            {pending && (
+              <Badge className="bg-warning-bg text-[11px] text-warning">
+                {t.monitoring.pendingSubstitutionBadge}: {pending}
+              </Badge>
+            )}
+          </div>
+          {resolvable && (
+            <Button type="button" className="gap-1.5" onClick={() => onResolve(resolvable)}>
+              <CheckCheck className="size-4" />
+              {t.resolveOverdue.action}
+            </Button>
+          )}
+          <section className="space-y-2">
+            <h3 className="text-[13px] font-semibold text-muted-foreground">
+              {people.length > 1 ? fillTemplate(C.trainersMany, { count: people.length }) : C.trainerOne}
+            </h3>
+            <div className="space-y-2">
+              {people.map((p, i) => (
+                <div key={i} className="flex items-center gap-2.5">
+                  <ListAvatar
+                    initials={p.trainerId || p.name ? getInitials(p.name, p.email) : "?"}
+                    className={cn("size-9 bg-accent text-accent-foreground", p.absent && "opacity-50")}
+                  />
+                  <span className="min-w-0">
+                    <span className={cn("block font-semibold", p.absent && "text-muted-foreground line-through")}>
+                      {p.label}
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {p.absent
+                        ? t.monitoring.absentTag
+                        : p.row.trainer_id === p.trainerId && p.row.is_substitution && p.row.scheduled_trainer_name
+                          ? `${t.trainer.substitutionFor} ${p.row.scheduled_trainer_name}`
+                          : group.isTeamTeach
+                            ? C.roleTeamTeach
+                            : C.roleTrainer}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+            <dt className="text-muted-foreground">{C.factStudio}</dt>
+            <dd>{row.studio_name}</dd>
+            <dt className="text-muted-foreground">{C.factCourseType}</dt>
+            <dd>{row.course_type_name ?? row.slot_title ?? t.plans.specialDefaultTitle}</dd>
+            <dt className="text-muted-foreground">{C.factParticipants}</dt>
+            <dd className="tabular-nums">{participants ?? "–"}</dd>
+            <dt className="text-muted-foreground">{C.factNotes}</dt>
+            <dd>{notes || "–"}</dd>
+            {loggedBy && (
+              <>
+                <dt className="text-muted-foreground">{C.factLoggedBy}</dt>
+                <dd>{fillTemplate(t.resolveOverdue.loggedBy, { name: loggedBy })}</dd>
+              </>
+            )}
+          </dl>
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
 /** TN eines Kurses: bei Team Teach tragen beide meist dieselbe Zahl ein, es zählt die höchste. */
 function groupParticipants(group: CourseGroup): number | null {
   const counts = group.rows.map((r) => r.participant_count).filter((n) => n != null);
@@ -399,12 +720,7 @@ function CourseRow({
   const rejectedReview = group.rows.some((r) => r.review_status === "rejected");
   const participants = groupParticipants(group);
   // Überfällig oder heute schon begonnen: Admins tragen den Plan-Termin für die Trainer:in ein.
-  const resolvable = group.rows.find(
-    (r) =>
-      r.course_plan_slot_id &&
-      (r.status === "overdue" ||
-        (r.status === "planned" && hasCourseStarted(r.course_date, formatTimeShort(r.start_time)))),
-  );
+  const resolvable = resolvableRow(group);
   const people = group.people.map((p) => {
     const extra = [
       // Vertretung gehört zur eigenen Zeile, nicht zur Partner:in aus dem Plan.
@@ -440,9 +756,6 @@ function CourseRow({
         <span className="flex items-center gap-1.5">
           {row.is_special && <Sparkles className="size-3.5 shrink-0 text-primary" />}
           <span className="font-semibold text-foreground">{courseName(row)}</span>
-          {group.isTeamTeach && (
-            <Badge className="shrink-0 bg-accent text-[11px] text-accent-foreground">{t.monitoring.teamTeachTag}</Badge>
-          )}
           {row.is_ad_hoc && (
             <Badge variant="outline" className="shrink-0 text-[11px]">
               {t.trainer.adHocBadge}
@@ -469,7 +782,8 @@ function CourseRow({
                 className={cn(
                   "bg-accent text-accent-foreground",
                   group.isTeamTeach && "ring-2 ring-card",
-                  i > 0 && "-ml-2.5",
+                  // Wenig Überlappung, damit beide Initialen lesbar bleiben.
+                  i > 0 && "-ml-1.5",
                   p.absent && "opacity-50",
                 )}
               />
@@ -502,6 +816,14 @@ function CourseRow({
           </span>
         </span>
       </ListCell>
+      <ListCell fill title={details || undefined}>
+        {details && (
+          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+            <MessageSquare className="size-3.5 shrink-0" aria-label={t.listSchema.courses.notesHint} />
+            <span className="min-w-0 truncate">{details}</span>
+          </span>
+        )}
+      </ListCell>
       <ListCell className="text-muted-foreground tabular-nums">{participants ?? ""}</ListCell>
       <ListCell>
         <span className="flex items-center gap-1.5">
@@ -522,14 +844,6 @@ function CourseRow({
             </Button>
           )}
         </span>
-      </ListCell>
-      <ListCell fill title={details || undefined}>
-        {details && (
-          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-            <MessageSquare className="size-3.5 shrink-0" aria-label={t.listSchema.courses.notesHint} />
-            <span className="min-w-0 truncate">{details}</span>
-          </span>
-        )}
       </ListCell>
     </ListRow>
   );

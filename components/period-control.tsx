@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n";
 
-type StepUnit = Exclude<PeriodUnit, "custom">;
+export type StepUnit = Exclude<PeriodUnit, "custom">;
 
 const units: { value: StepUnit; label: string }[] = [
   { value: "day", label: t.period.day },
@@ -42,10 +42,13 @@ export function PeriodControl({
   value,
   onChange,
   className,
+  allowedUnits,
 }: {
   value: Period;
   onChange: (period: Period) => void;
   className?: string;
+  /** Nur diese Einheiten anbieten (z. B. Kalender: Tag, Woche, Monat). */
+  allowedUnits?: StepUnit[];
 }) {
   const [open, setOpen] = useState(false);
 
@@ -123,13 +126,15 @@ export function PeriodControl({
                       setOpen(false);
                     }}
                   />
-                  <button
-                    type="button"
-                    onClick={startCustom}
-                    className="mt-3 w-full rounded-md border-t border-border pt-2 text-left text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    {t.period.customHint}
-                  </button>
+                  {!allowedUnits && (
+                    <button
+                      type="button"
+                      onClick={startCustom}
+                      className="mt-3 w-full rounded-md border-t border-border pt-2 text-left text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      {t.period.customHint}
+                    </button>
+                  )}
                 </Popover.Popup>
               </Popover.Positioner>
             </Popover.Portal>
@@ -155,7 +160,7 @@ export function PeriodControl({
         </>
       )}
       <div className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5">
-        {units.map((u) => {
+        {units.filter((u) => !allowedUnits || allowedUnits.includes(u.value)).map((u) => {
           const active = value.unit === u.value;
           return (
             <button

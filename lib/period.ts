@@ -175,3 +175,18 @@ export function getDaysInRange(
   }
   return days;
 }
+
+/** Einheiten, die der Kurs-Kalender anbietet (Quartal und Jahr gibt es nur in der Liste). */
+export const CALENDAR_UNITS = ["day", "week", "month"] as const;
+
+/**
+ * Zeitraum für den Kalender: Tag, Woche und Monat bleiben, Quartal/Jahr/eigener Zeitraum werden zum
+ * Monat (der aktuelle, falls heute im Zeitraum liegt, sonst der erste Monat des Zeitraums).
+ */
+export function toCalendarPeriod(period: Period, now = new Date()): Period {
+  if ((CALENDAR_UNITS as readonly string[]).includes(period.unit)) return period;
+  const { start, end } = bounds(period, now);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (start <= today && today <= end) return { unit: "month", offset: 0 };
+  return periodContaining("month", start, now);
+}
