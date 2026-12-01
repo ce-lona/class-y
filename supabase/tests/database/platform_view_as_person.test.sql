@@ -2,7 +2,7 @@
 -- Nur Plattform-Admins, nur lesend, „meine“-Funktionen liefern die angesehene Person, sonst
 -- niemandem fremde Daten. Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(37);
+select plan(42);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -63,6 +63,18 @@ select is(
      and (p.prosrc like '%auth.uid()%' or p.prosrc not like '%effective_user_id()%')),
   0,
   '„Meine“-Lesefunktionen nutzen effective_user_id() statt auth.uid()'
+);
+select is(
+  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('get_company_team', 'get_company_people', 'get_company_contracts',
+                       'get_company_coordinators', 'get_company_active_trainers', 'get_company_colleagues',
+                       'get_company_monitoring', 'get_company_open_substitutions', 'get_course_reviews',
+                       'get_plan_slots_detailed', 'get_studio_admin_permissions',
+                       'get_company_billing_settings', 'get_billing_comments', 'billing_can_issue')
+     and (p.prosrc like '%is_platform_admin()%' or p.prosrc like '%auth.uid()%')),
+  0,
+  'Firmen-Lesefunktionen nutzen acts_as_platform_admin() und effective_user_id() (Migration 20261201113000)'
 );
 select ok(not has_function_privilege('authenticated', 'effective_user_id()', 'execute'),
   'effective_user_id() ist nicht direkt aufrufbar');
@@ -154,6 +166,13 @@ reset role;
 
 -- ── Firmen-Admin, Kurskoordination, Buchhaltung ansehen ──
 reset role;
+-- Ohne Login-Claims anlegen (die laufende Firmen-Ansicht von Petra würde sonst sperren).
+select set_config('request.jwt.claims', '', true);
+insert into studios (id, company_id, name)
+values ('00000000-0000-0000-0000-00000000c712', '00000000-0000-0000-0000-00000000c701', 'Studio Hafen');
+insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
+values ('00000000-0000-0000-0000-00000000c712', '00000000-0000-0000-0000-00000000c721', current_date - 3, '12:00', '13:00',
+        '00000000-0000-0000-0000-0000000007b1', 'completed');
 insert into studio_coordinators (user_id, studio_id)
 values ('00000000-0000-0000-0000-0000000007b2', '00000000-0000-0000-0000-00000000c711');
 insert into company_bookkeepers (user_id, company_id)
@@ -170,6 +189,12 @@ select is(
 select is((select count(*)::int from get_my_contracts()), 0, 'Firmen-Admin hat keine Vereinbarung');
 select throws_ok($$ insert into studios (company_id, name) values ('00000000-0000-0000-0000-00000000c701', 'Während') $$,
   'read_only_view', 'Auch als Firmen-Admin nur lesend');
+select is(
+  (select count(distinct studio_id)::int
+   from get_company_monitoring('00000000-0000-0000-0000-00000000c701', current_date - 10, current_date)),
+  2,
+  'Firmen-Admin sieht Kurse aller Studios'
+);
 
 select lives_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000007b2', '00000000-0000-0000-0000-00000000c701') $$,
   'Kurskoordination ansehen');
@@ -178,6 +203,12 @@ select is(
   'coordinator|00000000-0000-0000-0000-00000000c711',
   'Kurskoordination mit ihren Studios'
 );
+select is(
+  (select string_agg(distinct studio_id::text, ',')
+   from get_company_monitoring('00000000-0000-0000-0000-00000000c701', current_date - 10, current_date)),
+  '00000000-0000-0000-0000-00000000c711',
+  'Kurskoordination sieht nur Kurse ihrer Studios, nicht alles wie Plattform-Admins'
+);
 
 select lives_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000007c1', '00000000-0000-0000-0000-00000000c701') $$,
   'Buchhaltung ansehen');
@@ -185,6 +216,22 @@ select is((select role from get_my_managed_companies()), 'bookkeeper', 'Buchhalt
 
 select end_view_as_company();
 select is((select count(*)::int from get_my_managed_companies()), 0, 'Danach wieder die eigenen (keine) Firmen');
+select is(
+  (select count(distinct studio_id)::int
+   from get_company_monitoring('00000000-0000-0000-0000-00000000c701', current_date - 10, current_date)),
+  2,
+  'Ohne Ansicht sieht die Plattform-Admin wieder alle Studios'
+);
+reset role;
+
+-- ── Ohne Ansicht ändert sich für echte Rollen nichts ──
+select pg_temp.login('00000000-0000-0000-0000-0000000007b2');
+select is(
+  (select string_agg(distinct studio_id::text, ',')
+   from get_company_monitoring('00000000-0000-0000-0000-00000000c701', current_date - 10, current_date)),
+  '00000000-0000-0000-0000-00000000c711',
+  'Echte Kurskoordination sieht weiter nur ihre Studios'
+);
 reset role;
 
 select * from finish();

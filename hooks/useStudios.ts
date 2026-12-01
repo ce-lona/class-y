@@ -6,12 +6,21 @@ import {
   updateStudio,
   getStudioCountsByCompany,
 } from "@/lib/studios";
+import { useMyCompany } from "@/hooks/useCompanyAdmins";
+import { useViewedPerson } from "@/hooks/useViewAs";
 
 export function useStudios(companyId: string) {
+  // „Als Person ansehen“ bei einer Kurskoordination: nur deren Studios, wie die Datenbank sie der
+  // Person selbst liefern würde (Plattform-Admins dürfen sonst alle Studios lesen).
+  const { data: myCompany } = useMyCompany();
+  const viewed = useViewedPerson();
+  const onlyIds =
+    viewed && myCompany?.id === companyId && myCompany.role === "coordinator" ? myCompany.studio_ids : null;
   return useQuery({
     queryKey: ["studios", companyId],
     queryFn: () => getStudios(companyId),
     enabled: !!companyId,
+    select: onlyIds ? (studios) => studios.filter((s) => onlyIds.includes(s.id)) : undefined,
   });
 }
 

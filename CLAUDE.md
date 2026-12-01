@@ -66,8 +66,11 @@ ausschließlich von Company-Admins gepflegt, Trainer sehen sie nur lesend.
   vergibt die Migration explizit; `anon` bekommt keine. `supabase test db` muss grün bleiben.
 - „Als Person ansehen“ (Plattform-Admins, nur lesend): DB-Lesefunktionen für „meine“ Trainer-Daten
   fragen `effective_user_id()` statt `auth.uid()`, im Client `useActingUserId()`/`useActingProfile()`
-  statt der Session-ID. Schreibfunktionen bleiben bei `auth.uid()`. Liste der Funktionen und
-  Regressionstest: `supabase/tests/database/platform_view_as_person.test.sql`.
+  statt der Session-ID. Schreibfunktionen bleiben bei `auth.uid()`. Die Ansicht gilt für jede Rolle
+  (Trainer, Firmen-Admin, Kurskoordination, Buchhaltung): Rollen-Prüfungen (`is_company_admin` & Co.)
+  fragen ebenfalls `effective_user_id()`, Firmen-Lesefunktionen `acts_as_platform_admin()` statt
+  `is_platform_admin()`, damit sie nur liefern, was die Person selbst sieht. Liste der Funktionen
+  und Regressionstest: `supabase/tests/database/platform_view_as_person.test.sql`.
 - Kursplan-Änderungen laufen immer über Archivieren + Neuanlage, nie Update der Slots eines
   aktiven Plans.
 - Contracts sind pro Company, nicht pro Studio — ein Trainer mit Contract kann an allen Studios
