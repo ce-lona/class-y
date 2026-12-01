@@ -30,7 +30,9 @@ export const PLATFORM_PATHS = ["/companies", "/platform-admins", "/platform-sett
 export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const { myCompany, myCompanies, hasPlatformRole } = useWorkspace();
+  const { myCompany, myCompanies, hasPlatformRole: platformAdmin, viewingPerson } = useWorkspace();
+  // Bei „Als Person ansehen“ Rolle und Firmen der angesehenen Person.
+  const hasPlatformRole = platformAdmin && !viewingPerson;
   const { studios } = useStudioFilter();
   const selectCompany = useCompanyStore((s) => s.selectCompany);
   const pins = useCompanyStore((s) => s.pinnedCompanyIds);

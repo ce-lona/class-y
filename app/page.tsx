@@ -22,6 +22,7 @@ import { useIsPlatformAdmin } from "@/hooks/useRoles";
 import { useMyCompanies, useMyCompany } from "@/hooks/useCompanyAdmins";
 import { PLATFORM_OVERVIEW_THRESHOLD } from "@/components/app-shell/company-switcher";
 import { useMyContracts } from "@/hooks/useContracts";
+import { useViewedPerson } from "@/hooks/useViewAs";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
@@ -39,6 +40,8 @@ export default function Home() {
   const { data: company, isLoading: companyLoading } = useMyCompany();
   const { data: companies } = useMyCompanies();
   const { data: myContracts, isLoading: contractsLoading } = useMyContracts();
+  // „Als Person ansehen“: Startseite der angesehenen Person statt der Plattform-Übersicht.
+  const viewingPerson = useViewedPerson() !== null;
 
   const hasActiveTrainerContract = (myContracts ?? []).some((c) => c.status === "active");
   const roleLoading =
@@ -48,18 +51,18 @@ export default function Home() {
   useEffect(() => {
     if (roleLoading) return;
     // Plattform-Admins starten ab 20 Companies (oder ohne Company) in der Plattform-Übersicht.
-    if (isPlatformAdmin && (!company || (companies?.length ?? 0) >= PLATFORM_OVERVIEW_THRESHOLD)) {
+    if (isPlatformAdmin && !viewingPerson && (!company || (companies?.length ?? 0) >= PLATFORM_OVERVIEW_THRESHOLD)) {
       router.replace("/companies");
     } else if (company && hasActiveTrainerContract && window.matchMedia("(max-width: 767px)").matches) {
       // Admin mit eigener Vereinbarung startet auf dem Handy in „Meine Kurse“ (Admin-Ansicht am Desktop).
       router.replace("/courses");
     } else if (company) {
       router.replace(company.role === "bookkeeper" ? "/billing" : "/overview");
-    } else if (hasActiveTrainerContract) {
+    } else if (hasActiveTrainerContract || viewingPerson) {
       // Trainer:innen starten am Desktop in der Übersicht, auf dem Handy in „Meine Kurse“.
       router.replace(window.matchMedia("(max-width: 767px)").matches ? "/courses" : "/home");
     }
-  }, [roleLoading, isPlatformAdmin, company, companies, hasActiveTrainerContract, router]);
+  }, [roleLoading, isPlatformAdmin, viewingPerson, company, companies, hasActiveTrainerContract, router]);
 
   if (sessionLoading || (session && roleLoading)) {
     return (

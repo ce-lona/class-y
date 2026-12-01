@@ -45,6 +45,7 @@ import { formatIban, type MemberMasterData } from "@/lib/memberMasterData";
 import type { ProfileCountry } from "@/lib/profiles";
 import type { TeamMember, TeamRole } from "@/lib/team";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store/authStore";
 import { intlLocale, t } from "@/i18n";
 
 const P = t.personPanel;
@@ -340,6 +341,17 @@ export function PersonPanel({
   const userId = member?.user_id ?? null;
   const displayName = person.name || person.email;
   const firstName = (person.name || person.email).split(/[\s@]/)[0];
+  const ownUserId = useAuthStore((state) => state.session?.user.id);
+  // „Als Person ansehen“: Startseite der Rolle, die die Person in dieser Firma hat (Trainer:in nur
+  // mit Vereinbarung, wie die Datenbank prüft).
+  const viewAsTarget =
+    person.roles.includes("company_admin") || person.roles.includes("coordinator")
+      ? "/overview"
+      : person.roles.includes("bookkeeper")
+        ? "/billing"
+        : person.roles.includes("trainer") && c
+          ? "/courses"
+          : null;
   const multiStudio = studios.length > 1;
   const archived = c ? isArchived(c) : true;
   const isFreelancer = c?.employment_type === "freelancer";
@@ -924,8 +936,8 @@ export function PersonPanel({
               )}
               {confirmTag}
             </div>
-            {person.roles.includes("trainer") && c && userId && (
-              <ViewAsPersonButton userId={userId} companyId={companyId} className="mt-2" />
+            {viewAsTarget && userId && userId !== ownUserId && (
+              <ViewAsPersonButton userId={userId} companyId={companyId} target={viewAsTarget} className="mt-2" />
             )}
           </div>
           <Button type="button" variant="ghost" size="icon-sm" onClick={close} aria-label={t.common.close} className="shrink-0">

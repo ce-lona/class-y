@@ -74,20 +74,23 @@ export function ViewAsButton() {
 }
 
 /**
- * Knopf für Plattform-Admins an einer Person (Personal): deren Trainer-Sicht nur lesend ansehen.
- * Startet die Ansicht und öffnet „Meine Kurse“; eine laufende Firmen-Ansicht wird ersetzt.
+ * Knopf für Plattform-Admins an einer Person (Personal): deren Sicht nur lesend ansehen, je nach
+ * Rolle Admin-Bereich, Buchhaltung oder Trainer-Seiten. Startet die Ansicht in der Firma und
+ * öffnet die Startseite der Rolle (`target`); eine laufende Firmen-Ansicht wird ersetzt.
  */
 export function ViewAsPersonButton({
   userId,
   companyId,
+  target,
   className,
 }: {
   userId: string;
   companyId: string;
+  target: string;
   className?: string;
 }) {
   const router = useRouter();
-  const { hasPlatformRole } = useWorkspace();
+  const { hasPlatformRole, selectCompany } = useWorkspace();
   const start = useStartViewAsPerson();
   const [failed, setFailed] = useState(false);
   if (!hasPlatformRole) return null;
@@ -103,7 +106,10 @@ export function ViewAsPersonButton({
           start.mutate(
             { userId, companyId },
             {
-              onSuccess: () => router.push("/courses"),
+              onSuccess: () => {
+                selectCompany(companyId);
+                router.push(target);
+              },
               onError: (e) => {
                 console.error(e);
                 setFailed(true);

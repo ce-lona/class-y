@@ -136,7 +136,7 @@ export const de = {
     end: "Ansicht beenden",
     blocked: "Während „Als Firmen-Admin ansehen“ sind Änderungen gesperrt.",
     startPerson: "Als Person ansehen",
-    hintPerson: "Zeigt „Meine Kurse“, Abrechnung und Profil so, wie diese Person sie sieht, nur lesend. Start und Ende stehen im Verlauf.",
+    hintPerson: "Zeigt die App so, wie diese Person sie sieht (je nach Rolle Admin-Bereich, Abrechnung der Buchhaltung oder „Meine Kurse“), nur lesend. Start und Ende stehen im Verlauf.",
     activePerson: "Ansicht als {name}, nur lesend",
     blockedPerson: "Während „Als Person ansehen“ sind Änderungen gesperrt.",
     startPersonError: "Die Ansicht konnte nicht gestartet werden.",

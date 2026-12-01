@@ -227,8 +227,8 @@ export const trainerNavItems: NavItem[] = [
 ];
 
 /** Trainer-Abschnitt für Admins/Plattform-Admins mit eigener aktiver Vereinbarung. */
-function trainerSectionItems(): NavItem[] {
-  return [
+function trainerSectionItems(readOnly = false): NavItem[] {
+  const items: NavItem[] = [
     {
       href: "/courses",
       label: t.shell.trainerMyCourses,
@@ -239,6 +239,8 @@ function trainerSectionItems(): NavItem[] {
     { href: "/courses/billing", label: t.shell.trainerMyBilling, icon: Receipt },
     { href: "/courses/log", label: t.shell.trainerLogCourse, icon: Plus },
   ];
+  // „Als Person ansehen“ ist nur lesend: kein Kurs eintragen.
+  return readOnly ? items.filter((item) => item.href !== "/courses/log") : items;
 }
 
 /** Trainer-Navigation mit Zähler am Profil, solange ein Angebot oder fehlende Stammdaten offen sind. */
@@ -299,14 +301,16 @@ export function Sidebar({
   const trainerItems = useTrainerNavItems();
   const openLogCourse = useLogCourseStore((s) => s.setOpen);
 
-  const tier3Platform = hasPlatformRole && companyTier(myCompanies.length) === 3;
+  // Bei „Als Person ansehen“ folgen Firmenbereich und Rollen-Beschriftung der angesehenen Person.
+  const platformLayout = hasPlatformRole && !viewingPerson;
+  const tier3Platform = platformLayout && companyTier(myCompanies.length) === 3;
   const onPlatformPage = tier3Platform && PLATFORM_PATHS.some((p) => pathname.startsWith(p));
   const showCompanyItems = hasAdminRole && !onPlatformPage;
   const showCompanySection = hasAdminRole || onPlatformPage;
   // Überschriften pro Rolle, sobald jemand mehr als einen Bereich hat (Plattform immer).
   const sectioned =
     hasPlatformRole || [showCompanySection, showTrainerSection].filter(Boolean).length > 1;
-  const companySectionLabel = hasPlatformRole
+  const companySectionLabel = platformLayout
     ? t.shell.sectionCompany
     : isCoordinator
       ? t.nav.roleCoordinator
@@ -314,7 +318,7 @@ export function Sidebar({
         ? t.nav.roleBookkeeper
         : t.nav.roleAdmin;
 
-  const roleLabel = hasPlatformRole
+  const roleLabel = platformLayout
     ? t.nav.rolePlatform
     : hasAdminRole
       ? isCoordinator
@@ -423,7 +427,7 @@ export function Sidebar({
 
         {showTrainerSection && (
           <Section id="trainer" label={t.shell.sectionTrainer} collapsed={collapsed}>
-            {trainerSectionItems().map((item) => (
+            {trainerSectionItems(viewingPerson).map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
             ))}
           </Section>

@@ -29,26 +29,26 @@ export function useWorkspace() {
 
   const hasActiveContract = (myContracts ?? []).some((c) => c.status === "active");
   const hasPlatformRole = Boolean(isPlatformAdmin);
-  // „Als Person ansehen“: Plattform-Admins sehen den Trainer-Bereich der Person (nur lesend),
-  // Firmen-Bereich und Firmenwahl treten so lange zurück.
+  // „Als Person ansehen“: Plattform-Admins sehen die Bereiche der Person (nur lesend). Firmen,
+  // Rollen und Vereinbarungen kommen dann von der Datenbank für die angesehene Person, der
+  // Bereich folgt deren Rollen statt der eigenen Plattform-Rolle.
   const viewingPerson = hasPlatformRole && Boolean(viewSession?.viewed_user_id);
-  const hasAdminRole = Boolean(myCompany) && !viewingPerson;
+  const platformLayout = hasPlatformRole && !viewingPerson;
+  const hasAdminRole = Boolean(myCompany);
   const isCoordinator = myCompany?.role === "coordinator";
   // Buchhaltung: im Admin-Bereich nur „Abrechnung“, rein lesend (Rechte prüft die Datenbank).
   const isBookkeeper = myCompany?.role === "bookkeeper";
-  const showTrainerArea = viewingPerson || (!hasAdminRole && !hasPlatformRole && hasActiveContract);
+  const showTrainerArea =
+    !hasAdminRole && !platformLayout && (hasActiveContract || viewingPerson);
   // Admin/Plattform mit eigener aktiver Vereinbarung: Trainer-Abschnitt in der Sidebar.
-  const showTrainerSection =
-    !viewingPerson && hasActiveContract && (hasAdminRole || hasPlatformRole);
+  const showTrainerSection = hasActiveContract && (hasAdminRole || platformLayout);
   const hasNoRole = !viewingPerson && !hasAdminRole && !hasPlatformRole && !hasActiveContract;
 
-  const activeRole: WorkspaceRole = viewingPerson
-    ? "trainer"
-    : hasPlatformRole
-      ? "platform"
-      : hasAdminRole
-        ? "admin"
-        : "trainer";
+  const activeRole: WorkspaceRole = platformLayout
+    ? "platform"
+    : hasAdminRole
+      ? "admin"
+      : "trainer";
 
   const helpRole: HelpRole | null = hasNoRole
     ? null

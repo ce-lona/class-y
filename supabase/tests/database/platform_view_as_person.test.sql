@@ -2,7 +2,7 @@
 -- Nur Plattform-Admins, nur lesend, „meine“-Funktionen liefern die angesehene Person, sonst
 -- niemandem fremde Daten. Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(27);
+select plan(37);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -58,7 +58,8 @@ select is(
      and p.proname in ('get_trainer_studios', 'get_trainer_studio_slots', 'get_my_course_sessions',
                        'get_my_substitutions', 'get_open_substitutions', 'get_my_team_teach_invites',
                        'get_company_colleagues', 'get_my_contracts', 'get_my_billing_documents',
-                       'get_my_billing_companies', 'get_billing_export', 'get_my_billed_months')
+                       'get_my_billing_companies', 'get_billing_export', 'get_my_billed_months',
+                       'get_my_managed_companies')
      and (p.prosrc like '%auth.uid()%' or p.prosrc not like '%effective_user_id()%')),
   0,
   '„Meine“-Lesefunktionen nutzen effective_user_id() statt auth.uid()'
@@ -95,6 +96,7 @@ select throws_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000
   'person_not_found', 'Nur Personen mit Vereinbarung in der Firma');
 select throws_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000007b1', '00000000-0000-0000-0000-00000000c702') $$,
   'person_not_found', 'Vereinbarung muss zur angegebenen Firma gehören');
+select is((select count(*)::int from get_my_managed_companies()), 0, 'Vorher: keine eigenen Firmen');
 select throws_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000007a1', '00000000-0000-0000-0000-00000000c701') $$,
   'invalid_target', 'Nicht sich selbst');
 
@@ -148,6 +150,41 @@ select start_view_as_person('00000000-0000-0000-0000-0000000007b1', '00000000-00
 select start_view_as_company('00000000-0000-0000-0000-00000000c701');
 select is((select count(*)::int from get_my_course_sessions()), 0,
   'Firmen-Ansicht nach Personen-Ansicht zeigt keine Personendaten mehr');
+reset role;
+
+-- ── Firmen-Admin, Kurskoordination, Buchhaltung ansehen ──
+reset role;
+insert into studio_coordinators (user_id, studio_id)
+values ('00000000-0000-0000-0000-0000000007b2', '00000000-0000-0000-0000-00000000c711');
+insert into company_bookkeepers (user_id, company_id)
+values ('00000000-0000-0000-0000-0000000007c1', '00000000-0000-0000-0000-00000000c701');
+select pg_temp.login('00000000-0000-0000-0000-0000000007a1');
+
+select lives_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000007a2', '00000000-0000-0000-0000-00000000c701') $$,
+  'Firmen-Admin ohne Vereinbarung ansehen');
+select is(
+  (select string_agg(id::text || '|' || role, ',') from get_my_managed_companies()),
+  '00000000-0000-0000-0000-00000000c701|company_admin',
+  'Firmen der angesehenen Person mit ihrer Rolle'
+);
+select is((select count(*)::int from get_my_contracts()), 0, 'Firmen-Admin hat keine Vereinbarung');
+select throws_ok($$ insert into studios (company_id, name) values ('00000000-0000-0000-0000-00000000c701', 'Während') $$,
+  'read_only_view', 'Auch als Firmen-Admin nur lesend');
+
+select lives_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000007b2', '00000000-0000-0000-0000-00000000c701') $$,
+  'Kurskoordination ansehen');
+select is(
+  (select role || '|' || array_to_string(studio_ids, ',') from get_my_managed_companies()),
+  'coordinator|00000000-0000-0000-0000-00000000c711',
+  'Kurskoordination mit ihren Studios'
+);
+
+select lives_ok($$ select start_view_as_person('00000000-0000-0000-0000-0000000007c1', '00000000-0000-0000-0000-00000000c701') $$,
+  'Buchhaltung ansehen');
+select is((select role from get_my_managed_companies()), 'bookkeeper', 'Buchhaltung mit ihrer Rolle');
+
+select end_view_as_company();
+select is((select count(*)::int from get_my_managed_companies()), 0, 'Danach wieder die eigenen (keine) Firmen');
 reset role;
 
 select * from finish();
