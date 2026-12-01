@@ -17,8 +17,8 @@ values
   ('00000000-0000-0000-0000-0000000008c1', 'buchhaltung@lock.test', 'authenticated', 'authenticated');
 
 insert into platform_admins (user_id) values ('00000000-0000-0000-0000-0000000008a1');
-insert into companies (id, name, street, house_number, postal_code, city)
-values ('00000000-0000-0000-0000-00000000e090', 'Sperre GmbH', 'Hauptstr.', '1', '48143', 'Münster');
+insert into companies (id, name, studio_code, street, house_number, postal_code, city)
+values ('00000000-0000-0000-0000-00000000e090', 'Sperre GmbH', 'LOCK', 'Hauptstr.', '1', '48143', 'Münster');
 insert into company_admins (user_id, company_id)
 values ('00000000-0000-0000-0000-0000000008a2', '00000000-0000-0000-0000-00000000e090');
 insert into company_bookkeepers (user_id, company_id)
@@ -35,10 +35,10 @@ values ('00000000-0000-0000-0000-00000000e190', '00000000-0000-0000-0000-0000000
 insert into course_types (id, company_id, name, default_duration_min)
 values ('00000000-0000-0000-0000-00000000e390', '00000000-0000-0000-0000-00000000e090', 'Yoga', 60);
 insert into contracts (id, trainer_id, company_id, employment_type, rate_model, rate_amount, valid_from, status) values
-  ('00000000-0000-0000-0000-00000000e4b1', '00000000-0000-0000-0000-0000000008b1', '00000000-0000-0000-0000-00000000e090', 'freelancer', 'per_course', 30, pg_temp.m() - 30, 'active'),
-  ('00000000-0000-0000-0000-00000000e4b2', '00000000-0000-0000-0000-0000000008b2', '00000000-0000-0000-0000-00000000e090', 'freelancer', 'per_course', 30, pg_temp.m() - 30, 'active'),
+  ('00000000-0000-0000-0000-00000000e4b1', '00000000-0000-0000-0000-0000000008b1', '00000000-0000-0000-0000-00000000e090', 'freelancer', 'per_course', 50, pg_temp.m() - 30, 'active'),
+  ('00000000-0000-0000-0000-00000000e4b2', '00000000-0000-0000-0000-0000000008b2', '00000000-0000-0000-0000-00000000e090', 'freelancer', 'per_course', 50, pg_temp.m() - 30, 'active'),
   ('00000000-0000-0000-0000-00000000e4b3', '00000000-0000-0000-0000-0000000008b3', '00000000-0000-0000-0000-00000000e090', 'minijob', 'hourly', 15, pg_temp.m() - 30, 'active'),
-  ('00000000-0000-0000-0000-00000000e4b4', '00000000-0000-0000-0000-0000000008b4', '00000000-0000-0000-0000-00000000e090', 'freelancer', 'per_course', 30, pg_temp.m() - 30, 'active');
+  ('00000000-0000-0000-0000-00000000e4b4', '00000000-0000-0000-0000-0000000008b4', '00000000-0000-0000-0000-00000000e090', 'freelancer', 'per_course', 50, pg_temp.m() - 30, 'active');
 
 insert into course_sessions (id, studio_id, course_type_id, date, start_time, end_time, trainer_id, status) values
   ('00000000-0000-0000-0000-00000000e5b1', '00000000-0000-0000-0000-00000000e190', '00000000-0000-0000-0000-00000000e390', pg_temp.m() + 1, '10:00', '11:00', '00000000-0000-0000-0000-0000000008b1', 'completed'),
@@ -82,7 +82,7 @@ select lives_ok($$ insert into course_sessions (studio_id, course_type_id, date,
   'Weiterer Kurs einer schon aktiven Person bleibt möglich');
 select lives_ok($$ insert into billing_documents (company_id, trainer_id, month, kind, number, status, net, gross, snapshot)
   values ('00000000-0000-0000-0000-00000000e090', '00000000-0000-0000-0000-0000000008b1', pg_temp.m(), 'credit_note',
-          'GS-LOCK-1', 'issued', 30, 30, '{}') $$,
+          'GS-LOCK-1', 'issued', 50, 50, '{}') $$,
   'Gutschrift für eine schon aktive Person bleibt möglich');
 select lives_ok($$ insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
   values ('00000000-0000-0000-0000-00000000e190', '00000000-0000-0000-0000-00000000e390',

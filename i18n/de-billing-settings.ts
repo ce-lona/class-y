@@ -51,6 +51,7 @@ export const billingSettingsDe = {
   deductionAmount: "Betrag",
   deductionMin: "ab Gutschrift netto",
   deductionFee: "class-y berechnet euch aktuell {price} je Gutschrift.",
+  deductionFeeMin: "class-y berechnet euch aktuell {price} je Gutschrift (ab {min} netto).",
   discountUntil: "({list} abzgl. {percent} % Rabatt bis {until})",
   discountOpen: "({list} abzgl. {percent} % Rabatt)",
   deductionConfirmed: "Vertraglich bestätigt",

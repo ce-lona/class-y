@@ -30,6 +30,7 @@ const schema = z.object({
   extra_studio_fee: money,
   freelancer_fee: money,
   employee_fee: money,
+  freelancer_min_net: money,
   billing_start: month,
   discount_label: z.string().trim().min(1),
   discount_percent: percent,
@@ -48,6 +49,7 @@ function toForm(p: CompanyPlatformPricing | null | undefined): FormIn {
     extra_studio_fee: d.extra_studio_fee,
     freelancer_fee: d.freelancer_fee,
     employee_fee: d.employee_fee,
+    freelancer_min_net: d.freelancer_min_net,
     billing_start: monthInputValue(p?.billing_start ?? todayISO()),
     discount_label: d.discount_label,
     discount_percent: d.discount_percent,
@@ -81,6 +83,7 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
         extra_studio_fee: v.extra_studio_fee,
         freelancer_fee: v.freelancer_fee,
         employee_fee: v.employee_fee,
+        freelancer_min_net: v.freelancer_min_net,
         billing_start: monthFromInput(v.billing_start)!,
         discount_label: v.discount_label,
         discount_percent: v.discount_percent,
@@ -127,6 +130,12 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
           {field("employee_fee", L.employeeFee, moneyProps)}
         </div>
         <div className="grid gap-4 sm:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="pricing-freelancer_min_net">{L.freelancerMinNet}</Label>
+            <Input id="pricing-freelancer_min_net" {...moneyProps} {...register("freelancer_min_net")} />
+            <p className="text-xs text-muted-foreground">{L.freelancerMinNetHint}</p>
+            {formState.errors.freelancer_min_net && <p className="text-sm text-destructive">{L.errors.generic}</p>}
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="pricing-billing_start">{L.billingStart}</Label>
             <Controller

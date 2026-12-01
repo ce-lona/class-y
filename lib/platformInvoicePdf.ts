@@ -54,10 +54,11 @@ function wrap(pdf: PdfDocument, text: string, maxWidth: number, size: number): s
   return lines;
 }
 
-/** class-y-Logo oben rechts (pt). */
-const LOGO_TOP = 30;
+/** class-y-Logo oben rechts (pt), Kopf nach DIN 5008 Form A. */
+const LOGO_TOP = 36;
 const LOGO_MAX_W = 72;
 const LOGO_MAX_H = 25;
+const HEADER_Y = 100;
 
 export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg | null): Uint8Array {
   const pdf = new PdfDocument();
@@ -68,20 +69,20 @@ export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg
   const issuerName = [issuer.business_name, issuer.name].filter(Boolean).join(" · ");
 
   // ── Kopf ──
-  pdf.text(M_LEFT, 60, [issuer.name, ...addressLines(issuer)].join(" · "), { size: 7, color: MUTED, maxWidth: 260 });
-  pdf.line(M_LEFT, 64, M_LEFT + 260, 64, 0.4, RULE);
-  let ay = 80;
+  pdf.text(M_LEFT, HEADER_Y, [issuer.name, ...addressLines(issuer)].join(" · "), { size: 7, color: MUTED, maxWidth: 260 });
+  pdf.line(M_LEFT, HEADER_Y + 4, M_LEFT + 260, HEADER_Y + 4, 0.4, RULE);
+  let ay = HEADER_Y + 20;
   pdf.text(M_LEFT, ay, recipient.name ?? "", { size: 10, maxWidth: 260 });
   for (const line of addressLines(recipient)) {
     ay += 13;
     pdf.text(M_LEFT, ay, line, { size: 10, maxWidth: 260 });
   }
 
-  let ry = 60;
+  let ry = HEADER_Y;
   if (logo) {
     const { width, height } = fitImage(logo, LOGO_MAX_W, LOGO_MAX_H);
     pdf.image(logo, M_RIGHT - width, LOGO_TOP, width, height);
-    ry = Math.max(ry, LOGO_TOP + height + 16);
+    ry = Math.max(ry, LOGO_TOP + height + 18);
   }
   pdf.text(M_RIGHT, ry, issuerName, { size: 9, bold: true, align: "right", maxWidth: 240 });
   const contact = [...addressLines(issuer), issuer.email, issuer.phone, issuer.website].filter(
@@ -93,7 +94,7 @@ export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg
   }
 
   // ── Titel und Kopfdaten ──
-  let y = Math.max(ay, ry) + 50;
+  let y = Math.max(230, Math.max(ay, ry) + 55);
   const dateValue = formatDateDE(invoice.issue_date);
   const dateValueW = pdf.textWidth(dateValue, 8.5);
   const dateLabelW = pdf.textWidth(P.date, 8.5);

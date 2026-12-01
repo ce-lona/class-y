@@ -137,10 +137,11 @@ function joinGerman(items: string[]): string {
   return `${items.slice(0, -1).join(", ")} und ${items[items.length - 1]}`;
 }
 
-/** Logo-Box oben rechts (pt). */
-const LOGO_TOP = 30;
+/** Logo-Box oben rechts (pt), Kopf nach DIN 5008 Form A. */
+const LOGO_TOP = 36;
 const LOGO_MAX_W = 150;
 const LOGO_MAX_H = 45;
+const HEADER_Y = 100;
 
 export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null): Uint8Array {
   const pdf = new PdfDocument();
@@ -165,9 +166,9 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   // ── Kopf: Absenderzeile, Anschrift Leistende:r, Block Company rechts ──
   const head = () => {
     const senderLine = [issuerName, ...addressLines(issuer)].join(" · ");
-    pdf.text(M_LEFT, 60, senderLine, { size: 7, color: MUTED, maxWidth: 260 });
-    pdf.line(M_LEFT, 64, M_LEFT + 260, 64, 0.4, RULE);
-    let ay = 80;
+    pdf.text(M_LEFT, HEADER_Y, senderLine, { size: 7, color: MUTED, maxWidth: 260 });
+    pdf.line(M_LEFT, HEADER_Y + 4, M_LEFT + 260, HEADER_Y + 4, 0.4, RULE);
+    let ay = HEADER_Y + 20;
     // Firmenname (Freelancer:innen mit Firma) über dem Namen, wie die Anschrift auf einem Brief.
     if (recipientCompany) {
       pdf.text(M_LEFT, ay, recipientCompany, { size: 10, maxWidth: 260 });
@@ -178,22 +179,23 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
       ay += 13;
       pdf.text(M_LEFT, ay, line, { size: 10, maxWidth: 260 });
     }
-    let ry = 60;
+    let ry = HEADER_Y;
     if (logo) {
       const { width, height } = fitImage(logo, LOGO_MAX_W, LOGO_MAX_H);
       pdf.image(logo, M_RIGHT - width, LOGO_TOP, width, height);
-      ry = Math.max(ry, LOGO_TOP + height + 16);
+      ry = Math.max(ry, LOGO_TOP + height + 18);
     }
     pdf.text(M_RIGHT, ry, issuerName, { size: 9, bold: true, align: "right", maxWidth: 220 });
     for (const line of addressLines(issuer)) {
       ry += 12;
       pdf.text(M_RIGHT, ry, line, { size: 9, align: "right", color: MUTED, maxWidth: 220 });
     }
+    return Math.max(ay, ry);
   };
-  head();
+  const headBottom = head();
 
   // ── Titel und Kopfdaten ──
-  y = 170;
+  y = Math.max(230, headBottom + 55);
   const title = isStatement
     ? doc.number
       ? `${P.statement} ${P.no} ${doc.number}`

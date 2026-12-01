@@ -114,6 +114,7 @@ export interface PlatformInvoice {
 export type PlatformInvoiceProblem =
   | "issuer_incomplete"
   | "recipient_address_incomplete"
+  | "recipient_code_missing"
   | "pricing_missing"
   | "before_billing_start"
   | "month_in_future"
@@ -212,6 +213,8 @@ export interface CompanyPlatformPricing {
   extra_studio_fee: number;
   freelancer_fee: number;
   employee_fee: number;
+  /** Freigrenze (Netto vor Abzug) für Freiberufliche; 0 = keine Grenze. */
+  freelancer_min_net: number;
   billing_start: string;
   discount_label: string;
   discount_percent: number;
@@ -228,6 +231,7 @@ export const DEFAULT_PRICING = {
   extra_studio_fee: 19,
   freelancer_fee: 2.5,
   employee_fee: 1.25,
+  freelancer_min_net: 50,
   discount_label: "Beta-Rabatt",
   discount_percent: 0,
   discount_until: null,
@@ -265,6 +269,8 @@ export interface CompanyPricingSummary {
   extra_studio_fee: number;
   freelancer_fee: number;
   employee_fee: number;
+  /** Freigrenze (Netto vor Abzug) für Freiberufliche; 0 = keine Grenze. */
+  freelancer_min_net: number;
   billing_start: string | null;
   /** Aktuell gültiger Rabatt in Prozent (0 = keiner). */
   discount_percent: number;
@@ -288,6 +294,7 @@ export async function getCompanyPricingSummary(companyId: string): Promise<Compa
     extra_studio_fee: Number(r.extra_studio_fee),
     freelancer_fee: Number(r.freelancer_fee),
     employee_fee: Number(r.employee_fee),
+    freelancer_min_net: Number(r.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net),
     discount_percent: Number(r.discount_percent ?? 0),
     discount_base_only: Boolean(r.discount_base_only),
     followup_discount_percent: Number(r.followup_discount_percent ?? 0),
@@ -479,6 +486,7 @@ export async function getCompanyPlatformPricing(companyId: string): Promise<Comp
     extra_studio_fee: num(row.extra_studio_fee),
     freelancer_fee: num(row.freelancer_fee),
     employee_fee: num(row.employee_fee),
+    freelancer_min_net: num(row.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net),
     discount_percent: num(row.discount_percent),
     discount_base_only: Boolean(row.discount_base_only),
     followup_discount_percent: num(row.followup_discount_percent),

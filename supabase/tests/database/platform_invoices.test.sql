@@ -4,7 +4,7 @@
 begin;
 -- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
 set local class_y.allow_future_completed = 'on';
-select plan(40);
+select plan(47);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -15,6 +15,7 @@ values
   ('00000000-0000-0000-0000-0000000009b2', 'frei2@invoice.test', 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-0000000009b3', 'mini@invoice.test', 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-0000000009b4', 'inaktiv@invoice.test', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000009b5', 'klein@invoice.test', 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-0000000009c1', 'buchhaltung@invoice.test', 'authenticated', 'authenticated');
 
 insert into platform_admins (user_id) values ('00000000-0000-0000-0000-0000000009a1');
@@ -39,17 +40,20 @@ insert into course_types (id, company_id, name, default_duration_min)
 values ('00000000-0000-0000-0000-00000000f390', '00000000-0000-0000-0000-00000000f090', 'Yoga', 60);
 insert into contracts (trainer_id, company_id, employment_type, rate_model, rate_amount, valid_from, status) values
   ('00000000-0000-0000-0000-0000000009b1', '00000000-0000-0000-0000-00000000f090', 'freelancer', 'per_course', 30, pg_temp.m() - 30, 'active'),
-  ('00000000-0000-0000-0000-0000000009b2', '00000000-0000-0000-0000-00000000f090', 'freelancer', 'per_course', 30, pg_temp.m() - 30, 'active'),
+  ('00000000-0000-0000-0000-0000000009b2', '00000000-0000-0000-0000-00000000f090', 'freelancer', 'per_course', 50, pg_temp.m() - 30, 'active'),
   ('00000000-0000-0000-0000-0000000009b3', '00000000-0000-0000-0000-00000000f090', 'minijob', 'hourly', 15, pg_temp.m() - 30, 'active'),
-  ('00000000-0000-0000-0000-0000000009b4', '00000000-0000-0000-0000-00000000f090', 'freelancer', 'per_course', 30, pg_temp.m() - 30, 'active');
+  ('00000000-0000-0000-0000-0000000009b4', '00000000-0000-0000-0000-00000000f090', 'freelancer', 'per_course', 50, pg_temp.m() - 30, 'active'),
+  ('00000000-0000-0000-0000-0000000009b5', '00000000-0000-0000-0000-00000000f090', 'freelancer', 'per_course', 40, pg_temp.m() - 30, 'active');
 
--- Gegebene Kurse im Monat: frei1 zweimal, frei2 einmal, mini einmal; inaktiv sagt ab (zählt nicht).
+-- Gegebene Kurse im Monat: frei1 zweimal (60 €), frei2 einmal (50 €), klein einmal (40 € < 50 €, zählt nicht),
+-- mini einmal (zählt ohne Freigrenze); inaktiv sagt ab (zählt nicht).
 insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status) values
   ('00000000-0000-0000-0000-00000000f190', '00000000-0000-0000-0000-00000000f390', pg_temp.m() + 1, '10:00', '11:00', '00000000-0000-0000-0000-0000000009b1', 'completed'),
   ('00000000-0000-0000-0000-00000000f191', '00000000-0000-0000-0000-00000000f390', pg_temp.m() + 3, '10:00', '11:00', '00000000-0000-0000-0000-0000000009b1', 'completed'),
   ('00000000-0000-0000-0000-00000000f190', '00000000-0000-0000-0000-00000000f390', pg_temp.m() + 4, '12:00', '13:00', '00000000-0000-0000-0000-0000000009b2', 'completed'),
   ('00000000-0000-0000-0000-00000000f190', '00000000-0000-0000-0000-00000000f390', pg_temp.m() + 5, '12:00', '13:00', '00000000-0000-0000-0000-0000000009b3', 'completed'),
-  ('00000000-0000-0000-0000-00000000f190', '00000000-0000-0000-0000-00000000f390', pg_temp.m() + 6, '12:00', '13:00', '00000000-0000-0000-0000-0000000009b4', 'cancelled');
+  ('00000000-0000-0000-0000-00000000f190', '00000000-0000-0000-0000-00000000f390', pg_temp.m() + 6, '12:00', '13:00', '00000000-0000-0000-0000-0000000009b4', 'cancelled'),
+  ('00000000-0000-0000-0000-00000000f190', '00000000-0000-0000-0000-00000000f390', pg_temp.m() + 7, '12:00', '13:00', '00000000-0000-0000-0000-0000000009b5', 'completed');
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -81,6 +85,8 @@ update companies set legal_name = 'Fremd' where id = '00000000-0000-0000-0000-00
 reset role;
 select is((select legal_name from companies where id = '00000000-0000-0000-0000-00000000f091'), null,
   'Fremde Company kann nicht geändert werden');
+select throws_ok($$ update companies set studio_code = 'bfcn' where id = '00000000-0000-0000-0000-00000000f091' $$,
+  '23505', null, 'Doppeltes Firmenkürzel wird abgelehnt');
 
 -- ── Vorschau ──
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
@@ -132,6 +138,9 @@ where company_id = '00000000-0000-0000-0000-00000000f090';
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
              (pg_temp.m() - interval '1 month')::date)->'problems') ? 'before_billing_start',
   'Vor Abrechnungsbeginn wird nichts ausgestellt');
+select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
+             (pg_temp.m() - interval '1 month')::date)->>'discount')::numeric,
+  0::numeric, 'Vor Abrechnungsbeginn greift kein Rabatt');
 select is((select count(*)::int from get_platform_invoice_overview((pg_temp.m() - interval '1 month')::date)
            where company_id = '00000000-0000-0000-0000-00000000f090'),
   0, 'Übersicht führt Monate vor Abrechnungsbeginn nicht als ausstehend');
@@ -143,11 +152,13 @@ select is((select count(*)::int from get_platform_invoice_overview((pg_temp.m() 
   1, 'Company ohne Preise bleibt in der Übersicht (Preise fehlen)');
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f091', pg_temp.m())->'problems')
           ? 'recipient_address_incomplete', 'Fehlende Rechnungsanschrift wird gemeldet');
+select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f091', pg_temp.m())->'problems')
+          ? 'recipient_code_missing', 'Fehlendes Firmenkürzel wird gemeldet');
 
 -- ── Ausstellen ──
 insert into tmp_inv (k, id) select 'inv', issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m());
 select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
-  'CY-' || extract(year from current_date) || '-0001', 'Fortlaufende Nummer mit Präfix');
+  'CY-' || to_char(pg_temp.m(), 'YYYY-MM') || '-BFCN', 'Nummer aus Präfix, Leistungsmonat und Firmenkürzel');
 select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
   29.77::numeric, 'Betrag wird gespeichert');
 select is((select snapshot->'recipient'->>'name' from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
@@ -165,6 +176,8 @@ select throws_ok($$ select issue_platform_invoice('00000000-0000-0000-0000-00000
 select is((select count(*)::int from company_platform_pricing), 0, 'Company-Admin sieht die Preise nicht direkt');
 select is((get_company_platform_pricing('00000000-0000-0000-0000-00000000f090') ->> 'freelancer_fee')::numeric, 2.50::numeric,
   'Company-Admin liest die eigenen Preise über die Funktion');
+select is((get_company_platform_pricing('00000000-0000-0000-0000-00000000f090') ->> 'freelancer_min_net')::numeric, 50::numeric,
+  'Company-Admin sieht auch die Freigrenze für Freiberufliche');
 select throws_ok($$ select get_company_platform_pricing('00000000-0000-0000-0000-00000000f091') $$,
   'not_authorized', 'Fremde Preise bleiben verborgen');
 reset role;
@@ -191,10 +204,38 @@ select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 insert into tmp_inv (k, id) select 'storno', cancel_platform_invoice((select id from tmp_inv where k = 'inv'));
 select is((select status from platform_invoices where id = (select id from tmp_inv where k = 'inv')), 'cancelled',
   'Original ist storniert');
+select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'storno')),
+  'CY-' || to_char(pg_temp.m(), 'YYYY-MM') || '-BFCN-S1', 'Stornorechnung erhält -S1');
 select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'storno')), -29.77::numeric,
   'Stornorechnung mit negativem Betrag');
-select lives_ok($$ select issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m()) $$,
-  'Nach Storno kann der Monat neu abgerechnet werden');
+insert into tmp_inv (k, id) select 'inv2', issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m());
+select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'inv2')),
+  'CY-' || to_char(pg_temp.m(), 'YYYY-MM') || '-BFCN-01', 'Neuausstellung nach Storno erhält -01');
+reset role;
+
+-- ── Gutschriften-Zählung (mehrfache Kurs-Gutschriften, KK-Fallback, Freigrenze vor Abzug) ──
+-- Folgemonat m+1: frei1 hat 2 Kurs-Gutschriften >= 50 € (2×), frei2 hat Kurs-Gutschrift 47,50 + 2,50 Abzug = 50 €
+-- plus KK-Gutschrift 350 € (1×, KK zählt nicht doppelt), klein hat 40 € (0×), inaktiv hat nur KK-Gutschrift 200 € (1×).
+insert into billing_documents (company_id, trainer_id, month, kind, purpose, number, status, net, gross, snapshot) values
+  ('00000000-0000-0000-0000-00000000f090', '00000000-0000-0000-0000-0000000009b1', (pg_temp.m() + interval '1 month')::date, 'credit_note', 'courses', 'G-TEST-1A', 'open', 60, 60, '{}'),
+  ('00000000-0000-0000-0000-00000000f090', '00000000-0000-0000-0000-0000000009b1', (pg_temp.m() + interval '1 month')::date, 'credit_note', 'courses', 'G-TEST-1B', 'open', 70, 70, '{}'),
+  ('00000000-0000-0000-0000-00000000f090', '00000000-0000-0000-0000-0000000009b2', (pg_temp.m() + interval '1 month')::date, 'credit_note', 'courses', 'G-TEST-2', 'open', 47.50, 47.50, '{"extras":{"deduction":{"amount":2.5,"label":"Bearbeitungsgebühr"}}}'::jsonb),
+  ('00000000-0000-0000-0000-00000000f090', '00000000-0000-0000-0000-0000000009b2', (pg_temp.m() + interval '1 month')::date, 'credit_note', 'coordination', 'G-TEST-2-K', 'open', 350, 350, '{}'),
+  ('00000000-0000-0000-0000-00000000f090', '00000000-0000-0000-0000-0000000009b5', (pg_temp.m() + interval '1 month')::date, 'credit_note', 'courses', 'G-TEST-5', 'open', 40, 40, '{}'),
+  ('00000000-0000-0000-0000-00000000f090', '00000000-0000-0000-0000-0000000009b4', (pg_temp.m() + interval '1 month')::date, 'credit_note', 'coordination', 'G-TEST-4-K', 'open', 200, 200, '{}');
+
+select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
+select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
+             (pg_temp.m() + interval '1 month')::date)->'counts'->>'freelancers')::integer,
+  4, 'Zählt mehrfache Kurs-Gutschriften (2×), Abzug-Schwelle vor Abzug (1×), KK nicht doppelt, KK-only (1×), < 50 € raus');
+reset role;
+
+update company_platform_pricing set freelancer_min_net = 0
+where company_id = '00000000-0000-0000-0000-00000000f090';
+select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
+select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
+             (pg_temp.m() + interval '1 month')::date)->'counts'->>'freelancers')::integer,
+  5, 'Bei Freigrenze 0 € zählt auch die 40-€-Gutschrift mit');
 reset role;
 
 select * from finish();

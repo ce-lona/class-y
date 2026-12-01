@@ -414,6 +414,7 @@ function useEffectivePrices(companyId: string, enabled: boolean) {
   const { data } = useCompanyPricingSummary(enabled ? companyId : undefined);
   const freelancerList = data?.freelancer_fee ?? DEFAULT_PRICING.freelancer_fee;
   const employeeList = data?.employee_fee ?? DEFAULT_PRICING.employee_fee;
+  const freelancerMinNet = data?.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net;
   // Ein Rabatt nur auf die Grundgebühr ändert die Preise je Gutschrift nicht.
   const percent = data?.discount_base_only ? 0 : (data?.discount_percent ?? 0);
   const until = data?.discount_until ? `${data.discount_until.slice(5, 7)}/${data.discount_until.slice(0, 4)}` : null;
@@ -422,6 +423,8 @@ function useEffectivePrices(companyId: string, enabled: boolean) {
     percent,
     freelancer: formatEuro(discountedFee(freelancerList, percent)),
     employee: formatEuro(discountedFee(employeeList, percent)),
+    freelancerMinNet,
+    freelancerMinNetText: formatEuro(freelancerMinNet),
     note: (list: number) =>
       percent > 0
         ? fill(until ? T.discountUntil : T.discountOpen, { list: formatEuro(list), percent: pctText, until: until ?? "" })
@@ -831,7 +834,9 @@ function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingR
                 </label>
               </div>
               <p className="text-xs text-muted-foreground">
-                {fill(T.deductionFee, { price: prices.freelancer })}
+                {prices.freelancerMinNet > 0
+                  ? fill(T.deductionFeeMin, { price: prices.freelancer, min: prices.freelancerMinNetText })
+                  : fill(T.deductionFee, { price: prices.freelancer })}
                 {prices.percent > 0 && ` ${prices.note(prices.freelancerList)}`}{" "}
                 {rules.deduction_confirmed && (
                   <span title={confirmedTitle} className="cursor-help text-success">

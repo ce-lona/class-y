@@ -139,7 +139,8 @@ export function PlatformInvoiceIssuerCard() {
 
   const filled = (...keys: (keyof FormIn)[]) => keys.every((k) => String(values[k] ?? "").trim() !== "");
   const hasTax = filled("tax_number") || filled("vat_id");
-  const example = `${(values.number_prefix || "CY").toUpperCase()}-${new Date().getFullYear()}-0001`;
+  const now = new Date();
+  const example = `${(values.number_prefix || "CY").toUpperCase()}-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-BFCN`;
 
   return (
     <section className="space-y-4">
