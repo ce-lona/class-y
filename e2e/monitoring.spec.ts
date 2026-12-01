@@ -77,8 +77,8 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   const chips = page.getByTestId("filter-chips");
   await expect(chips).toContainText("Trainer:in");
   await expect(courseRow).toBeVisible();
-  // Status-Pill „Abgesagt“ blendet die Zeile aus, „Alle Filter entfernen“ setzt zurück
-  await page.getByRole("group", { name: "Status" }).getByRole("button", { name: /^Abgesagt/ }).click();
+  // Status-Pill „Ausgefallen“ blendet die Zeile aus, „Alle Filter entfernen“ setzt zurück
+  await page.getByRole("group", { name: "Status" }).getByRole("button", { name: /^Ausgefallen/ }).click();
   await expect(courseRow).toHaveCount(0);
   await chips.getByRole("button", { name: "Alle Filter entfernen" }).click();
   await expect(chips).toHaveCount(0);

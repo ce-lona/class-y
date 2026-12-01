@@ -1,7 +1,11 @@
 import { createClient } from "@/lib/supabase/client";
 import { toLocalISO } from "@/lib/format";
 
-export type MonitoringStatus = "completed" | "overdue" | "planned" | "cancelled";
+/**
+ * not_given: Team Teach – diese Person hat „nicht gegeben“ eingetragen, der Kurs fand aber mit der
+ * anderen Person statt (oder ist für sie noch offen). Kein Ausfall.
+ */
+export type MonitoringStatus = "completed" | "overdue" | "planned" | "cancelled" | "not_given";
 export type MonitoringPeriod = "this_week" | "last_week" | "this_month" | "last_month";
 
 export interface MonitoringRow {

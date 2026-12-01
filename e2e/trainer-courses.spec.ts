@@ -122,7 +122,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await expect(nextMonthRow).toContainText("Geplant");
   // Schnellaktionen direkt in der Zeile, auch vor Kursbeginn
   await expect(nextMonthRow.getByRole("button", { name: "Vertreten" })).toBeVisible();
-  await expect(nextMonthRow.getByRole("button", { name: "Ausgefallen" })).toBeVisible();
+  await expect(nextMonthRow.getByRole("button", { name: "Nicht gegeben" })).toBeVisible();
   await expect(nextMonthRow.getByRole("button", { name: "Bestätigen" })).toHaveCount(0);
 
   // Kalender-Ansicht zeigt denselben Kurs, ein Klick öffnet das Detail mit denselben Aktionen
@@ -132,8 +132,8 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   const detail = page.getByTestId("course-detail");
   await expect(detail.getByRole("button", { name: "Vertreten" })).toBeVisible();
   await expect(detail.getByRole("button", { name: "Als gegeben markieren" })).toBeVisible();
-  // „Ausgefallen“ klappt die optionale Notiz auf (ohne zu speichern)
-  await detail.getByRole("button", { name: "Ausgefallen" }).click();
+  // „Nicht gegeben“ klappt die optionale Notiz auf (ohne zu speichern)
+  await detail.getByRole("button", { name: "Nicht gegeben" }).click();
   await expect(detail.getByTestId("cancel-course-panel")).toBeVisible();
   await expect(detail.getByLabel("Notiz (optional)")).toBeVisible();
   await page.keyboard.press("Escape");

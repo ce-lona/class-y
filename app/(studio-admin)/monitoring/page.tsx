@@ -50,16 +50,18 @@ const STATUS_COLOR: Record<StatusValue, TagColor> = {
   overdue: "sand",
   planned: "gray",
   cancelled: "coral",
+  not_given: "gray",
   substitution: "lavender",
 };
 
-const STATUS_VALUES: StatusValue[] = ["completed", "overdue", "planned", "cancelled", "substitution"];
+const STATUS_VALUES: StatusValue[] = ["completed", "overdue", "planned", "cancelled", "not_given", "substitution"];
 
 const statusLabel: Record<StatusValue, string> = {
   completed: t.courses.chipCompleted,
   overdue: t.courses.chipOverdue,
   planned: t.courses.chipPlanned,
   cancelled: t.courses.chipCancelled,
+  not_given: t.courses.chipNotGiven,
   substitution: t.courses.chipSubstitutions,
 };
 

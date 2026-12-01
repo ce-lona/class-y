@@ -99,6 +99,7 @@ const statusBadge: Record<MonitoringStatus, string> = {
   overdue: "bg-warning-bg text-warning",
   planned: "bg-muted text-muted-foreground",
   cancelled: "text-muted-foreground line-through",
+  not_given: "text-muted-foreground",
 };
 
 const todIcon: Record<TimeOfDay, LucideIcon> = { morning: Sunrise, day: Sun, evening: Moon };
@@ -245,7 +246,11 @@ export default function OverviewPage() {
   const { data: billingOptions } = useContractBillingOptions(!isCoordinator ? companyId || undefined : undefined);
   const reviewCount = (pendingReviews ?? []).filter((r) => matches(r.studio_id)).length;
 
-  const week = useMemo(() => (rows ?? []).filter((r) => matches(r.studio_id)), [rows, matches]);
+  // „Nicht gegeben“ (Team Teach, Kurs mit der anderen Person) ist kein eigener Termin.
+  const week = useMemo(
+    () => (rows ?? []).filter((r) => matches(r.studio_id) && r.status !== "not_given"),
+    [rows, matches],
+  );
   const count = (status: MonitoringStatus) => week.filter((r) => r.status === status).length;
   const substitutions = week.filter((r) => r.is_substitution).length;
   const todays = week
