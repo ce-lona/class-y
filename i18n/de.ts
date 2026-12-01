@@ -1355,6 +1355,7 @@ export const de = {
     },
     pendingSubstitutionBadge: "Vertretung angefragt",
     emptyCourses: "Keine Kurse in diesem Zeitraum.",
+    exportEnd: "Export beenden",
     emptyFilter: "Keine Einträge für den gewählten Filter.",
     searchPlaceholder: "Kurs oder Trainer:in suchen…",
     emptyTrainers: "Keine Trainer-Einsätze in diesem Zeitraum.",

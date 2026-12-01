@@ -1355,6 +1355,7 @@ export const en: Messages = {
     },
     pendingSubstitutionBadge: "Cover requested",
     emptyCourses: "No classes in this period.",
+    exportEnd: "End export",
     emptyFilter: "No entries for the selected filter.",
     searchPlaceholder: "Search class or trainer…",
     emptyTrainers: "No trainer assignments in this period.",

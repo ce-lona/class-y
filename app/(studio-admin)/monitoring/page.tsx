@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCheck, Download, MessageSquare, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCheck, Download, MessageSquare, Plus, Sparkles, X } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -108,6 +108,12 @@ function CoursesView() {
   const tab: MonitoringTab = searchParams.get("view") === "review" ? "review" : "courses";
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  // Checkboxen nur im Export-Modus (Knopf neben der Monatsauswahl), da der Export selten gebraucht wird.
+  const [exportMode, setExportMode] = useState(false);
+  const endExport = () => {
+    setExportMode(false);
+    setSelected([]);
+  };
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
   const [logOpen, setLogOpen] = useState(false);
 
@@ -178,7 +184,7 @@ function CoursesView() {
   const filteredRows = [...list.filtered].sort(
     (a, b) => (a.status === "overdue" ? 0 : 1) - (b.status === "overdue" ? 0 : 1),
   );
-  const colCount = multiStudio ? 8 : 7;
+  const colCount = (multiStudio ? 7 : 6) + (exportMode ? 1 : 0);
 
   return (
     <ListPage width={1200}>
@@ -191,6 +197,18 @@ function CoursesView() {
               <Plus className="size-4" />
               <span>{t.adminLogCourse.action}</span>
             </Button>
+            {tab === "courses" && (
+              <Button
+                type="button"
+                variant={exportMode ? "secondary" : "outline"}
+                className="gap-1.5"
+                aria-pressed={exportMode}
+                onClick={() => (exportMode ? endExport() : setExportMode(true))}
+              >
+                {exportMode ? <X className="size-4" /> : <Download className="size-4" />}
+                <span>{exportMode ? t.monitoring.exportEnd : t.bulk.export}</span>
+              </Button>
+            )}
             <PeriodControl value={period} onChange={setPeriod} />
           </div>
         }
@@ -228,16 +246,18 @@ function CoursesView() {
             <ListTable layout="auto" minWidth={multiStudio ? 1000 : 860} testId="monitoring-list">
               <thead>
                 <tr>
-                  <th className="h-11 border-b border-border pl-4 text-left">
-                    <input
-                      type="checkbox"
-                      data-ro-allow
-                      aria-label={t.bulk.selectAll}
-                      className="size-[18px] cursor-pointer align-middle accent-primary"
-                      checked={filteredRows.length > 0 && filteredRows.every((r) => selected.includes(r.row_key))}
-                      onChange={(e) => setSelected(e.target.checked ? filteredRows.map((r) => r.row_key) : [])}
-                    />
-                  </th>
+                  {exportMode && (
+                    <th className="h-11 border-b border-border pl-4 text-left">
+                      <input
+                        type="checkbox"
+                        data-ro-allow
+                        aria-label={t.bulk.selectAll}
+                        className="size-[18px] cursor-pointer align-middle accent-primary"
+                        checked={filteredRows.length > 0 && filteredRows.every((r) => selected.includes(r.row_key))}
+                        onChange={(e) => setSelected(e.target.checked ? filteredRows.map((r) => r.row_key) : [])}
+                      />
+                    </th>
+                  )}
                   <ListTh>{t.monitoring.colDate}</ListTh>
                   <ListTh filter={<ColumnFilter list={list} column="course" />}>{t.monitoring.colCourse}</ListTh>
                   {multiStudio && (
@@ -268,6 +288,7 @@ function CoursesView() {
                       key={row.row_key}
                       row={row}
                       multiStudio={multiStudio}
+                      selectable={exportMode}
                       selected={selected.includes(row.row_key)}
                       onSelect={(on) =>
                         setSelected((prev) => (on ? [...prev, row.row_key] : prev.filter((k) => k !== row.row_key)))
@@ -290,7 +311,7 @@ function CoursesView() {
         defaultStudioId={queryStudioId}
       />
       {tab === "courses" && (
-        <BulkBar count={selected.length} onClear={() => setSelected([])}>
+        <BulkBar count={selected.length} onClear={endExport}>
           <BulkButton
             primary
             onClick={() => {
@@ -329,12 +350,14 @@ function CoursesView() {
 function CourseRow({
   row,
   multiStudio,
+  selectable,
   selected,
   onSelect,
   onResolve,
 }: {
   row: MonitoringRow;
   multiStudio: boolean;
+  selectable: boolean;
   selected: boolean;
   onSelect: (on: boolean) => void;
   onResolve: () => void;
@@ -359,16 +382,18 @@ function CourseRow({
 
   return (
     <ListRow selected={selected}>
-      <ListCell className="pr-0">
-        <input
-          type="checkbox"
-          data-ro-allow
-          aria-label={`${t.bulk.select}: ${row.course_type_name} ${formatCourseDateCell(row)}`}
-          className="size-[18px] cursor-pointer align-middle accent-primary"
-          checked={selected}
-          onChange={(e) => onSelect(e.target.checked)}
-        />
-      </ListCell>
+      {selectable && (
+        <ListCell className="pr-0">
+          <input
+            type="checkbox"
+            data-ro-allow
+            aria-label={`${t.bulk.select}: ${row.course_type_name} ${formatCourseDateCell(row)}`}
+            className="size-[18px] cursor-pointer align-middle accent-primary"
+            checked={selected}
+            onChange={(e) => onSelect(e.target.checked)}
+          />
+        </ListCell>
+      )}
       <ListCell className="text-muted-foreground tabular-nums">{formatCourseDateCell(row)}</ListCell>
       <ListCell>
         <span className="flex items-center gap-1.5">
