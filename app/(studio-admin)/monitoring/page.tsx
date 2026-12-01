@@ -31,6 +31,7 @@ import { StatusTag } from "@/components/status-tag";
 import { DEFAULT_PERIOD, getRange, type Period } from "@/lib/period";
 import { useCompanyMonitoring } from "@/hooks/useMonitoring";
 import { type MonitoringRow, type MonitoringStatus } from "@/lib/monitoring";
+import { groupMonitoringRows, type CourseGroup } from "@/lib/monitoringGroups";
 import type { FilterColumn, FilterPreset, FilterState, TagColor } from "@/lib/listFilters";
 import {
   fillTemplate,
@@ -40,6 +41,7 @@ import {
   getIsoWeekday,
 } from "@/lib/format";
 import { matchesSearch } from "@/components/list-toolbar";
+import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
 type MonitoringTab = "courses" | "review";
@@ -184,6 +186,13 @@ function CoursesView() {
   const filteredRows = [...list.filtered].sort(
     (a, b) => (a.status === "overdue" ? 0 : 1) - (b.status === "overdue" ? 0 : 1),
   );
+  // Team Teach: eine Zeile pro Kurs mit allen Personen. Passt eine Person zum Filter, erscheint der ganze Kurs.
+  const groupByRow = useMemo(() => {
+    const map = new Map<string, CourseGroup>();
+    for (const g of groupMonitoringRows(rows ?? [])) for (const r of g.rows) map.set(r.row_key, g);
+    return map;
+  }, [rows]);
+  const filteredGroups = [...new Set(filteredRows.map((r) => groupByRow.get(r.row_key)).filter((g) => g != null))];
   const colCount = (multiStudio ? 7 : 6) + (exportMode ? 1 : 0);
 
   return (
@@ -253,8 +262,8 @@ function CoursesView() {
                         data-ro-allow
                         aria-label={t.bulk.selectAll}
                         className="size-[18px] cursor-pointer align-middle accent-primary"
-                        checked={filteredRows.length > 0 && filteredRows.every((r) => selected.includes(r.row_key))}
-                        onChange={(e) => setSelected(e.target.checked ? filteredRows.map((r) => r.row_key) : [])}
+                        checked={filteredGroups.length > 0 && filteredGroups.every((g) => selected.includes(g.key))}
+                        onChange={(e) => setSelected(e.target.checked ? filteredGroups.map((g) => g.key) : [])}
                       />
                     </th>
                   )}
@@ -270,7 +279,7 @@ function CoursesView() {
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.length === 0 ? (
+                {filteredGroups.length === 0 ? (
                   list.active || search.trim() ? (
                     <ListEmptyRow
                       colSpan={colCount}
@@ -283,17 +292,17 @@ function CoursesView() {
                     <ListEmptyRow colSpan={colCount}>{t.monitoring.emptyCourses}</ListEmptyRow>
                   )
                 ) : (
-                  filteredRows.map((row) => (
+                  filteredGroups.map((group) => (
                     <CourseRow
-                      key={row.row_key}
-                      row={row}
+                      key={group.key}
+                      group={group}
                       multiStudio={multiStudio}
                       selectable={exportMode}
-                      selected={selected.includes(row.row_key)}
+                      selected={selected.includes(group.key)}
                       onSelect={(on) =>
-                        setSelected((prev) => (on ? [...prev, row.row_key] : prev.filter((k) => k !== row.row_key)))
+                        setSelected((prev) => (on ? [...prev, group.key] : prev.filter((k) => k !== group.key)))
                       }
-                      onResolve={() => setResolveRow(row)}
+                      onResolve={setResolveRow}
                     />
                   ))
                 )}
@@ -315,7 +324,7 @@ function CoursesView() {
           <BulkButton
             primary
             onClick={() => {
-              const chosen = (rows ?? []).filter((r) => selected.includes(r.row_key));
+              const chosen = [...new Set(groupByRow.values())].filter((g) => selected.includes(g.key));
               downloadCsv(
                 `kurse-${range.from}-${range.to}`,
                 [
@@ -326,13 +335,16 @@ function CoursesView() {
                   t.monitoring.colParticipants,
                   t.monitoring.colStatus,
                 ],
-                chosen.map((r) => [
-                  formatCourseDateCell(r),
-                  r.course_type_name,
-                  r.studio_name,
-                  r.trainer_name || r.trainer_email,
-                  r.participant_count ?? "",
-                  t.monitoring.status[r.status],
+                chosen.map((g) => [
+                  formatCourseDateCell(g.main),
+                  courseName(g.main),
+                  g.main.studio_name,
+                  g.people
+                    .filter((p) => !p.absent)
+                    .map((p) => p.name || p.email)
+                    .join(" + "),
+                  groupParticipants(g) ?? "",
+                  t.monitoring.status[g.status],
                 ]),
               );
             }}
@@ -346,39 +358,68 @@ function CoursesView() {
   );
 }
 
-/** Eine Kurszeile, 53px hoch; Spalten so breit wie ihr Inhalt, Notizen und „eingetragen von“ füllen den Rest (gekürzt, vollständig im Tooltip). */
+/** TN eines Kurses: bei Team Teach tragen beide meist dieselbe Zahl ein, es zählt die höchste. */
+function groupParticipants(group: CourseGroup): number | null {
+  const counts = group.rows.map((r) => r.participant_count).filter((n) => n != null);
+  return counts.length ? Math.max(...counts) : null;
+}
+
+/**
+ * Eine Kurszeile; Spalten so breit wie ihr Inhalt, Notizen und „eingetragen von“ füllen den Rest
+ * (gekürzt, vollständig im Tooltip). Team Teach: alle Personen gleichwertig, Avatare überlappend,
+ * Namen untereinander; wer nicht gegeben hat, steht durchgestrichen mit „Nicht dabei“.
+ */
 function CourseRow({
-  row,
+  group,
   multiStudio,
   selectable,
   selected,
   onSelect,
   onResolve,
 }: {
-  row: MonitoringRow;
+  group: CourseGroup;
   multiStudio: boolean;
   selectable: boolean;
   selected: boolean;
   onSelect: (on: boolean) => void;
-  onResolve: () => void;
+  onResolve: (row: MonitoringRow) => void;
 }) {
+  const row = group.main;
   const details = [
-    row.notes,
-    row.logged_by_name ? fillTemplate(t.resolveOverdue.loggedBy, { name: row.logged_by_name }) : null,
+    ...new Set(
+      group.rows.flatMap((r) => [
+        r.notes,
+        r.logged_by_name ? fillTemplate(t.resolveOverdue.loggedBy, { name: r.logged_by_name }) : null,
+      ]),
+    ),
   ]
     .filter(Boolean)
     .join(" · ");
-  const trainerExtra = [
-    row.team_teach_lead_name ? `(${fillTemplate(t.trainer.teamTeachLead, { name: row.team_teach_lead_name })})` : null,
-    row.is_substitution
-      ? `(${row.scheduled_trainer_name ? `${t.trainer.substitutionFor} ${row.scheduled_trainer_name}` : t.trainer.substitutionBadge})`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const trainerName = `${row.trainer_name || row.trainer_email || t.courses.openTrainer}${
-    row.team_teach_partner_name ? ` + ${row.team_teach_partner_name}` : ""
-  }`;
+  const pendingReview = group.rows.some((r) => r.review_status === "pending");
+  const rejectedReview = group.rows.some((r) => r.review_status === "rejected");
+  const participants = groupParticipants(group);
+  // Überfällig oder heute schon begonnen: Admins tragen den Plan-Termin für die Trainer:in ein.
+  const resolvable = group.rows.find(
+    (r) =>
+      r.course_plan_slot_id &&
+      (r.status === "overdue" ||
+        (r.status === "planned" && hasCourseStarted(r.course_date, formatTimeShort(r.start_time)))),
+  );
+  const people = group.people.map((p) => {
+    const extra = [
+      // Vertretung gehört zur eigenen Zeile, nicht zur Partner:in aus dem Plan.
+      p.row.trainer_id === p.trainerId && p.row.is_substitution
+        ? `(${p.row.scheduled_trainer_name ? `${t.trainer.substitutionFor} ${p.row.scheduled_trainer_name}` : t.trainer.substitutionBadge})`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return { ...p, label: p.name || p.email || t.courses.openTrainer, extra };
+  });
+  const trainerTitle = people
+    .map((p) => [p.label, p.extra, p.absent ? `(${t.monitoring.absentTag})` : null].filter(Boolean).join(" "))
+    .join(", ");
+  const initials = (p: (typeof people)[number]) => (p.trainerId || p.name ? getInitials(p.name, p.email) : "?");
 
   return (
     <ListRow selected={selected}>
@@ -387,7 +428,7 @@ function CourseRow({
           <input
             type="checkbox"
             data-ro-allow
-            aria-label={`${t.bulk.select}: ${row.course_type_name} ${formatCourseDateCell(row)}`}
+            aria-label={`${t.bulk.select}: ${courseName(row)} ${formatCourseDateCell(row)}`}
             className="size-[18px] cursor-pointer align-middle accent-primary"
             checked={selected}
             onChange={(e) => onSelect(e.target.checked)}
@@ -399,15 +440,18 @@ function CourseRow({
         <span className="flex items-center gap-1.5">
           {row.is_special && <Sparkles className="size-3.5 shrink-0 text-primary" />}
           <span className="font-semibold text-foreground">{courseName(row)}</span>
+          {group.isTeamTeach && (
+            <Badge className="shrink-0 bg-accent text-[11px] text-accent-foreground">{t.monitoring.teamTeachTag}</Badge>
+          )}
           {row.is_ad_hoc && (
             <Badge variant="outline" className="shrink-0 text-[11px]">
               {t.trainer.adHocBadge}
             </Badge>
           )}
-          {row.review_status === "pending" && (
+          {pendingReview && (
             <Badge className="shrink-0 bg-warning-bg text-[11px] text-warning">{t.courses.reviewPendingBadge}</Badge>
           )}
-          {row.review_status === "rejected" && (
+          {rejectedReview && (
             <Badge className="shrink-0 bg-destructive-bg text-[11px] text-destructive">
               {t.courses.reviewRejectedBadge}
             </Badge>
@@ -415,38 +459,63 @@ function CourseRow({
         </span>
       </ListCell>
       {multiStudio && <ListCell className="text-muted-foreground">{row.studio_name}</ListCell>}
-      <ListCell title={[trainerName, trainerExtra].filter(Boolean).join(" ")}>
+      <ListCell title={trainerTitle} className={group.isTeamTeach ? "py-2" : undefined}>
         <span className="flex items-center gap-2.5">
-          <ListAvatar
-            initials={row.trainer_id ? getInitials(row.trainer_name, row.trainer_email) : "?"}
-            className="bg-accent text-accent-foreground"
-          />
-          <span>
-            <span className="font-medium text-foreground">{trainerName}</span>
-            {trainerExtra && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">{trainerExtra}</span>}
-            {row.pending_substitute_name && (
-              <span className="ml-1.5 text-xs font-semibold text-warning">
-                {t.monitoring.pendingSubstitutionBadge}: {row.pending_substitute_name}
+          <span className="flex shrink-0">
+            {people.map((p, i) => (
+              <ListAvatar
+                key={i}
+                initials={initials(p)}
+                className={cn(
+                  "bg-accent text-accent-foreground",
+                  group.isTeamTeach && "ring-2 ring-card",
+                  i > 0 && "-ml-2.5",
+                  p.absent && "opacity-50",
+                )}
+              />
+            ))}
+          </span>
+          <span className="flex flex-col leading-tight">
+            {people.map((p, i) => (
+              <span key={i}>
+                <span
+                  className={cn(
+                    "font-medium",
+                    p.absent ? "text-muted-foreground line-through" : "text-foreground",
+                  )}
+                >
+                  {p.label}
+                </span>
+                {p.extra && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">{p.extra}</span>}
+                {p.absent && (
+                  <Badge className="ml-1.5 bg-destructive-bg text-[11px] text-destructive">
+                    {t.monitoring.absentTag}
+                  </Badge>
+                )}
+                {p.row.trainer_id === p.trainerId && p.row.pending_substitute_name && (
+                  <span className="ml-1.5 text-xs font-semibold text-warning">
+                    {t.monitoring.pendingSubstitutionBadge}: {p.row.pending_substitute_name}
+                  </span>
+                )}
               </span>
-            )}
+            ))}
           </span>
         </span>
       </ListCell>
-      <ListCell className="text-muted-foreground tabular-nums">{row.participant_count ?? ""}</ListCell>
+      <ListCell className="text-muted-foreground tabular-nums">{participants ?? ""}</ListCell>
       <ListCell>
         <span className="flex items-center gap-1.5">
-          <StatusTag color={STATUS_COLOR[row.status]}>{t.monitoring.status[row.status]}</StatusTag>
-          {row.is_substitution && <StatusTag color={STATUS_COLOR.substitution}>{t.trainer.substitutionBadge}</StatusTag>}
-          {/* Überfällig oder heute schon begonnen: Admins tragen den Plan-Termin für die Trainer:in ein. */}
-          {(row.status === "overdue" ||
-            (row.status === "planned" && hasCourseStarted(row.course_date, formatTimeShort(row.start_time)))) &&
-            row.course_plan_slot_id && (
+          <StatusTag color={STATUS_COLOR[group.status]}>{t.monitoring.status[group.status]}</StatusTag>
+          {group.rows.some((r) => r.is_substitution) && (
+            <StatusTag color={STATUS_COLOR.substitution}>{t.trainer.substitutionBadge}</StatusTag>
+          )}
+          {resolvable && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               className="h-7 gap-1 px-2 text-xs"
-              onClick={onResolve}
+              onClick={() => onResolve(resolvable)}
             >
               <CheckCheck className="size-3.5" />
               <span>{t.resolveOverdue.action}</span>
