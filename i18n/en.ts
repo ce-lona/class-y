@@ -759,7 +759,7 @@ export const en: Messages = {
     validFrom: "Valid from",
     validFromRequired: "Start date is required",
     slotsRequired: "At least one class slot is required.",
-    addSlotTitle: "Add class to timetable",
+    addSlotTitle: "Add class",
     addSlot: "Add",
     specialLabel: "Class special",
     specialHint:

@@ -70,11 +70,12 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
 
   await page.getByRole("button", { name: "Kursplan anlegen" }).click();
   await page.locator("#plan-valid-from").fill("2026-12-01");
+  await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
   await page.locator("#slot-start").fill("18:00");
   await page.locator("#slot-end").fill("19:00");
   await page.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await page.getByTestId("slot-add-dialog").getByRole("button", { name: "Hinzufügen", exact: true }).click();
 
   await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
   await page.getByTestId("plan-preview").getByRole("button", { name: "Jetzt veröffentlichen" }).click();
@@ -86,13 +87,14 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   // 5. Bearbeiten-Modus öffnen (bestehender Slot ist vorbefüllt), zweiten Slot ergänzen & Version 2 veröffentlichen
   await page.getByRole("button", { name: "Kursplan ändern" }).click();
   await page.locator("#plan-valid-from").fill("2027-01-01");
+  await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
   await page.locator("#slot-weekday").click();
   await page.getByRole("option", { name: "Mittwoch" }).click();
   await page.locator("#slot-start").fill("07:30");
   await page.locator("#slot-end").fill("08:30");
   await page.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await page.getByTestId("slot-add-dialog").getByRole("button", { name: "Hinzufügen", exact: true }).click();
 
   // Klick auf einen Kurs öffnet den Bearbeiten-Dialog; Löschen fragt per Popconfirm nach
   const slotDialog = page.getByTestId("slot-edit-dialog");
@@ -102,8 +104,17 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
   await expect(slotDialog).toBeHidden();
   await expect(page.locator('[data-marker="new"]')).toHaveCount(0);
 
-  // Die Quick-Add-Leiste behält ihre Werte: Slot erneut hinzufügen und im Dialog die Endzeit ändern
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  // Slot erneut über den Dialog hinzufügen und danach im Bearbeiten-Dialog die Endzeit ändern
+  const addDialog = page.getByTestId("slot-add-dialog");
+  await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
+  await addDialog.locator("#slot-weekday").click();
+  await page.getByRole("option", { name: "Mittwoch" }).click();
+  await addDialog.locator("#slot-start").fill("07:30");
+  await addDialog.locator("#slot-end").fill("08:30");
+  await addDialog.locator("#slot-course-type").click();
+  await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
+  await addDialog.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(addDialog).toBeHidden();
   await page.getByRole("button", { name: `${courseTypeName}, Mittwoch 07:30–08:30 bearbeiten` }).click();
   await slotDialog.locator("#edit-slot-end").fill("08:45");
   await slotDialog.getByRole("button", { name: "Änderung übernehmen" }).click();

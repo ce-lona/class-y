@@ -82,6 +82,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   await page.waitForURL(/[?&]studio=/);
   await page.getByRole("button", { name: "Kursplan anlegen" }).click();
   await page.locator("#plan-valid-from").fill(todayISO());
+  await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
   await page.locator("#slot-weekday").click();
   await page.getByRole("option", { name: todayWeekdayDE() }).click();
   // Kurz nach Mitternacht: „gegeben“ geht erst ab Kursbeginn.
@@ -92,7 +93,7 @@ test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung ein
   // Explizit den eigenen Account wählen: Standard ist die erste aktive Trainer:in der Company.
   await page.locator("#slot-trainer").click();
   await page.getByRole("option", { name: adminEmail }).click();
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await page.getByTestId("slot-add-dialog").getByRole("button", { name: "Hinzufügen", exact: true }).click();
   await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
   await page.getByTestId("plan-preview").getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();

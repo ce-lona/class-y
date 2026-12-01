@@ -757,7 +757,7 @@ export const de = {
     validFrom: "Gültig ab",
     validFromRequired: "Startdatum ist erforderlich",
     slotsRequired: "Mindestens ein Kurs-Slot ist erforderlich.",
-    addSlotTitle: "Kurs zum Stundenplan hinzufügen",
+    addSlotTitle: "Kurs hinzufügen",
     addSlot: "Hinzufügen",
     specialLabel: "Kursspecial",
     specialHint:

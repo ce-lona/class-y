@@ -113,6 +113,8 @@ export function CoursePlanEditor({
     initialEditSlotId && originalSlots.some((s) => s.id === initialEditSlotId) ? initialEditSlotId : null
   );
   const editingSlot = editingSlotId ? (draftSlots.find((s) => s.id === editingSlotId) ?? null) : null;
+  // Hinzufügen läuft über denselben Dialog wie Bearbeiten (ohne Löschen).
+  const [addOpen, setAddOpen] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
 
   // Konfliktprüfung: Trainer:in gleichzeitig in einem anderen Studio, doppelt im selben Studio
@@ -170,6 +172,7 @@ export function CoursePlanEditor({
       ...prev,
       { ...nextSlot, id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` },
     ]);
+    setAddOpen(false);
   }
 
   function handleUpdateSlot(id: string, nextSlot: SlotDraft) {
@@ -295,38 +298,29 @@ export function CoursePlanEditor({
         </div>
       )}
 
-      {/* Quick-Add-Leiste zum Hinzufügen eines Slots; Bearbeiten läuft über den Dialog. */}
-      <div id="plan-slot-form" className="rounded-xl border border-border bg-card p-5">
-        <div className="mb-3.5 flex items-center gap-2">
-          <Plus className="size-4 text-primary" />
-          <h3 className="font-heading text-sm font-bold">{t.plans.addSlotTitle}</h3>
-        </div>
-        <SlotForm
-          idPrefix="slot"
-          layout="inline"
-          initial={null}
-          {...formProps}
-          onSubmit={handleAddSlot}
-          renderActions={({ submit, disabled, disabledReason }) => (
-            <Button type="button" variant="secondary" onClick={submit} disabled={disabled} disabledReason={disabledReason} className="gap-1.5">
-              <Plus className="size-4" />
-              <span>{t.plans.addSlot}</span>
-            </Button>
-          )}
-        />
-      </div>
-
       {/* Live-Vorschau als 7-Spalten-Stundenplan; Klick auf einen Kurs öffnet den Bearbeiten-Dialog. */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
             <Calendar className="size-3.5 text-primary" />
             <span>{t.plans.editPreviewHint}</span>
           </div>
-          <span className="text-xs font-semibold text-muted-foreground">
-            {draftSlots.length}{" "}
-            {draftSlots.length === 1 ? t.plans.courseSingular : t.plans.coursesPerWeek}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold text-muted-foreground">
+              {draftSlots.length}{" "}
+              {draftSlots.length === 1 ? t.plans.courseSingular : t.plans.coursesPerWeek}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant={draftSlots.length === 0 ? "default" : "secondary"}
+              onClick={() => setAddOpen(true)}
+              className="gap-1.5"
+            >
+              <Plus className="size-4" />
+              <span>{t.plans.addSlotTitle}</span>
+            </Button>
+          </div>
         </div>
 
         <WeeklyTimetable
@@ -351,10 +345,15 @@ export function CoursePlanEditor({
         )}
       </div>
 
-      <SlotEditDialog
+      <SlotDialog
+        open={addOpen || !!editingSlot}
         slot={editingSlot}
         formProps={formProps}
-        onClose={() => setEditingSlotId(null)}
+        onClose={() => {
+          setAddOpen(false);
+          setEditingSlotId(null);
+        }}
+        onAdd={handleAddSlot}
         onSave={handleUpdateSlot}
         onDelete={handleRemoveSlot}
       />
@@ -390,11 +389,10 @@ type SlotFormData = {
 
 /**
  * Felder eines Kurs-Slots (Wochentag, Zeit, Kurstyp, Trainer:in, Team Teach, Kursspecial).
- * Inline als Quick-Add-Leiste über dem Stundenplan, im Dialog zum Bearbeiten eines Kurses.
+ * Steht im Dialog zum Hinzufügen und Bearbeiten eines Kurses.
  */
 function SlotForm({
   idPrefix,
-  layout,
   initial,
   courseTypes,
   trainers,
@@ -404,9 +402,8 @@ function SlotForm({
   onSubmit,
   renderActions,
 }: SlotFormData & {
-  /** Präfix für Feld-IDs, damit Leiste und Dialog gleichzeitig eindeutige Labels haben. */
+  /** Präfix für Feld-IDs (Hinzufügen und Bearbeiten nutzen eigene IDs). */
   idPrefix: string;
-  layout: "inline" | "dialog";
   initial: TimetableSlot | null;
   onSubmit: (slot: SlotDraft) => void;
   renderActions: (args: { submit: () => void; disabled: boolean; disabledReason: string | null }) => ReactNode;
@@ -509,7 +506,6 @@ function SlotForm({
     });
   }
 
-  const inline = layout === "inline";
   const actions = renderActions({
     submit,
     disabled: !isSpecial && (noCourseTypes || noTrainers),
@@ -518,13 +514,8 @@ function SlotForm({
 
   return (
     <>
-      <div
-        className={cn(
-          "grid items-end gap-3",
-          inline ? "sm:grid-cols-2 lg:grid-cols-[135px_108px_108px_1fr_1fr_auto]" : "grid-cols-2 sm:grid-cols-3"
-        )}
-      >
-        <div className={cn("space-y-1.5", !inline && "col-span-2 sm:col-span-1")}>
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+        <div className="col-span-2 space-y-1.5 sm:col-span-1">
           <Label htmlFor={id("weekday")}>{t.plans.weekday}</Label>
           <Select value={weekday} onValueChange={(v) => v && setWeekday(v)}>
             <SelectTrigger id={id("weekday")} className="w-full">
@@ -554,7 +545,7 @@ function SlotForm({
           <TimeInput id={id("end")} value={endTime} onChange={setEndTime} />
         </div>
 
-        <div className={cn("space-y-1.5", !inline && "col-span-2 sm:col-span-3")}>
+        <div className="col-span-2 space-y-1.5 sm:col-span-3">
           <Label htmlFor={id("course-type")}>{t.plans.courseType}</Label>
           <Select
             value={effectiveCourseTypeId}
@@ -587,7 +578,7 @@ function SlotForm({
           />
         </div>
 
-        <div className={cn("space-y-1.5", !inline && "col-span-2 sm:col-span-3")}>
+        <div className="col-span-2 space-y-1.5 sm:col-span-3">
           <Label htmlFor={id("trainer")}>{t.plans.trainer}</Label>
           <Select
             value={effectiveTrainerId}
@@ -613,16 +604,9 @@ function SlotForm({
             </SelectContent>
           </Select>
         </div>
-
-        {inline && actions}
       </div>
 
-      <div
-        className={cn(
-          "mt-3 flex flex-wrap items-end gap-3 border-t border-border pt-3",
-          !inline && "flex-col items-stretch"
-        )}
-      >
+      <div className="mt-3 flex flex-col items-stretch gap-3 border-t border-border pt-3">
         <label htmlFor={id("special")} className="flex cursor-pointer items-start gap-2.5">
           <input
             id={id("special")}
@@ -640,7 +624,7 @@ function SlotForm({
           </span>
         </label>
         {showPartner && (
-          <div className={cn("space-y-1.5", inline && "min-w-56 flex-1 sm:max-w-xs")}>
+          <div className="space-y-1.5">
             <Label htmlFor={id("team-teach")}>{t.plans.teamTeachPartner}</Label>
             <Select value={selectedPartner?.trainer_id ?? NO_PARTNER} onValueChange={(v) => v && setPartnerId(v)}>
               <SelectTrigger id={id("team-teach")} className="w-full">
@@ -665,7 +649,7 @@ function SlotForm({
           </div>
         )}
         {isSpecial && (
-          <div className={cn("space-y-1.5", inline && "min-w-56 flex-1 sm:max-w-xs")}>
+          <div className="space-y-1.5">
             <Label htmlFor={id("title")}>{t.plans.specialTitleLabel}</Label>
             <Input
               id={id("title")}
@@ -684,26 +668,31 @@ function SlotForm({
         </p>
       )}
 
-      {!inline && actions}
+      {actions}
     </>
   );
 }
 
 /**
- * Bearbeiten-Dialog für einen Kurs aus der Live-Vorschau. Auf dem Handy als Vollbild, ab `sm`
- * zentriert. Esc und Klick auf den Hintergrund schließen ihn, der Fokus geht zurück auf den Kurs.
- * „Löschen“ fragt in einem kleinen Popover nach (Popconfirm).
+ * Dialog zum Hinzufügen (`slot` = null) oder Bearbeiten eines Kurses aus der Live-Vorschau. Auf
+ * dem Handy als Vollbild, ab `sm` zentriert. Esc und Klick auf den Hintergrund schließen ihn, der
+ * Fokus geht zurück auf den auslösenden Button bzw. Kurs. „Löschen“ (nur beim Bearbeiten) fragt in
+ * einem kleinen Popover nach (Popconfirm).
  */
-function SlotEditDialog({
+function SlotDialog({
+  open,
   slot,
   formProps,
   onClose,
+  onAdd,
   onSave,
   onDelete,
 }: {
+  open: boolean;
   slot: TimetableSlot | null;
   formProps: SlotFormData;
   onClose: () => void;
+  onAdd: (next: SlotDraft) => void;
   onSave: (id: string, next: SlotDraft) => void;
   onDelete: (id: string) => void;
 }) {
@@ -711,7 +700,7 @@ function SlotEditDialog({
 
   return (
     <Dialog.Root
-      open={!!slot}
+      open={open}
       onOpenChange={(next) => {
         if (!next) {
           setConfirmOpen(false);
@@ -722,24 +711,26 @@ function SlotEditDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-neutral-950/35 backdrop-blur-[2px] transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup
-          data-testid="slot-edit-dialog"
+          data-testid={slot ? "slot-edit-dialog" : "slot-add-dialog"}
           className={cn(
             "fixed inset-0 z-50 flex flex-col bg-card shadow-xl outline-none transition-[opacity,transform] duration-150",
             "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
             "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border"
           )}
         >
-          {slot && (
+          {open && (
             <>
               <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
                 <div className="min-w-0">
                   <Dialog.Title className="font-heading text-lg font-bold tracking-tight">
-                    {t.plans.editSlotTitle}
+                    {slot ? t.plans.editSlotTitle : t.plans.addSlotTitle}
                   </Dialog.Title>
-                  <Dialog.Description className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {t.plans.weekdays[slot.weekday as keyof typeof t.plans.weekdays]} {slot.start_time} –{" "}
-                    {slot.end_time} · {slotLabel(slot)}
-                  </Dialog.Description>
+                  {slot && (
+                    <Dialog.Description className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {t.plans.weekdays[slot.weekday as keyof typeof t.plans.weekdays]} {slot.start_time} –{" "}
+                      {slot.end_time} · {slotLabel(slot)}
+                    </Dialog.Description>
+                  )}
                 </div>
                 <Dialog.Close
                   render={<Button type="button" variant="ghost" size="icon-sm" aria-label={t.common.close} />}
@@ -750,64 +741,65 @@ function SlotEditDialog({
 
               <div className="flex-1 overflow-y-auto px-5 py-4">
                 <SlotForm
-                  key={slot.id}
-                  idPrefix="edit-slot"
-                  layout="dialog"
+                  key={slot?.id ?? "new"}
+                  idPrefix={slot ? "edit-slot" : "slot"}
                   initial={slot}
                   {...formProps}
-                  onSubmit={(next) => onSave(slot.id, next)}
+                  onSubmit={(next) => (slot ? onSave(slot.id, next) : onAdd(next))}
                   renderActions={({ submit, disabled, disabledReason }) => (
                     <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                      <Popover.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
-                        <Popover.Trigger
-                          render={
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="gap-1.5 text-destructive hover:bg-destructive-bg hover:text-destructive"
-                            />
-                          }
-                        >
-                          <Trash2 className="size-4" />
-                          <span>{t.plans.deleteSlot}</span>
-                        </Popover.Trigger>
-                        <Popover.Portal>
-                          <Popover.Positioner side="top" align="start" sideOffset={6} className="isolate z-50">
-                            <Popover.Popup
-                              data-testid="slot-delete-confirm"
-                              className="w-64 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
-                            >
-                              <Popover.Title className="text-sm font-semibold">{t.plans.deleteSlotConfirm}</Popover.Title>
-                              <Popover.Description className="mt-1 text-xs text-muted-foreground">
-                                {t.plans.deleteSlotConfirmHint}
-                              </Popover.Description>
-                              <div className="mt-3 flex justify-end gap-2">
-                                <Popover.Close render={<Button type="button" variant="outline" size="sm" />}>
-                                  {t.common.cancel}
-                                </Popover.Close>
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  onClick={() => {
-                                    setConfirmOpen(false);
-                                    onDelete(slot.id);
-                                  }}
-                                >
-                                  {t.plans.deleteSlot}
-                                </Button>
-                              </div>
-                            </Popover.Popup>
-                          </Popover.Positioner>
-                        </Popover.Portal>
-                      </Popover.Root>
+                      {slot && (
+                        <Popover.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
+                          <Popover.Trigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                className="gap-1.5 text-destructive hover:bg-destructive-bg hover:text-destructive"
+                              />
+                            }
+                          >
+                            <Trash2 className="size-4" />
+                            <span>{t.plans.deleteSlot}</span>
+                          </Popover.Trigger>
+                          <Popover.Portal>
+                            <Popover.Positioner side="top" align="start" sideOffset={6} className="isolate z-50">
+                              <Popover.Popup
+                                data-testid="slot-delete-confirm"
+                                className="w-64 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+                              >
+                                <Popover.Title className="text-sm font-semibold">{t.plans.deleteSlotConfirm}</Popover.Title>
+                                <Popover.Description className="mt-1 text-xs text-muted-foreground">
+                                  {t.plans.deleteSlotConfirmHint}
+                                </Popover.Description>
+                                <div className="mt-3 flex justify-end gap-2">
+                                  <Popover.Close render={<Button type="button" variant="outline" size="sm" />}>
+                                    {t.common.cancel}
+                                  </Popover.Close>
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => {
+                                      setConfirmOpen(false);
+                                      onDelete(slot.id);
+                                    }}
+                                  >
+                                    {t.plans.deleteSlot}
+                                  </Button>
+                                </div>
+                              </Popover.Popup>
+                            </Popover.Positioner>
+                          </Popover.Portal>
+                        </Popover.Root>
+                      )}
                       <div className="ml-auto flex gap-2">
                         <Dialog.Close render={<Button type="button" variant="outline" />}>
                           {t.common.cancel}
                         </Dialog.Close>
                         <Button type="button" onClick={submit} disabled={disabled} disabledReason={disabledReason} className="gap-1.5">
-                          <Check className="size-4" />
-                          <span>{t.plans.applySlotChange}</span>
+                          {slot ? <Check className="size-4" /> : <Plus className="size-4" />}
+                          <span>{slot ? t.plans.applySlotChange : t.plans.addSlot}</span>
                         </Button>
                       </div>
                     </div>

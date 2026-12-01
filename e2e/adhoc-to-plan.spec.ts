@@ -55,13 +55,14 @@ test("Prüfliste: Ad-hoc-Kurs in den Kursplan übernehmen, gleiche Kurse werden 
   await page.waitForURL(/[?&]studio=/);
   await page.getByRole("button", { name: "Kursplan anlegen" }).click();
   await page.locator("#plan-valid-from").fill(isoDate(-14));
+  await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
   await page.locator("#slot-start").fill("07:00");
   await page.locator("#slot-end").fill("08:00");
   await page.locator("#slot-course-type").click();
   await page.getByRole("option", { name: new RegExp(courseTypeName) }).click();
   await page.locator("#slot-trainer").click();
   await page.getByRole("option", { name: new RegExp(lena.email) }).click();
-  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await page.getByTestId("slot-add-dialog").getByRole("button", { name: "Hinzufügen", exact: true }).click();
   await page.getByRole("button", { name: "Vorschau & veröffentlichen" }).click();
   await page.getByTestId("plan-preview").getByRole("button", { name: "Jetzt veröffentlichen" }).click();
   await expect(page.getByText("Neue Kursplan-Version veröffentlicht.")).toBeVisible();
