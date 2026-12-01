@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Clock, Download, Eye, FileText, MessageSquare, Receipt } from "lucide-react";
 import { PdfIcon } from "@/components/billing/billing-ui";
 import { cn } from "@/lib/utils";
@@ -110,29 +110,59 @@ function amountLabel(d: MyBillingDocument): string {
   return formatEuro(Number(d.gross));
 }
 
+function isOpenDocument(d: MyBillingDocument) {
+  return (d.kind === "credit_note" || d.kind === "statement") && d.status === "open";
+}
+
+/** Gleiche Reihenfolge wie auf der Seite: erst offene Gutschriften, dann alle übrigen. */
+function sortedForPreview(docs: MyBillingDocument[]) {
+  return [...docs.filter(isOpenDocument), ...docs.filter((d) => !isOpenDocument(d))];
+}
+
+function previewItem(d: MyBillingDocument): PdfPreviewItem {
+  return {
+    id: `billing-document:${d.id}`,
+    title: documentTitle(d),
+    subtitle: [d.company_name, d.studio_name, formatMonth(d.month.slice(0, 7))].filter(Boolean).join(" · "),
+    load: () => buildBillingDocumentPdfFile(d.id),
+  };
+}
+
 /** Abrechnung → „Gutschriften & Nachweise“ für Trainer:innen. */
-export function MyBillingDocumentsPanel({ companyId }: { companyId?: string }) {
+export function MyBillingDocumentsPanel({
+  companyId,
+  openPdfId,
+  onPdfOpened,
+}: {
+  companyId?: string;
+  /** Link „PDF ansehen“ aus der Mail: öffnet die Vorschau dieses Belegs, sobald er geladen ist. */
+  openPdfId?: string | null;
+  onPdfOpened?: () => void;
+}) {
   const { data, isLoading, isError } = useMyBillingDocuments();
   const approve = useApproveBillingDocument();
   const [commenting, setCommenting] = useState<MyBillingDocument | null>(null);
   const [pdfError, setPdfError] = useState(false);
   const pdfPreview = usePdfPreview();
+  const openedFromLink = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!openPdfId || !data || openedFromLink.current === openPdfId) return;
+    openedFromLink.current = openPdfId;
+    const docs = data.filter((d) => !companyId || d.company_id === companyId);
+    const items = sortedForPreview(docs).map(previewItem);
+    const index = items.findIndex((p) => p.id === `billing-document:${openPdfId}`);
+    if (index >= 0) pdfPreview.open(items, index);
+    onPdfOpened?.();
+  }, [openPdfId, data, companyId, pdfPreview, onPdfOpened]);
 
   if (isLoading) return <p className="text-sm text-muted-foreground">{t.common.loading}</p>;
   if (isError) return <p className="text-sm text-destructive">{t.common.error}</p>;
 
   const all = (data ?? []).filter((d) => !companyId || d.company_id === companyId);
-  const isOpen = (d: MyBillingDocument) => (d.kind === "credit_note" || d.kind === "statement") && d.status === "open";
-  const open = all.filter(isOpen);
-  const rest = all.filter((d) => !isOpen(d));
-
-  // Gleiche Reihenfolge wie auf der Seite: erst offene Gutschriften, dann alle übrigen.
-  const previewItems: PdfPreviewItem[] = [...open, ...rest].map((d) => ({
-    id: `billing-document:${d.id}`,
-    title: documentTitle(d),
-    subtitle: [d.company_name, d.studio_name, formatMonth(d.month.slice(0, 7))].filter(Boolean).join(" · "),
-    load: () => buildBillingDocumentPdfFile(d.id),
-  }));
+  const open = all.filter(isOpenDocument);
+  const rest = all.filter((d) => !isOpenDocument(d));
+  const previewItems: PdfPreviewItem[] = sortedForPreview(all).map(previewItem);
 
   function onPreview(d: MyBillingDocument) {
     pdfPreview.open(

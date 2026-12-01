@@ -105,7 +105,10 @@ function TrainerBillingContent() {
           </div>
           {tabs}
         </div>
-        <MyBillingDocumentsPanel />
+        <MyBillingDocumentsPanel
+          openPdfId={searchParams.get("pdf")}
+          onPdfOpened={() => router.replace("/courses/billing", { scroll: false })}
+        />
         {mobileToggle}
       </div>
     );

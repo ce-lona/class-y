@@ -1,5 +1,52 @@
-<h2>Einladung zu class-y</h2>
-<p>Du wurdest zu class-y eingeladen. Über den folgenden Link legst du dein Passwort fest und kannst danach direkt loslegen.</p>
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/reset-password">Einladung annehmen und Passwort festlegen</a></p>
-<p>Falls dir ein Angebot für eine Vereinbarung vorliegt, findest du es nach dem Login unter „Einstellungen“.</p>
-<p>Wenn du keine Einladung erwartet hast, kannst du diese E-Mail ignorieren.</p>
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Einladung zu class-y</title></head>
+<body style="margin:0;padding:0;background:#EEF2F1">
+<!--
+  Supabase-Auth-Vorlage „Einladung“. Gleiches Layout wie supabase/functions/_shared/mail-layout.ts.
+  invite-trainer gibt in .Data (user_metadata) mit: invite_company_name, invite_inviter_name,
+  invite_company_logo_url, invite_offer_employment, invite_offer_rate, invite_offer_valid_from.
+  Andere Einladungen (Firmen-Admin, Koordination, Buchhaltung, Plattform) haben keine dieser
+  Angaben und bekommen die allgemeine Fassung. Auf Prod im Dashboard unter
+  Authentication → Emails → Invite user einfügen.
+-->
+<div style="padding:24px 12px;background:#EEF2F1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">
+<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #E3EAE9"><tr>
+<td style="padding:20px 28px"><img src="{{ .SiteURL }}/brand/class-y-logo.jpg" alt="class-y" height="26" style="display:block;height:26px;width:auto;border:0"></td>
+<td align="right" style="padding:16px 28px;text-align:right">{{ if .Data.invite_company_logo_url }}<img src="{{ .Data.invite_company_logo_url }}" alt="{{ .Data.invite_company_name }}" height="40" style="display:block;height:40px;width:auto;max-width:180px;border:0;margin-left:auto">{{ else if .Data.invite_company_name }}<span style="font-size:13px;font-weight:600;color:#184C4A">{{ .Data.invite_company_name }}</span>{{ end }}</td>
+</tr></table>
+<div style="padding:30px 28px 8px">
+<p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#2E7672">Einladung</p>
+{{ if .Data.invite_company_name }}
+<h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;font-weight:700">{{ .Data.invite_company_name }} möchte mit dir über class-y arbeiten</h1>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#333333">Hallo, {{ if .Data.invite_inviter_name }}{{ .Data.invite_inviter_name }} von {{ end }}{{ .Data.invite_company_name }} hat dich als Trainer:in eingeladen. In class-y trägst du deine gegebenen Kurse ein, auch unterwegs auf dem Handy, und bekommst jeden Monat deine Gutschrift zur Prüfung.</p>
+{{ else }}
+<h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;font-weight:700">Du wurdest zu class-y eingeladen</h1>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#333333">Hallo, mit class-y verwalten Studios und Trainer:innen gemeinsam Kurse, Vereinbarungen und Abrechnungen. Über den Knopf unten legst du dein Passwort fest und kannst direkt loslegen.</p>
+{{ end }}
+{{ if .Data.invite_offer_employment }}
+<div style="margin:22px 0 0;border:1px solid #D3E6E5;border-radius:12px;overflow:hidden">
+<div style="background:#EEF5F5;padding:14px 20px;font-size:14px;font-weight:600;color:#184C4A">Dein Angebot</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:6px 20px 10px">
+<tr><td style="padding:9px 0;border-bottom:1px solid #EEF2F1;font-size:14px;color:#666666">Beschäftigung</td><td align="right" style="padding:9px 0;border-bottom:1px solid #EEF2F1;font-size:14px;text-align:right">{{ .Data.invite_offer_employment }}</td></tr>
+{{ if .Data.invite_offer_rate }}<tr><td style="padding:9px 0;border-bottom:1px solid #EEF2F1;font-size:14px;color:#666666">Vergütung</td><td align="right" style="padding:9px 0;border-bottom:1px solid #EEF2F1;font-size:14px;text-align:right">{{ .Data.invite_offer_rate }}</td></tr>{{ end }}
+<tr><td style="padding:9px 0;font-size:14px;color:#666666">Gültig ab</td><td align="right" style="padding:9px 0;font-size:14px;text-align:right">{{ .Data.invite_offer_valid_from }}</td></tr>
+</table>
+</div>
+<div style="margin:24px 0 0"><p style="margin:0 0 10px;font-size:14px;font-weight:600">So geht es los</p>
+<table role="presentation" cellpadding="0" cellspacing="0">
+<tr><td valign="top" style="padding:0 12px 10px 0"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#1F5F5C;color:#ffffff;font-size:12px;font-weight:700;text-align:center">1</div></td><td valign="top" style="padding:2px 0 10px;font-size:14px;line-height:1.5">Einladung annehmen und Passwort festlegen.</td></tr>
+<tr><td valign="top" style="padding:0 12px 10px 0"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#1F5F5C;color:#ffffff;font-size:12px;font-weight:700;text-align:center">2</div></td><td valign="top" style="padding:2px 0 10px;font-size:14px;line-height:1.5">Im Profil deine Angaben ergänzen (Anschrift, IBAN, Steuernummer) und das Angebot annehmen.</td></tr>
+<tr><td valign="top" style="padding:0 12px 10px 0"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#1F5F5C;color:#ffffff;font-size:12px;font-weight:700;text-align:center">3</div></td><td valign="top" style="padding:2px 0 10px;font-size:14px;line-height:1.5">class-y auf dem Handy zum Home-Bildschirm hinzufügen und Kurse eintragen.</td></tr>
+</table></div>
+{{ end }}
+<div style="padding:22px 0 0"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/reset-password" style="display:inline-block;margin:0 0 10px;background:#1F5F5C;color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:10px;font-weight:600;font-size:15px">Einladung annehmen</a></div>
+<p style="margin:0 0 14px;font-size:13px;line-height:1.55;color:#555555">Der Link ist aus Sicherheitsgründen nur begrenzt gültig. Ist er abgelaufen, bitte {{ if .Data.invite_company_name }}{{ .Data.invite_company_name }}{{ else }}die Person, die dich eingeladen hat,{{ end }} um eine neue Einladung.</p>
+</div>
+<div style="margin-top:20px;padding:18px 28px 22px;background:#F7F9F9;border-top:1px solid #E3EAE9;font-size:12px;line-height:1.6;color:#666666">
+{{ if .Data.invite_company_name }}Diese Einladung wurde im Auftrag von {{ .Data.invite_company_name }} verschickt. {{ end }}Wenn du keine Einladung erwartet hast, kannst du diese E-Mail ignorieren.<br>
+<a href="{{ .SiteURL }}" style="color:#666666">Was ist class-y?</a> · <a href="{{ .SiteURL }}/datenschutz" style="color:#666666">Datenschutz</a>
+</div>
+</div>
+</div>
+</body></html>

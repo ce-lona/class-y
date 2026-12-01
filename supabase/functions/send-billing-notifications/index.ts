@@ -1,6 +1,17 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
+import {
+  formatDateLong,
+  formatDayMonth,
+  formatEuro,
+  formatMonth,
+  formatPeriod,
+  type MailContent,
+  oneLine,
+  renderMailHtml,
+  renderMailText,
+} from "../_shared/mail-layout.ts";
 
 // Verschickt die E-Mail-Benachrichtigungen zu Gutschriften und Tätigkeitsnachweisen aus der
 // Outbox billing_notifications (Migration 20261128120000_billing_notifications).
@@ -15,7 +26,9 @@ import nodemailer from "npm:nodemailer@6.9.16";
 // Abbestellen: Company-weit (Einstellungen → Abrechnung) und persönlich (Profil); beides prüft
 // schon die Datenbank beim Einreihen bzw. Abholen.
 // Ohne SMTP-Secrets bleiben die Mails in der Outbox liegen (höchstens 7 Tage).
-// In den Mails stehen bewusst keine Beträge, IBAN- oder Steuerdaten.
+// Layout: ../_shared/mail-layout.ts (class-y-Logo, Logo der Firma, Petrol).
+// Die Mail „Neue Gutschrift“ nennt seit 01.12.2026 auf Wunsch von jd Betrag, Zeitraum und Anzahl
+// Kurse; IBAN- und Steuerdaten stehen weiterhin nie in Mails.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const NOTIFY_SECRET = Deno.env.get("BILLING_NOTIFY_SECRET") ?? "";
@@ -30,7 +43,8 @@ const SMTP_SECURE = (Deno.env.get("SUPPORT_SMTP_SECURE") ?? String(SMTP_PORT ===
 
 const BATCH_SIZE = 50;
 const PROFILE_URL = `${APP_URL}/profile#mail-preferences`;
-const UNSUBSCRIBE_TEXT = "Du kannst diese E-Mails in deinem Profil abbestellen.";
+/** Signierte Logo-Links in Mails halten ein Jahr (Postfächer laden Bilder auch später nach). */
+const LOGO_URL_SECONDS = 60 * 60 * 24 * 365;
 
 interface PendingNotification {
   id: string;
@@ -50,13 +64,21 @@ interface PendingNotification {
   trainer_name: string | null;
   /** Nur correction_rejected: optionaler Kommentar der Firma. */
   message: string | null;
+  document_id: string;
+  net: number | string | null;
+  vat: number | string | null;
+  gross: number | string | null;
+  period_from: string | null;
+  period_to: string | null;
+  course_count: number | null;
+  studio_count: number | null;
+  company_logo_path: string | null;
+  company_address: string | null;
 }
 
 interface Mail {
   subject: string;
-  paragraphs: string[];
-  quote?: string;
-  link: { label: string; url: string };
+  content: MailContent;
 }
 
 function json(body: unknown, status = 200) {
@@ -77,163 +99,202 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function oneLine(value: unknown, max = 120): string {
-  return String(value ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
+function firstName(name: string | null): string {
+  return oneLine(name).split(/\s+/)[0] ?? "";
 }
 
-function formatMonth(isoDate: string): string {
-  return new Date(`${isoDate.slice(0, 10)}T00:00:00Z`).toLocaleDateString("de-DE", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+function hello(name: string | null): string {
+  const first = firstName(name);
+  return first ? `Hallo ${first}, ` : "";
 }
 
-function formatDate(isoDate: string | null): string {
-  if (!isoDate) return "";
-  return new Date(`${isoDate.slice(0, 10)}T00:00:00Z`).toLocaleDateString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+function capitalize(s: string): string {
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+function courseFacts(n: PendingNotification) {
+  const rows = [];
+  if (n.document_number) {
+    rows.push({ label: n.document_kind === "statement" ? "Nachweis-Nr." : "Gutschrift-Nr.", value: oneLine(n.document_number, 40) });
+  }
+  rows.push({ label: "Leistungszeitraum", value: formatPeriod(n.period_from, n.period_to) });
+  if (n.course_count != null) {
+    const courses = `${n.course_count} ${n.course_count === 1 ? "Kurs" : "Kurse"}`;
+    const studios = (n.studio_count ?? 0) > 1 ? ` · ${n.studio_count} Studios` : "";
+    rows.push({ label: "Kurse", value: courses + studios });
+  }
+  return rows;
 }
 
-function buildMail(n: PendingNotification): Mail {
+function footer(n: PendingNotification): string[] {
+  const company = oneLine(n.company_name);
+  const address = oneLine(n.company_address, 160);
+  return [`Diese Nachricht wurde automatisch im Auftrag von ${company}${address ? `, ${address}` : ""} verschickt.`];
+}
+
+const trainerFooterLinks = [
+  { label: "Benachrichtigungen im Profil ändern", url: PROFILE_URL },
+];
+
+export function buildMail(n: PendingNotification, companyLogoUrl: string | null): Mail {
   const company = oneLine(n.company_name);
   const month = formatMonth(n.month);
   const number = oneLine(n.document_number, 40);
-  const trainerLink = { label: "Zu deinen Belegen", url: `${APP_URL}/courses/billing` };
+  const billingUrl = `${APP_URL}/courses/billing`;
+  const pdfUrl = `${APP_URL}/courses/billing?pdf=${encodeURIComponent(n.document_id)}`;
+  const base = {
+    companyName: company,
+    companyLogoUrl,
+    footer: footer(n),
+    footerLinks: trainerFooterLinks,
+  };
+  const deadline = n.review_due
+    ? { strong: `Bitte prüfen bis ${formatDateLong(n.review_due)}.`, text: "" }
+    : null;
 
   if (n.kind === "document_ready" && n.document_kind === "statement") {
     const version = n.document_version > 1 ? ` (Version ${n.document_version})` : "";
     return {
-      subject: `Neuer Tätigkeitsnachweis für ${month}`,
-      paragraphs: [
-        `${company} hat deinen Tätigkeitsnachweis für ${month}${version} bereitgestellt.`,
-        n.review_due
-          ? `Bitte prüfe ihn bis ${formatDate(n.review_due)}. Ohne Rückmeldung gilt er danach als freigegeben.`
-          : "Fällt dir ein Fehler auf, kannst du ihn direkt beim Nachweis kommentieren.",
-      ],
-      link: trainerLink,
+      subject: n.review_due
+        ? `Tätigkeitsnachweis ${month}${version} – bitte bis ${formatDayMonth(n.review_due)} prüfen`
+        : `Neuer Tätigkeitsnachweis für ${month}${version}`,
+      content: {
+        ...base,
+        preheader: `${company} hat deinen Tätigkeitsnachweis für ${month} bereitgestellt.`,
+        eyebrow: "Neuer Tätigkeitsnachweis",
+        title: `${hello(n.recipient_name)}dein Tätigkeitsnachweis für ${month} ist da`,
+        paragraphs: [
+          `${company} hat deinen Tätigkeitsnachweis für ${month}${version} bereitgestellt. Schau ihn dir bitte an und melde dich, wenn etwas nicht stimmt.`,
+        ],
+        facts: { heading: "Dein Nachweis", rows: courseFacts(n) },
+        notice: deadline && { ...deadline, text: "Ohne Rückmeldung gilt er danach automatisch als freigegeben." },
+        buttons: [
+          { label: "Nachweis prüfen", url: billingUrl },
+          { label: "PDF ansehen", url: pdfUrl, primary: false },
+        ],
+        afterButtons: `Stimmt etwas nicht? Öffne den Nachweis und tippe auf „Korrektur anfordern“. ${company} bekommt deine Nachricht direkt.`,
+      },
     };
   }
 
   if (n.kind === "document_ready") {
-    const replaces = n.replaces_number ? `, ersetzt Nr. ${oneLine(n.replaces_number, 40)}` : "";
+    const replaces = n.replaces_number ? ` Sie ersetzt die Gutschrift Nr. ${oneLine(n.replaces_number, 40)}.` : "";
+    const gross = formatEuro(n.gross);
+    const rows = courseFacts(n);
+    if (Number(n.vat ?? 0) > 0) rows.push({ label: "Netto / MwSt.", value: `${formatEuro(n.net)} / ${formatEuro(n.vat)}` });
     return {
-      subject: `Neue Gutschrift zur Prüfung: ${number}`,
-      paragraphs: [
-        `${company} hat dir eine Gutschrift für ${month} ausgestellt (Nr. ${number}${replaces}).`,
-        `Bitte prüfe sie bis ${formatDate(n.review_due)}. Ohne Rückmeldung gilt sie danach als freigegeben.`,
-      ],
-      link: { label: "Gutschrift prüfen", url: trainerLink.url },
-    };
-  }
-
-  if (n.kind === "review_reminder" && n.document_kind === "statement") {
-    return {
-      subject: `Erinnerung: Tätigkeitsnachweis ${month} heute zuletzt prüfen`,
-      paragraphs: [
-        `heute endet die Prüffrist für deinen Tätigkeitsnachweis für ${month} von ${company}.`,
-        "Ohne Rückmeldung gilt er ab morgen als freigegeben. Stimmt etwas nicht, fordere bitte heute noch eine Korrektur an.",
-      ],
-      link: { label: "Nachweis prüfen", url: trainerLink.url },
+      subject: n.review_due
+        ? `Gutschrift ${month}: ${gross} – bitte bis ${formatDayMonth(n.review_due)} prüfen`
+        : `Neue Gutschrift ${month}: ${gross}`,
+      content: {
+        ...base,
+        preheader: `${company} hat dir eine Gutschrift über ${gross} ausgestellt.`,
+        eyebrow: "Neue Gutschrift",
+        title: `${hello(n.recipient_name)}deine Gutschrift für ${month} ist da`,
+        paragraphs: [
+          `${company} hat dir die Gutschrift für deine Kurse im ${month} ausgestellt.${replaces} Schau sie dir bitte an und gib sie frei oder melde dich, wenn etwas nicht stimmt.`,
+        ],
+        facts: { highlight: { label: "Auszahlungsbetrag", value: gross }, rows },
+        notice: deadline && { ...deadline, text: "Ohne Rückmeldung gilt die Gutschrift danach automatisch als freigegeben." },
+        buttons: [
+          { label: "Gutschrift prüfen", url: billingUrl },
+          { label: "PDF ansehen", url: pdfUrl, primary: false },
+        ],
+        afterButtons: `Stimmt etwas nicht, zum Beispiel ein fehlender Kurs? Öffne die Gutschrift und tippe auf „Korrektur anfordern“. ${company} bekommt deine Nachricht direkt.`,
+      },
     };
   }
 
   if (n.kind === "review_reminder") {
+    const isStatement = n.document_kind === "statement";
+    const what = isStatement ? `deinen Tätigkeitsnachweis für ${month}` : `deine Gutschrift für ${month}`;
+    const rows = courseFacts(n);
     return {
-      subject: `Erinnerung: Gutschrift ${number} heute zuletzt prüfen`,
-      paragraphs: [
-        `heute endet die Prüffrist für deine Gutschrift Nr. ${number} (${month}) von ${company}.`,
-        "Ohne Rückmeldung gilt sie ab morgen als freigegeben. Stimmt etwas nicht, fordere bitte heute noch eine Korrektur an.",
-      ],
-      link: { label: "Gutschrift prüfen", url: trainerLink.url },
+      subject: isStatement
+        ? `Erinnerung: Tätigkeitsnachweis ${month} heute zuletzt prüfen`
+        : `Erinnerung: Gutschrift ${number} heute zuletzt prüfen`,
+      content: {
+        ...base,
+        preheader: `Heute endet die Prüffrist für ${what}.`,
+        eyebrow: "Erinnerung",
+        title: `${hello(n.recipient_name)}heute endet deine Prüffrist`,
+        paragraphs: [
+          `Heute ist der letzte Tag, um ${what} von ${company} zu prüfen. Ohne Rückmeldung gilt ${isStatement ? "er" : "sie"} ab morgen als freigegeben.`,
+        ],
+        facts: isStatement
+          ? { heading: "Dein Nachweis", rows }
+          : { highlight: { label: "Auszahlungsbetrag", value: formatEuro(n.gross) }, rows },
+        notice: { strong: "Stimmt etwas nicht?", text: "Fordere bitte heute noch eine Korrektur an." },
+        buttons: [
+          { label: isStatement ? "Nachweis prüfen" : "Gutschrift prüfen", url: billingUrl },
+          { label: "PDF ansehen", url: pdfUrl, primary: false },
+        ],
+      },
     };
   }
 
   if (n.kind === "correction_rejected") {
     const message = String(n.message ?? "").trim().slice(0, 2000);
-    const what = n.document_kind === "statement" ? `deinem Tätigkeitsnachweis für ${month}` : `deiner Gutschrift Nr. ${number} (${month})`;
+    const isStatement = n.document_kind === "statement";
+    const what = isStatement ? `deinem Tätigkeitsnachweis für ${month}` : `deiner Gutschrift Nr. ${number} (${month})`;
     return {
-      subject:
-        n.document_kind === "statement"
-          ? `Korrekturwunsch zum Tätigkeitsnachweis ${month} abgelehnt`
-          : `Korrekturwunsch zu Gutschrift ${number} abgelehnt`,
-      paragraphs: [
-        `${company} hat deinen Korrekturwunsch zu ${what} geprüft und nicht übernommen. Der Beleg bleibt unverändert und ist freigegeben.`,
-        ...(message ? [`Kommentar von ${company}:`] : []),
-      ],
-      quote: message || undefined,
-      link: trainerLink,
+      subject: isStatement
+        ? `Korrekturwunsch zum Tätigkeitsnachweis ${month} abgelehnt`
+        : `Korrekturwunsch zu Gutschrift ${number} abgelehnt`,
+      content: {
+        ...base,
+        eyebrow: "Korrekturwunsch",
+        title: `${hello(n.recipient_name)}dein Korrekturwunsch wurde nicht übernommen`,
+        paragraphs: [
+          `${company} hat deinen Korrekturwunsch zu ${what} geprüft und nicht übernommen. Der Beleg bleibt unverändert und ist freigegeben.`,
+          ...(message ? [`Kommentar von ${company}:`] : []),
+        ],
+        quote: message || null,
+        buttons: [
+          { label: "Zu deinen Belegen", url: billingUrl },
+          { label: "PDF ansehen", url: pdfUrl, primary: false },
+        ],
+      },
     };
   }
 
-  // correction_request
+  // correction_request → Admins/Koordination der Firma
   const author = oneLine(n.comment_author_name || n.trainer_name) || "Eine Person";
   const trainer = oneLine(n.trainer_name);
-  const adminLink = { label: "Zur Abrechnung", url: `${APP_URL}/billing` };
   const quote = String(n.comment_body ?? "").trim().slice(0, 2000);
-  if (n.document_kind === "statement") {
-    return {
-      subject: `Korrekturwunsch von ${author} zum Tätigkeitsnachweis ${month}`,
-      paragraphs: [
-        `${author} hat zum Tätigkeitsnachweis für ${month}${trainer && trainer !== author ? ` von ${trainer}` : ""} eine Korrektur angefordert:`,
-      ],
-      quote,
-      link: adminLink,
-    };
-  }
+  const isStatement = n.document_kind === "statement";
+  const about = isStatement
+    ? `zum Tätigkeitsnachweis für ${month}${trainer && trainer !== author ? ` von ${trainer}` : ""}`
+    : `zur Gutschrift Nr. ${number} (${month}${trainer && trainer !== author ? `, ${trainer}` : ""})`;
   return {
-    subject: `Korrekturwunsch von ${author} zu Gutschrift ${number}`,
-    paragraphs: [
-      `${author} hat zur Gutschrift Nr. ${number} (${month}${trainer && trainer !== author ? `, ${trainer}` : ""}) eine Korrektur angefordert:`,
-    ],
-    quote,
-    link: adminLink,
+    subject: isStatement
+      ? `Korrekturwunsch von ${author} zum Tätigkeitsnachweis ${month}`
+      : `Korrekturwunsch von ${author} zu Gutschrift ${number}`,
+    content: {
+      ...base,
+      eyebrow: "Korrekturwunsch",
+      title: `${capitalize(author)} bittet um eine Korrektur`,
+      paragraphs: [`${author} hat ${about} eine Korrektur angefordert:`],
+      quote,
+      buttons: [{ label: "Zur Abrechnung", url: `${APP_URL}/billing` }],
+      footerLinks: [],
+    },
   };
 }
 
-function renderText(n: PendingNotification, mail: Mail): string {
-  const name = oneLine(n.recipient_name);
-  const lines = [name ? `Hallo ${name},` : "Hallo,", ""];
-  for (const p of mail.paragraphs) lines.push(p, "");
-  if (mail.quote) lines.push(mail.quote.split("\n").map((l) => `> ${l}`).join("\n"), "");
-  lines.push(`${mail.link.label}: ${mail.link.url}`, "", "Viele Grüße", "class-y", "");
-  lines.push(
-    `Diese Nachricht wurde automatisch im Auftrag von ${oneLine(n.company_name)} verschickt.`,
-    `${UNSUBSCRIBE_TEXT} ${PROFILE_URL}`,
-  );
-  return lines.join("\n");
-}
-
-function renderHtml(n: PendingNotification, mail: Mail): string {
-  const name = oneLine(n.recipient_name);
-  const p = (text: string) => `<p style="margin:0 0 16px">${escapeHtml(text)}</p>`;
-  const quote = mail.quote
-    ? `<blockquote style="margin:0 0 16px;padding:8px 14px;border-left:3px solid #c7c2f0;color:#333;white-space:pre-wrap">${escapeHtml(mail.quote)}</blockquote>`
-    : "";
-  return `<!doctype html>
-<html lang="de"><body style="margin:0;padding:24px;background:#f6f6f8;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">
-<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px">
-${p(name ? `Hallo ${name},` : "Hallo,")}
-${mail.paragraphs.map(p).join("\n")}
-${quote}
-<p style="margin:24px 0"><a href="${escapeHtml(mail.link.url)}" style="display:inline-block;background:#5b4fd6;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${escapeHtml(mail.link.label)}</a></p>
-${p("Viele Grüße")}
-<p style="margin:0">class-y</p>
-<p style="margin:24px 0 0;font-size:12px;color:#777">${escapeHtml(`Diese Nachricht wurde automatisch im Auftrag von ${oneLine(n.company_name)} verschickt.`)}<br><a href="${escapeHtml(PROFILE_URL)}" style="color:#777">${escapeHtml(UNSUBSCRIBE_TEXT)}</a></p>
-</div></body></html>`;
+async function logoUrls(admin: SupabaseClient, pending: PendingNotification[]): Promise<Map<string, string>> {
+  const paths = [...new Set(pending.map((n) => n.company_logo_path).filter((p): p is string => !!p))];
+  const result = new Map<string, string>();
+  if (paths.length === 0) return result;
+  const { data, error } = await admin.storage.from("company-logos").createSignedUrls(paths, LOGO_URL_SECONDS);
+  if (error) {
+    console.error("company logo urls failed", error);
+    return result;
+  }
+  for (const row of data ?? []) {
+    if (row.path && row.signedUrl) result.set(row.path, row.signedUrl);
+  }
+  return result;
 }
 
 Deno.serve(async (req) => {
@@ -262,6 +323,7 @@ Deno.serve(async (req) => {
     return json({ configured: true, sent: 0, failed: 0 });
   }
 
+  const logos = await logoUrls(admin, pending);
   const transport = nodemailer.createTransport({
     host: SMTP_HOST,
     port: SMTP_PORT,
@@ -274,13 +336,13 @@ Deno.serve(async (req) => {
   for (const n of pending) {
     let sendError: string | null = null;
     try {
-      const mail = buildMail(n);
+      const mail = buildMail(n, n.company_logo_path ? logos.get(n.company_logo_path) ?? null : null);
       await transport.sendMail({
         from: { name: "class-y", address: SMTP_FROM },
         to: n.recipient_email,
         subject: mail.subject,
-        text: renderText(n, mail),
-        html: renderHtml(n, mail),
+        text: renderMailText(mail.content),
+        html: renderMailHtml(mail.content, APP_URL),
       });
       sent++;
     } catch (err) {
