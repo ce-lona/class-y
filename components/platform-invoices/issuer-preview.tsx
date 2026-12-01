@@ -32,11 +32,11 @@ export function IssuerPreview({ v }: { v: IssuerPreviewValues }) {
   const city = [s(v.postal_code), s(v.city)].filter(Boolean).join(" ");
   const contact = [s(v.email), s(v.phone), s(v.website)].filter(Boolean).join(" · ");
   const number = `${(s(v.number_prefix) || "CY").toUpperCase()}-${new Date().getFullYear()}-0001`;
-  const tax = s(v.tax_number)
-    ? fillTemplate(P.taxNumber, { value: s(v.tax_number) })
-    : s(v.vat_id)
-      ? fillTemplate(P.vatId, { value: s(v.vat_id) })
-      : null;
+  const taxParts = [
+    s(v.tax_number) ? fillTemplate(P.taxNumber, { value: s(v.tax_number) }) : null,
+    s(v.vat_id) ? fillTemplate(P.vatId, { value: s(v.vat_id) }) : null,
+  ].filter(Boolean);
+  const tax = taxParts.length > 0 ? taxParts.join(" · ") : null;
   const missing = (field: string) => (
     <span className="text-destructive">{fillTemplate(P.missing, { field })}</span>
   );

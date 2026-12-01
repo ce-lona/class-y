@@ -1,6 +1,5 @@
 import { PaperLines, PreviewFrame } from "@/components/forms/document-preview";
 import type { Company } from "@/lib/companies";
-import { fillTemplate } from "@/lib/format";
 import { t } from "@/i18n";
 
 const P = t.forms.preview;
@@ -20,10 +19,6 @@ export function CompanyInvoicePreview({
   const street = [s(company.street), s(company.house_number)].filter(Boolean).join(" ");
   const city = [s(company.postal_code), s(company.city)].filter(Boolean).join(" ");
   const country = company.country && company.country !== "DE" ? company.country : "";
-  const meta = [
-    s(values.studio_code) && fillTemplate(P.customerCode, { value: s(values.studio_code).toUpperCase() }),
-    s(values.vat_id) && fillTemplate(P.vatId, { value: s(values.vat_id).replace(/\s+/g, "").toUpperCase() }),
-  ].filter(Boolean);
 
   return (
     <PreviewFrame title={P.companyTitle} note={<>{P.companyHint} {P.companyCreditNote}</>}>
@@ -40,13 +35,6 @@ export function CompanyInvoicePreview({
           <div className="text-destructive">{P.companyAddressMissing}</div>
         )}
       </div>
-      {meta.length > 0 && (
-        <div className="mt-2.5 space-y-0.5 text-[10px] text-neutral-500">
-          {meta.map((m) => (
-            <div key={m as string}>{m}</div>
-          ))}
-        </div>
-      )}
       <div className="mt-3.5 mb-1 font-heading text-xs font-bold">{P.invoice} CY-{new Date().getFullYear()}-0001</div>
       <PaperLines />
       {s(values.invoice_email) && <div className="mt-3 text-[9.5px] text-neutral-500">→ {s(values.invoice_email)}</div>}

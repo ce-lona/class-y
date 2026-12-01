@@ -94,24 +94,25 @@ export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg
 
   // ── Titel und Kopfdaten ──
   let y = Math.max(ay, ry) + 50;
-  pdf.text(M_LEFT, y, isCancellation ? P.cancellationTitle : P.title, { size: 15, bold: true });
+  const dateValue = formatDateDE(invoice.issue_date);
+  const dateValueW = pdf.textWidth(dateValue, 8.5);
+  const dateLabelW = pdf.textWidth(P.date, 8.5);
+  const titleText = `${isCancellation ? P.cancellationTitle : P.title} ${P.no} ${invoice.number}`;
+  pdf.text(M_LEFT, y, titleText, {
+    size: 15,
+    bold: true,
+    maxWidth: M_RIGHT - M_LEFT - dateValueW - dateLabelW - 20,
+  });
+  pdf.text(M_RIGHT - dateValueW - 6, y, P.date, { size: 8.5, color: MUTED, align: "right" });
+  pdf.text(M_RIGHT, y, dateValue, { size: 8.5, align: "right" });
   y += 22;
 
-  const meta: [string, string][] = [
-    [P.number, invoice.number],
-    [P.date, formatDateDE(invoice.issue_date)],
-    [P.period, `${formatDateDE(s.period_from)} – ${formatDateDE(s.period_to)}`],
-  ];
-  if (issuer.tax_number) meta.push([P.taxNumber, issuer.tax_number]);
-  if (issuer.vat_id) meta.push([P.vatId, issuer.vat_id]);
-  if (recipient.studio_code) meta.push([P.customerCode, recipient.studio_code]);
-  if (recipient.vat_id) meta.push([P.recipientVatId, recipient.vat_id]);
-  for (const [label, value] of meta) {
-    pdf.text(M_LEFT, y, label, { size: 8.5, color: MUTED });
-    pdf.text(M_LEFT + 120, y, value, { size: 8.5, maxWidth: 300 });
-    y += 13;
-  }
-  y += 14;
+  pdf.text(M_LEFT, y, P.period, { size: 8.5, color: MUTED });
+  pdf.text(M_LEFT + 95, y, `${formatDateDE(s.period_from)} – ${formatDateDE(s.period_to)}`, {
+    size: 8.5,
+    maxWidth: 300,
+  });
+  y += 25;
 
   const paragraph = (text: string, size = 9) => {
     for (const line of wrap(pdf, text, M_RIGHT - M_LEFT, size)) {
@@ -211,7 +212,12 @@ export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg
     );
   }
   footer.push(
-    [issuer.name, issuer.tax_number ? `${P.taxNumber} ${issuer.tax_number}` : "", issuer.email ?? ""]
+    [
+      issuer.name,
+      issuer.tax_number ? `${P.taxNumber} ${issuer.tax_number}` : "",
+      issuer.vat_id ? `${P.vatId} ${issuer.vat_id}` : "",
+      issuer.email ?? "",
+    ]
       .filter(Boolean)
       .join(" · "),
   );

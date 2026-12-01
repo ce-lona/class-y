@@ -195,9 +195,21 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   // ── Titel und Kopfdaten ──
   y = 170;
   const title = isStatement
-    ? `${P.statement} ${formatMonthDE(s.period_from.slice(0, 7))}${doc.number ? ` · ${P.no} ${doc.number}` : ""}`
+    ? doc.number
+      ? `${P.statement} ${P.no} ${doc.number}`
+      : `${P.statement} ${formatMonthDE(s.period_from.slice(0, 7))}`
     : `${isCancellation ? P.cancellation : P.creditNote} ${P.no} ${doc.number ?? ""}`;
-  pdf.text(M_LEFT, y, title, { size: 15, bold: true });
+  const dateLabel = isStatement ? P.createdAt : P.date;
+  const dateValue = formatDateDE(doc.issue_date);
+  const dateValueW = pdf.textWidth(dateValue, 8.5);
+  const dateLabelW = pdf.textWidth(dateLabel, 8.5);
+  pdf.text(M_LEFT, y, title, {
+    size: 15,
+    bold: true,
+    maxWidth: M_RIGHT - M_LEFT - dateValueW - dateLabelW - 20,
+  });
+  pdf.text(M_RIGHT - dateValueW - 6, y, dateLabel, { size: 8.5, color: MUTED, align: "right" });
+  pdf.text(M_RIGHT, y, dateValue, { size: 8.5, align: "right" });
   y += 22;
 
   // Nachmeldungen: Leistungszeitraum ab dem frühesten nachgemeldeten Kurs.
@@ -208,18 +220,21 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
   const taxValue = recipient.tax_number ?? recipient.vat_id ?? "–";
   const meta: [string, string, string, string][] = isStatement
     ? [
-        [P.employer, issuerName, P.period, period],
-        [P.employee, recipient.name ?? "", P.employmentType, employmentLabel(s.employment_type)],
-        [P.remuneration, remunerationLabel(s.rate_model, s.rate_amount), P.createdAt, formatDateDE(doc.issue_date)],
+        [P.period, period, P.employmentType, employmentLabel(s.employment_type)],
+        [P.employer, issuerName, P.remuneration, remunerationLabel(s.rate_model, s.rate_amount)],
+        [P.employee, recipient.name ?? "", doc.version > 1 ? P.version : "", doc.version > 1 ? String(doc.version) : ""],
       ]
     : [
-        [P.date, formatDateDE(doc.issue_date), P.period, period],
-        [P.provider, providerName, taxLabel, taxValue],
-        [P.recipient, issuerName, P.courses, String(s.course_count)],
+        [P.period, period, taxLabel, taxValue],
+        [P.provider, providerName, P.courses, String(s.course_count)],
+        [
+          P.recipient,
+          issuerName,
+          recipient.supplier_number ? P.supplierNumber : "",
+          recipient.supplier_number ?? "",
+        ],
       ];
-  if (!isStatement && recipient.supplier_number) meta.push([P.supplierNumber, recipient.supplier_number, "", ""]);
   if (s.studio_name) meta.push([P.studio, s.studio_name, "", ""]);
-  if (isStatement && doc.version > 1) meta.push([P.version, String(doc.version), "", ""]);
   for (const [l1, v1, l2, v2] of meta) {
     pdf.text(M_LEFT, y, l1, { size: 8.5, color: MUTED });
     pdf.text(M_LEFT + 95, y, v1, { size: 8.5, maxWidth: 150 });

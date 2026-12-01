@@ -331,6 +331,7 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
   pdf: {
     title: "Invoice",
     cancellationTitle: "Cancellation invoice",
+    no: "No.",
     number: "Invoice number",
     date: "Invoice date",
     period: "Service period",

@@ -344,6 +344,7 @@ export const platformInvoicesDe = {
   pdf: {
     title: "Rechnung",
     cancellationTitle: "Stornorechnung",
+    no: "Nr.",
     number: "Rechnungsnummer",
     date: "Rechnungsdatum",
     period: "Leistungszeitraum",
