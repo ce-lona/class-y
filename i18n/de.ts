@@ -1989,7 +1989,7 @@ export const de = {
       labelHint: "Frei wählbar, z. B. Verwaltungspauschale oder Bearbeitungsgebühr.",
       labelRequired: "Bitte eine Bezeichnung angeben.",
       amountLabel: "Betrag je Gutschrift",
-      amountHint: "0,00 € bis {max}, höchstens die class-y-Gebühr je aktiver freiberuflicher Person.",
+      amountHint: "0,00 € bis {max}, höchstens die class-y-Gebühr je Gutschrift.",
       amountInvalid: "Bitte einen Betrag zwischen 0,00 € und {max} angeben.",
       minLabel: "Mindestsumme der Gutschrift",
       minHint: "Netto vor Abzug. Darunter entfällt der Abzug.",

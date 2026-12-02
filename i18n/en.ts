@@ -1984,7 +1984,7 @@ export const en: Messages = {
       labelHint: "Freely selectable, e.g. administration fee or processing fee.",
       labelRequired: "Please enter a label.",
       amountLabel: "Amount per credit note",
-      amountHint: "€0.00 to {max}, at most the class-y fee per active freelancer.",
+      amountHint: "€0.00 to {max}, at most the class-y fee per credit note.",
       amountInvalid: "Please enter an amount between €0.00 and {max}.",
       minLabel: "Minimum credit note total",
       minHint: "Net before deduction. Below this, no deduction is made.",
