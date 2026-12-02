@@ -31,19 +31,16 @@
 	}
 }
 
-# Phase 2: Parallel-Test auf Test-Subdomain.
-# Nach erfolgreichem DNS-Umzug (Phase 3) diesen Block wieder entfernen.
+# Phase 2: Test-Subdomain (wird nach erfolgreicher Live-Prüfung entfernt)
 preview.class-y.de {
 	import app_proxy
 }
 
-# Phase 3: Direkt vor dem DNS-Umzug bei IONOS einkommentieren
-# (erst wenn DNS auf diese VM umgeschaltet wird, damit ACME/Let's Encrypt sofort klappt).
-#
-# class-y.de {
-# 	redir https://www.class-y.de{uri} 308
-# }
-#
-# www.class-y.de {
-# 	import app_proxy
-# }
+# Produktion (Hetzner Cloud Nürnberg)
+class-y.de {
+	redir https://www.class-y.de{uri} 308
+}
+
+www.class-y.de {
+	import app_proxy
+}
