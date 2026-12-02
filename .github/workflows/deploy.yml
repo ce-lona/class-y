@@ -179,8 +179,8 @@ jobs:
           IMAGE_TAG="${TARGET_TAG}" docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
           # Caddy-Konfiguration ohne Downtime neu laden (falls Caddy bereits lief)
-          docker compose -f docker-compose.prod.yml exec -T caddy caddy validate --config /etc/caddy/Caddyfile
-          docker compose -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
+          docker compose -f docker-compose.prod.yml exec -T caddy caddy validate --config /etc/caddy/Caddyfile < /dev/null
+          docker compose -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null || true
 
           echo "Waiting for /api/health..."
           HEALTHY=0
