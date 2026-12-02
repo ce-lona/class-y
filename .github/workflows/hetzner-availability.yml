@@ -38,29 +38,37 @@ jobs:
               with urllib.request.urlopen(req, timeout=15) as resp:
                   return json.loads(resp.read().decode())
 
-          server_types = {st["id"]: st for st in get("server_types?per_page=100")["server_types"]}
-          datacenters = get("datacenters?per_page=50")["datacenters"]
+          server_types = get("server_types?per_page=100")["server_types"]
 
           targets = {"cx22", "cx23", "cax11"}
           german_locs = {"nbg1", "fsn1"}
           found = []
 
-          for dc in datacenters:
-              loc = dc["location"]["name"]
-              if loc not in german_locs:
+          for st in server_types:
+              name = st["name"].lower()
+              if name not in targets:
                   continue
-              avail_ids = set(dc["server_types"]["available"])
-              for st_id in avail_ids:
-                  st = server_types.get(st_id)
-                  if st and st["name"].lower() in targets:
-                      price = next(
-                          (p["price_monthly"]["gross"] for p in st.get("prices", []) if p["location"] == loc),
-                          "?",
-                      )
-                      found.append(
-                          f"- **{st['name']}** ({st['cores']} vCPU, {st['memory']} GB RAM, {st['disk']} GB SSD, {st['architecture']}) "
-                          f"in **{loc}** (`{dc['name']}`): ca. **{price} €/Monat** brutto (+ IPv4)"
-                      )
+              locs = st.get("locations") or []
+              print(f"{name}: locations={json.dumps(locs)}")
+              for loc_entry in locs:
+                  loc = loc_entry.get("name") or loc_entry.get("location")
+                  if loc not in german_locs:
+                      continue
+                  if loc_entry.get("deprecation") is not None:
+                      continue
+                  # Je nach API-Feld prüfen (available=False oder status!=available ausschließen)
+                  if loc_entry.get("available") is False:
+                      continue
+                  if "status" in loc_entry and loc_entry["status"] not in ("available", "ok", "active"):
+                      continue
+                  price = next(
+                      (p["price_monthly"]["gross"] for p in st.get("prices", []) if p["location"] == loc),
+                      "?",
+                  )
+                  found.append(
+                      f"- **{st['name']}** ({st['cores']} vCPU, {st['memory']} GB RAM, {st['disk']} GB SSD, {st['architecture']}) "
+                      f"in **{loc}**: ca. **{price} €/Monat** brutto (+ IPv4)"
+                  )
 
           out_path = os.environ["GITHUB_OUTPUT"]
           summary_path = os.environ["GITHUB_STEP_SUMMARY"]
