@@ -650,7 +650,15 @@ export const en: Messages = {
     impressum: "Legal notice",
     datenschutz: "Privacy policy",
     agb: "Terms",
+    avv: "DPA (Data Processing Agreement)",
     backHome: "Back to home",
+    backToApp: "Back",
+    print: "Print / PDF",
+    adminOnly: "This document is only available to company and platform admins.",
+    companyCardTitle: "Legal & contracts",
+    companyCardHint: "Current legal documents and data processing agreement (DPA) for {company}.",
+    platformCardTitle: "Legal documents & templates",
+    platformCardHint: "Currently published legal documents and DPA template (source: docs/legal).",
   },
   landing: {
     eyebrow: "For gyms, studios and their trainers",
@@ -1778,7 +1786,7 @@ export const en: Messages = {
     taxRequired: "Tax number or VAT ID is required",
     addressRequired: "Please enter your complete address",
     consentLabel:
-      "I agree that {company} bills my services by credit note (self-billing under § 14 (2) sentence 2 UStG).",
+      "I agree that {company} bills my services by credit note (self-billing under § 14 (2) sentence 5 UStG).",
     consentRequired: "Please agree to self-billing",
     kleinunternehmerConfirm: "I am a small business under § 19 UStG (no VAT on the credit note).",
     acceptSubmit: "Accept agreement",
@@ -1822,7 +1830,7 @@ export const en: Messages = {
       createdAt: "Created on",
       version: "Version",
       intro:
-        "In accordance with our agreement, we bill the services you provided in the service period stated above by self-billing under § 14 (2) sentence 2 UStG.",
+        "In accordance with our agreement, we bill the services you provided in the service period stated above by self-billing under § 14 (2) sentence 5 UStG.",
       replacesRef:
         "Reference: This credit note replaces credit note no. {number} of {date}, cancelled with cancellation credit note no. {cancellation} of {cancellationDate}.",
       cancellationIntro:

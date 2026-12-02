@@ -8,6 +8,7 @@ import { themes, useLocaleChoice } from "@/components/app-shell/user-menu";
 import { useHasMobileHeader } from "@/components/app-shell/mobile-header-actions";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { Button } from "@/components/ui/button";
+import { LegalLinks } from "@/components/legal-links";
 import { signOut } from "@/lib/auth";
 import { LOCALES, t, type Locale } from "@/i18n";
 
@@ -65,6 +66,7 @@ export function ProfileAppCard() {
           <LogOut className="size-4" />
           {t.auth.logout}
         </Button>
+        <LegalLinks className="justify-center border-t border-border pt-3 text-xs text-muted-foreground" />
       </div>
     </section>
   );

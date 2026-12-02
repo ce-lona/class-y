@@ -4,7 +4,7 @@
 
 ## Angaben gemäß § 5 DDG
 
-Jennifer Donath – class-y
+Jennifer Donath (class-y)
 Inhaberin: Jennifer Donath
 Heckerdamm 267c
 13627 Berlin
@@ -12,7 +12,7 @@ Deutschland
 
 ## Kontakt
 
-E-Mail: info@class-y.de
+E-Mail: [info@class-y.de]
 Telefon: [Telefon entfernt]
 
 ## Verbraucherstreitbeilegung

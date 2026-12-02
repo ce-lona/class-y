@@ -11,6 +11,7 @@ import { BillingSettingsSection } from "@/components/settings/billing-settings-s
 import { StudioAdminPermissionsCard } from "@/components/studio-admin-permissions-card";
 import { StudiosSection } from "@/components/settings/studios-section";
 import { CompanyExportCard } from "@/components/settings/company-export-card";
+import { CompanyLegalCard } from "@/components/settings/company-legal-card";
 import { useIsPlatformAdmin } from "@/hooks/useRoles";
 import { useAuthStore } from "@/store/authStore";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
@@ -173,6 +174,7 @@ function SettingsContent() {
                   <StudiosSection compact />
                 </div>
                 <CompanyExportCard companyId={company.id} companyName={company.name} stacked />
+                <CompanyLegalCard companyName={company.name} />
               </div>
             </div>
             {showPermissions && (

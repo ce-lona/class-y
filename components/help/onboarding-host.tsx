@@ -21,6 +21,7 @@ const quietPrefixes = [
   "/impressum",
   "/datenschutz",
   "/agb",
+  "/avv",
 ];
 
 /** E2E-Tests setzen dieses Flag, damit der Dialog bestehende Abläufe nicht überdeckt. */

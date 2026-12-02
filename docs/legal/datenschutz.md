@@ -1,34 +1,33 @@
 # Datenschutzerklärung
 
-> **Entwurf, nicht anwaltlich geprüft.** Alle Angaben in eckigen Klammern sind Platzhalter. Stand: November 2026
+> **Entwurf, nicht anwaltlich geprüft.** Alle Angaben in eckigen Klammern sind Platzhalter. Stand: Dezember 2026
 
 ## 1. Wer ist verantwortlich?
 
 Verantwortlich für die Verarbeitung personenbezogener Daten auf dieser Website und in der Web-App class-y im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:
 
-Jennifer Donath – class-y
+Jennifer Donath (class-y)
 Inhaberin: Jennifer Donath
 Heckerdamm 267c
 13627 Berlin
-E-Mail: info@class-y.de
+E-Mail: [info@class-y.de]
 Telefon: [Telefon entfernt]
-
 
 ## 2. Wichtig: Wer ist wofür verantwortlich?
 
-class-y ist eine Software für Fitness-Unternehmen (z. B. Gyms und Studios), mit der diese ihre Kurse, Kurspläne, Trainer:innen und deren Vergütung verwalten. Die Unternehmen sind unsere Kund:innen und laden Trainer:innen, Kurskoordinator:innen und Admins in die App ein.
+class-y ist eine Software für Fitness-Unternehmen (z. B. Gyms und Studios), mit der diese ihre Kurse, Kurspläne, Trainer:innen, Vergütungen und Abrechnungen verwalten. Die Unternehmen sind unsere Kund:innen und laden Trainer:innen, Kurskoordinator:innen, Buchhaltung und Admins in die App ein.
 
-- **Daten, die ein Unternehmen in class-y über seine Trainer:innen und Kurse verwaltet** (z. B. Verträge, Honorare, erfasste Kurse, Vertretungen), verarbeiten wir **im Auftrag dieses Unternehmens** (Auftragsverarbeitung nach Art. 28 DSGVO). Verantwortlich ist dann das jeweilige Unternehmen. Wenn du als Trainer:in Fragen dazu hast oder deine Rechte geltend machen willst, wende dich bitte zuerst an das Unternehmen, das dich eingeladen hat. Wir leiten Anfragen, die uns erreichen, an das Unternehmen weiter.
+- **Daten, die ein Unternehmen in class-y über seine Trainer:innen, Kurse und Abrechnungen verwaltet** (z. B. Verträge, Honorare, Bank- und Steuerdaten für Gutschriften, erfasste Kurse, Vertretungen, Belege), verarbeiten wir **im Auftrag dieses Unternehmens** (Auftragsverarbeitung nach Art. 28 DSGVO). Verantwortlich ist dann das jeweilige Unternehmen. Wenn du als Trainer:in Fragen dazu hast oder deine Rechte geltend machen willst, wende dich bitte zuerst an das Unternehmen, das dich eingeladen hat. Wir leiten Anfragen, die uns erreichen, an das Unternehmen weiter.
 - **Für den Betrieb dieser Website, die technische Bereitstellung der App, die Sicherheit der Benutzerkonten und unsere eigene Vertragsbeziehung zu den Kund:innen** sind wir selbst verantwortlich. Das beschreibt diese Datenschutzerklärung.
 
-[Hinweis für die anwaltliche Prüfung: Trainer:innen haben ein Konto, das mit mehreren Unternehmen verbunden sein kann, und pflegen ihre Stammdaten selbst. Bitte prüfen, ob die Stammdaten (Name, Telefon, Adresse, Kleinunternehmer-Status) in eigener Verantwortung von class-y oder im Auftrag des jeweiligen Unternehmens verarbeitet werden, und die Abschnitte 2 und 4 entsprechend anpassen.]
+[Hinweis für die anwaltliche Prüfung: Trainer:innen haben ein Konto, das mit mehreren Unternehmen verbunden sein kann, und pflegen ihre Stammdaten selbst. Bitte prüfen, ob die Stammdaten (Name, Telefon, Adresse, Steuer-/Bankdaten) in eigener Verantwortung von class-y oder im Auftrag des jeweiligen Unternehmens verarbeitet werden, und die Abschnitte 2 und 4 entsprechend anpassen.]
 
 ## 3. Aufruf der Website
 
 Wenn du class-y aufrufst, verarbeitet unser Hosting-Anbieter automatisch technische Daten, die dein Browser übermittelt: IP-Adresse, Datum und Uhrzeit des Abrufs, aufgerufene Adresse, übertragene Datenmenge, Referrer-URL, Browser und Betriebssystem. Diese Daten sind nötig, um die Website auszuliefern und Angriffe zu erkennen und abzuwehren.
 
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).
-- **Speicherdauer:** Server-Logs werden von unserem Hosting-Anbieter nach spätestens einem Tag gelöscht (derzeit nach einer Stunde).
+- **Speicherdauer:** Server-Logs werden nach [7 Tagen – nach Einrichtung der Hetzner-VM bestätigen] automatisch gelöscht.
 
 Wir setzen **keine** Analyse-, Tracking- oder Marketing-Tools ein und binden keine Social-Media-Plugins ein. Schriftarten werden von unserem eigenen Server ausgeliefert, es werden dabei keine Daten an Google übermittelt.
 
@@ -43,64 +42,70 @@ Wir haben Sentry so eingestellt, dass möglichst keine personenbezogenen Daten �
 
 ## 3b. Prüfung auf geleakte Passwörter
 
-Wenn du ein Passwort festlegst, prüft dein Browser, ob es in bekannten Datenlecks vorkommt. Dazu wird nur der Anfang (5 Zeichen) eines Hashwerts deines Passworts an den Dienst „Pwned Passwords“ (api.pwnedpasswords.com, betrieben von Troy Hunt über Cloudflare) gesendet. Dein Passwort selbst oder der vollständige Hash verlassen dein Gerät nicht. Der Dienst sieht dabei deine IP-Adresse.
+Wenn du ein Passwort festlegst, prüft dein Browser, ob es in bekannten Datenlecks vorkommt. Dazu wird ein SHA-1-Hash deines Passworts lokal im Browser gebildet und nur dessen Anfang (5 Zeichen) an unseren eigenen Server-Endpunkt (`/api/pwned-range`) gesendet. Unser Server fragt damit den Dienst „Pwned Passwords“ (`api.pwnedpasswords.com`) ab (mit aktiviertem Padding, sodass die Antwortgröße keine Rückschlüsse zulässt). Dein Passwort, der vollständige Hash und deine IP-Adresse werden dabei **nicht** an den externen Dienst übermittelt.
 
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Sicherheit der Benutzerkonten). [Bei der anwaltlichen Prüfung klären, ob dafür ein AVV nötig oder möglich ist; die IP-Adresse kann alternativ über einen eigenen Server-Endpunkt verborgen werden.]
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Sicherheit der Benutzerkonten).
 
 ## 4. Benutzerkonto und Nutzung der App
 
 Ein Konto bei class-y gibt es nur auf Einladung. Eine öffentliche Registrierung ist nicht möglich.
 
-**Einladung und Anmeldung.** Wenn dich ein Unternehmen oder wir einladen, speichern wir deine E-Mail-Adresse und schicken dir eine Einladungs-E-Mail mit einem Link, über den du ein Passwort festlegst. Für die Anmeldung verarbeiten wir E-Mail-Adresse, Passwort (nur als sicherer Hash, nie im Klartext), Zeitpunkte der Anmeldungen und, zur Absicherung des Kontos, IP-Adressen in Sicherheitsprotokollen. Wenn du dein Passwort vergisst, schicken wir dir einen Link zum Zurücksetzen.
+**Einladung und Anmeldung.** Wenn dich ein Unternehmen oder wir einladen, speichern wir deine E-Mail-Adresse und schicken dir eine Einladungs-E-Mail mit einem zeitlich begrenzten Link (24 Stunden), über den du ein Passwort festlegst. Für die Anmeldung verarbeiten wir E-Mail-Adresse, Passwort (nur als sicherer Hash, nie im Klartext), Zeitpunkte der Anmeldungen und, zur Absicherung des Kontos, IP-Adressen in Sicherheitsprotokollen. Wenn du dein Passwort vergisst, schicken wir dir einen Link zum Zurücksetzen.
 
-**Profil (Stammdaten).** In deinem Profil kannst du deinen Namen, deine Telefonnummer, deine Anschrift und die Angabe hinterlegen, ob du Kleinunternehmer:in im Sinne des Umsatzsteuergesetzes bist. Diese Angaben sehen nur Unternehmen, mit denen du einen angenommenen Vertrag hast.
+**Profil, Stammdaten und Abrechnungsdaten.** In deinem Profil werden dein Name, deine Telefonnummer, deine Anschrift, ggf. dein Firmenname (bei Freiberuflichen), die Angabe zum Kleinunternehmer-Status (§ 19 UStG) sowie für die Abrechnung deine Bankverbindung (Kontoinhaber, IBAN, BIC), Steuernummer und/oder USt-IdNr., deine Abrechnungs-/Lieferantennummer und die dokumentierte Zustimmung zum Gutschriftverfahren verarbeitet. Diese Angaben sind nur für berechtigte Rollen innerhalb der Unternehmen zugänglich, mit denen du verbunden bist; Firmen-Admins können Stammdaten der ihrem Unternehmen zugeordneten Personen verwalten.
 
-**Rollen.** Wir speichern, welche Rolle du in welchem Unternehmen hast (z. B. Trainer:in, Kurskoordinator:in, Admin) und welchen Studios du zugeordnet bist.
+**Rollen.** Wir speichern, welche Rolle du in welchem Unternehmen hast (Trainer:in, Kurskoordinator:in mit konfigurierbaren Rechten, Buchhaltung mit reinem Lesezugriff auf Abrechnungen, Company-Admin) und welchen Studios du zugeordnet bist.
 
-**Verträge und Vergütung.** Unternehmen können dir in class-y Verträge anbieten. Dazu gehören Beschäftigungsart (z. B. freiberuflich, Minijob, festangestellt), Vergütungsmodell und -höhe, Laufzeit, zugeordnete Studios und der Zeitpunkt, zu dem du das Angebot angenommen oder abgelehnt hast.
+**Verträge und Vergütung.** Unternehmen können dir in class-y Verträge anbieten. Dazu gehören Beschäftigungsart (z. B. freiberuflich, Minijob, Teilzeit, Vollzeit), Vergütungsmodell (pro Kurs, pro Stunde/Minute, pauschal, Provision/Teilnehmerstaffel, Koordinationspauschale) und -höhe, Laufzeit, zugeordnete Studios sowie Zeitpunkte von Annahme, Ablehnung und Bestätigung.
 
-**Kurse und Vertretungen.** Erfasst werden Kurspläne, gegebene Kurse (Datum, Uhrzeit, Studio, Kursart, Status, Notizen, wer den Kurs wann eingetragen hat) sowie Vertretungsanfragen und deren Annahme oder Ablehnung.
+**Kurse, Vertretungen und Team Teach.** Erfasst werden Kurspläne (inkl. Kursspecials), gegebene und ausgefallene Kurse (Datum, Uhrzeit, Studio, Kursart, Status, optionale Teilnehmerzahl, Team-Teach-Zuordnungen, Prüfstatus, Notizen, erfassende Person und Zeitpunkt) sowie direkte und offene Vertretungsanfragen und deren Annahme oder Ablehnung.
 
-- **Rechtsgrundlage:** Für die Bereitstellung des Kontos und der Funktionen Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis) bzw., soweit wir im Auftrag eines Unternehmens handeln, die Rechtsgrundlage dieses Unternehmens. Für Sicherheitsprotokolle Art. 6 Abs. 1 lit. f DSGVO.
-- **Speicherdauer:** Solange dein Konto besteht bzw. solange das Unternehmen die Daten benötigt. Wird dein Konto gelöscht, werden dein Profil und die daran hängenden Daten gelöscht, soweit das Unternehmen sie nicht aufgrund gesetzlicher Aufbewahrungspflichten (z. B. für Abrechnungen) weiter benötigt. Technische Protokolle unseres Datenbank-Anbieters werden nach einem Tag gelöscht. [Prüfen: Supabase speichert zusätzlich ein Anmelde-Protokoll (auth.audit_log_entries) in der Datenbank; ggf. regelmäßig bereinigen und hier eine Frist nennen.]
+**Abrechnungen, Belege und Benachrichtigungen.** Auf Grundlage der erfassten Kurse und Verträge erstellt das Unternehmen in class-y Gutschriften, Stornogutschriften, Tätigkeitsnachweise, Lohnlisten und SEPA-Überweisungsdateien. Ausgestellte Belege werden als unveränderliche Snapshots gespeichert, zusammen mit Prüffristen, Freigaben, Korrekturwünschen und Kommentaren. Über neue Belege, Prüffristen oder Korrekturwünsche können konfigurierbare E-Mail-Benachrichtigungen verschickt werden (Trainer:innen-Mails enthalten keine Honorarbeträge im Klartext).
+
+**Optionale Push-Benachrichtigungen.** Im Profil kannst du freiwillig Browser-Push-Benachrichtigungen nach Kursende aktivieren. Dafür speichern wir die Push-Abonnementdaten deines Browsers (Push-Endpunkt und Verschlüsselungsschlüssel). Die Zustellung erfolgt verschlüsselt über den Push-Dienst deines Browser-Herstellers (z. B. Apple, Google oder Mozilla); es werden keine Abrechnungs- oder Vergütungsdaten übertragen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die du jederzeit im Profil widerrufen kannst.
+
+**Änderungsverlauf (Audit-Log) und Support-Lesezugriff.** Fachliche Änderungen im Unternehmen werden zur Nachvollziehbarkeit in einem Änderungsverlauf gespeichert (wer wann was geändert hat) und nach 24 Monaten automatisch gelöscht. Für den technischen Support können Plattform-Admins eine zeitlich begrenzte, schreibgeschützte Leseansicht („Als Person/Admin ansehen“, maximal 2 Stunden) aktivieren; jeder Zugriff wird im Änderungsverlauf protokolliert.
+
+- **Rechtsgrundlage:** Für die Bereitstellung des Kontos und der Funktionen Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis) bzw., soweit wir im Auftrag eines Unternehmens handeln, die Rechtsgrundlage dieses Unternehmens. Für Sicherheitsprotokolle und den Änderungsverlauf Art. 6 Abs. 1 lit. f DSGVO. Für optionale Push-Benachrichtigungen Art. 6 Abs. 1 lit. a DSGVO.
+- **Speicherdauer:** Solange dein Konto besteht bzw. solange das Unternehmen die Daten benötigt. In class-y stehen Funktionen zur Datenauskunft (Export) und Konto-Löschung zur Verfügung. Wird dein Konto gelöscht, werden dein Profil und die daran hängenden Daten gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten (insbesondere 8 bzw. 10 Jahre für steuerrelevante Abrechnungsbelege) entgegenstehen; das Löschereignis wird im Löschprotokoll dokumentiert. Technische Protokolle unseres Datenbank-Anbieters werden nach einem Tag gelöscht. [Prüfen: Supabase speichert zusätzlich ein Anmelde-Protokoll (`auth.audit_log_entries`) in der Datenbank; ggf. regelmäßig bereinigen und hier eine Frist nennen.]
 
 ## 5. Kund:innen (Unternehmen)
 
-Für Unternehmen, die class-y nutzen, verarbeiten wir Firmenname, Rechnungsanschrift, Studios mit Name und Anschrift sowie Name und E-Mail-Adresse der Ansprechpersonen und Admins. Das ist für die Durchführung des Vertrags und die Abrechnung nötig.
+Für Unternehmen, die class-y nutzen, verarbeiten wir Firmierung, Anschrift, Register- und Steuerdaten (Registergericht, Registernummer, Geschäftsführung, Steuernummer/USt-IdNr.), Firmenlogo, Studios mit Name und Anschrift, Bankverbindung (Auftraggeberkonto für Überweisungsdateien sowie bei Aktivierung ein SEPA-Basislastschriftmandat mit Kontoinhaber, IBAN, BIC, Mandatsreferenz, Name der unterzeichnenden Person und Zeitstempel) sowie Name und E-Mail-Adresse der Ansprechpersonen und Admins. Das ist für die Durchführung des Vertrags und die Abrechnung nötig.
 
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO, für Rechnungsdaten zusätzlich Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit den handels- und steuerrechtlichen Aufbewahrungspflichten.
 - **Speicherdauer:** Für die Dauer des Vertrags. Rechnungsrelevante Unterlagen bewahren wir danach gesetzlich vorgeschrieben bis zu 8 bzw. 10 Jahre auf.
 
-## 6. Kontakt per E-Mail
+## 6. Kontakt per E-Mail und Support-Funktion
 
-Wenn du uns eine E-Mail schreibst, verarbeiten wir deine Angaben, um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO). Wir löschen die Daten, wenn die Anfrage erledigt ist und keine Aufbewahrungspflichten bestehen.
+Wenn du uns per E-Mail oder über die Support-Funktion in class-y schreibst, verarbeiten wir deine Angaben (Name, E-Mail-Adresse, Unternehmenszuordnung, Nachricht und Zeitpunkt), um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO). Wir löschen die Daten, wenn die Anfrage erledigt ist und keine Aufbewahrungspflichten bestehen.
 
 ## 7. Cookies und lokale Speicherung
 
 Wir verwenden ausschließlich technisch notwendige Speichermechanismen:
 
 - **Anmelde-Cookies** (beginnen mit `sb-`): halten dich angemeldet und schützen den Anmeldevorgang. Ohne sie funktioniert der Login nicht. Sie werden beim Abmelden bzw. nach Ablauf der Sitzung entfernt.
-- **Lokaler Speicher deines Browsers** (`theme`): merkt sich, ob du die helle oder dunkle Darstellung gewählt hast.
-- **Service Worker:** damit du class-y als App auf deinem Gerät installieren kannst. Er speichert keine Inhalte zwischen.
+- **Lokaler Speicher (`localStorage`) und Sitzungsspeicher (`sessionStorage`) deines Browsers:** merken sich rein lokale Bedien- und Ansichtseinstellungen (z. B. helles/dunkles Design, eingeklappte Seitenleiste, gewählte Firma und Studio-Filter, ausgeblendete Hinweise/Rundgang, Kurslisten-Richtung). Es findet kein Tracking statt.
+- **Service Worker:** ermöglicht die Installation von class-y als App auf deinem Gerät und – nur bei aktiver Einwilligung – den Empfang von Push-Benachrichtigungen nach Kursende.
 
-Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den von dir gewünschten Dienst) und Art. 6 Abs. 1 lit. b bzw. f DSGVO. Eine Einwilligung ist dafür nicht nötig, deshalb gibt es kein Cookie-Banner.
+Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den von dir gewünschten Dienst) bzw. für optionale Push-Benachrichtigungen § 25 Abs. 1 TDDDG i. V. m. Art. 6 Abs. 1 lit. a DSGVO. Da kein Tracking eingesetzt wird, gibt es kein Cookie-Banner.
 
 ## 8. Dienstleister (Auftragsverarbeiter)
 
-Wir setzen folgende Dienstleister ein, die Daten in unserem Auftrag und nach unseren Weisungen verarbeiten. Mit allen haben wir Verträge zur Auftragsverarbeitung nach Art. 28 DSGVO geschlossen.
+Wir setzen folgende Dienstleister ein, die Daten in unserem Auftrag und nach unseren Weisungen verarbeiten. Mit allen schließen wir Verträge zur Auftragsverarbeitung nach Art. 28 DSGVO ab:
 
-- **Vercel Inc.**, 440 N Barranca Ave #4133, Covina, CA 91723, USA: Hosting der Website und der App. Die Server-Funktionen laufen in Frankfurt (EU); statische Inhalte werden über Vercels weltweites Netzwerk ausgeliefert.
-- **Supabase Pte. Ltd.**, 65 Chulia Street #38-02/03, OCBC Centre, Singapur 049513 (mit Konzerngesellschaft Supabase, Inc., USA): Datenbank, Benutzerkonten und Anmeldung. Die Daten werden in einem Rechenzentrum in Irland (EU) gespeichert.
+- **Hetzner Online GmbH**, Industriestr. 25, 91710 Gunzenhausen, Deutschland: Hosting der Website und der App auf Servern in Deutschland (EU).
+- **Supabase Pte. Ltd.**, 65 Chulia Street #38-02/03, OCBC Centre, Singapur 049513 (mit Konzerngesellschaft Supabase, Inc., USA): Datenbank, Benutzerkonten, Anmeldung und serverseitige Funktionen. Die Daten werden in einem Rechenzentrum in Irland (EU) gespeichert.
 - **Functional Software, Inc. (Sentry)**, 45 Fremont Street, 8th Floor, San Francisco, CA 94105, USA: Fehlerüberwachung. Die Daten werden in der EU-Region (Frankfurt) gespeichert.
-- **Resend** (Plus Five Five, Inc.), 2261 Market Street #5039, San Francisco, CA 94114, USA: Versand von E-Mails (Einladungen, Passwort zurücksetzen) über Server in Irland (EU).
-- **IONOS SE**, Elgendorfer Str. 57, 56410 Montabaur, Deutschland: Speicherung verschlüsselter Datensicherungen (HiDrive) [ggf. auch E-Mail-Postfach für die Kontaktadresse].
+- **Resend** (Plus Five Five, Inc.), 2261 Market Street #5039, San Francisco, CA 94114, USA: Versand von System-, Einladungs-, Passwort- und Abrechnungs-E-Mails über Server in Irland (EU).
+- **IONOS SE**, Elgendorfer Str. 57, 56410 Montabaur, Deutschland: Speicherung verschlüsselter Datensicherungen (HiDrive) sowie E-Mail-Postfächer (`@class-y.de`).
 - **GitHub, Inc.**, 88 Colin P. Kelly Jr. St, San Francisco, CA 94107, USA: Ausführung der nächtlichen Datensicherung. Die Sicherung wird dort erstellt, verschlüsselt und anschließend gelöscht.
 
-**Übermittlung in Drittländer.** Vercel, Sentry, Resend und GitHub haben ihren Sitz in den USA, Supabase in Singapur mit einer Konzerngesellschaft in den USA. Die Daten liegen zwar in der EU, ein Zugriff von außerhalb der EU ist aber nicht ausgeschlossen. Vercel, Sentry, Resend und GitHub sind nach dem EU-US Data Privacy Framework zertifiziert; die Übermittlung stützt sich insoweit auf den Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO). Mit Supabase sind Standardvertragsklauseln der EU-Kommission vereinbart (Art. 46 Abs. 2 lit. c DSGVO).
+**Übermittlung in Drittländer.** Sentry, Resend und GitHub haben ihren Sitz in den USA, Supabase in Singapur mit einer Konzerngesellschaft in den USA. Die Daten liegen zwar in der EU, ein Zugriff von außerhalb der EU ist aber nicht ausgeschlossen. Sentry, Resend und GitHub sind nach dem EU-US Data Privacy Framework zertifiziert; die Übermittlung stützt sich insoweit auf den Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO). Mit Supabase sind Standardvertragsklauseln der EU-Kommission vereinbart (Art. 46 Abs. 2 lit. c DSGVO).
 
 ## 9. Deine Rechte
 
-Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Schreib uns dafür an info@class-y.de. Betrifft deine Anfrage Daten, die wir im Auftrag eines Unternehmens verarbeiten, leiten wir sie an das Unternehmen weiter und unterstützen es bei der Beantwortung.
+Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20), Widerruf erteilter Einwilligungen (Art. 7 Abs. 3) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Schreib uns dafür an [info@class-y.de]. Betrifft deine Anfrage Daten, die wir im Auftrag eines Unternehmens verarbeiten, leiten wir sie an das Unternehmen weiter und unterstützen es bei der Beantwortung.
 
 Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Zuständig für uns ist die Berliner Beauftragte für Datenschutz und Informationsfreiheit, Alt-Moabit 59–61, 10555 Berlin.
 

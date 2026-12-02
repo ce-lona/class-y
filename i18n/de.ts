@@ -648,7 +648,15 @@ export const de = {
     impressum: "Impressum",
     datenschutz: "Datenschutz",
     agb: "AGB",
+    avv: "AVV (Auftragsverarbeitung)",
     backHome: "Zur Startseite",
+    backToApp: "Zurück",
+    print: "Drucken / PDF",
+    adminOnly: "Dieses Dokument ist nur für Firmen- und Plattform-Admins zugänglich.",
+    companyCardTitle: "Rechtliches & Verträge",
+    companyCardHint: "Aktuelle Rechtstexte und Auftragsverarbeitung (AVV) für {company}.",
+    platformCardTitle: "Rechtstexte & Vorlagen",
+    platformCardHint: "Aktuell veröffentlichte Rechtstexte und AVV-Vorlage (Quelle: docs/legal).",
   },
   landing: {
     eyebrow: "Für Gyms, Studios und ihre Trainer:innen",
@@ -1781,7 +1789,7 @@ export const de = {
     taxRequired: "Steuernummer oder USt-IdNr. ist erforderlich",
     addressRequired: "Bitte die vollständige Anschrift angeben",
     consentLabel:
-      "Ich bin einverstanden, dass {company} meine Leistungen per Gutschrift abrechnet (Gutschriftverfahren nach § 14 Abs. 2 S. 2 UStG).",
+      "Ich bin einverstanden, dass {company} meine Leistungen per Gutschrift abrechnet (Gutschriftverfahren nach § 14 Abs. 2 S. 5 UStG).",
     consentRequired: "Bitte stimme dem Gutschriftverfahren zu",
     kleinunternehmerConfirm: "Ich bin Kleinunternehmer:in nach § 19 UStG (keine Umsatzsteuer auf der Gutschrift).",
     acceptSubmit: "Vereinbarung annehmen",
@@ -1827,7 +1835,7 @@ export const de = {
       createdAt: "Erstellt am",
       version: "Version",
       intro:
-        "Gemäß der getroffenen Vereinbarung rechnen wir die von Ihnen im oben genannten Leistungszeitraum erbrachten Leistungen im Gutschriftverfahren nach § 14 Abs. 2 Satz 2 UStG ab.",
+        "Gemäß der getroffenen Vereinbarung rechnen wir die von Ihnen im oben genannten Leistungszeitraum erbrachten Leistungen im Gutschriftverfahren nach § 14 Abs. 2 Satz 5 UStG ab.",
       replacesRef:
         "Bezug: Diese Gutschrift ersetzt die Gutschrift Nr. {number} vom {date}, storniert mit Stornogutschrift Nr. {cancellation} vom {cancellationDate}.",
       cancellationIntro:

@@ -1,43 +1,47 @@
 # Allgemeine Geschäftsbedingungen
 
-> **Entwurf, nicht anwaltlich geprüft.** Alle Angaben in eckigen Klammern sind Platzhalter. Stand: November 2026
+> **Entwurf, nicht anwaltlich geprüft.** Alle Angaben in eckigen Klammern sind Platzhalter. Stand: Dezember 2026
 
 ## § 1 Geltungsbereich
 
-1. Diese Allgemeinen Geschäftsbedingungen (AGB) gelten für alle Verträge zwischen Jennifer Donath – class-y, Inhaberin Jennifer Donath, Heckerdamm 267c, 13627 Berlin („Anbieter“) und ihren Kund:innen („Kunde“) über die Nutzung der Software class-y.
+1. Diese Allgemeinen Geschäftsbedingungen (AGB) gelten für alle Verträge zwischen Jennifer Donath (class-y), Inhaberin Jennifer Donath, Heckerdamm 267c, 13627 Berlin („Anbieter“) und ihren Kund:innen („Kunde“) über die Nutzung der Software class-y.
 2. Das Angebot richtet sich ausschließlich an Unternehmer im Sinne von § 14 BGB, juristische Personen des öffentlichen Rechts und öffentlich-rechtliche Sondervermögen. Verträge mit Verbraucher:innen werden nicht geschlossen.
 3. Abweichende oder ergänzende Bedingungen des Kunden gelten nur, wenn der Anbieter ihnen ausdrücklich in Textform zustimmt.
 
 ## § 2 Vertragsgegenstand
 
-1. Der Anbieter stellt dem Kunden class-y als Software-as-a-Service über das Internet zur Verfügung. class-y unterstützt Fitness-Unternehmen dabei, Studios, Kurstypen, Kurspläne, Trainer:innen, deren Verträge und Vergütungsmodelle sowie gegebene Kurse und Vertretungen zu verwalten und auszuwerten.
-2. Der genaue Funktionsumfang ergibt sich aus der Leistungsbeschreibung bzw. dem Angebot zum Zeitpunkt des Vertragsschlusses. Der Anbieter darf die Software weiterentwickeln und verändern, solange die vertraglich vereinbarten Kernfunktionen nicht wesentlich eingeschränkt werden.
-3. class-y ist ein Verwaltungs- und Dokumentationswerkzeug. Es ersetzt keine Lohn- oder Finanzbuchhaltung und keine steuerliche, sozialversicherungsrechtliche oder arbeitsrechtliche Beratung. Insbesondere die Einordnung einer Tätigkeit als freiberuflich, Minijob oder Festanstellung, die Prüfung einer möglichen Scheinselbstständigkeit und die Richtigkeit der hinterlegten Vergütungen liegen allein in der Verantwortung des Kunden.
-4. Der Quellcode der Software wird nicht überlassen. [Hinweis: Das Repository steht derzeit unter der AGPL-3.0. Bitte prüfen lassen, wie sich das mit dem kommerziellen Angebot verträgt, und ggf. Lizenz oder diesen Absatz anpassen.]
+1. Der Anbieter stellt dem Kunden class-y als Software-as-a-Service über das Internet zur Verfügung. class-y unterstützt Fitness-Unternehmen dabei, Studios, Kurstypen, Kurspläne, Trainer:innen, deren Verträge und Vergütungsmodelle sowie gegebene Kurse, Vertretungen und Team-Teach-Einsätze zu verwalten und auszuwerten sowie Abrechnungsbelege (Gutschriften, Stornogutschriften, Tätigkeitsnachweise), Lohnlisten und SEPA-Überweisungsdateien zu erstellen und bereitzustellen.
+2. Der genaue Funktionsumfang ergibt sich aus der Leistungsbeschreibung bzw. dem jeweiligen Einzelvertrag zum Zeitpunkt des Vertragsschlusses. Der Anbieter darf die Software weiterentwickeln und verändern, solange die vertraglich vereinbarten Kernfunktionen nicht wesentlich eingeschränkt werden.
+3. class-y ist ein Verwaltungs- und Dokumentationswerkzeug. Es ersetzt keine Lohn- oder Finanzbuchhaltung und keine steuerliche, sozialversicherungsrechtliche oder arbeitsrechtliche Beratung. Insbesondere die Einordnung einer Tätigkeit als freiberuflich, Minijob oder Festanstellung, die Prüfung einer möglichen Scheinselbstständigkeit, die Berechtigung zum Gutschriftverfahren (§ 14 Abs. 2 Satz 5 UStG), etwaige Gebührenabzüge gegenüber Lieferanten und die Richtigkeit der hinterlegten Vergütungen und Daten liegen allein in der Verantwortung des Kunden.
+4. Der Anbieter nimmt keine Gelder des Kunden zur Weiterleitung an Dritte entgegen. Die Auszahlung von Honoraren und Löhnen erfolgt ausschließlich durch den Kunden selbst.
+5. Der Quellcode der Software wird nicht überlassen. [Hinweis: Das Repository steht derzeit unter der AGPL-3.0. Bitte prüfen lassen, wie sich das mit dem kommerziellen Angebot verträgt, und ggf. Lizenz oder diesen Absatz anpassen.]
 
 ## § 3 Vertragsschluss und Zugang
 
-1. Der Vertrag kommt durch Annahme eines Angebots des Anbieters durch den Kunden in Textform oder durch Freischaltung des Kundenkontos zustande.
-2. Der Anbieter richtet für den Kunden ein Unternehmenskonto ein und lädt eine vom Kunden benannte Person als Admin ein. Der Kunde lädt weitere Nutzer:innen (z. B. Kurskoordinator:innen und Trainer:innen) selbst ein.
+1. Der Vertrag kommt durch Annahme eines Angebots des Anbieters durch den Kunden in Textform, durch Unterzeichnung eines Einzelvertrags oder durch Freischaltung des Kundenkontos zustande.
+2. Der Anbieter richtet für den Kunden ein Unternehmenskonto ein und lädt eine vom Kunden benannte Person als Admin ein. Der Kunde lädt weitere Nutzer:innen (z. B. Kurskoordinator:innen, Buchhaltung und Trainer:innen) selbst ein.
 3. Zugangsdaten sind geheim zu halten. Der Kunde sorgt dafür, dass nur berechtigte Personen Zugang erhalten, und entzieht ausscheidenden Personen den Zugang bzw. beendet deren Verträge in class-y.
 
 ## § 4 Verfügbarkeit und Support
 
 1. Der Anbieter bemüht sich um eine möglichst unterbrechungsfreie Verfügbarkeit von class-y. Eine bestimmte Verfügbarkeit wird nicht zugesichert. Wartungsarbeiten kündigt der Anbieter nach Möglichkeit vorher an. Der Anbieter ist nicht verantwortlich für Störungen, die außerhalb des Einflussbereichs des Anbieters liegen (z. B. Störungen des Internets, höhere Gewalt, Ausfälle der vom Kunden genutzten Endgeräte oder Netze).
-2. Support erfolgt per E-Mail an info@class-y.de Der Anbieter bearbeitet Anfragen und Störungsmeldungen so schnell wie möglich.
+2. Support erfolgt über die Support-Funktion in class-y oder per E-Mail an [info@class-y.de]. Der Anbieter bearbeitet Anfragen und Störungsmeldungen so schnell wie möglich.
 
 ## § 5 Pflichten des Kunden
 
 1. Der Kunde ist für alle Inhalte verantwortlich, die er und seine Nutzer:innen in class-y eingeben. Er stellt sicher, dass er zur Verarbeitung der Daten seiner Trainer:innen und sonstigen Nutzer:innen berechtigt ist und diese über die Verarbeitung informiert hat.
-2. Der Kunde darf class-y nicht missbräuchlich nutzen, insbesondere keine rechtswidrigen Inhalte speichern, keine Schadsoftware einbringen und die Sicherheitsmechanismen nicht umgehen.
-3. Der Kunde meldet erkennbare Mängel und Sicherheitsvorfälle unverzüglich.
+2. Der Kunde prüft erfasste Kurse, Vertragsdaten und Abrechnungsvorschauen vor Ausstellung von Gutschriften und Tätigkeitsnachweisen. Für ausgestellte Gutschriften und Nachweise gilt die vom Kunden in class-y eingestellte Prüffrist für die jeweiligen Trainer:innen.
+3. Der Kunde darf class-y nicht missbräuchlich nutzen, insbesondere keine rechtswidrigen Inhalte speichern, keine Schadsoftware einbringen und die Sicherheitsmechanismen nicht umgehen.
+4. Der Kunde meldet erkennbare Mängel und Sicherheitsvorfälle unverzüglich.
 
 ## § 6 Vergütung und Zahlung
 
-1. Die Vergütung wird für jedes Studio individuell vereinbart und im Angebot bzw. im Vertrag festgehalten. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Entfällt die Kleinunternehmerregelung, verstehen sich die vereinbarten Preise zuzüglich der gesetzlichen Umsatzsteuer.
-2. Die Vergütung wird im vereinbarten Abrechnungszeitraum (monatlich oder jährlich) im Voraus in Rechnung gestellt und ist mit Rechnungsstellung ohne Abzug fällig, soweit nichts anderes vereinbart ist. Rechnungen werden elektronisch übermittelt.
-3. Änderungen der vereinbarten Vergütung bedürfen einer Vereinbarung in Textform.
-4. Gerät der Kunde mit einer Zahlung mehr als 30 Tage in Verzug, darf der Anbieter den Zugang nach vorheriger Ankündigung sperren, bis die offenen Beträge bezahlt sind.
+1. Die Vergütung richtet sich nach dem Einzelvertrag bzw. der jeweils vereinbarten Preisliste. Alle genannten Beträge sind Nettopreise. Gemäß § 19 UStG wird derzeit keine Umsatzsteuer berechnet. Entfällt die Kleinunternehmerregelung, verstehen sich alle Preise zuzüglich der gesetzlichen Umsatzsteuer.
+2. Die Vergütung wird monatlich nachträglich im Portal class-y elektronisch in Rechnung gestellt und ist innerhalb von 14 Tagen nach Rechnungsstellung ohne Abzug per Überweisung zahlbar, soweit nichts anderes vereinbart ist.
+3. Optional kann der Kunde in class-y ein SEPA-Basislastschriftmandat erteilen. In diesem Fall wird der Rechnungsbetrag zum Fälligkeitsdatum eingezogen. Die Rechnung im Portal gilt als Vorabankündigung (Pre-Notification) und steht mindestens 5 Tage vor dem Einzug (regelmäßig mit dem Zahlungsziel von 14 Tagen) bereit.
+4. Nach Ausstellung einer Monatsrechnung ist der abgerechnete Monat für Änderungen gesperrt, die die Anzahl der abzurechnenden Personen verändern würden. Sind nachträgliche Korrekturen erforderlich, kann der Kunde in class-y eine Korrektur anfragen; der Anbieter storniert die Rechnung und stellt sie nach Korrektur neu aus.
+5. Änderungen der Listenpreise teilt der Anbieter mindestens sechs Wochen vor Inkrafttreten zum Monatsbeginn in Textform mit. Erhöhen sich die Preise, kann der Kunde den Vertrag zum Inkrafttreten der Änderung kündigen.
+6. Gerät der Kunde mit einer Zahlung mehr als 30 Tage in Verzug, darf der Anbieter den Zugang nach vorheriger Ankündigung sperren, bis die offenen Beträge bezahlt sind.
 
 ## § 6a Kostenlose Testphase
 
@@ -49,14 +53,14 @@
 
 ## § 7 Laufzeit und Kündigung
 
-1. Laufzeit und Kündigungsfrist werden im Angebot bzw. im Vertrag vereinbart. Ist nichts vereinbart, läuft der Vertrag auf unbestimmte Zeit und kann von beiden Seiten mit einer Frist von einem Monat zum Ende eines Abrechnungszeitraums gekündigt werden.
+1. Laufzeit und Kündigungsfrist werden im Einzelvertrag vereinbart. Ist nichts vereinbart, läuft der Vertrag auf unbestimmte Zeit und kann von beiden Seiten mit einer Frist von vier Wochen zum Monatsende gekündigt werden.
 2. Das Recht zur außerordentlichen Kündigung aus wichtigem Grund bleibt unberührt.
 3. Kündigungen bedürfen der Textform.
 
 ## § 8 Daten bei Vertragsende
 
-1. Auf Anfrage stellt der Anbieter dem Kunden bis zum Vertragsende seine Daten in einem gängigen maschinenlesbaren Format zur Verfügung.
-2. Der Anbieter löscht die Daten des Kunden 30 Tage nach Vertragsende, soweit keine gesetzlichen Aufbewahrungspflichten entgegenstehen. Konten von Trainer:innen, die noch mit anderen Unternehmen verbunden sind, bleiben bestehen; die Verbindung zum Kunden wird entfernt.
+1. Bis zum Vertragsende kann der Kunde seine Daten in class-y exportieren bzw. erhält sie auf Anfrage in einem gängigen maschinenlesbaren Format.
+2. Der Anbieter löscht die Daten des Kunden 30 Tage nach Vertragsende, soweit keine gesetzlichen Aufbewahrungspflichten (insbesondere handels- und steuerrechtliche Fristen von bis zu 8 bzw. 10 Jahren für Rechnungsunterlagen) entgegenstehen. Konten von Trainer:innen, die noch mit anderen Unternehmen verbunden sind, bleiben bestehen; die Verbindung zum Kunden wird entfernt.
 
 ## § 9 Datenschutz
 
@@ -75,6 +79,7 @@
 2. Bei leicht fahrlässiger Verletzung einer wesentlichen Vertragspflicht (einer Pflicht, deren Erfüllung die ordnungsgemäße Durchführung des Vertrags überhaupt erst ermöglicht und auf deren Einhaltung der Kunde regelmäßig vertrauen darf) ist die Haftung auf den vertragstypischen, vorhersehbaren Schaden begrenzt, höchstens jedoch auf die vom Kunden in den letzten zwölf Monaten vor dem Schadensereignis gezahlte Vergütung.
 3. Im Übrigen ist die Haftung für leichte Fahrlässigkeit ausgeschlossen.
 4. Für den Verlust von Daten haftet der Anbieter nur in Höhe des Aufwands, der bei regelmäßiger und angemessener Datensicherung zur Wiederherstellung angefallen wäre.
+5. Unbeschadet des Absatzes 1 haftet der Anbieter nicht für Schäden aus unrichtigen oder unvollständigen Daten des Kunden oder seiner Nutzer:innen sowie nicht für Ansprüche von Lieferanten aufgrund von Gebührenabzügen, die der Kunde in class-y einstellt.
 
 ## § 12 Änderungen dieser AGB
 

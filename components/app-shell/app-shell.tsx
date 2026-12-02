@@ -24,7 +24,16 @@ import { ViewAsBar } from "@/components/app-shell/view-as-bar";
 import { ReadOnlyHint } from "@/components/app-shell/read-only-hint";
 import { t } from "@/i18n";
 
-const authPrefixes = ["/login", "/forgot-password", "/reset-password", "/auth"];
+const standalonePrefixes = [
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+  "/auth",
+  "/impressum",
+  "/datenschutz",
+  "/agb",
+  "/avv",
+];
 
 /**
  * Seitentitel in der mobilen Kopfzeile der Trainer:innen (statt H1 und Erklärsatz auf der Seite).
@@ -88,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (blockedPlatformPage) router.replace("/");
   }, [blockedPlatformPage, router]);
 
-  if (!session || authPrefixes.some((p) => pathname.startsWith(p))) {
+  if (!session || standalonePrefixes.some((p) => pathname.startsWith(p))) {
     return <>{children}</>;
   }
 

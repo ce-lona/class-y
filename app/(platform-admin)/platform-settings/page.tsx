@@ -6,9 +6,10 @@ import { PlatformPage } from "@/components/platform/platform-page";
 import { PlatformInvoiceIssuerSettingsCard } from "@/components/platform-invoices/issuer-bar";
 import { PlatformInvoiceNumbersCard } from "@/components/platform-invoices/invoice-numbers-card";
 import { SepaMandatesPanel } from "@/components/platform-invoices/sepa-mandates-panel";
+import { CompanyLegalCard } from "@/components/settings/company-legal-card";
 import { t } from "@/i18n";
 
-/** Plattform-Einstellungen: Admins und Support-Empfänger | SEPA-Mandate | Rechnungsaussteller und class-y-Rechnungen. */
+/** Plattform-Einstellungen: Admins und Support-Empfänger | SEPA-Mandate und Rechtstexte | Rechnungsaussteller und class-y-Rechnungen. */
 export default function PlatformSettingsPage() {
   return (
     <PlatformPage title={t.platformAdmin.settingsTitle} subtitle={t.platformAdmin.settingsSubtitle}>
@@ -17,8 +18,9 @@ export default function PlatformSettingsPage() {
           <PlatformAdminsCard />
           <SupportRecipientsCard />
         </div>
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-3">
           <SepaMandatesPanel />
+          <CompanyLegalCard platform />
         </div>
         <div className="flex min-w-0 flex-col gap-3">
           <PlatformInvoiceIssuerSettingsCard />

@@ -28,6 +28,7 @@ import {
   companyTier,
 } from "@/components/app-shell/company-switcher";
 import { UserMenu } from "@/components/app-shell/user-menu";
+import { LegalLinks } from "@/components/legal-links";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { useCompanyContracts, useMyContracts } from "@/hooks/useContracts";
@@ -501,6 +502,9 @@ export function Sidebar({
         />
         <div className="mt-1 border-t border-border pt-1">
           <UserMenu roleLabel={roleLabel} collapsed={collapsed} />
+          {!collapsed && (
+            <LegalLinks className="gap-x-3 px-2 pt-2 text-[11px] text-muted-foreground" />
+          )}
         </div>
       </div>
     </aside>
