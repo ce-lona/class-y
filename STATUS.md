@@ -27,6 +27,8 @@ Regeln für alle Agenten:
   `acts_as_platform_admin()` direkt als `authenticated` auf, beide sind bewusst gesperrt. Fix direkt in der
   Migration (nicht auf Prod, per `supabase migration list --linked` geprüft): neue security-definer-Funktion
   `can_read_legal_documents(uuid)` (nur `authenticated`), beide Lese-Policies nutzen sie. Prod-Einspielen wartet auf Jennifer.
+  Danach Test 18 (fremder Admin nimmt fremden Nachtrag an) angepasst: Die Policy versteckt den Nachtrag jetzt korrekt,
+  der Test holt die Dokument-ID deshalb vor dem Login (`4e3bb5a` + Folge-Commit).
 
 ## E-Rechnungen nach ZUGFeRD 2.3 / EN 16931 (2026-12-01)
 

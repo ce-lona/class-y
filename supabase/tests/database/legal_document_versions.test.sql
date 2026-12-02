@@ -117,12 +117,15 @@ select is(
   'Annahme wird im audit_log protokolliert');
 reset role;
 
--- Fremder Admin darf Nachtrag einer anderen Company nicht annehmen
+-- Fremder Admin darf Nachtrag einer anderen Company nicht annehmen.
+-- ID vorher ohne RLS holen: Admin Studio Zwei sieht den Nachtrag per Policy gar nicht.
+select set_config('legal_test.addendum_id',
+  (select id::text from legal_document_versions where doc_type = 'addendum' and version = 'N-2027-01'), true);
 select pg_temp.login('00000000-0000-0000-0000-000000000ea3');
 select throws_ok(
   $$ select accept_legal_document_version(
        '00000000-0000-0000-0000-00000000ea91',
-       (select id from legal_document_versions where doc_type = 'addendum' and version = 'N-2027-01'),
+       current_setting('legal_test.addendum_id')::uuid,
        'Fremd') $$,
   'P0001', 'not_authorized', 'Fremder Admin darf fremden Nachtrag nicht annehmen');
 reset role;
