@@ -1,6 +1,8 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { Metadata } from "next";
 import { LegalAdminGate } from "@/components/legal-admin-gate";
-import { LegalDocument } from "@/components/legal-document";
+import { PersonalizedAvv } from "@/components/legal/personalized-avv";
 import { t } from "@/i18n";
 
 export const metadata: Metadata = {
@@ -8,10 +10,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AvvPage() {
+export default async function AvvPage() {
+  const source = await readFile(path.join(process.cwd(), "docs", "legal", "avv-vorlage.md"), "utf8");
   return (
     <LegalAdminGate>
-      <LegalDocument name="avv-vorlage" />
+      <PersonalizedAvv source={source} />
     </LegalAdminGate>
   );
 }

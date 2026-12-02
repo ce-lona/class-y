@@ -1,10 +1,10 @@
 # Vertrag zur Auftragsverarbeitung (AVV) nach Art. 28 DSGVO
 
-> **Vorlage, Entwurf, nicht anwaltlich geprüft.** Stand: Dezember 2026. Platzhalter in eckigen Klammern ersetzen. Wird mit jeder Kundin bzw. jedem Kunden als Anlage zum Hauptvertrag (AGB/Dienstleistungs- und Nutzungsvertrag) geschlossen.
+> Stand: Dezember 2026. Anlage 2 zum Dienstleistungs- und Nutzungsvertrag über die Nutzung von class-y.
 
 zwischen
 
-**[Name des Fitness-Unternehmens, Rechtsform, Anschrift]**
+**{{COMPANY_PARTY}}**
 – Verantwortlicher, nachfolgend „Auftraggeber“ –
 
 und
@@ -14,7 +14,7 @@ und
 
 ## § 1 Gegenstand und Dauer
 
-1. Der Auftragnehmer stellt dem Auftraggeber die Software class-y als Software-as-a-Service bereit (Hauptvertrag vom [Datum]). Dabei verarbeitet er personenbezogene Daten im Auftrag des Auftraggebers. Gegenstand, Art und Zweck der Verarbeitung, Art der Daten und Kategorien betroffener Personen ergeben sich aus **Anlage 1**.
+1. Der Auftragnehmer stellt dem Auftraggeber die Software class-y als Software-as-a-Service bereit (Hauptvertrag zwischen den Parteien). Dabei verarbeitet er personenbezogene Daten im Auftrag des Auftraggebers. Gegenstand, Art und Zweck der Verarbeitung, Art der Daten und Kategorien betroffener Personen ergeben sich aus **Anlage 1**.
 2. Dieser Vertrag gilt für die Dauer des Hauptvertrags. Er endet nicht, solange der Auftragnehmer noch personenbezogene Daten des Auftraggebers verarbeitet.
 
 ## § 2 Weisungen
@@ -35,7 +35,7 @@ Der Auftragnehmer setzt nur Personen ein, die zur Vertraulichkeit verpflichtet s
 ## § 5 Unterauftragsverarbeiter
 
 1. Der Auftraggeber genehmigt die in **Anlage 3** genannten Unterauftragsverarbeiter.
-2. Der Auftragnehmer informiert den Auftraggeber mindestens [vier] Wochen vorher in Textform über beabsichtigte Hinzuziehungen oder Ersetzungen. Der Auftraggeber kann innerhalb dieser Frist aus wichtigem datenschutzrechtlichem Grund widersprechen. Können sich die Parteien nicht einigen, darf der Auftraggeber den Hauptvertrag zum Zeitpunkt der Änderung kündigen.
+2. Der Auftragnehmer informiert den Auftraggeber mindestens vier Wochen vorher in Textform über beabsichtigte Hinzuziehungen oder Ersetzungen. Der Auftraggeber kann innerhalb dieser Frist aus wichtigem datenschutzrechtlichem Grund widersprechen. Können sich die Parteien nicht einigen, darf der Auftraggeber den Hauptvertrag zum Zeitpunkt der Änderung kündigen.
 3. Der Auftragnehmer erlegt Unterauftragsverarbeitern vertraglich dieselben Datenschutzpflichten auf, die in diesem Vertrag festgelegt sind.
 4. Eine Übermittlung in ein Drittland erfolgt nur, wenn die Voraussetzungen der Art. 44 ff. DSGVO erfüllt sind (z. B. Angemessenheitsbeschluss einschließlich EU-US Data Privacy Framework oder Standardvertragsklauseln).
 
@@ -43,12 +43,12 @@ Der Auftragnehmer setzt nur Personen ein, die zur Vertraulichkeit verpflichtet s
 
 1. Der Auftragnehmer unterstützt den Auftraggeber mit geeigneten Maßnahmen (einschließlich integrierter Funktionen für Datenauskunft und Löschung) bei der Beantwortung von Anträgen betroffener Personen (Art. 12 bis 22 DSGVO). Anfragen, die direkt beim Auftragnehmer eingehen, leitet er unverzüglich weiter.
 2. Er unterstützt den Auftraggeber bei der Einhaltung der Pflichten aus Art. 32 bis 36 DSGVO (Sicherheit, Meldung von Datenschutzverletzungen, Datenschutz-Folgenabschätzung, vorherige Konsultation).
-3. Verletzungen des Schutzes personenbezogener Daten meldet der Auftragnehmer dem Auftraggeber unverzüglich, spätestens innerhalb von [48] Stunden nach Kenntnis, mit den Informationen nach Art. 33 Abs. 3 DSGVO, soweit verfügbar.
+3. Verletzungen des Schutzes personenbezogener Daten meldet der Auftragnehmer dem Auftraggeber unverzüglich, spätestens innerhalb von 48 Stunden nach Kenntnis, mit den Informationen nach Art. 33 Abs. 3 DSGVO, soweit verfügbar.
 4. Für Unterstützungsleistungen, die über die Funktionen der Software hinausgehen und nicht auf einem Verstoß des Auftragnehmers beruhen, kann der Auftragnehmer eine angemessene Vergütung verlangen.
 
 ## § 7 Löschung und Rückgabe
 
-Nach Ende der Leistungen löscht der Auftragnehmer nach Wahl des Auftraggebers alle personenbezogenen Daten oder gibt sie zurück, sofern keine gesetzliche Pflicht zur Speicherung besteht (insbesondere steuer- und handelsrechtliche Aufbewahrungspflichten). Ohne Wahl innerhalb von [30] Tagen nach Vertragsende werden die Daten gelöscht. Konten von Trainer:innen, die noch mit anderen Unternehmen verbunden sind, bleiben bestehen; die Zuordnung zum Auftraggeber wird entfernt. Daten in Sicherungskopien werden mit dem regulären Ablauf der Sicherungen gelöscht, spätestens nach 12 Monaten.
+Nach Ende der Leistungen löscht der Auftragnehmer nach Wahl des Auftraggebers alle personenbezogenen Daten oder gibt sie zurück, sofern keine gesetzliche Pflicht zur Speicherung besteht (insbesondere steuer- und handelsrechtliche Aufbewahrungspflichten). Ohne Wahl innerhalb von 30 Tagen nach Vertragsende werden die Daten gelöscht. Konten von Trainer:innen, die noch mit anderen Unternehmen verbunden sind, bleiben bestehen; die Zuordnung zum Auftraggeber wird entfernt. Daten in Sicherungskopien werden mit dem regulären Ablauf der Sicherungen gelöscht, spätestens nach 12 Monaten.
 
 ## § 8 Nachweise und Kontrollen
 
@@ -60,10 +60,6 @@ Nach Ende der Leistungen löscht der Auftragnehmer nach Wahl des Auftraggebers a
 1. Für die Haftung gilt Art. 82 DSGVO. Im Übrigen gelten die Haftungsregeln des Hauptvertrags.
 2. Bei Widersprüchen geht dieser Vertrag dem Hauptvertrag vor, soweit es um den Schutz personenbezogener Daten geht.
 3. Änderungen bedürfen der Textform.
-
-[Ort, Datum] — [Unterschrift Auftraggeber]
-
-[Ort, Datum] — [Unterschrift Auftragnehmer]
 
 ---
 
@@ -91,16 +87,14 @@ Nach Ende der Leistungen löscht der Auftragnehmer nach Wahl des Auftraggebers a
 - Unternehmens- und Kommunikationsdaten: Firmierung, Anschrift, Register- und Steuerdaten, Bankverbindung (Auftraggeberkonto für Überweisungsdateien, optionales SEPA-Lastschriftmandat), Firmenlogo, Support-Nachrichten
 - Protokolldaten (Audit-Log): Änderungsverlauf fachlicher Aktionen (Zeitpunkt, ausführende Person, betroffene Aktion/Daten; automatische Löschung nach 24 Monaten) sowie zeitlich begrenzte Support-Lesezugriffe („Als Person/Admin ansehen“)
 
-Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) werden nicht verarbeitet. [Hinweis an Kund:innen: Bitte keine Gesundheitsdaten, z. B. Krankmeldungen als Grund einer Vertretung, in Notiz- oder Kommentarfelder eintragen.]
+Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) werden nicht verarbeitet. Hinweis: Bitte keine Gesundheitsdaten (z. B. Krankmeldungen als Grund einer Vertretung) in Notiz- oder Kommentarfelder eintragen.
 
 ## Anlage 2: Technische und organisatorische Maßnahmen (Art. 32 DSGVO)
-
-> Stand nach Code-Review am 01.12.2026 (inkl. geplantem Hosting-Wechsel zu Hetzner vor dem 01.01.2027). Vor Unterzeichnung mit den tatsächlichen Einstellungen in Supabase, Hetzner und Resend abgleichen.
 
 **Vertraulichkeit**
 
 - Zutrittskontrolle: Betrieb ausschließlich in Rechenzentren der Unterauftragsverarbeiter (Hetzner Online GmbH in Deutschland, AWS über Supabase in Irland/EU) mit eigenen, zertifizierten Zutrittskontrollen (ISO 27001 / SOC 2 Typ II). Keine eigenen physischen Server.
-- Zugangskontrolle: Konten nur auf Einladung, keine Selbstregistrierung; Passwörter nur als Hash gespeichert; Passwörter mit mindestens 8 Zeichen und Prüfung gegen bekannte geleakte Passwörter [Wert im Supabase-Dashboard bestätigen]; Einladungs- und Passwort-Links mit begrenzter Gültigkeit (24 Stunden); Serverzugang auf der Hetzner-VM ausschließlich per SSH-Schlüssel (kein Passwort-Login), Firewall auf HTTP/HTTPS und SSH beschränkt; Administrationszugänge zu Supabase, Hetzner, Resend, IONOS und GitHub mit Zwei-Faktor-Authentifizierung [bestätigen].
+- Zugangskontrolle: Konten nur auf Einladung, keine Selbstregistrierung; Passwörter nur als Hash gespeichert; Passwörter mit mindestens 8 Zeichen und Prüfung gegen bekannte geleakte Passwörter über eigenen Server-Proxy (k-Anonymität); Einladungs- und Passwort-Links mit begrenzter Gültigkeit (24 Stunden); Serverzugang auf der Hetzner-VM ausschließlich per SSH-Schlüssel (kein Passwort-Login), Firewall auf HTTP/HTTPS und SSH beschränkt; Administrationszugänge zu Supabase, Hetzner, Resend, IONOS und GitHub mit Zwei-Faktor-Authentifizierung.
 - Zugriffskontrolle: Row Level Security (RLS) auf allen Datenbanktabellen; feingranulares Rollenmodell (Trainer:in, Kurskoordinator:in mit konfigurierbaren Rechten, Buchhaltung mit reinem Lesezugriff auf Abrechnungen, Company-Admin, Plattform-Admin); Daten anderer Unternehmen sind technisch nicht abrufbar; Stammdaten und Abrechnungsdaten sind nur für berechtigte Rollen innerhalb des jeweiligen Unternehmens zugänglich; Plattform-Admins können für den Support eine zeitlich begrenzte, schreibgeschützte Leseansicht („Als Person/Admin ansehen“, max. 2 Stunden, per Datenbank-Trigger gegen Schreibvorgänge gesperrt) nutzen, jeder Zugriff wird protokolliert; Dienst-Schlüssel mit Vollzugriff liegen ausschließlich serverseitig in Edge Functions, nie im Frontend; automatisierte Datenbanktests (pgTAP) prüfen die Zugriffsregeln bei jeder Änderung.
 - Trennungskontrolle: Mandantentrennung pro Unternehmen über Row Level Security; getrennte Entwicklungs- und Produktionsumgebungen; Testdaten ohne echte personenbezogene Daten.
 - Pseudonymisierung: Interne Verknüpfung über zufällige IDs (UUID).
@@ -113,7 +107,7 @@ Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) werden nicht verarbe
 **Verfügbarkeit, Belastbarkeit und Betroffenenrechte**
 
 - Nächtliche Datensicherung der Datenbank über GitHub Actions: Vor dem Speichern wird jede Sicherung in einer Wegwerf-Umgebung testweise wiederhergestellt, dann mit age verschlüsselt (privater Schlüssel liegt nur beim Auftragnehmer, nicht beim Speicheranbieter) und bei IONOS HiDrive (Deutschland) abgelegt. Aufbewahrung: 30 tägliche und 12 monatliche Sicherungen; Sicherungen werden danach automatisch gelöscht.
-- Hosting auf dedizierter Cloud-Infrastruktur in Deutschland (Hetzner, automatische Sicherheitsupdates) und skalierender Datenbank-Infrastruktur (Supabase in Irland/EU); Health-Check-Endpunkt; Fehlerüberwachung mit Sentry (EU-Region), datensparsam konfiguriert: keine Nutzerkennungen, Cookies, Request-Inhalte oder Session Replay, E-Mail-Adressen und Tokens werden vor dem Versand entfernt; [Verfügbarkeitsüberwachung ergänzen, sobald eingerichtet].
+- Hosting auf dedizierter Cloud-Infrastruktur in Deutschland (Hetzner, automatische Sicherheitsupdates) und skalierender Datenbank-Infrastruktur (Supabase in Irland/EU); Health-Check-Endpunkt; Fehlerüberwachung mit Sentry (EU-Region), datensparsam konfiguriert: keine Nutzerkennungen, Cookies, Request-Inhalte oder Session Replay, E-Mail-Adressen und Tokens werden vor dem Versand entfernt.
 - Betroffenenrechte: Integrierte Funktionen zur Datenauskunft (Export) sowie zur Löschung von Nutzerkonten und Unternehmensdaten unter Berücksichtigung gesetzlicher Aufbewahrungspflichten (inkl. protokolliertem Lösch-Audit-Log).
 
 **Verfahren zur regelmäßigen Überprüfung**
@@ -130,7 +124,7 @@ Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) werden nicht verarbe
 | Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland | Hosting der Web-App | Deutschland (EU) | – (EU) |
 | Functional Software, Inc. (Sentry), USA | Fehlerüberwachung (technische Fehlerberichte, IP-Adresse bei Übermittlung) | EU-Region (Frankfurt, de.sentry.io) | EU-US Data Privacy Framework |
 | IONOS SE, Montabaur, Deutschland | Speicherung verschlüsselter Datenbank-Sicherungen (HiDrive) sowie E-Mail-Postfächer (`@class-y.de`) | Deutschland | – (EU) |
-| GitHub, Inc., USA (Microsoft) | Ausführung der nächtlichen Datensicherung (GitHub Actions); Daten liegen nur während des Laufs unverschlüsselt im Arbeitsspeicher/temporären Speicher des Runners | [Runner-Region; Standard-Runner laufen u. a. in den USA] | EU-US Data Privacy Framework / Standardvertragsklauseln |
+| GitHub, Inc., USA (Microsoft) | Ausführung der nächtlichen Datensicherung (GitHub Actions); Daten liegen nur während des Laufs unverschlüsselt im Arbeitsspeicher/temporären Speicher des Runners | Standard-Runner (u. a. USA) | EU-US Data Privacy Framework / Standardvertragsklauseln |
 | Plus Five Five, Inc. (Resend), USA | Versand von System-, Einladungs- und Abrechnungs-E-Mails | eu-west-1 (Irland, EU) | EU-US Data Privacy Framework |
 
 *Hinweis zu optionalen Browser-Push-Benachrichtigungen:* Aktivieren Nutzer:innen freiwillig Push-Benachrichtigungen nach Kursende, erfolgt die technische Zustellung über den Push-Dienst des jeweils von der Nutzerin bzw. dem Nutzer gewählten Browsers (z. B. Apple, Google, Mozilla) mittels Ende-zu-Ende-Verschlüsselung nach dem Web-Push-Standard (VAPID); es werden keine Abrechnungs- oder Vergütungsdaten übertragen.
