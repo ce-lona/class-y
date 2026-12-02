@@ -25,7 +25,7 @@
 ## § 4 Verfügbarkeit und Support
 
 1. Der Anbieter bemüht sich um eine möglichst unterbrechungsfreie Verfügbarkeit von class-y. Eine bestimmte Verfügbarkeit wird nicht zugesichert. Wartungsarbeiten kündigt der Anbieter nach Möglichkeit vorher an. Der Anbieter ist nicht verantwortlich für Störungen, die außerhalb des Einflussbereichs des Anbieters liegen (z. B. Störungen des Internets, höhere Gewalt, Ausfälle der vom Kunden genutzten Endgeräte oder Netze).
-2. Support erfolgt über die Support-Funktion in class-y oder per E-Mail an [info@class-y.de]. Der Anbieter bearbeitet Anfragen und Störungsmeldungen so schnell wie möglich.
+2. Support erfolgt über die Support-Funktion in class-y oder per E-Mail an info@class-y.de. Der Anbieter bearbeitet Anfragen und Störungsmeldungen so schnell wie möglich.
 
 ## § 5 Pflichten des Kunden
 

@@ -12,7 +12,7 @@ Deutschland
 
 ## Kontakt
 
-E-Mail: [info@class-y.de]
+E-Mail: info@class-y.de
 Telefon: [Telefon entfernt]
 
 ## Verbraucherstreitbeilegung

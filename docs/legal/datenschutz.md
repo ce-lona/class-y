@@ -10,7 +10,7 @@ Jennifer Donath (class-y)
 Inhaberin: Jennifer Donath
 Heckerdamm 267c
 13627 Berlin
-E-Mail: [info@class-y.de]
+E-Mail: info@class-y.de
 Telefon: [Telefon entfernt]
 
 ## 2. Wichtig: Wer ist wofür verantwortlich?
@@ -105,7 +105,7 @@ Wir setzen folgende Dienstleister ein, die Daten in unserem Auftrag und nach uns
 
 ## 9. Deine Rechte
 
-Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20), Widerruf erteilter Einwilligungen (Art. 7 Abs. 3) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Schreib uns dafür an [info@class-y.de]. Betrifft deine Anfrage Daten, die wir im Auftrag eines Unternehmens verarbeiten, leiten wir sie an das Unternehmen weiter und unterstützen es bei der Beantwortung.
+Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20), Widerruf erteilter Einwilligungen (Art. 7 Abs. 3) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Schreib uns dafür an info@class-y.de. Betrifft deine Anfrage Daten, die wir im Auftrag eines Unternehmens verarbeiten, leiten wir sie an das Unternehmen weiter und unterstützen es bei der Beantwortung.
 
 Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Zuständig für uns ist die Berliner Beauftragte für Datenschutz und Informationsfreiheit, Alt-Moabit 59–61, 10555 Berlin.
 
