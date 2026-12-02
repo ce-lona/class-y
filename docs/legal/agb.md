@@ -1,6 +1,6 @@
 # Allgemeine Geschäftsbedingungen
 
-> **Entwurf, nicht anwaltlich geprüft.** Alle Angaben in eckigen Klammern sind Platzhalter. Stand: Dezember 2026
+> Stand: Dezember 2026
 
 ## § 1 Geltungsbereich
 
@@ -14,7 +14,7 @@
 2. Der genaue Funktionsumfang ergibt sich aus der Leistungsbeschreibung bzw. dem jeweiligen Einzelvertrag zum Zeitpunkt des Vertragsschlusses. Der Anbieter darf die Software weiterentwickeln und verändern, solange die vertraglich vereinbarten Kernfunktionen nicht wesentlich eingeschränkt werden.
 3. class-y ist ein Verwaltungs- und Dokumentationswerkzeug. Es ersetzt keine Lohn- oder Finanzbuchhaltung und keine steuerliche, sozialversicherungsrechtliche oder arbeitsrechtliche Beratung. Insbesondere die Einordnung einer Tätigkeit als freiberuflich, Minijob oder Festanstellung, die Prüfung einer möglichen Scheinselbstständigkeit, die Berechtigung zum Gutschriftverfahren (§ 14 Abs. 2 Satz 5 UStG), etwaige Gebührenabzüge gegenüber Lieferanten und die Richtigkeit der hinterlegten Vergütungen und Daten liegen allein in der Verantwortung des Kunden.
 4. Der Anbieter nimmt keine Gelder des Kunden zur Weiterleitung an Dritte entgegen. Die Auszahlung von Honoraren und Löhnen erfolgt ausschließlich durch den Kunden selbst.
-5. Der Quellcode der Software wird nicht überlassen. [Hinweis: Das Repository steht derzeit unter der AGPL-3.0. Bitte prüfen lassen, wie sich das mit dem kommerziellen Angebot verträgt, und ggf. Lizenz oder diesen Absatz anpassen.]
+5. Der Quellcode der Software wird nicht überlassen.
 
 ## § 3 Vertragsschluss und Zugang
 

@@ -1,7 +1,5 @@
 # Impressum
 
-> **Entwurf, nicht anwaltlich geprüft.**
-
 ## Angaben gemäß § 5 DDG
 
 Jennifer Donath (class-y)

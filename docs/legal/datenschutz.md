@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-> **Entwurf, nicht anwaltlich geprüft.** Alle Angaben in eckigen Klammern sind Platzhalter. Stand: Dezember 2026
+> Stand: Dezember 2026
 
 ## 1. Wer ist verantwortlich?
 
@@ -20,14 +20,12 @@ class-y ist eine Software für Fitness-Unternehmen (z. B. Gyms und Studios), mit
 - **Daten, die ein Unternehmen in class-y über seine Trainer:innen, Kurse und Abrechnungen verwaltet** (z. B. Verträge, Honorare, Bank- und Steuerdaten für Gutschriften, erfasste Kurse, Vertretungen, Belege), verarbeiten wir **im Auftrag dieses Unternehmens** (Auftragsverarbeitung nach Art. 28 DSGVO). Verantwortlich ist dann das jeweilige Unternehmen. Wenn du als Trainer:in Fragen dazu hast oder deine Rechte geltend machen willst, wende dich bitte zuerst an das Unternehmen, das dich eingeladen hat. Wir leiten Anfragen, die uns erreichen, an das Unternehmen weiter.
 - **Für den Betrieb dieser Website, die technische Bereitstellung der App, die Sicherheit der Benutzerkonten und unsere eigene Vertragsbeziehung zu den Kund:innen** sind wir selbst verantwortlich. Das beschreibt diese Datenschutzerklärung.
 
-[Hinweis für die anwaltliche Prüfung: Trainer:innen haben ein Konto, das mit mehreren Unternehmen verbunden sein kann, und pflegen ihre Stammdaten selbst. Bitte prüfen, ob die Stammdaten (Name, Telefon, Adresse, Steuer-/Bankdaten) in eigener Verantwortung von class-y oder im Auftrag des jeweiligen Unternehmens verarbeitet werden, und die Abschnitte 2 und 4 entsprechend anpassen.]
-
 ## 3. Aufruf der Website
 
 Wenn du class-y aufrufst, verarbeitet unser Hosting-Anbieter automatisch technische Daten, die dein Browser übermittelt: IP-Adresse, Datum und Uhrzeit des Abrufs, aufgerufene Adresse, übertragene Datenmenge, Referrer-URL, Browser und Betriebssystem. Diese Daten sind nötig, um die Website auszuliefern und Angriffe zu erkennen und abzuwehren.
 
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).
-- **Speicherdauer:** Server-Logs werden nach [7 Tagen – nach Einrichtung der Hetzner-VM bestätigen] automatisch gelöscht.
+- **Speicherdauer:** Server-Logs werden nach spätestens 7 Tagen automatisch gelöscht.
 
 Wir setzen **keine** Analyse-, Tracking- oder Marketing-Tools ein und binden keine Social-Media-Plugins ein. Schriftarten werden von unserem eigenen Server ausgeliefert, es werden dabei keine Daten an Google übermittelt.
 
@@ -37,7 +35,7 @@ Damit wir technische Fehler schnell erkennen und beheben können, nutzen wir den
 
 Wir haben Sentry so eingestellt, dass möglichst keine personenbezogenen Daten übertragen werden: Es werden keine Nutzer-IDs, Cookies, Formulareingaben oder Anmelde-Tokens gesendet, E-Mail-Adressen werden aus Fehlermeldungen entfernt, und es gibt keine Bildschirmaufzeichnung (Session Replay). Die Daten werden in der EU-Region von Sentry (Frankfurt) gespeichert.
 
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer stabilen, fehlerfreien App). Da nichts auf deinem Gerät gespeichert oder ausgelesen wird, was nicht für den Dienst nötig ist, ist keine Einwilligung nach § 25 TDDDG erforderlich. [Bei der anwaltlichen Prüfung bestätigen lassen.]
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer stabilen, fehlerfreien App). Da nichts auf deinem Gerät gespeichert oder ausgelesen wird, was nicht für den Dienst nötig ist, ist keine Einwilligung nach § 25 TDDDG erforderlich.
 - **Speicherdauer:** Fehlerberichte werden nach 90 Tagen gelöscht.
 
 ## 3b. Prüfung auf geleakte Passwörter
@@ -67,7 +65,7 @@ Ein Konto bei class-y gibt es nur auf Einladung. Eine öffentliche Registrierung
 **Änderungsverlauf (Audit-Log) und Support-Lesezugriff.** Fachliche Änderungen im Unternehmen werden zur Nachvollziehbarkeit in einem Änderungsverlauf gespeichert (wer wann was geändert hat) und nach 24 Monaten automatisch gelöscht. Für den technischen Support können Plattform-Admins eine zeitlich begrenzte, schreibgeschützte Leseansicht („Als Person/Admin ansehen“, maximal 2 Stunden) aktivieren; jeder Zugriff wird im Änderungsverlauf protokolliert.
 
 - **Rechtsgrundlage:** Für die Bereitstellung des Kontos und der Funktionen Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis) bzw., soweit wir im Auftrag eines Unternehmens handeln, die Rechtsgrundlage dieses Unternehmens. Für Sicherheitsprotokolle und den Änderungsverlauf Art. 6 Abs. 1 lit. f DSGVO. Für optionale Push-Benachrichtigungen Art. 6 Abs. 1 lit. a DSGVO.
-- **Speicherdauer:** Solange dein Konto besteht bzw. solange das Unternehmen die Daten benötigt. In class-y stehen Funktionen zur Datenauskunft (Export) und Konto-Löschung zur Verfügung. Wird dein Konto gelöscht, werden dein Profil und die daran hängenden Daten gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten (insbesondere 8 bzw. 10 Jahre für steuerrelevante Abrechnungsbelege) entgegenstehen; das Löschereignis wird im Löschprotokoll dokumentiert. Technische Protokolle unseres Datenbank-Anbieters werden nach einem Tag gelöscht. [Prüfen: Supabase speichert zusätzlich ein Anmelde-Protokoll (`auth.audit_log_entries`) in der Datenbank; ggf. regelmäßig bereinigen und hier eine Frist nennen.]
+- **Speicherdauer:** Solange dein Konto besteht bzw. solange das Unternehmen die Daten benötigt. In class-y stehen Funktionen zur Datenauskunft (Export) und Konto-Löschung zur Verfügung. Wird dein Konto gelöscht, werden dein Profil und die daran hängenden Daten gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten (insbesondere 8 bzw. 10 Jahre für steuerrelevante Abrechnungsbelege) entgegenstehen; das Löschereignis wird im Löschprotokoll dokumentiert. Technische Protokolle unseres Datenbank-Anbieters werden nach einem Tag gelöscht.
 
 ## 5. Kund:innen (Unternehmen)
 
