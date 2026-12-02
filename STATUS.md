@@ -18,8 +18,8 @@ Regeln für alle Agenten:
 - Entscheidungen Jennifer (02.12.): nur Plattform-Admins laden hoch; keine Mail an Firmen-Admins; Kurskoordination sieht keine Verträge; „Entfernen“ = ausblenden (Aufbewahrung), endgültig löschen nur in den ersten 24 h nach Upload (Claude-Empfehlung, Einwand von Jennifer offen).
 - [x] Migration `20261202150000_company_contracts.sql`: Tabelle `company_contracts`, privater Bucket `company-contracts` (PDF, 10 MB, Pfad `<company_id>/<uuid>.pdf`), RLS (Firmen-Admins nur nicht ausgeblendete der eigenen Firma), RPCs `register_/update_company_contract`, `set_company_contract_hidden`, `delete_company_contract` (24 h), Protokoll-Einträge (area `contract`). pgTAP `company_contracts.test.sql` (24 Tests).
 - [x] UI: `lib/companyContracts.ts`, `hooks/useCompanyContracts.ts`, `components/settings/company-contracts.tsx` (Gruppe, Ansicht-Drawer, Upload-/Bearbeiten-Drawer), `document-rows.tsx` (gemeinsame Zeilen), i18n `t.legal.contracts`. Ohne Migration bleibt die Gruppe für Firmen-Admins leer/unsichtbar.
-- [ ] Push + CI (DB-Tests laufen nur in CI).
-- [ ] Prod: `supabase db push --linked` nur mit OK von Jennifer. Danach Verträge bene System / beneFit MS1 hochladen.
+- [x] Push `11d2774`, CI: company_contracts.test.sql grün (rot war nur billing_notifications Test 17 aus e067c61, anderer Thread).
+- [x] Prod: Migration `20261202150000` von Jennifer am 02.12. 15:39 eingespielt (zusammen mit `20261202140000`). Offen: Verträge bene System / beneFit MS1 hochladen, sobald unterschrieben.
 
 ## Abrechnung: Mail nach „Jetzt freigeben“ & Firmen-Mailschalter (2026-12-02)
 
@@ -28,15 +28,15 @@ Regeln für alle Agenten:
 - Geprüfte Mail-Fälle: Neuer Beleg nur, wenn noch offen (Prüfen); Erinnerung nur, wenn noch offen; Storno bekommt keine Mail; korrigierte Gutschrift = neuer offener Beleg → Mail (Prüfen nötig); Korrekturwunsch-Mails an Admins (Aktion für Admins); „Korrekturwunsch abgelehnt“ bleibt vorerst als Antwort auf die Anfrage der Trainer:in (**Jennifer fragen**).
 - [x] (2) Firmen-Schalter in den Einstellungen + E2E (`8f67b82`).
 - [x] (1) Migration `20261202140000_billing_mail_after_approve.sql`: `document_ready` wird wie `review_reminder` als `obsolete` verworfen, wenn der Beleg nicht mehr `open` ist; Rückgabe-Spalten wie `20261201200000_trainer_mail_details`. Edge Function `send-billing-notifications` auf Stand vor `8f67b82` zurück. pgTAP: freigegebener Beleg → keine Mail. tsc/eslint/deno check grün.
-- [ ] Push + CI prüfen.
-- [ ] Prod (nur mit Jennifers OK): `supabase db push --linked`. Kein Function-Deploy nötig (Function entspricht dem deployten Stand vor `8f67b82`).
+- [x] Push + CI grün (`e067c61`, Test-Fix `a0744b2`).
+- [x] Migration auf Prod 02.12. (Jennifer, `supabase db push`), Function unverändert, kein Deploy nötig (`git diff 8f67b82~1 HEAD -- supabase/functions/send-billing-notifications/` leer).
 
 ## Kundenverträge & Anlagen prüfen (2026-12-02)
 
 - Ziel: Finale Verträge in `~/Downloads/` (`Dienstleistungsvertrag_{benesystem,benefit_ms1}` + `AVV_Anlage2_…`, DOCX/PDF vom 02.12. 12:34) auf Widersprüche, Namen, fehlende Anlagen und Abgleich mit App-Stand prüfen. Nur lesen, keine Änderungen an den Verträgen.
 - [x] Gelesen + PDF = DOCX geprüft; alte beneFit-Verträge (`*_ebg.pdf`, `Anlage_Vorauszahlungen_benefit_fw.pdf`) per OCR gelesen.
 - [x] Korrekturliste an Jennifer: `/mnt/project-files/vertraege-check/vertraege-check-2026-12-02.md` (Projektdateien). Kernpunkte: Altverträge laufen mit anderen GmbHs (beneFit erste Betriebsgesellschaft / Fitness & Wellness, als „Kümmele“) inkl. 25.000-€-Vorauszahlung → eigene Aufhebung nötig; AVV erst ab 01.01.2027 obwohl schon jetzt verarbeitet wird; Anlage 3/TOM nennen Hetzner + 2FA, beides noch offen.
-- [ ] Entscheidungen/Korrekturen durch Jennifer.
+- [x] Jennifer (02.12.): keine Änderungen, alle Punkte sind laut ihr geklärt (Hetzner-Umzug, Passwort 8, Hetzner-AVV inzwischen in HANDOFF erledigt). Abgeschlossen.
 
 ## Prototyp: Dokumente-Card „Rechtliches & Verträge“ schöner (2026-12-02)
 
