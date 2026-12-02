@@ -17,6 +17,8 @@ import { useCompanyLegalDocuments } from "@/hooks/useLegalDocuments";
 import type { CompanyLegalDocument } from "@/lib/legalDocuments";
 import { fillTemplate, formatDateDE } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DocIcon, DOC_ROW as ROW, GroupLabel } from "@/components/settings/document-rows";
+import { CompanyContractsGroup } from "@/components/settings/company-contracts";
 import { t } from "@/i18n";
 
 const DOCS = [
@@ -27,29 +29,6 @@ const DOCS = [
 ] as const;
 
 const V = t.legal.versions;
-
-/** Eine Zeile: Icon | Titel + Meta | Status | Aktion. Status und Aktion sind über alle Zeilen bündig. */
-const ROW =
-  "grid w-full grid-cols-[28px_minmax(0,1fr)_auto_28px] items-center gap-x-2.5 px-4 py-2 text-left transition-colors hover:bg-muted/60 sm:grid-cols-[28px_minmax(0,1fr)_104px_28px]";
-
-function DocIcon({ tone, children }: { tone: "neutral" | "open" | "accepted"; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "flex size-7 items-center justify-center rounded-md [&_svg]:size-3.5",
-        tone === "neutral" && "bg-muted text-muted-foreground",
-        tone === "open" && "bg-warning-bg text-warning",
-        tone === "accepted" && "bg-success/15 text-success",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function GroupLabel({ children }: { children: React.ReactNode }) {
-  return <h3 className="px-4 pt-2 pb-1 text-xs font-bold text-muted-foreground">{children}</h3>;
-}
 
 /**
  * Einstellungen › Firma (und Plattform › Einstellungen): Card „Dokumente“ mit den aktuellen
@@ -63,11 +42,17 @@ export function CompanyLegalCard({
   companyName,
   canAccept = false,
   platform = false,
+  showContracts = false,
+  canManageContracts = false,
 }: {
   companyId?: string;
   companyName?: string;
   canAccept?: boolean;
   platform?: boolean;
+  /** Gruppe „Verträge“ zeigen (Firmen- und Plattform-Admins, nicht Kurskoordination). */
+  showContracts?: boolean;
+  /** Plattform-Admin: Verträge hochladen, bearbeiten, ausblenden, löschen. */
+  canManageContracts?: boolean;
 }) {
   const { data: versionedDocs = [] } = useCompanyLegalDocuments(companyId, !platform && Boolean(companyId));
   const [openDoc, setOpenDoc] = useState<CompanyLegalDocument | null>(null);
@@ -76,7 +61,9 @@ export function CompanyLegalCard({
   const title = platform ? t.legal.platformCardTitle : t.legal.companyCardTitle;
   const hint = platform
     ? t.legal.platformCardHint
-    : fillTemplate(t.legal.companyCardHint, { company: companyName ?? "" });
+    : fillTemplate(showContracts ? t.legal.companyCardHintContracts : t.legal.companyCardHint, {
+        company: companyName ?? "",
+      });
 
   const isPending = (d: CompanyLegalDocument) => d.requires_acceptance && !d.acceptance && !d.superseded_at;
   const pending = versionedDocs.filter(isPending);
@@ -125,6 +112,14 @@ export function CompanyLegalCard({
               {V.reviewAction}
             </button>
           </div>
+        )}
+
+        {!platform && showContracts && companyId && (
+          <CompanyContractsGroup
+            companyId={companyId}
+            companyName={companyName ?? ""}
+            canManage={canManageContracts}
+          />
         )}
 
         <GroupLabel>{t.legal.groupTexts}</GroupLabel>

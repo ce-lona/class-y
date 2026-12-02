@@ -178,6 +178,8 @@ function SettingsContent() {
                   companyId={company.id}
                   companyName={company.name}
                   canAccept={company.role === "company_admin"}
+                  showContracts={company.role === "company_admin"}
+                  canManageContracts={Boolean(isPlatformAdmin)}
                 />
               </div>
             </div>
