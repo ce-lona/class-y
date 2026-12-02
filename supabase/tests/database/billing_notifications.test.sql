@@ -233,8 +233,10 @@ create temp table tmp_pending as select * from billing_pending_notifications(0);
 grant all on tmp_pending to service_role;
 set local role service_role;
 insert into tmp_pending select * from billing_pending_notifications(50);
-select is((select count(*) from tmp_pending), 5::bigint,
-  'service_role holt alle 5 ausstehenden Mails ab (1 offener Beleg, 3 Korrekturwünsche, 1 Erinnerung)');
+-- Beleg-Mails entfallen beide: Marcos Nachweis ist freigegeben, Sabines Gutschrift steht schon auf
+-- Korrekturwunsch (sie hat bereits reagiert) – keine anstehende Aktion.
+select is((select count(*) from tmp_pending), 4::bigint,
+  'service_role holt alle 4 ausstehenden Mails ab (3 Korrekturwünsche, 1 Erinnerung; keine Beleg-Mail ohne offene Prüfung)');
 select is(
   (select comment_body || ' / ' || trainer_name || ' / ' || document_number
    from tmp_pending where kind = 'correction_request' and recipient_email = 'admin@notify.test'),
