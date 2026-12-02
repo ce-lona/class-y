@@ -12,6 +12,14 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Prototyp: Dokumente-Card „Rechtliches & Verträge“ schöner (2026-12-02)
+
+- Ziel: Die neue Card unter `Einstellungen › Firma` (`components/settings/company-legal-card.tsx`) übersichtlicher
+  gestalten: Rechtstexte, (später) unterschriebene Verträge und versionierte Nachträge mit Status, Fassung, Aktionen.
+- Vorgehen: erst Prototyp `design/prototypes/dokumente-card.html` (+ Artifact), App-Änderung erst nach Jennifers OK.
+- [ ] Prototyp mit Varianten bauen und in `design/prototypes/README.md` + HANDOFF-Tabelle eintragen.
+- [ ] Jennifers Entscheidung abwarten, dann umsetzen.
+
 ## Vorschau-/Auge-Icon durch PDF-Dokument-Icon ersetzen (2026-12-02)
 
 - Ziel: Bei allen Dokument-/PDF-Vorschauen (Knopf „Ansehen“ neben „PDF“ bei Gutschriften, Belegen,
@@ -29,6 +37,8 @@ Regeln für alle Agenten:
   `can_read_legal_documents(uuid)` (nur `authenticated`), beide Lese-Policies nutzen sie. Prod-Einspielen wartet auf Jennifer.
   Danach Test 18 (fremder Admin nimmt fremden Nachtrag an) angepasst: Die Policy versteckt den Nachtrag jetzt korrekt,
   der Test holt die Dokument-ID deshalb vor dem Login (`4e3bb5a` + Folge-Commit).
+  pgTAP damit grün (Lauf 46808790432). Letzter roter E2E-Test `help.spec.ts`: Die Bestätigung „… entfernen? Ja“ der
+  Support-Empfänger lief in der 3-Spalten-Ansicht unter die neue Karte „Rechtliches & Verträge“. Zeile bricht jetzt um.
 
 ## E-Rechnungen nach ZUGFeRD 2.3 / EN 16931 (2026-12-01)
 

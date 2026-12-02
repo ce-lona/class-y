@@ -100,10 +100,11 @@ export function SupportRecipientsCard() {
         <ul aria-label={R.title}>
           {list.map((r) => (
             <li key={r} className={rowClass}>
-              <span className="min-w-0 truncate font-mono text-[13px]">{r}</span>
+              {confirming !== r && <span className="min-w-0 truncate font-mono text-[13px]">{r}</span>}
               {confirming === r ? (
-                <span className="flex shrink-0 items-center gap-2 text-[13px] text-destructive">
-                  <span>{R.confirmRemove.replace("{email}", r)}</span>
+                // Bestätigung nennt die Adresse selbst und bricht um, statt in die Nachbarspalte zu laufen.
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-[13px] text-destructive">
+                  <span className="min-w-0 break-all">{R.confirmRemove.replace("{email}", r)}</span>
                   <button
                     type="button"
                     className="font-bold hover:underline"
