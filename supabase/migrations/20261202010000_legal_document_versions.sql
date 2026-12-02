@@ -43,15 +43,30 @@ create index legal_document_versions_active_idx
 
 alter table legal_document_versions enable row level security;
 
+-- Lese-Prüfung für die RLS-Policies. effective_user_id() und acts_as_platform_admin() sind bewusst
+-- nicht direkt für authenticated ausführbar (Migrationen 20261201010000/20261201113000); Policies
+-- rufen sie deshalb nur über diese security-definer-Funktion auf.
+-- p_company_id null = globales Dokument (AGB/AVV): lesbar für Plattform-Admins und alle Firmen-Admins.
+create or replace function can_read_legal_documents(p_company_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select acts_as_platform_admin()
+    or (p_company_id is not null and is_company_admin(p_company_id))
+    or (p_company_id is null and exists (
+      select 1 from company_admins ca where ca.user_id = effective_user_id()
+    ));
+$$;
+
+revoke all on function can_read_legal_documents(uuid) from public, anon;
+grant execute on function can_read_legal_documents(uuid) to authenticated;
+
 create policy "legal_document_versions: plattform und firmen-admins lesen"
   on legal_document_versions for select
-  using (
-    acts_as_platform_admin()
-    or (company_id is not null and is_company_admin(company_id))
-    or (company_id is null and exists (
-      select 1 from company_admins ca where ca.user_id = effective_user_id()
-    ))
-  );
+  using (can_read_legal_documents(company_id));
 
 grant select on legal_document_versions to authenticated;
 
@@ -78,7 +93,7 @@ alter table company_legal_acceptances enable row level security;
 
 create policy "company_legal_acceptances: plattform und firmen-admins lesen"
   on company_legal_acceptances for select
-  using (acts_as_platform_admin() or is_company_admin(company_id));
+  using (can_read_legal_documents(company_id));
 
 grant select on company_legal_acceptances to authenticated;
 

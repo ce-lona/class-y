@@ -20,7 +20,13 @@ Regeln für alle Agenten:
   ansehen“ (`components/app-shell/view-as-bar.tsx`), Vertretungen aus-/einblenden (`app/(trainer)/courses/page.tsx`,
   `components/overview/trainer-home-mobile.tsx`), Kursplan „Vorschau & veröffentlichen“ (`components/course-plan-editor.tsx`).
 - [x] Icons ersetzt (Gutschriften/Belege 2×, Abrechnungs-Export, class-y-Rechnungen, Beleg-Vorschau Einstellungen, `PreviewFrame`), tsc/eslint grün. E2E selektiert per `data-testid="pdf-preview"`, keine Anpassung nötig.
-- [ ] Commit + Push, CI grün.
+- [x] Commit `bfa6d28` gepusht.
+- [ ] CI grün (war schon seit `06b9b28` rot, siehe nächster Punkt).
+- Rote CI (pgTAP `legal_document_versions.test.sql`: „permission denied for function effective_user_id“):
+  RLS-Policies in `20261202010000_legal_document_versions.sql` riefen `effective_user_id()` und
+  `acts_as_platform_admin()` direkt als `authenticated` auf, beide sind bewusst gesperrt. Fix direkt in der
+  Migration (nicht auf Prod, per `supabase migration list --linked` geprüft): neue security-definer-Funktion
+  `can_read_legal_documents(uuid)` (nur `authenticated`), beide Lese-Policies nutzen sie. Prod-Einspielen wartet auf Jennifer.
 
 ## E-Rechnungen nach ZUGFeRD 2.3 / EN 16931 (2026-12-01)
 
