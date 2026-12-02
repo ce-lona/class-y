@@ -3,7 +3,7 @@
 begin;
 -- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
 set local class_y.allow_future_completed = 'on';
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -233,6 +233,11 @@ select is(
   'Der Kurs am 9. fehlt. / Sabine Muster / ' || (select number from billing_documents where id = pg_temp.id('gs_sabine')),
   'Korrektur-Mail enthält Kommentar, Name und Nummer'
 );
+select is(
+  (select count(*) from tmp_pending t join billing_documents d on d.id = t.document_id
+   where t.document_status = d.status::text),
+  6::bigint,
+  'Jede abgeholte Mail enthält den aktuellen Beleg-Status (für „Jetzt freigeben“)');
 select is((select count(*) from billing_pending_notifications(50)), 0::bigint,
   'Reservierte Mails werden nicht doppelt abgeholt');
 

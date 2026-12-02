@@ -12,6 +12,7 @@ import {
   FileText,
   Hourglass,
   Layers,
+  Mail,
   MessageSquare,
   Pencil,
   Repeat,
@@ -651,6 +652,34 @@ function CreditColumn({
         <section data-testid="billing-mails">
           <SectionLabel>{T.sectionMails}</SectionLabel>
           <div className="rounded-xl border border-border bg-card">
+            <Row
+              icon={Mail}
+              title={T.readyMailTitle}
+              desc={T.readyMailDesc}
+              control={
+                <Toggle
+                  checked={settings.notify_document_ready}
+                  label={T.readyMailTitle}
+                  disabled={!canEdit || save.isPending}
+                  testId="billing-ready-mail-toggle"
+                  onChange={(next) => void patch({ notify_document_ready: next })}
+                />
+              }
+            />
+            <Row
+              icon={Hourglass}
+              title={T.reminderMailTitle}
+              desc={T.reminderMailDesc}
+              control={
+                <Toggle
+                  checked={settings.notify_review_reminder}
+                  label={T.reminderMailTitle}
+                  disabled={!canEdit || save.isPending}
+                  testId="billing-reminder-mail-toggle"
+                  onChange={(next) => void patch({ notify_review_reminder: next })}
+                />
+              }
+            />
             <Row
               icon={MessageSquare}
               title={T.correctionTitle}

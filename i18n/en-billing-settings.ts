@@ -35,10 +35,14 @@ export const billingSettingsEn: Messages["billingSettings"] = {
   statementsDialogConfirm: "Turn on",
 
   sectionMails: "Emails",
+  readyMailTitle: "New documents to trainers",
+  readyMailDesc: "Email as soon as a credit note or statement is created",
+  reminderMailTitle: "Reminder on the last review day",
+  reminderMailDesc: "Email to trainers who have not reviewed yet",
   correctionTitle: "Correction requests and comments",
   mailTo: "Email to",
   mailCoordinators: "Studio coordinators",
-  mailsNote: "Trainers set emails about new documents and reminders in their own profile.",
+  mailsNote: "Trainers can also turn off emails about new documents and reminders in their own profile.",
 
   sectionExtras: "Additional lines",
   adminsOnly: "company admins only",

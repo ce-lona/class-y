@@ -37,10 +37,14 @@ export const billingSettingsDe = {
 
   // E-Mails
   sectionMails: "E-Mails",
+  readyMailTitle: "Neue Belege an Trainer:innen",
+  readyMailDesc: "Mail, sobald eine Gutschrift oder ein Nachweis erstellt ist",
+  reminderMailTitle: "Erinnerung am letzten Prüftag",
+  reminderMailDesc: "Mail an Trainer:innen, die noch nicht geprüft haben",
   correctionTitle: "Korrekturwünsche und Kommentare",
   mailTo: "Mail an",
   mailCoordinators: "Koordinator:innen des Studios",
-  mailsNote: "Mails zu neuen Belegen und Erinnerungen stellen Trainer:innen in ihrem Profil selbst ein.",
+  mailsNote: "Trainer:innen können Mails zu neuen Belegen und Erinnerungen zusätzlich in ihrem Profil abschalten.",
 
   // Zusätzliche Zeilen
   sectionExtras: "Zusätzliche Zeilen",

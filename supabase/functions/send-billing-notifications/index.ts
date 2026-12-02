@@ -70,6 +70,8 @@ interface PendingNotification {
   studio_count: number | null;
   company_logo_path: string | null;
   company_address: string | null;
+  /** Aktueller Beleg-Status beim Versand (z. B. "approved" nach „Jetzt freigeben“). */
+  document_status: string | null;
 }
 
 interface Mail {
@@ -144,14 +146,16 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
     footer: footer(n),
     footerLinks: trainerFooterLinks,
   };
-  const deadline = n.review_due
+  // Schon freigegeben (z. B. per „Jetzt freigeben“ vor dem Versand): keine Prüf-Aufforderung, keine Frist.
+  const alreadyApproved = n.kind === "document_ready" && n.document_status === "approved";
+  const deadline = n.review_due && !alreadyApproved
     ? { strong: `Bitte prüfen bis ${formatDateLong(n.review_due)}.`, text: "" }
     : null;
 
   if (n.kind === "document_ready" && n.document_kind === "statement") {
     const version = n.document_version > 1 ? ` (Version ${n.document_version})` : "";
     return {
-      subject: n.review_due
+      subject: deadline && n.review_due
         ? `Tätigkeitsnachweis ${month}${version} – bitte bis ${formatDayMonth(n.review_due)} prüfen`
         : `Neuer Tätigkeitsnachweis für ${month}${version}`,
       content: {
@@ -160,15 +164,19 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
         eyebrow: "Neuer Tätigkeitsnachweis",
         title: `${hello(n.recipient_name)}dein Tätigkeitsnachweis für ${month} ist da`,
         paragraphs: [
-          `${company} hat deinen Tätigkeitsnachweis für ${month}${version} bereitgestellt. Schau ihn dir bitte an und melde dich, wenn etwas nicht stimmt.`,
+          alreadyApproved
+            ? `${company} hat deinen Tätigkeitsnachweis für ${month}${version} bereitgestellt und bereits freigegeben. Du musst nichts weiter tun.`
+            : `${company} hat deinen Tätigkeitsnachweis für ${month}${version} bereitgestellt. Schau ihn dir bitte an und melde dich, wenn etwas nicht stimmt.`,
         ],
         facts: { heading: "Dein Nachweis", rows: courseFacts(n) },
         notice: deadline && { ...deadline, text: "Ohne Rückmeldung gilt er danach automatisch als freigegeben." },
         buttons: [
-          { label: "Nachweis prüfen", url: billingUrl },
+          { label: alreadyApproved ? "Nachweis ansehen" : "Nachweis prüfen", url: billingUrl },
           { label: "PDF ansehen", url: pdfUrl, primary: false },
         ],
-        afterButtons: `Stimmt etwas nicht? Öffne den Nachweis und tippe auf „Korrektur anfordern“. ${company} bekommt deine Nachricht direkt.`,
+        afterButtons: alreadyApproved
+          ? `Stimmt trotzdem etwas nicht? Öffne den Nachweis und tippe auf „Korrektur anfordern“. ${company} bekommt deine Nachricht direkt.`
+          : `Stimmt etwas nicht? Öffne den Nachweis und tippe auf „Korrektur anfordern“. ${company} bekommt deine Nachricht direkt.`,
       },
     };
   }
@@ -177,24 +185,28 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
     const replaces = n.replaces_number ? ` Sie ersetzt die Gutschrift Nr. ${oneLine(n.replaces_number, 40)}.` : "";
     const rows = courseFacts(n);
     return {
-      subject: n.review_due
+      subject: deadline && n.review_due
         ? `Gutschrift ${month} – bitte bis ${formatDayMonth(n.review_due)} prüfen`
-        : `Neue Gutschrift für ${month}`,
+        : alreadyApproved
+          ? `Neue Gutschrift für ${month} (freigegeben)`
+          : `Neue Gutschrift für ${month}`,
       content: {
         ...base,
         preheader: `${company} hat dir die Gutschrift für ${month} ausgestellt.`,
         eyebrow: "Neue Gutschrift",
         title: `${hello(n.recipient_name)}deine Gutschrift für ${month} ist da`,
         paragraphs: [
-          `${company} hat dir die Gutschrift für deine Kurse im ${month} ausgestellt.${replaces} Schau sie dir bitte an und gib sie frei oder melde dich, wenn etwas nicht stimmt.`,
+          alreadyApproved
+            ? `${company} hat dir die Gutschrift für deine Kurse im ${month} ausgestellt und bereits freigegeben.${replaces} Du musst nichts weiter tun.`
+            : `${company} hat dir die Gutschrift für deine Kurse im ${month} ausgestellt.${replaces} Schau sie dir bitte an und gib sie frei oder melde dich, wenn etwas nicht stimmt.`,
         ],
         facts: { heading: "Deine Gutschrift", rows },
         notice: deadline && { ...deadline, text: "Ohne Rückmeldung gilt die Gutschrift danach automatisch als freigegeben." },
         buttons: [
-          { label: "Gutschrift prüfen", url: billingUrl },
+          { label: alreadyApproved ? "Gutschrift ansehen" : "Gutschrift prüfen", url: billingUrl },
           { label: "PDF ansehen", url: pdfUrl, primary: false },
         ],
-        afterButtons: `Stimmt etwas nicht, zum Beispiel ein fehlender Kurs? Öffne die Gutschrift und tippe auf „Korrektur anfordern“. ${company} bekommt deine Nachricht direkt.`,
+        afterButtons: `Stimmt ${alreadyApproved ? "trotzdem " : ""}etwas nicht, zum Beispiel ein fehlender Kurs? Öffne die Gutschrift und tippe auf „Korrektur anfordern“. ${company} bekommt deine Nachricht direkt.`,
       },
     };
   }

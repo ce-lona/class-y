@@ -1,19 +1,28 @@
 import { test, expect } from "@playwright/test";
 import { ensureAdminHasCompany, loginAsPlatformAdmin } from "./helpers";
 
-// E-Mail-Benachrichtigungen zu Gutschriften: Korrekturwünsche company-weit (Einstellungen →
-// Abrechnung, mit Auswahl der Empfänger:innen), Mails zu neuen Belegen und Erinnerungen persönlich
-// (Profil → Benachrichtigungen). Der Versand selbst ist per pgTAP getestet.
+// E-Mail-Benachrichtigungen zu Gutschriften: Firmen-Schalter in Einstellungen → Abrechnung (neue
+// Belege, Erinnerung, Korrekturwünsche mit Auswahl der Empfänger:innen), Mails zu neuen Belegen und
+// Erinnerungen zusätzlich persönlich (Profil → Benachrichtigungen). Der Versand selbst ist per pgTAP getestet.
 
-test("Korrekturwunsch-Mails in den Einstellungen: Schalter und Empfänger:innen", async ({ page }) => {
+test("Abrechnungs-Mails in den Einstellungen: Schalter und Empfänger:innen", async ({ page }) => {
   await loginAsPlatformAdmin(page);
   await ensureAdminHasCompany(page);
 
   await page.goto("/settings?section=billing");
   const mails = page.getByTestId("billing-mails");
   await expect(mails.getByRole("heading", { name: "E-Mails" })).toBeVisible();
-  // Mails zu neuen Belegen und Erinnerungen gibt es hier nicht mehr (nur im Profil).
-  await expect(page.getByText("Erinnerung am letzten Prüftag")).toHaveCount(0);
+  // Firmen-Schalter für Mails an Trainer:innen (zusätzlich persönlich im Profil abschaltbar).
+  await expect(mails.getByRole("switch", { name: "Neue Belege an Trainer:innen" })).toHaveAttribute("aria-checked", "true");
+  const reminder = mails.getByRole("switch", { name: "Erinnerung am letzten Prüftag" });
+  await expect(reminder).toHaveAttribute("aria-checked", "true");
+  await reminder.click();
+  await expect(reminder).toHaveAttribute("aria-checked", "false");
+  await page.reload();
+  const reminderAfterReload = page.getByTestId("billing-mails").getByRole("switch", { name: "Erinnerung am letzten Prüftag" });
+  await expect(reminderAfterReload).toHaveAttribute("aria-checked", "false");
+  await reminderAfterReload.click();
+  await expect(reminderAfterReload).toHaveAttribute("aria-checked", "true");
 
   const toggle = mails.getByRole("switch", { name: "Korrekturwünsche und Kommentare" });
   const coordinators = mails.getByRole("button", { name: "Koordinator:innen des Studios" });

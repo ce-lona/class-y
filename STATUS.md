@@ -19,6 +19,20 @@ Regeln für alle Agenten:
 - [ ] Jennifers Entscheidungen: nur Plattform-Admin lädt hoch? Mail standardmäßig an? Entfernen = endgültig löschen? Kurskoordination ohne Verträge?
 - [ ] Danach umsetzen: Migration (Tabelle `company_contracts` + Bucket `company-contracts` + RLS + Audit-Log), Hook, Card-Gruppe, Upload-Drawer, i18n, pgTAP + E2E. Prod-Migration nur mit OK.
 
+## Abrechnung: Mail nach „Jetzt freigeben“ & Firmen-Mailschalter (2026-12-02)
+
+- Ziel: (1) Gibt ein Admin eine Gutschrift per „Jetzt freigeben“ frei, bevor die Mail „Neue Gutschrift – bitte prüfen“ raus ist, bekommt die Trainer:in keine Prüf-Aufforderung mit Frist mehr, sondern „Neue Gutschrift (freigegeben) – du musst nichts weiter tun“. (2) Firmen-Schalter „Neue Belege an Trainer:innen“ und „Erinnerung am letzten Prüftag“ wieder in Einstellungen › Abrechnung › E-Mails (DB-Spalten `notify_document_ready`/`notify_review_reminder` gab es schon).
+- [x] Migration `20261202140000_billing_mail_after_approve.sql` (`billing_pending_notifications` liefert zusätzlich `document_status`), Edge Function `send-billing-notifications` (Variante „bereits freigegeben“), pgTAP + E2E angepasst, tsc/eslint grün.
+- [ ] Push + CI prüfen.
+- [ ] Prod (nur mit Jennifers OK): `supabase db push --linked` + `supabase functions deploy send-billing-notifications`. Reihenfolge egal, beides abwärtskompatibel.
+
+## Kundenverträge & Anlagen prüfen (2026-12-02)
+
+- Ziel: Finale Verträge in `~/Downloads/` (`Dienstleistungsvertrag_{benesystem,benefit_ms1}` + `AVV_Anlage2_…`, DOCX/PDF vom 02.12. 12:34) auf Widersprüche, Namen, fehlende Anlagen und Abgleich mit App-Stand prüfen. Nur lesen, keine Änderungen an den Verträgen.
+- [x] Gelesen + PDF = DOCX geprüft; alte beneFit-Verträge (`*_ebg.pdf`, `Anlage_Vorauszahlungen_benefit_fw.pdf`) per OCR gelesen.
+- [x] Korrekturliste an Jennifer: `/mnt/project-files/vertraege-check/vertraege-check-2026-12-02.md` (Projektdateien). Kernpunkte: Altverträge laufen mit anderen GmbHs (beneFit erste Betriebsgesellschaft / Fitness & Wellness, als „Kümmele“) inkl. 25.000-€-Vorauszahlung → eigene Aufhebung nötig; AVV erst ab 01.01.2027 obwohl schon jetzt verarbeitet wird; Anlage 3/TOM nennen Hetzner + 2FA, beides noch offen.
+- [ ] Entscheidungen/Korrekturen durch Jennifer.
+
 ## Prototyp: Dokumente-Card „Rechtliches & Verträge“ schöner (2026-12-02)
 
 - Ziel: Die neue Card unter `Einstellungen › Firma` (`components/settings/company-legal-card.tsx`) übersichtlicher
@@ -28,7 +42,7 @@ Regeln für alle Agenten:
 - [x] Jennifer (02.12.): Variante A, Name „Dokumente“. Sichtbarkeit bleibt nur Firmen- & Plattform-Admins (Tab „Firma“ fehlt für Kurskoordination, RLS `can_read_legal_documents`), annehmen nur Firmen-Admin.
 - [x] Umgesetzt: `company-legal-card.tsx` (Hinweis „x Nachtrag zu prüfen“ oben, Gruppen Rechtstexte/Nachträge, bündige Spalten Status + PDF, abgelöste Fassungen eingeklappt), Status „Offen“ → „Zu prüfen“, PDF-Knopf öffnet Rechtstext mit `?print=1` (Druckdialog, `legal-print-button.tsx`). tsc/eslint grün.
 - [ ] Gruppe „Verträge“ (unterschriebene PDFs, privater Bucket) kommt erst mit der Vertragsablage ab Januar.
-- [ ] Push + CI prüfen.
+- [x] Gepusht als `d327173`, CI grün, live auf class-y.de (Vercel-Auto-Deploy, geprüft 02.12.).
 
 ## Vorschau-/Auge-Icon durch PDF-Dokument-Icon ersetzen (2026-12-02)
 
