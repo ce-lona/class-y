@@ -37,7 +37,7 @@ Regeln für alle Agenten:
 
 - Ziel: (1) Keine Mail „Neue Gutschrift/Neuer Tätigkeitsnachweis“, wenn der Beleg beim Versand schon freigegeben ist (z. B. per „Jetzt freigeben“). (2) Firmen-Schalter „Neue Belege an Trainer:innen“ und „Erinnerung am letzten Prüftag“ wieder in Einstellungen › Abrechnung › E-Mails (DB-Spalten `notify_document_ready`/`notify_review_reminder` gab es schon).
 - **Regel (Jennifer, 02.12.): Keine Mail an Trainer:innen, wenn keine Aktion ansteht.** Die Variante „Neue Gutschrift (freigegeben)“ aus `8f67b82` ist wieder entfernt.
-- Geprüfte Mail-Fälle: Neuer Beleg nur, wenn noch offen (Prüfen); Erinnerung nur, wenn noch offen; Storno bekommt keine Mail; korrigierte Gutschrift = neuer offener Beleg → Mail (Prüfen nötig); Korrekturwunsch-Mails an Admins (Aktion für Admins); „Korrekturwunsch abgelehnt“ bleibt vorerst als Antwort auf die Anfrage der Trainer:in (**Jennifer fragen**).
+- Geprüfte Mail-Fälle: Neuer Beleg nur, wenn noch offen (Prüfen); Erinnerung nur, wenn noch offen; Storno bekommt keine Mail; korrigierte Gutschrift = neuer offener Beleg → Mail (Prüfen nötig); Korrekturwunsch-Mails an Admins (Aktion für Admins); Entschieden (Jennifer, 02.12.): Mail „Korrekturwunsch abgelehnt“ bleibt.
 - [x] (2) Firmen-Schalter in den Einstellungen + E2E (`8f67b82`).
 - [x] (1) Migration `20261202140000_billing_mail_after_approve.sql`: `document_ready` wird wie `review_reminder` als `obsolete` verworfen, wenn der Beleg nicht mehr `open` ist; Rückgabe-Spalten wie `20261201200000_trainer_mail_details`. Edge Function `send-billing-notifications` auf Stand vor `8f67b82` zurück. pgTAP: freigegebener Beleg → keine Mail. tsc/eslint/deno check grün.
 - [x] Push + CI grün (`e067c61`, Test-Fix `a0744b2`).
