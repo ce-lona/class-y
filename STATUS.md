@@ -18,7 +18,10 @@ Regeln für alle Agenten:
   gestalten: Rechtstexte, (später) unterschriebene Verträge und versionierte Nachträge mit Status, Fassung, Aktionen.
 - Vorgehen: erst Prototyp `design/prototypes/dokumente-card.html` (+ Artifact), App-Änderung erst nach Jennifers OK.
 - [x] Prototyp `design/prototypes/dokumente-card.html` gebaut (A gruppiert = Vorschlag, B eine Liste, C Blätter, „Heute“ zum Vergleich; Fälle, Rolle, Annahme-Panel), in README + HANDOFF eingetragen.
-- [ ] Jennifers Entscheidung abwarten, dann umsetzen.
+- [x] Jennifer (02.12.): Variante A, Name „Dokumente“. Sichtbarkeit bleibt nur Firmen- & Plattform-Admins (Tab „Firma“ fehlt für Kurskoordination, RLS `can_read_legal_documents`), annehmen nur Firmen-Admin.
+- [x] Umgesetzt: `company-legal-card.tsx` (Hinweis „x Nachtrag zu prüfen“ oben, Gruppen Rechtstexte/Nachträge, bündige Spalten Status + PDF, abgelöste Fassungen eingeklappt), Status „Offen“ → „Zu prüfen“, PDF-Knopf öffnet Rechtstext mit `?print=1` (Druckdialog, `legal-print-button.tsx`). tsc/eslint grün.
+- [ ] Gruppe „Verträge“ (unterschriebene PDFs, privater Bucket) kommt erst mit der Vertragsablage ab Januar.
+- [ ] Push + CI prüfen.
 
 ## Vorschau-/Auge-Icon durch PDF-Dokument-Icon ersetzen (2026-12-02)
 
@@ -54,7 +57,7 @@ Regeln für alle Agenten:
 - [x] Automatisierte Validierung (`scripts/validate-zugferd.mjs` / `npm run validate:zugferd`: 12/12 Prüffälle inkl. Determinismus & `pdf.js`-Check grün), CI-Job `zugferd-validation` mit Mustangproject CLI 2.26.0 (PDF/A-3b + EN 16931 Schematron) in `.github/workflows/ci.yml` & Playwright-E2E-Prüfung in `e2e/credit-notes.spec.ts`. `tsc --noEmit` & `eslint` lokal grün.
 - [x] Commit `4d0f54b` gepusht & CI #46775411354 ausgewertet: PDF/A-3b (veraPDF) 10/10 konform, pgTAP & `e2e/credit-notes.spec.ts` & Docker Build grün (einziger roter Test war `e2e/help.spec.ts` wegen `company-legal-card` aus Commit `a1e21c5`). Zwei Mustang-Funde behoben (`BR-CO-26` Seller-ID-Fallback für Alt-Snapshots/Kleinunternehmer ohne `supplier_number`/`vat_id`, sowie Leistungsdatum `period_to` in `ApplicableHeaderTradeDelivery` gegen Warnung `PEPPOL-EN16931-R008`) und CI-Check verschärft.
 - [x] Zweitprüfung über unabhängigen Online-Validator **portinvoice.com** (Mustang 2.26.0 + Valitool 3.26.7) für alle 5 Kern-Muster (`01` 19 % + Logo, `02` Kleinunternehmer, `03` Abzug + Provision + Koordination, `05` Storno `261`, `10` Alt-Snapshot): **5/5 FULLY_VALID**, 0 Fehler, 0 Warnungen bei allen Belegen mit Firmen-Pflichtangaben.
-- [ ] Fix-Commit pushen & Migration `20261202001000` mit OK von jd per `supabase db push --linked` auf Prod einspielen.
+- [x] Fix-Commit `08fb122` gepusht & Migration `20261202001000_billing_snapshot_einvoice_fields.sql` am 02.12. per `supabase db push --linked` erfolgreich auf Prod eingespielt.
 
 ## Rote CI auf main reparieren (2026-12-01)
 
