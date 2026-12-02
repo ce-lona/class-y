@@ -1,0 +1,98 @@
+name: Hetzner Availability Check
+
+on:
+  schedule:
+    # Stündlich prüfen, ob günstige Cost-Optimized-Tarife (CX22/CX23/CAX11) in DE wieder frei sind.
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check CX22/CX23/CAX11 in nbg1 & fsn1
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || vars.HETZNER_AVAILABILITY_CHECK_ENABLED == 'true'
+    steps:
+      - name: Query Hetzner Cloud API for German datacenters
+        id: hcloud
+        env:
+          HCLOUD_READ_TOKEN: ${{ secrets.HCLOUD_READ_TOKEN }}
+        run: |
+          if [ -z "$HCLOUD_READ_TOKEN" ]; then
+            echo "HCLOUD_READ_TOKEN Secret fehlt — Check übersprungen."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          token = os.environ["HCLOUD_READ_TOKEN"]
+          headers = {"Authorization": f"Bearer {token}"}
+
+          def get(path):
+              req = urllib.request.Request(f"https://api.hetzner.cloud/v1/{path}", headers=headers)
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  return json.loads(resp.read().decode())
+
+          server_types = {st["id"]: st for st in get("server_types?per_page=100")["server_types"]}
+          datacenters = get("datacenters?per_page=50")["datacenters"]
+
+          targets = {"cx22", "cx23", "cax11"}
+          german_locs = {"nbg1", "fsn1"}
+          found = []
+
+          for dc in datacenters:
+              loc = dc["location"]["name"]
+              if loc not in german_locs:
+                  continue
+              avail_ids = set(dc["server_types"]["available"])
+              for st_id in avail_ids:
+                  st = server_types.get(st_id)
+                  if st and st["name"].lower() in targets:
+                      price = next(
+                          (p["price_monthly"]["gross"] for p in st.get("prices", []) if p["location"] == loc),
+                          "?",
+                      )
+                      found.append(
+                          f"- **{st['name']}** ({st['cores']} vCPU, {st['memory']} GB RAM, {st['disk']} GB SSD, {st['architecture']}) "
+                          f"in **{loc}** (`{dc['name']}`): ca. **{price} €/Monat** brutto (+ IPv4)"
+                      )
+
+          out_path = os.environ["GITHUB_OUTPUT"]
+          summary_path = os.environ["GITHUB_STEP_SUMMARY"]
+
+          if found:
+              lines = "\n".join(sorted(set(found)))
+              print("VERFÜGBAR:\n" + lines)
+              with open(out_path, "a") as f:
+                  f.write("available=true\n")
+                  f.write("details<<EOF\n" + lines + "\nEOF\n")
+              with open(summary_path, "a") as f:
+                  f.write("## Hetzner Cost-Optimized verfügbar!\n\n" + lines + "\n")
+          else:
+              print("Aktuell keine CX22/CX23/CAX11-Instanzen in nbg1 oder fsn1 verfügbar.")
+              with open(out_path, "a") as f:
+                  f.write("available=false\n")
+              with open(summary_path, "a") as f:
+                  f.write("Aktuell weiterhin keine CX22/CX23/CAX11-Instanzen in `nbg1`/`fsn1` verfügbar.\n")
+          PY
+
+      - name: Notify via GitHub Issue (once, no spam)
+        if: steps.hcloud.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DETAILS: ${{ steps.hcloud.outputs.details }}
+        run: |
+          TITLE="[Hetzner] Cost-Optimized (CX23/CAX11) in Deutschland wieder verfügbar"
+          EXISTING=$(gh issue list -R "${GITHUB_REPOSITORY}" --state open --search "${TITLE} in:title" --json number --jq 'length')
+          if [ "$EXISTING" -gt 0 ]; then
+            echo "Offenes Benachrichtigungs-Issue existiert bereits — kein Duplikat angelegt."
+            exit 0
+          fi
+          gh issue create -R "${GITHUB_REPOSITORY}" \
+            --title "$TITLE" \
+            --body "$(printf 'In der Hetzner Cloud sind aktuell wieder günstige Cost-Optimized-Server in Deutschland buchbar:\n\n%s\n\nZum Deaktivieren dieser Prüfung: Repository-Variable `HETZNER_AVAILABILITY_CHECK_ENABLED` auf `false` setzen (oder diesen Workflow löschen).' "$DETAILS")"
