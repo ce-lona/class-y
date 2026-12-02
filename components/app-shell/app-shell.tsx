@@ -22,6 +22,7 @@ import { useResetOnPersonSwitch, useViewSession } from "@/hooks/useViewAs";
 import { MobileHeaderActionsContext } from "@/components/app-shell/mobile-header-actions";
 import { ViewAsBar } from "@/components/app-shell/view-as-bar";
 import { ReadOnlyHint } from "@/components/app-shell/read-only-hint";
+import { CompanyLegalBanner } from "@/components/legal/company-legal-banner";
 import { t } from "@/i18n";
 
 const standalonePrefixes = [
@@ -171,6 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <ContextBar />
         <ViewAsBar />
+        <CompanyLegalBanner />
         <main className="flex min-w-0 flex-1 flex-col" data-readonly={viewSession ? "" : undefined}>
           {viewSession && (
             <ReadOnlyHint message={viewSession.viewed_user_id ? t.viewAs.blockedPerson : t.viewAs.blocked} />

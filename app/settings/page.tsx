@@ -174,7 +174,11 @@ function SettingsContent() {
                   <StudiosSection compact />
                 </div>
                 <CompanyExportCard companyId={company.id} companyName={company.name} stacked />
-                <CompanyLegalCard companyName={company.name} />
+                <CompanyLegalCard
+                  companyId={company.id}
+                  companyName={company.name}
+                  canAccept={company.role === "company_admin"}
+                />
               </div>
             </div>
             {showPermissions && (
