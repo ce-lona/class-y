@@ -12,6 +12,18 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Domain-Umzug class-y.de → Hetzner (2026-12-02)
+
+- [x] DNS bei IONOS: `@` und `www` mit `A 178.105.169.27` und `AAAA 2a01:4f8:1c19:5d10::1`, geprüft gegen alle vier IONOS-Nameserver, 1.1.1.1 und 8.8.8.8. Mail-DNS unverändert (`MX mx00/mx01.ionos.de`, SPF `include:_spf-eu.ionos.com`).
+- [x] Caddy auf Hetzner: `class-y.de` antwortet mit `308` auf `https://www.class-y.de{uri}`, `www.class-y.de` liefert die App (`via: 1.1 Caddy`, `/api/health` mit `supabase: ok`). Let's-Encrypt-Zertifikate (YE1) für beide Namen gültig bis 02.03.2027.
+- [x] Deploy `46903557126` grün. Er hat das Image `34f6d53` gebaut, weil ihn die grüne CI von `34f6d53` ausgelöst hat; in der Laufliste steht nur der damalige main-Kopf `e067c61`.
+- [x] CI `46904008277` für `a0744b2` grün. Der Fix für pgTAP `billing_notifications` Test 17 ist damit bestätigt; die CI von `e067c61` war rot.
+- [x] Deploy `46906696260` grün: Image `a0744b2f36f0` läuft auf Hetzner, `/api/health` antwortet ok.
+- Gating in `deploy.yml` geprüft: Der Build-Job läuft nur bei `workflow_run.conclusion == 'success'` und `AUTO_DEPLOY_ENABLED == 'true'` und checkt `workflow_run.head_sha` aus. Für `e067c61` wurde also nichts deployt (der Verdacht „Deploy trotz roter CI“ hat sich nicht bestätigt).
+- Hinweis: Lokale macOS-DNS-Caches können `www` noch eine Weile auf Vercel (`216.198.79.65`) auflösen. Das verschwindet mit dem Ablauf der TTL.
+- [ ] Den `preview.class-y.de`-Block aus `deploy/Caddyfile` entfernen (lokal vorbereitet, nicht committet). Danach auch den IONOS-Eintrag und den Eintrag in der Supabase-`uri_allow_list` entfernen.
+- [ ] Das Vercel-Projekt nach ein paar Tagen ohne Traffic abschalten.
+
 ## Vertragsablage für Firmen: unterschriebene Kundenverträge (2026-12-02)
 
 - Ziel: Unterschriebene Kundenverträge (PDF) in `Einstellungen › Firma` › Card „Dokumente“, Gruppe „Verträge“. Prototyp `design/prototypes/vertragsablage.html`.
