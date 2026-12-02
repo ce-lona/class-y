@@ -1,0 +1,218 @@
+name: Deploy Production
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Optional: Existierendes Image-Tag (Short-SHA) für direkten Rollback; leer = neuer Build von main"
+        required: false
+        default: ""
+        type: string
+
+# Nie zwei Produktions-Deploys gleichzeitig laufen lassen; laufenden Deploy nicht abbrechen.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build & Push Image (GHCR)
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && vars.AUTO_DEPLOY_ENABLED == 'true')
+      || (github.event_name == 'workflow_dispatch' && inputs.image_tag == '')
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Derive image tag & repository name
+        id: meta
+        run: |
+          SHORT_SHA=$(git rev-parse --short=12 HEAD)
+          IMAGE_NAME="ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "image_tag=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_name=${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate required build variables
+        run: |
+          if [ -z "${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" ] || [ -z "${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}" ]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_URL und NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY müssen als Repository Variables gesetzt sein."
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.image_name }}:prod
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+            DEPLOYMENT_VERSION=${{ steps.meta.outputs.image_tag }}
+            CI=true
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+
+  deploy:
+    name: Deploy to Hetzner VM
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: >-
+      always() && (
+        needs.build.result == 'success'
+        || (github.event_name == 'workflow_dispatch' && inputs.image_tag != '')
+      )
+    steps:
+      - name: Checkout deploy config
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Resolve and validate target image tag
+        id: target
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+          BUILD_TAG: ${{ needs.build.outputs.image_tag }}
+        run: |
+          TAG="${INPUT_TAG:-$BUILD_TAG}"
+          if ! echo "$TAG" | grep -Eq '^[a-zA-Z0-9._-]+$'; then
+            echo "::error::Ungültiges image_tag: ${TAG}"
+            exit 1
+          fi
+          echo "image_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Deploy-Ziel-Tag: ${TAG}"
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "${{ secrets.DEPLOY_HOST }}" ] || [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_SSH_KNOWN_HOSTS" ]; then
+            echo "::error::DEPLOY_HOST, DEPLOY_SSH_KEY und DEPLOY_SSH_KNOWN_HOSTS müssen als Secrets gesetzt sein."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Sync docker-compose.prod.yml and Caddyfile
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          scp -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            deploy/docker-compose.prod.yml \
+            deploy/Caddyfile \
+            "deploy@${DEPLOY_HOST}:/opt/class-y/"
+
+      - name: Log in to GHCR on VM
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "deploy@${DEPLOY_HOST}" \
+            "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
+
+      - name: Pull image, restart container & verify health (with auto-rollback)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          TARGET_TAG: ${{ steps.target.outputs.image_tag }}
+        run: |
+          ssh -o StrictHostKeyChecking=yes -o BatchMode=yes "deploy@${DEPLOY_HOST}" \
+            "TARGET_TAG='${TARGET_TAG}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd /opt/class-y
+
+          if [ ! -f .env.prod ]; then
+            echo "FEHLER: /opt/class-y/.env.prod fehlt auf dem Server."
+            exit 1
+          fi
+
+          PREV_TAG=""
+          if [ -f .current-tag ]; then
+            PREV_TAG="$(cat .current-tag)"
+          fi
+
+          echo "Pulling ghcr.io/ce-lona/class-y:${TARGET_TAG}..."
+          IMAGE_TAG="${TARGET_TAG}" docker compose -f docker-compose.prod.yml pull app
+
+          echo "Starting containers with IMAGE_TAG=${TARGET_TAG}..."
+          IMAGE_TAG="${TARGET_TAG}" docker compose -f docker-compose.prod.yml up -d --remove-orphans
+
+          # Caddy-Konfiguration ohne Downtime neu laden (falls Caddy bereits lief)
+          docker compose -f docker-compose.prod.yml exec -T caddy caddy validate --config /etc/caddy/Caddyfile
+          docker compose -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
+
+          echo "Waiting for /api/health..."
+          HEALTHY=0
+          for i in $(seq 1 30); do
+            BODY=$(curl -fsS --max-time 3 http://127.0.0.1:3000/api/health 2>/dev/null || true)
+            if echo "$BODY" | grep -q '"supabase":"ok"'; then
+              echo "Healthcheck OK (${i}/30): ${BODY}"
+              HEALTHY=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$HEALTHY" -ne 1 ]; then
+            echo "FEHLER: Neuer Container (${TARGET_TAG}) wurde nicht healthy!"
+            docker compose -f docker-compose.prod.yml logs --tail=60 app || true
+
+            if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$TARGET_TAG" ]; then
+              echo "Starte automatischen Rollback auf ${PREV_TAG}..."
+              IMAGE_TAG="${PREV_TAG}" docker compose -f docker-compose.prod.yml up -d app
+              echo "Rollback auf ${PREV_TAG} ausgeführt."
+            fi
+            exit 1
+          fi
+
+          if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$TARGET_TAG" ]; then
+            echo "$PREV_TAG" > .last-good-tag
+          fi
+          echo "$TARGET_TAG" > .current-tag
+
+          # Alte ungenutzte Images älter als 7 Tage entfernen (jüngere bleiben für lokalen Rollback)
+          docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+          docker logout ghcr.io >/dev/null 2>&1 || true
+          echo "Deploy erfolgreich: ${TARGET_TAG}"
+          REMOTE

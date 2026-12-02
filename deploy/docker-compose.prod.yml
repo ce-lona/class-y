@@ -1,0 +1,56 @@
+services:
+  app:
+    image: ghcr.io/ce-lona/class-y:${IMAGE_TAG:-prod}
+    container_name: class-y-app
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    ports:
+      # Nur auf Loopback binden (für lokalen Healthcheck im Deploy-Skript),
+      # niemals direkt ins öffentliche Netz.
+      - "127.0.0.1:3000:3000"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1536m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: class-y-caddy
+    restart: unless-stopped
+    depends_on:
+      - app
+    env_file:
+      - .env.prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - /var/log/caddy:/var/log/caddy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

@@ -1,0 +1,108 @@
+#cloud-config
+# Hetzner Cloud-Init für die dedizierte class-y Produktions-VM (Ubuntu 24.04 LTS).
+# VOR dem Erstellen der VM die beiden Platzhalter <SSH_PUBKEY_JD> und <SSH_PUBKEY_GITHUB_DEPLOY>
+# durch echte Ed25519-Public-Keys ersetzen!
+
+timezone: Europe/Berlin
+package_update: true
+package_upgrade: true
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - ufw
+  - fail2ban
+  - unattended-upgrades
+  - apt-listchanges
+
+users:
+  # Persönlicher Admin-Zugang (Wartung, Notfall-Zugriff)
+  - name: jd
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    ssh_authorized_keys:
+      - <SSH_PUBKEY_JD>
+
+  # Eingeschränkter Deploy-User für GitHub Actions (kein sudo, nur Docker + /opt/class-y)
+  - name: deploy
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - <SSH_PUBKEY_GITHUB_DEPLOY>
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-hardening.conf
+    permissions: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      X11Forwarding no
+      AllowUsers jd deploy
+
+  - path: /etc/fail2ban/jail.d/sshd.local
+    permissions: "0644"
+    content: |
+      [sshd]
+      enabled = true
+      backend = systemd
+      bantime = 1h
+      findtime = 10m
+      maxretry = 5
+
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+  - path: /etc/apt/apt.conf.d/51class-y-unattended
+    permissions: "0644"
+    content: |
+      Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+
+  # DSGVO-konforme Log-Aufbewahrung: System- und SSH-Logs nach 7 Tagen löschen
+  - path: /etc/systemd/journald.conf.d/retention.conf
+    permissions: "0644"
+    content: |
+      [Journal]
+      MaxRetentionSec=7day
+      SystemMaxUse=200M
+
+runcmd:
+  # Offizielle Docker Engine + Compose Plugin installieren
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - |
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+      > /etc/apt/sources.list.d/docker.list
+  - apt-get update
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - usermod -aG docker jd
+  - usermod -aG docker deploy
+  - systemctl enable --now docker
+
+  # Arbeits- und Log-Verzeichnisse anlegen
+  - install -d -m 0755 -o deploy -g deploy /opt/class-y
+  - install -d -m 0755 -o root -g root /var/log/caddy
+
+  # Host-Firewall (Defense in Depth zusätzlich zur Hetzner Cloud Firewall)
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+
+  # Dienste mit neuer Konfiguration neu laden
+  - systemctl restart systemd-journald
+  - systemctl restart ssh
+  - systemctl enable --now fail2ban
+  - systemctl enable --now unattended-upgrades

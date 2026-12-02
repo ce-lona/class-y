@@ -1,0 +1,49 @@
+{
+	email {$ACME_EMAIL}
+}
+
+(app_proxy) {
+	encode zstd gzip
+	header -Server
+
+	# Fängt den kurzen Container-Tausch (~2-3 s) bei Deploys ohne 502 ab.
+	reverse_proxy app:3000 {
+		lb_try_duration 10s
+		lb_try_interval 250ms
+	}
+
+	# DSGVO-konforme Access-Logs: exakt 7 Tage Aufbewahrung (168h),
+	# Cookies und Authorization-Header werden vor dem Schreiben entfernt.
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 7
+			roll_keep_for 168h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}
+
+# Phase 2: Parallel-Test auf Test-Subdomain.
+# Nach erfolgreichem DNS-Umzug (Phase 3) diesen Block wieder entfernen.
+preview.class-y.de {
+	import app_proxy
+}
+
+# Phase 3: Direkt vor dem DNS-Umzug bei IONOS einkommentieren
+# (erst wenn DNS auf diese VM umgeschaltet wird, damit ACME/Let's Encrypt sofort klappt).
+#
+# class-y.de {
+# 	redir https://www.class-y.de{uri} 308
+# }
+#
+# www.class-y.de {
+# 	import app_proxy
+# }
