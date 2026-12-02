@@ -26,6 +26,7 @@ export const companyMasterDataDe = {
   vatIdInvalid: "Bitte eine gültige USt-IdNr. eingeben (z. B. DE123456789).",
   taxNumber: "Steuernummer",
   invoiceEmail: "E-Mail für Rechnungen",
+  invoiceEmailHint: "Wird auch als elektronische Adresse in ZUGFeRD-E-Rechnungen übernommen.",
   invoiceEmailInvalid: "Bitte eine gültige E-Mail-Adresse eingeben.",
   phone: "Telefon",
   iban: "IBAN",

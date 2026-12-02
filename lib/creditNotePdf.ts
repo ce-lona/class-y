@@ -1,4 +1,6 @@
-import { A4_HEIGHT, fitImage, PdfDocument, type PdfJpeg } from "@/lib/pdf";
+import { A4_HEIGHT, fitImage, type PdfJpeg } from "@/lib/pdf";
+import { PdfA3Document, type PdfA3Options } from "@/lib/pdfA3";
+import { buildCreditNoteZugferdXml, isZugferdBillingDocument } from "@/lib/zugferdXml";
 import { formatEuro, formatMonthDE } from "@/lib/billingExport";
 import { fillTemplate as fill, formatDateDE, formatTimeShort, getIsoWeekday } from "@/lib/format";
 import { companyLegalName } from "@/lib/companies";
@@ -90,7 +92,7 @@ function vatPercent(rate: number): string {
 }
 
 /** Bricht einen Text in Zeilen der angegebenen Breite um. */
-function wrap(pdf: PdfDocument, text: string, maxWidth: number, size: number): string[] {
+function wrap(pdf: { textWidth(text: string, size: number, bold?: boolean): number }, text: string, maxWidth: number, size: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let current = "";
@@ -143,8 +145,12 @@ const LOGO_MAX_W = 150;
 const LOGO_MAX_H = 45;
 const HEADER_Y = 100;
 
-export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null): Uint8Array {
-  const pdf = new PdfDocument();
+export async function buildCreditNotePdf(
+  doc: BillingDocument,
+  logo?: PdfJpeg | null,
+  options?: PdfA3Options,
+): Promise<Uint8Array> {
+  const pdf = await PdfA3Document.create(options);
   const s = doc.snapshot;
   const isStatement = doc.kind === "statement";
   const isCancellation = doc.kind === "cancellation";
@@ -500,5 +506,22 @@ export function buildCreditNotePdf(doc: BillingDocument, logo?: PdfJpeg | null):
     });
   }
 
-  return pdf.toBytes();
+  const zugferdXml = isZugferdBillingDocument(doc) ? buildCreditNoteZugferdXml(doc) : undefined;
+  const author =
+    companyLegalName({
+      name: issuerName,
+      legal_name: issuer.legal_name,
+      legal_form: issuer.legal_form,
+    }) || issuerName || "class-y";
+
+  return pdf.toBytes({
+    title,
+    author,
+    subject: isStatement
+      ? `${P.statement} ${formatMonthDE(s.period_from.slice(0, 7))}`
+      : `${isCancellation ? P.cancellation : P.creditNote} ${doc.number ?? ""}`.trim(),
+    dateIso: doc.issue_date,
+    documentSeed: `${doc.id}|${doc.kind}|${doc.number ?? doc.version}`,
+    zugferdXml,
+  });
 }

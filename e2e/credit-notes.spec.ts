@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, decodePDFRawStream } from "pdf-lib";
 import {
   fillNewPassword,
   acceptContractOffer,
@@ -209,7 +211,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
       trainer.getByTestId("my-billing-document").filter({ hasText: "88,06" }),
     ).toContainText("Freigegeben");
 
-    // 11. Admin lädt das PDF der neuen Gutschrift
+    // 11. Admin lädt das PDF der neuen Gutschrift (ZUGFeRD 2.3 / EN 16931)
     await page.reload();
     await showPreviousBillingMonth(page);
     const approvedRow = page
@@ -222,11 +224,25 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
       approvedRow.getByRole("button", { name: "PDF herunterladen" }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/^Gutschrift_.*\.pdf$/);
+    const pdfPath = await download.path();
+    expect(pdfPath).toBeTruthy();
+    const pdfDoc = await PDFDocument.load(fs.readFileSync(pdfPath!));
+    const af = pdfDoc.catalog.lookup(PDFName.of("AF"), PDFArray);
+    const fileSpec = af.lookup(0, PDFDict);
+    const efRef = fileSpec.lookup(PDFName.of("EF"), PDFDict).get(PDFName.of("F"));
+    expect(efRef).toBeInstanceOf(PDFRef);
+    const efStream = pdfDoc.context.lookup(efRef as PDFRef);
+    const facturXml = Buffer.from(decodePDFRawStream(efStream as PDFRawStream).decode()).toString("utf8");
+    expect(facturXml).toContain("urn:cen.eu:en16931:2017");
+    expect(facturXml).toContain("<ram:TypeCode>389</ram:TypeCode>");
+    expect(facturXml).toContain("<ram:GrandTotalAmount>88.06</ram:GrandTotalAmount>");
+    expect(facturXml).toContain("<ram:InvoiceReferencedDocument>");
 
     // 12. Admin sieht dieselbe Gutschrift direkt in der App an (PDF-Vorschau)
     await approvedRow.getByTestId("pdf-preview").click();
     const viewer = page.getByTestId("pdf-viewer");
     await expect(viewer).toBeVisible();
+    await expect(viewer).toContainText("ZUGFeRD 2.3");
     await expect(viewer.getByRole("img", { name: /^Seite 1 von/ })).toBeVisible();
     const [viewerDownload] = await Promise.all([
       page.waitForEvent("download"),

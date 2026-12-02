@@ -53,6 +53,8 @@ export const de = {
     zoomFit: "An Breite anpassen",
     pageLabel: "Seite {page} von {pages}",
     keyboardHint: "← → blättern · + − zoomen · Esc schließen",
+    einvoiceBadge: "E-Rechnung · ZUGFeRD 2.3",
+    einvoiceHint: "PDF/A-3b mit eingebetteter factur-x.xml nach EN 16931 für DATEV, lexoffice, sevDesk u. a.",
   },
   errors: {
     notFoundCode: "404",

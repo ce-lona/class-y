@@ -12,6 +12,20 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## E-Rechnungen nach ZUGFeRD 2.3 / EN 16931 (2026-12-01)
+
+- Ziel: Alle Freelancer-Gutschriften (`credit_note`, TypeCode `389`) und Stornogutschriften (`cancellation`, TypeCode `261`) als valide ZUGFeRD-2.3-/EN-16931-Hybrid-PDFs (**PDF/A-3b** mit eingebetteter `factur-x.xml`) deterministisch aus `billing_documents.snapshot` erzeugen — inkl. aller firmenkonfigurierbaren Abrechnungs-Bausteine (Abzug als `BG-20`, Provision, Kurskoordination, Summenzeile, Nachmeldungen, 45-Min-Rundung, alle Vergütungsmodelle, Kleinunternehmer `E` vs. 19 % `S`).
+- Entscheidungen (jd, 01.12.2026):
+  - Eigene `class-y`-Rechnungen (`platform_invoices`, `380`/`381`) aktuell nicht nötig (§ 34a UStDV Kleinunternehmerin) → auf die To-Do-Liste in `HANDOFF.md` gesetzt.
+  - Abzug/Verwaltungspauschale (`extras.deduction`) als `BG-20` Document-Level Allowance (exakt analog zur bestehenden Netto-Minderung in `billing_compute`).
+  - Kein separater XML-Download-Button in der UI; hybrides ZUGFeRD-PDF genügt + dezenter Hinweis.
+- [x] Migration `20261202001000_billing_snapshot_einvoice_fields.sql` (`issuer.invoice_email`, `recipient.email` im Snapshot) + pgTAP `billing_snapshot_einvoice.test.sql` (und `billing_issuer_legal_details.test.sql` angepasst).
+- [x] PDF/A-3b-Engine (`lib/pdfA3.ts`, `lib/pdfAssets.ts`) mit `pdf-lib`, `@pdf-lib/fontkit`, Liberation Sans (eingebettet, deterministische Subset-Tags) & sRGB-ICC-v2-Profil (`public/pdf/srgb.icc`, CC0), unkomprimiertes XMP (`pdfaid` 3/B + `fx:` EN 16931), `/AF`-Einbettung (`factur-x.xml`, `/AFRelationship /Alternative`, `text/xml`), deterministische Trailer-`/ID` und Zeitstempel.
+- [x] ZUGFeRD-2.3-XML-Generator (`lib/zugferdXml.ts`) für EN 16931 (`389`/`261`, positive XML-Beträge bei Storno + `BG-3`, Rollen Seller=Trainer / Buyer=Company, `BG-20` Abzug, alle Abrechnungs-Bausteine inkl. Provision, Kurskoordination, Summenzeile, Nachmeldungen, Monatspauschale, 0-€-Netto, Alt-Snapshots).
+- [x] Integration in `lib/creditNotePdf.ts` (Tätigkeitsnachweise/Entwürfe als PDF/A-3b ohne XML), Aufrufer (`components/billing/billing-pdf.ts`) & dezente UI-Hinweise (`PdfViewerDialog`-Badge „E-Rechnung · ZUGFeRD 2.3“, Hinweis bei „E-Mail für Rechnungen“, i18n de/en).
+- [x] Automatisierte Validierung (`scripts/validate-zugferd.mjs` / `npm run validate:zugferd`: 12/12 Prüffälle inkl. Determinismus & `pdf.js`-Check grün), CI-Job `zugferd-validation` mit Mustangproject CLI 2.26.0 (PDF/A-3b + EN 16931 Schematron) in `.github/workflows/ci.yml` & Playwright-E2E-Prüfung in `e2e/credit-notes.spec.ts`. `tsc --noEmit` & `eslint` lokal grün.
+- [ ] Commit/Push, CI-Lauf (inkl. Mustangproject/veraPDF + pgTAP + Playwright) prüfen, Muster-PDFs aus CI-Artifact in DATEV/lexoffice/sevDesk/Quba testen, Migration `20261202001000` mit OK von jd auf Prod einspielen.
+
 ## Rote CI auf main reparieren (2026-12-01)
 
 - Ziel: CI seit `5aa670e` rot (Lauf #147 auf `27a2206`: 7 E2E-Tests rot). Ursache: `studio-admin` „Als Firmen-Admin
@@ -48,9 +62,9 @@ Regeln für alle Agenten:
 - [x] 01.12. 21:57 von Jennifer freigegeben („ok umsetzen“).
 - [x] Migration `20261201235900_number_templates_issue_date.sql`: Platzhalter-Funktionen `number_template_render`/`number_template_problem`; `company_billing_settings.number_tpl_*` + `issue_date_mode` (Standard neue Firmen s. o., Altsystem-Firmen auf `G-{FK}-…-{ABRNR}`, `{NUMMER}-S`, `{NUMMER}-{V}` umgestellt, `{FK}` = `companies.studio_code`, bei fehlendem Kürzel aus `number_prefix` übernommen); Trigger `billing_documents_number_scheme` vergibt Nummer + Ausstellungsdatum für alle Belege ohne explizite Nummer (Zähler `billing_number_counters`); `billing_issue_internal` übergibt keine Vorab-Nummer mehr. Plattform: `platform_invoice_issuer.number_template/cancellation_template/correction_template/issue_date_mode/freelancer_min_net`, `company_platform_pricing.freelancer_min_net` nullable (null = Standard, 50 € → null), Nummern `CY-{FK}-{YYYY}-{MM}`, Storno/Korrektur an der Originalnummer.
 - [x] UI: `components/number-template-editor.tsx` (gemeinsam), `components/settings/number-templates-card.tsx`, Ausstellungsdatum-Pills in `billing-settings-section.tsx` (alte Kürzel/Schema-Zeile entfernt), `components/platform-invoices/invoice-numbers-card.tsx` in Plattform › Einstellungen, Freigrenze je Firma leer = Standard (`pricing-card.tsx`). pgTAP `billing_number_scheme.test.sql` neu, `credit_notes`/`platform_invoices` angepasst; E2E `billing-settings.spec.ts` angepasst. tsc + eslint lokal grün, pgTAP/E2E nur in CI.
-- [ ] Commit/Push, CI prüfen.
-- [ ] Prod: `supabase db push --linked` nur mit OK von Jennifer (vorher prüfen, ob `20261201230000` schon auf Prod ist; beide Migrationen zusammen einspielen). Danach Nummern in Einstellungen › Abrechnung von bene System/beneFit MS1 prüfen (müssen Altsystem-Vorlagen zeigen).
-- [ ] Nach Freigabe des Prototyps in Einstellungen › Abrechnung & DB umsetzen.
+- [x] Commit/Push, CI prüfen (`6a21ef2`, pgTAP-Fix `565c0a6`, CI grün).
+- [x] Prod: `supabase db push --linked` am 01.12. mit OK von Jennifer ausgeführt (`20261201230000` war bereits auf Prod, `20261201235900` eingespielt). Altsystem-Vorlagen (`G-{FK}-{YYYY}-{MM}-{ABRNR}`, `-K`, `B-…`, `{NUMMER}-S`, `{NUMMER}-{V}`, `issue_date_mode = first`) für bene System (`BFCN`) & beneFit MS1 (`BFMS`), Standard-Vorlagen für TEST sowie Plattform-Vorlagen (`CY-{FK}-{YYYY}-{MM}`, Freigrenze `50,00 €`) in Prod verifiziert.
+- [x] Nach Freigabe des Prototyps in Einstellungen › Abrechnung & DB umsetzen.
 
 ## Datenkorrektur beneFit Münster 10.11./17.11. (2026-12-01)
 
@@ -72,8 +86,8 @@ Regeln für alle Agenten:
 - [x] IONOS: einziger Absender gutschriften@class-y.de (keine gsystem-Adresse), Name wird nicht angezeigt. Liste gezeigt, wartet auf „senden“
 - [x] 01.12. abends: der Kurskoordination 25 Freigaben (bene System, 19:04–19:13) geprüft; auf jds Ja 24 zurück auf `open` (seine eigene bleibt freigegeben, Audit-Log `reopen`). Trainer B bekommt keine Mails, IONOS-Liste jetzt 37 (`empfaenger_november_final.csv`).
 - [x] Auth-Mail-Limit 30 → 60/h (Resend Free: 100/Tag reicht). Testlauf Trainerin D (Einladung 22:16, Gutschrift-Mail 22:20) zugestellt, dann 36 Einladungen über Dashboard (01.12. ~22:35) und 37 `document_ready`-Zeilen eingereiht (review_due 04.12. unverändert). `02_trainer_einladen.mjs` zählt bei `--month` jetzt auch Tätigkeitsnachweise.
-- [ ] Mail-Layout: Firmenlogo rechtsbündig (`_shared/mail-layout.ts`, lokal geändert) – nach dem Versand `send-billing-notifications` und `invite-trainer` neu deployen.
-- [ ] IONOS-Ankündigung gesammelt an 37 (BCC) nach jds „senden“.
+- [x] Mail-Layout: Firmenlogo rechtsbündig (`_shared/mail-layout.ts`, Commit `868977d`) – `send-billing-notifications` (v17, `verify_jwt=false`) und `invite-trainer` (v10, `verify_jwt=true`) am 01.12. 23:29 auf Prod deployt.
+- [x] IONOS-Ankündigung gesammelt an 37 (BCC, ohne Trainer B) am 01.12. um 23:25 von jd über `gutschriften@class-y.de` gesendet.
 
 ## Trainer › Start am Handy (2026-12-01)
 

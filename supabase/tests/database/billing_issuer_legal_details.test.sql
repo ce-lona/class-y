@@ -62,7 +62,7 @@ select is(
 reset role;
 
 select is(
-  pg_temp.issuer('credit_note', 'open') - array['street', 'house_number', 'postal_code', 'city', 'country', 'name'],
+  pg_temp.issuer('credit_note', 'open') - array['street', 'house_number', 'postal_code', 'city', 'country', 'name', 'invoice_email'],
   jsonb_build_object('legal_name', 'Issuer GmbH', 'legal_form', null, 'registered_office', null,
     'register_court', 'Amtsgericht Hamburg', 'register_number', 'HRB 12345',
     'managing_directors', 'Erika Muster', 'vat_id', 'DE123456789'),

@@ -9,7 +9,7 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
 /** Ein erzeugtes PDF samt Dateiname für den Download. */
-export type PdfFile = { bytes: Uint8Array; fileName: string };
+export type PdfFile = { bytes: Uint8Array; fileName: string; einvoice?: boolean };
 
 /** Ein Dokument in der Vorschau. `load` erzeugt das PDF (bei uns frisch im Browser). */
 export type PdfPreviewItem = {

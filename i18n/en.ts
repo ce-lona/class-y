@@ -56,6 +56,8 @@ export const en: Messages = {
     zoomFit: "Fit to width",
     pageLabel: "Page {page} of {pages}",
     keyboardHint: "← → browse · + − zoom · Esc close",
+    einvoiceBadge: "E-Invoice · ZUGFeRD 2.3",
+    einvoiceHint: "PDF/A-3b with embedded factur-x.xml (EN 16931) for DATEV, lexoffice, sevDesk, etc.",
   },
   errors: {
     notFoundCode: "404",

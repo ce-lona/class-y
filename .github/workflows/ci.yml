@@ -46,6 +46,68 @@ jobs:
       - name: Typecheck Edge Functions (Deno)
         run: npm run functions:check
 
+  zugferd-validation:
+    name: ZUGFeRD 2.3 (EN 16931 & PDF/A-3b)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java (for Mustangproject / veraPDF)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate ZUGFeRD sample PDFs & run structural checks
+        run: npm run validate:zugferd -- --out /tmp/zugferd-samples
+
+      - name: Cache Mustangproject CLI
+        id: mustang-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mustang
+          key: mustang-cli-2.26.0
+
+      - name: Download Mustangproject CLI 2.26.0
+        if: steps.mustang-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/mustang
+          curl -fsSL "https://github.com/ZUGFeRD/mustangproject/releases/download/core-2.26.0/Mustang-CLI-2.26.0.jar" \
+            -o ~/.cache/mustang/Mustang-CLI-2.26.0.jar
+          echo "42d7868cb68264874a7b8cab4c3587b03b23ccc7cd72373da917f66758bb9736  $HOME/.cache/mustang/Mustang-CLI-2.26.0.jar" | sha256sum -c -
+
+      - name: Validate ZUGFeRD PDFs with Mustangproject (PDF/A-3b + EN 16931 Schematron)
+        run: |
+          FAILED=0
+          for f in /tmp/zugferd-samples/0*.pdf /tmp/zugferd-samples/10_*.pdf; do
+            echo "=== Validating $(basename "$f") ==="
+            REPORT=$(java -jar ~/.cache/mustang/Mustang-CLI-2.26.0.jar --action validate --source "$f" || true)
+            echo "$REPORT"
+            if ! echo "$REPORT" | grep -q '<summary status="valid"/>'; then
+              echo "::error::ZUGFeRD validation failed for $(basename "$f")"
+              FAILED=1
+            fi
+          done
+          exit $FAILED
+
+      - name: Upload ZUGFeRD sample PDFs & XMLs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zugferd-samples
+          path: /tmp/zugferd-samples/
+          retention-days: 14
+
   database-and-e2e:
     name: Database (pgTAP) & Playwright E2E
     runs-on: ubuntu-latest

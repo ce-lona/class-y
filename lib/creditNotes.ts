@@ -207,6 +207,8 @@ export interface BillingIssuer extends BillingAddress {
   register_number?: string | null;
   managing_directors?: string | null;
   vat_id?: string | null;
+  /** Rechnungs-E-Mail der Company (seit Migration 20261202001000, Buyer BT-49). */
+  invoice_email?: string | null;
 }
 
 export interface BillingSnapshot {
@@ -216,6 +218,8 @@ export interface BillingSnapshot {
     vat_id: string | null;
     iban: string | null;
     kleinunternehmer: boolean;
+    /** E-Mail der Trainer:in (seit Migration 20261202001000, Seller BT-34). */
+    email?: string | null;
     /** Firmenname der Freelancer:in (seit Dez. 2026, nur Gutschriften, optional). */
     company_name?: string | null;
     /** Lieferantennummer aus dem Vertrag (seit Nov. 2026, ältere Belege ohne). */

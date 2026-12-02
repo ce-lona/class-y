@@ -293,9 +293,19 @@ export function PdfViewerDialog({
           <div className="flex items-center gap-2 border-b border-border px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:pt-2">
             <FileText className="hidden size-4 shrink-0 text-primary sm:block" />
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="truncate font-heading text-sm font-bold sm:text-base">
-                {item?.title}
-              </Dialog.Title>
+              <div className="flex items-center gap-2">
+                <Dialog.Title className="truncate font-heading text-sm font-bold sm:text-base">
+                  {item?.title}
+                </Dialog.Title>
+                {bytes.data?.einvoice && (
+                  <span
+                    className="hidden shrink-0 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-flex"
+                    title={V.einvoiceHint}
+                  >
+                    {V.einvoiceBadge}
+                  </span>
+                )}
+              </div>
               {item?.subtitle && (
                 <Dialog.Description className="truncate text-xs text-muted-foreground">{item.subtitle}</Dialog.Description>
               )}

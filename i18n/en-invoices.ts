@@ -27,6 +27,7 @@ export const companyMasterDataEn: Messages["companyMasterData"] = {
   vatIdInvalid: "Please enter a valid VAT ID (e.g. DE123456789).",
   taxNumber: "Tax number",
   invoiceEmail: "Email for invoices",
+  invoiceEmailHint: "Also included as the electronic address in ZUGFeRD e-invoices.",
   invoiceEmailInvalid: "Please enter a valid email address.",
   phone: "Phone",
   iban: "IBAN",

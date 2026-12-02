@@ -628,10 +628,12 @@ export function CompanyBentoSection({
                     autoComplete="email"
                     {...addrForm.register("invoice_email")}
                   />
-                  {addrForm.formState.errors.invoice_email && (
+                  {addrForm.formState.errors.invoice_email ? (
                     <p className="text-xs text-destructive">
                       {addrForm.formState.errors.invoice_email.message}
                     </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{M.invoiceEmailHint}</p>
                   )}
                 </div>
                 <div className="space-y-1">

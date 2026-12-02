@@ -6,11 +6,16 @@ import { downloadFile } from "@/lib/billingExport";
 import { getBillingDocumentLogo, getCompanyLogo } from "@/lib/companyLogo";
 import { getBillingDocument, getBillingDraft, type BillingPurpose } from "@/lib/creditNotes";
 import { buildCreditNotePdf, creditNotePdfFileName } from "@/lib/creditNotePdf";
+import { isZugferdBillingDocument } from "@/lib/zugferdXml";
 
-/** Erzeugt das PDF eines Belegs (Gutschrift, Storno, Tätigkeitsnachweis) frisch im Browser. */
+/** Erzeugt das PDF eines Belegs (Gutschrift, Storno als ZUGFeRD-2.3-PDF/A-3b; Nachweis als PDF/A-3b). */
 export async function buildBillingDocumentPdfFile(documentId: string, trainerName?: string | null): Promise<PdfFile> {
   const [doc, logo] = await Promise.all([getBillingDocument(documentId), getBillingDocumentLogo(documentId)]);
-  return { bytes: buildCreditNotePdf(doc, logo), fileName: creditNotePdfFileName(doc, trainerName) };
+  return {
+    bytes: await buildCreditNotePdf(doc, logo),
+    fileName: creditNotePdfFileName(doc, trainerName),
+    einvoice: isZugferdBillingDocument(doc),
+  };
 }
 
 export async function downloadBillingDocumentPdf(documentId: string, trainerName?: string | null) {
@@ -33,5 +38,5 @@ export async function buildBillingDraftPdfFile(params: {
   purpose: BillingPurpose;
 }): Promise<PdfFile> {
   const [doc, logo] = await Promise.all([getBillingDraft(params), getCompanyLogo(params.logoPath)]);
-  return { bytes: buildCreditNotePdf(doc, logo), fileName: creditNotePdfFileName(doc, params.trainerName) };
+  return { bytes: await buildCreditNotePdf(doc, logo), fileName: creditNotePdfFileName(doc, params.trainerName) };
 }
