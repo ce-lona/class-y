@@ -38,6 +38,7 @@ preview.class-y.de {
 
 # Produktion (Hetzner Cloud Nürnberg)
 class-y.de {
+	header -Server
 	redir https://www.class-y.de{uri} 308
 }
 
