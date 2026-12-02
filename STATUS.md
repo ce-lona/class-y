@@ -12,6 +12,13 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Vertragsablage für Firmen: unterschriebene Kundenverträge (2026-12-02, Prototyp wartet auf Jennifer)
+
+- Ziel: Ab Januar unterschriebene Kundenverträge (PDF) in `Einstellungen › Firma` › Card „Dokumente“ (Gruppe „Verträge“, Variante A aus `d327173`) ablegen. Privater Bucket (`public = false`), Zugriff nur Plattform-Admin + Firmen-Admins der eigenen Firma, Download per kurzlebiger Signed URL.
+- [x] Prototyp `design/prototypes/vertragsablage.html` (auch Projektdateien `vertragsablage/`): Plattform-Admin lädt hoch (Art, Titel, unterschrieben am, gilt ab/bis, ersetzt frühere Fassung → „Abgelöst“, optional Mail an Firmen-Admins), bearbeitet, entfernt mit Pflicht-Grund (Protokoll); Firmen-Admin sieht + lädt herunter; Kurskoordination sieht keine Verträge; Firmen-Admins sehen die Gruppe erst ab dem ersten Vertrag.
+- [ ] Jennifers Entscheidungen: nur Plattform-Admin lädt hoch? Mail standardmäßig an? Entfernen = endgültig löschen? Kurskoordination ohne Verträge?
+- [ ] Danach umsetzen: Migration (Tabelle `company_contracts` + Bucket `company-contracts` + RLS + Audit-Log), Hook, Card-Gruppe, Upload-Drawer, i18n, pgTAP + E2E. Prod-Migration nur mit OK.
+
 ## Prototyp: Dokumente-Card „Rechtliches & Verträge“ schöner (2026-12-02)
 
 - Ziel: Die neue Card unter `Einstellungen › Firma` (`components/settings/company-legal-card.tsx`) übersichtlicher
