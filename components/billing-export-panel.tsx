@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Eye, FileSpreadsheet, FileText, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, FileSpreadsheet, FileText, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MonthPicker } from "@/components/month-picker";
 import { usePdfPreview } from "@/components/pdf-viewer";
@@ -510,7 +510,7 @@ export function BillingExportPanel({
 
       <div className="flex flex-wrap items-center gap-2.5">
         <Button variant="outline" onClick={previewPdf} disabled={!canExport} disabledReason={exportBlockedReason} data-testid="pdf-preview">
-          <Eye className="size-4" />
+          <FileText className="size-4" />
           {t.pdfViewer.preview}
         </Button>
         <Button onClick={exportPdf} disabled={!canExport} disabledReason={exportBlockedReason}>

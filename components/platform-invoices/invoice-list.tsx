@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Download, Eye, MessageSquarePlus } from "lucide-react";
+import { Download, FileText, MessageSquarePlus } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -290,7 +290,7 @@ export function PlatformInvoiceList({
                     }
                     data-testid="pdf-preview"
                   >
-                    <Eye className="size-4" />
+                    <FileText className="size-4" />
                     <span>{t.pdfViewer.preview}</span>
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => downloadPlatformInvoicePdf(invoice)}>

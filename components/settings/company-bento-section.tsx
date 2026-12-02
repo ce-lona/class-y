@@ -7,7 +7,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  Eye,
+  FileText,
   Landmark,
   MapPin,
   Pencil,
@@ -565,7 +565,7 @@ export function CompanyBentoSection({
           onClick={() => setPreviewOpen(true)}
           className="gap-1.5"
         >
-          <Eye className="size-3.5" />
+          <FileText className="size-3.5" />
           <span>{B.previewButton}</span>
         </Button>
       </section>

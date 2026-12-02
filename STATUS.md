@@ -12,6 +12,16 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Vorschau-/Auge-Icon durch PDF-Dokument-Icon ersetzen (2026-12-02)
+
+- Ziel: Bei allen Dokument-/PDF-Vorschauen (Knopf „Ansehen“ neben „PDF“ bei Gutschriften, Belegen,
+  class-y-Rechnungen, Beleg-Vorschau in Einstellungen) lucide `Eye` → `FileText` (wie schon für PDFs im Projekt).
+- Ausnahmen (bleiben `Eye`/`EyeOff`): Passwort-anzeigen (`components/ui/password-input.tsx`), „Als Person
+  ansehen“ (`components/app-shell/view-as-bar.tsx`), Vertretungen aus-/einblenden (`app/(trainer)/courses/page.tsx`,
+  `components/overview/trainer-home-mobile.tsx`), Kursplan „Vorschau & veröffentlichen“ (`components/course-plan-editor.tsx`).
+- [x] Icons ersetzt (Gutschriften/Belege 2×, Abrechnungs-Export, class-y-Rechnungen, Beleg-Vorschau Einstellungen, `PreviewFrame`), tsc/eslint grün. E2E selektiert per `data-testid="pdf-preview"`, keine Anpassung nötig.
+- [ ] Commit + Push, CI grün.
+
 ## E-Rechnungen nach ZUGFeRD 2.3 / EN 16931 (2026-12-01)
 
 - Ziel: Alle Freelancer-Gutschriften (`credit_note`, TypeCode `389`) und Stornogutschriften (`cancellation`, TypeCode `261`) als valide ZUGFeRD-2.3-/EN-16931-Hybrid-PDFs (**PDF/A-3b** mit eingebetteter `factur-x.xml`) deterministisch aus `billing_documents.snapshot` erzeugen — inkl. aller firmenkonfigurierbaren Abrechnungs-Bausteine (Abzug als `BG-20`, Provision, Kurskoordination, Summenzeile, Nachmeldungen, 45-Min-Rundung, alle Vergütungsmodelle, Kleinunternehmer `E` vs. 19 % `S`).

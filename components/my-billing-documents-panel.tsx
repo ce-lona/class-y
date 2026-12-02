@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Clock, Download, Eye, FileText, MessageSquare, Receipt } from "lucide-react";
+import { Check, ChevronDown, Clock, Download, FileText, MessageSquare, Receipt } from "lucide-react";
 import { PdfIcon } from "@/components/billing/billing-ui";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -262,7 +262,7 @@ export function MyBillingDocumentsPanel({
               <span>{C.requestCorrection}</span>
             </Button>
             <Button variant="ghost" className="gap-1.5" onClick={() => onPreview(d)} data-testid="pdf-preview">
-              <Eye className="size-4" />
+              <FileText className="size-4" />
               <span>{t.pdfViewer.preview}</span>
             </Button>
             <Button variant="ghost" className="gap-1.5" onClick={() => onPdf(d)}>
@@ -343,7 +343,7 @@ export function MyBillingDocumentsPanel({
                     </Button>
                   )}
                   <Button size="sm" variant="outline" className="gap-1.5" onClick={() => onPreview(d)} data-testid="pdf-preview">
-                    <Eye className="size-3.5" />
+                    <FileText className="size-3.5" />
                     <span>{t.pdfViewer.preview}</span>
                   </Button>
                   <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => onPdf(d)}>
