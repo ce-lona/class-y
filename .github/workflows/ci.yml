@@ -93,7 +93,7 @@ jobs:
             echo "=== Validating $(basename "$f") ==="
             REPORT=$(java -jar ~/.cache/mustang/Mustang-CLI-2.26.0.jar --action validate --source "$f" || true)
             echo "$REPORT"
-            if ! echo "$REPORT" | grep -q '<summary status="valid"/>'; then
+            if echo "$REPORT" | grep -q '<summary status="invalid"/>' || ! echo "$REPORT" | grep -q '<summary status="valid"/>'; then
               echo "::error::ZUGFeRD validation failed for $(basename "$f")"
               FAILED=1
             fi

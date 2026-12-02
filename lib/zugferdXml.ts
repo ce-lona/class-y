@@ -383,8 +383,12 @@ export function buildCreditNoteZugferdXml(doc: BillingDocument): string {
   const sellerTaxNumber = cleanText(seller.tax_number);
 
   const sellerParts: string[] = [];
-  if (sellerSupplierNo) {
-    sellerParts.push(`        <ram:ID>${esc(sellerSupplierNo)}</ram:ID>`);
+  // EN 16931 BR-CO-26 verlangt mindestens BT-29 (Seller ID), BT-30 oder BT-31 (VAT ID).
+  // Fehlt bei Kleinunternehmer:innen oder Alt-Belegen sowohl supplier_number als auch vat_id,
+  // dient die Steuernummer (ersatzweise Belegnummer) als stabile Seller-ID (BT-29).
+  const sellerIdentifier = sellerSupplierNo ?? (!sellerVatId ? (sellerTaxNumber ?? number) : null);
+  if (sellerIdentifier) {
+    sellerParts.push(`        <ram:ID>${esc(sellerIdentifier)}</ram:ID>`);
   }
   sellerParts.push(`        <ram:Name>${esc(sellerName)}</ram:Name>`);
   if (sellerCompany || sellerEmail) {
@@ -572,7 +576,13 @@ export function buildCreditNoteZugferdXml(doc: BillingDocument): string {
     `${buyerParts.join("\n")}\n` +
     `      </ram:BuyerTradeParty>\n` +
     `    </ram:ApplicableHeaderTradeAgreement>\n` +
-    `    <ram:ApplicableHeaderTradeDelivery/>\n` +
+    `    <ram:ApplicableHeaderTradeDelivery>\n` +
+    `      <ram:ActualDeliverySupplyChainEvent>\n` +
+    `        <ram:OccurrenceDateTime>\n` +
+    `          <udt:DateTimeString format="102">${fmtDate102(s.period_to)}</udt:DateTimeString>\n` +
+    `        </ram:OccurrenceDateTime>\n` +
+    `      </ram:ActualDeliverySupplyChainEvent>\n` +
+    `    </ram:ApplicableHeaderTradeDelivery>\n` +
     `    <ram:ApplicableHeaderTradeSettlement>\n` +
     `      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>\n` +
     `${paymentMeansXml}\n` +
