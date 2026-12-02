@@ -1,9 +1,7 @@
--- Mail „Neue Gutschrift“ nach „Jetzt freigeben“ (02.12.2026): Gibt ein Admin einen Beleg frei,
--- bevor die Mail „Neue Gutschrift – bitte prüfen“ verschickt wurde, soll die Trainer:in keine
--- Prüf-Aufforderung mit Frist mehr bekommen. billing_pending_notifications liefert dafür zusätzlich
--- den aktuellen Beleg-Status; die Edge Function verschickt bei status = 'approved' eine Mail
--- „Neue Gutschrift (bereits freigegeben)“ ohne Frist und ohne Prüf-Aufforderung.
--- Logik sonst unverändert gegenüber 20261201200000_trainer_mail_details; nur Spalte ergänzt.
+-- Regel „Keine Mail ohne anstehende Aktion“ (Jennifer, 02.12.2026): Mails „Neuer Beleg“
+-- (document_ready) werden wie Erinnerungen verworfen, wenn der Beleg beim Versand nicht mehr offen
+-- ist (z. B. per „Jetzt freigeben“ vor dem Versand freigegeben).
+-- Rückgabe-Spalten unverändert gegenüber 20261201200000_trainer_mail_details.
 
 drop function billing_pending_notifications(integer);
 create function billing_pending_notifications(p_limit integer default 50)
@@ -30,8 +28,7 @@ returns table (
   course_count integer,
   studio_count integer,
   company_logo_path text,
-  company_address text,
-  document_status text
+  company_address text
 )
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
@@ -43,7 +40,7 @@ begin
     and n.sent_at is null
     and (
       d.status in ('cancelled', 'superseded')
-      or (n.kind = 'review_reminder' and d.status <> 'open')
+      or (n.kind in ('review_reminder', 'document_ready') and d.status <> 'open')
       or not billing_notify_recipient_ok(n.recipient_id, n.kind)
       or not exists (select 1 from auth.users u where u.id = n.recipient_id and u.email is not null)
     );
@@ -85,8 +82,7 @@ begin
          nullif(concat_ws(', ',
            nullif(trim(concat_ws(' ', d.snapshot -> 'issuer' ->> 'street', d.snapshot -> 'issuer' ->> 'house_number')), ''),
            nullif(trim(concat_ws(' ', d.snapshot -> 'issuer' ->> 'postal_code', d.snapshot -> 'issuer' ->> 'city')), '')
-         ), ''),
-         d.status::text
+         ), '')
   from claimed c
   join billing_documents d on d.id = c.document_id
   join companies co on co.id = c.company_id

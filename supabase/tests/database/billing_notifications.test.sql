@@ -212,6 +212,14 @@ update company_billing_settings set notify_review_reminder = true
 where company_id = '00000000-0000-0000-0000-00000000c090';
 select billing_run_daily((select d from tmp_nt where k = 'due'));
 
+-- Keine Mail ohne anstehende Aktion: Marcos neuer Nachweis wird vor dem Versand freigegeben
+-- (z. B. „Jetzt freigeben“) → die Mail „Neuer Tätigkeitsnachweis“ entfällt.
+insert into tmp_nt (k, id)
+select 'nw_marco', n.document_id
+from billing_notifications n join auth.users u on u.id = n.recipient_id
+where n.kind = 'document_ready' and u.email = 'marco@notify.test';
+update billing_documents set status = 'approved' where id = pg_temp.id('nw_marco');
+
 -- ── Versand-RPCs ───────────────────────────────────────────────
 select pg_temp.login('00000000-0000-0000-0000-0000000007a1');
 select throws_ok($$ select * from billing_pending_notifications(50) $$, '42501', null,
@@ -225,8 +233,8 @@ create temp table tmp_pending as select * from billing_pending_notifications(0);
 grant all on tmp_pending to service_role;
 set local role service_role;
 insert into tmp_pending select * from billing_pending_notifications(50);
-select is((select count(*) from tmp_pending), 6::bigint,
-  'service_role holt alle 6 ausstehenden Mails ab (2 Belege, 3 Korrekturwünsche, 1 Erinnerung)');
+select is((select count(*) from tmp_pending), 5::bigint,
+  'service_role holt alle 5 ausstehenden Mails ab (1 offener Beleg, 3 Korrekturwünsche, 1 Erinnerung)');
 select is(
   (select comment_body || ' / ' || trainer_name || ' / ' || document_number
    from tmp_pending where kind = 'correction_request' and recipient_email = 'admin@notify.test'),
@@ -234,10 +242,10 @@ select is(
   'Korrektur-Mail enthält Kommentar, Name und Nummer'
 );
 select is(
-  (select count(*) from tmp_pending t join billing_documents d on d.id = t.document_id
-   where t.document_status = d.status::text),
-  6::bigint,
-  'Jede abgeholte Mail enthält den aktuellen Beleg-Status (für „Jetzt freigeben“)');
+  (select last_error from billing_notifications
+   where document_id = pg_temp.id('nw_marco') and kind = 'document_ready'),
+  'obsolete',
+  'Keine Mail ohne anstehende Aktion: freigegebener Beleg');
 select is((select count(*) from billing_pending_notifications(50)), 0::bigint,
   'Reservierte Mails werden nicht doppelt abgeholt');
 

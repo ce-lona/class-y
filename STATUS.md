@@ -23,10 +23,13 @@ Regeln für alle Agenten:
 
 ## Abrechnung: Mail nach „Jetzt freigeben“ & Firmen-Mailschalter (2026-12-02)
 
-- Ziel: (1) Gibt ein Admin eine Gutschrift per „Jetzt freigeben“ frei, bevor die Mail „Neue Gutschrift – bitte prüfen“ raus ist, bekommt die Trainer:in keine Prüf-Aufforderung mit Frist mehr, sondern „Neue Gutschrift (freigegeben) – du musst nichts weiter tun“. (2) Firmen-Schalter „Neue Belege an Trainer:innen“ und „Erinnerung am letzten Prüftag“ wieder in Einstellungen › Abrechnung › E-Mails (DB-Spalten `notify_document_ready`/`notify_review_reminder` gab es schon).
-- [x] Migration `20261202140000_billing_mail_after_approve.sql` (`billing_pending_notifications` liefert zusätzlich `document_status`), Edge Function `send-billing-notifications` (Variante „bereits freigegeben“), pgTAP + E2E angepasst, tsc/eslint grün.
+- Ziel: (1) Keine Mail „Neue Gutschrift/Neuer Tätigkeitsnachweis“, wenn der Beleg beim Versand schon freigegeben ist (z. B. per „Jetzt freigeben“). (2) Firmen-Schalter „Neue Belege an Trainer:innen“ und „Erinnerung am letzten Prüftag“ wieder in Einstellungen › Abrechnung › E-Mails (DB-Spalten `notify_document_ready`/`notify_review_reminder` gab es schon).
+- **Regel (Jennifer, 02.12.): Keine Mail an Trainer:innen, wenn keine Aktion ansteht.** Die Variante „Neue Gutschrift (freigegeben)“ aus `8f67b82` ist wieder entfernt.
+- Geprüfte Mail-Fälle: Neuer Beleg nur, wenn noch offen (Prüfen); Erinnerung nur, wenn noch offen; Storno bekommt keine Mail; korrigierte Gutschrift = neuer offener Beleg → Mail (Prüfen nötig); Korrekturwunsch-Mails an Admins (Aktion für Admins); „Korrekturwunsch abgelehnt“ bleibt vorerst als Antwort auf die Anfrage der Trainer:in (**Jennifer fragen**).
+- [x] (2) Firmen-Schalter in den Einstellungen + E2E (`8f67b82`).
+- [x] (1) Migration `20261202140000_billing_mail_after_approve.sql`: `document_ready` wird wie `review_reminder` als `obsolete` verworfen, wenn der Beleg nicht mehr `open` ist; Rückgabe-Spalten wie `20261201200000_trainer_mail_details`. Edge Function `send-billing-notifications` auf Stand vor `8f67b82` zurück. pgTAP: freigegebener Beleg → keine Mail. tsc/eslint/deno check grün.
 - [ ] Push + CI prüfen.
-- [ ] Prod (nur mit Jennifers OK): `supabase db push --linked` + `supabase functions deploy send-billing-notifications`. Reihenfolge egal, beides abwärtskompatibel.
+- [ ] Prod (nur mit Jennifers OK): `supabase db push --linked`. Kein Function-Deploy nötig (Function entspricht dem deployten Stand vor `8f67b82`).
 
 ## Kundenverträge & Anlagen prüfen (2026-12-02)
 
