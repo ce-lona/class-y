@@ -37,7 +37,7 @@ Regeln für alle Agenten:
   RLS-Policies in `20261202010000_legal_document_versions.sql` riefen `effective_user_id()` und
   `acts_as_platform_admin()` direkt als `authenticated` auf, beide sind bewusst gesperrt. Fix direkt in der
   Migration (nicht auf Prod, per `supabase migration list --linked` geprüft): neue security-definer-Funktion
-  `can_read_legal_documents(uuid)` (nur `authenticated`), beide Lese-Policies nutzen sie. Prod-Einspielen wartet auf Jennifer.
+  `can_read_legal_documents(uuid)` (nur `authenticated`), beide Lese-Policies nutzen sie. Laut `supabase migration list --linked` (02.12. 13:45) auf Prod eingespielt (durch anderen Thread).
   Danach Test 18 (fremder Admin nimmt fremden Nachtrag an) angepasst: Die Policy versteckt den Nachtrag jetzt korrekt,
   der Test holt die Dokument-ID deshalb vor dem Login (`4e3bb5a` + Folge-Commit).
   pgTAP damit grün (Lauf 46808790432). Letzter roter E2E-Test `help.spec.ts`: Die Bestätigung „… entfernen? Ja“ der
