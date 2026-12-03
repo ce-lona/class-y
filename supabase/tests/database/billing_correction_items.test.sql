@@ -7,7 +7,7 @@
 --   * Gesperrter Monat (class-y-Rechnung): Übernehmen wird abgelehnt.
 -- Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(60);
+select plan(61);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -299,11 +299,19 @@ select lives_ok(
        '[{"kind":"contract_type","employment_type":"minijob"}]') $$,
   'Tom meldet eine andere Vertragsart');
 reset role;
+-- Die Sperre prüft wie im Betrieb (deferred) erst den Endstand der Übernahme: Vertragsart
+-- umgestellt UND Gutschrift ersetzt. Mit „immediate“ würde sie schon nach der Vertragsart
+-- prüfen (Gutschrift noch aktiv, Zählung gleich) und den Endstand in derselben Anweisung
+-- nicht mehr ansehen.
+set constraints all deferred;
 select pg_temp.login('00000000-0000-0000-0000-0000000041a1');
-select throws_ok(
+select lives_ok(
   $$ select apply_billing_correction_item(pg_temp.item(1, 'c3')) $$,
-  'month_invoiced', 'Abgerechneter Monat: Umstellung freiberuflich → angestellt wird abgelehnt');
+  'Übernahme der Vertragsart läuft bis zum Ende der Transaktion durch');
 reset role;
+select throws_ok(
+  $$ set constraints all immediate $$,
+  'month_invoiced', 'Abgerechneter Monat: Umstellung freiberuflich → angestellt wird abgelehnt');
 
 select * from finish();
 rollback;
