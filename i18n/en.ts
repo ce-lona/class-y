@@ -497,6 +497,30 @@ export const en: Messages = {
     acceptLinkTitle: "Confirm login",
     acceptLinkText: "Confirm to continue with the link from your email.",
     acceptLinkButton: "Confirm",
+    acceptEmailChangeTitle: "Confirm email address",
+    acceptEmailChangeText: "Confirm that you will sign in to class-y with the new address from now on.",
+    acceptEmailChangeButton: "Confirm address",
+    changeEmailTitle: "Change email address",
+    changeEmailSubtitle:
+      "You sign in with this address. For security we send a confirmation link to both your current and your new address.",
+    changeEmailCurrent: "Current: {email}",
+    newEmail: "New email address",
+    changeEmailSubmit: "Send confirmation links",
+    changeEmailSentTitle: "Almost done",
+    changeEmailSentText:
+      "We sent a confirmation link to {old} and to {new}. Click both, then the new address takes effect. Until then, keep signing in with {old}.",
+    changeEmailSame: "That already is your address.",
+    changeEmailTaken: "This address already belongs to another class-y account.",
+    changeEmailRateLimited: "Too many emails were sent just now. Please try again in a few minutes.",
+    changeEmailNotSignedInText: "You need to be logged in to change your email address.",
+    backToProfile: "Back to profile",
+    emailConfirmedTitle: "Link confirmed",
+    emailConfirmedPendingText:
+      "Thanks! The link in the email to your other address is still open. Once you confirm it too, you sign in with {email}.",
+    emailConfirmedDoneTitle: "Email address changed",
+    emailConfirmedDoneText: "From now on you sign in with {email}.",
+    emailConfirmedSignedOutText:
+      "Thanks! If a second confirmation link is still open, please click it too. Then sign in with your new address.",
   },
   companies: {
     title: "Companies",

@@ -168,7 +168,7 @@ export async function openEmailLink(page: Page, link: string) {
   await page.goto(url.toString());
   await page.waitForURL(/\/auth\/accept/);
   await page
-    .getByRole("button", { name: /^(Einladung annehmen|Weiter zum neuen Passwort|Bestätigen)$/ })
+    .getByRole("button", { name: /^(Einladung annehmen|Weiter zum neuen Passwort|Adresse bestätigen|Bestätigen)$/ })
     .click();
 }
 

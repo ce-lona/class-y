@@ -31,6 +31,8 @@ export default async function AcceptLinkPage({ searchParams }: { searchParams: S
   const copy =
     type === "invite"
       ? { title: t.auth.acceptInviteTitle, text: t.auth.acceptInviteText, button: t.auth.acceptInviteButton, Icon: MailCheck }
+      : type === "email_change"
+        ? { title: t.auth.acceptEmailChangeTitle, text: t.auth.acceptEmailChangeText, button: t.auth.acceptEmailChangeButton, Icon: MailCheck }
       : type === "recovery" || code
         ? { title: t.auth.acceptRecoveryTitle, text: t.auth.acceptRecoveryText, button: t.auth.acceptRecoveryButton, Icon: KeyRound }
         : { title: t.auth.acceptLinkTitle, text: t.auth.acceptLinkText, button: t.auth.acceptLinkButton, Icon: MailCheck };

@@ -56,6 +56,48 @@ export async function updatePassword(password: string) {
   if (error) throw error;
 }
 
+export type EmailChangeError = "same_email" | "email_taken" | "rate_limited" | "unknown";
+
+/**
+ * Login-Adresse ändern. Supabase schickt Bestätigungslinks an die alte und die neue Adresse
+ * (Prod: „Secure email change“); erst wenn beide bestätigt sind, gilt die neue Adresse.
+ * Mail-Vorlage: supabase/templates/email_change.html (Link über /auth/confirm, type email_change).
+ */
+export async function requestEmailChange(newEmail: string, currentEmail: string | undefined): Promise<void> {
+  const trimmed = newEmail.trim();
+  if (currentEmail && trimmed.toLowerCase() === currentEmail.trim().toLowerCase()) {
+    throw new EmailChangeFailure("same_email");
+  }
+  const supabase = createClient();
+  const { error } = await supabase.auth.updateUser(
+    { email: trimmed },
+    { emailRedirectTo: `${window.location.origin}/auth/confirm?next=/email-confirmed` },
+  );
+  if (!error) return;
+  const code = (error as { code?: string }).code;
+  if (code === "email_exists") throw new EmailChangeFailure("email_taken");
+  if (code === "same_email") throw new EmailChangeFailure("same_email");
+  if (code === "over_email_send_rate_limit" || error.status === 429) throw new EmailChangeFailure("rate_limited");
+  throw new EmailChangeFailure("unknown", error);
+}
+
+export class EmailChangeFailure extends Error {
+  reason: EmailChangeError;
+  constructor(reason: EmailChangeError, cause?: unknown) {
+    super(reason, { cause });
+    this.reason = reason;
+  }
+}
+
+/** Frischer Stand vom Server (die Session im Browser kennt eine gerade bestätigte Adresse noch nicht). */
+export async function refreshAuthUser() {
+  const supabase = createClient();
+  await supabase.auth.refreshSession();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  return data.user;
+}
+
 export async function signOut() {
   const supabase = createClient();
   const { error } = await supabase.auth.signOut();

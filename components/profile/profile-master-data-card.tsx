@@ -23,6 +23,8 @@ import { creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
 import type { Profile, ProfileCountry } from "@/lib/profiles";
 import { billingDetailsSchema, countryOptions, profileSchema } from "@/lib/validators";
 import type { MyBillingDetails } from "@/lib/creditNotes";
+import { fillTemplate } from "@/lib/format";
+import { useAuthStore } from "@/store/authStore";
 import { t } from "@/i18n";
 import type { z } from "zod";
 
@@ -78,6 +80,8 @@ export function ProfileMasterDataCard({
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Angeforderte, noch nicht (von beiden Seiten) bestätigte neue Login-Adresse.
+  const pendingEmail = useAuthStore((state) => state.session?.user.new_email);
 
   const {
     register,
@@ -218,6 +222,24 @@ export function ProfileMasterDataCard({
                   {userEmail ?? "–"}
                 </Value>
               </Row>
+              {!viewed && !editing && (
+                <div className="grid grid-cols-[112px_minmax(0,1fr)] gap-x-2 px-4 pb-2">
+                  <div className="col-start-2 space-y-1 pl-3">
+                    {pendingEmail && (
+                      <p className="break-words text-xs text-warning" data-testid="profile-email-pending">
+                        {fillTemplate(P.emailPending, { email: pendingEmail })}
+                      </p>
+                    )}
+                    <Link
+                      href="/change-email"
+                      data-testid="profile-change-email"
+                      className="text-sm font-semibold text-primary hover:underline"
+                    >
+                      {P.changeEmail}
+                    </Link>
+                  </div>
+                </div>
+              )}
               {!viewed && !editing && (
                 <Row label={P.rowPassword}>
                   <Link

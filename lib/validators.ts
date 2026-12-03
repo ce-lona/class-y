@@ -15,6 +15,9 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
+export const changeEmailSchema = z.object({ email });
+export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
+
 export const resetPasswordSchema = z
   .object({ password, passwordConfirm: z.string() })
   .refine((v) => v.password === v.passwordConfirm, {

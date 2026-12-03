@@ -29,6 +29,8 @@ const standalonePrefixes = [
   "/login",
   "/forgot-password",
   "/reset-password",
+  "/change-email",
+  "/email-confirmed",
   "/auth",
   "/impressum",
   "/datenschutz",
