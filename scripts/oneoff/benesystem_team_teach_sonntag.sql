@@ -12,9 +12,9 @@
 -- Company und Studio sind fest über ihre IDs eingetragen (Prod: „bene System GmbH“,
 -- Studio f25a1289-…).
 --
--- Idempotent: Ist Kay schon eingetragen, ändert das Skript nichts am Slot und rechnet nur die
+-- Idempotent: Ist Trainer B schon eingetragen, ändert das Skript nichts am Slot und rechnet nur die
 -- Einträge neu. Es bricht mit Fehler ab (und ändert dann nichts), wenn Company/Studio, Slot oder
--- Kay nicht genau einmal gefunden werden, wenn im Slot schon jemand anderes als zweite Person steht
+-- Trainer B nicht genau einmal gefunden werden, wenn im Slot schon jemand anderes als zweite Person steht
 -- oder wenn Team Teach für die Company ausgeschaltet ist.
 --
 -- Bewusste Ausnahme von „Kursplan-Änderungen nur über Archivieren + Neuanlage“: Der Slot wurde
@@ -23,7 +23,7 @@
 -- Version würde die importierten Kurse vom Slot trennen.
 --
 -- Danach werden die vorhandenen, noch nicht abgerechneten Einträge dieses Slots neu bewertet:
--- Kay ist dort keine Vertretung mehr und bestätigtes Team Teach zwischen den beiden kein
+-- Trainer B ist dort keine Vertretung mehr und bestätigtes Team Teach zwischen den beiden kein
 -- Prüfgrund mehr. Bereits entschiedene (bestätigte/abgelehnte) Prüfungen bleiben, wie sie sind.
 
 begin;
@@ -63,7 +63,7 @@ begin
     and sl.weekday = 7
     and sl.start_time = '17:00'
     and upper(trim(ct.name)) = 'BODY PUMP'
-    and lower(trim(p.full_name)) = 'trainerin a';
+    and p.id = '7005bc21-f650-4e69-bb3a-bc5b10bd6dbd';
   if v_n = 0 then
     raise exception 'Slot nicht gefunden – Import schon gelaufen? (So 17:00 BODY PUMP, Trainerin A, aktiver Plan des Studios)';
   elsif v_n > 1 then
@@ -76,7 +76,7 @@ begin
   join contracts c on c.trainer_id = p.id
     and c.company_id = v_company_id
     and c.status = 'active'
-  where lower(trim(p.full_name)) = 'trainer b';
+  where p.id = '2b13d759-27a5-43c4-a4f2-f836ff50e948';
   if v_n <> 1 then
     raise exception 'Trainer B mit aktivem Vertrag bei der Company: % Treffer statt 1', v_n;
   end if;

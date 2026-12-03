@@ -63,11 +63,11 @@ begin
     raise exception 'Team Teach ist für die Company ausgeschaltet (company_course_settings.team_teach)';
   end if;
 
-  -- Personen mit Vertrag bei der Company (Vorname reicht, muss eindeutig sein)
+  -- Personen mit Vertrag bei der Company (feste Profil-IDs)
   select count(distinct p.id), min(p.id::text)::uuid into v_n, v_person_a
   from profiles p
   join contracts c on c.trainer_id = p.id and c.company_id = c_company_id and c.status in ('active', 'ended')
-  where lower(trim(p.full_name)) like 'trainerin a %';
+  where p.id = 'd168b7a2-2583-4ff6-b947-a06881dd123a';
   if v_n <> 1 then
     raise exception 'Trainerin A mit Vertrag bei der Company: % Treffer statt 1', v_n;
   end if;
@@ -75,7 +75,7 @@ begin
   select count(distinct p.id), min(p.id::text)::uuid into v_n, v_person_b
   from profiles p
   join contracts c on c.trainer_id = p.id and c.company_id = c_company_id and c.status in ('active', 'ended')
-  where lower(trim(p.full_name)) like 'trainer b %';
+  where p.id = '16f05413-307a-4868-8f6a-2df5f29f4214';
   if v_n <> 1 then
     raise exception 'Trainer B mit Vertrag bei der Company: % Treffer statt 1', v_n;
   end if;

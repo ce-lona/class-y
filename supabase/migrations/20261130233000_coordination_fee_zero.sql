@@ -2,7 +2,7 @@
 --
 -- Wer 0 € einträgt, ist als Kurskoordinator:in hinterlegt, bekommt aber kein Geld extra. Zusammen
 -- mit „Eine Summenzeile“ im Vertrag stehen die eigenen Kurse dann als eine Zeile
--- „Kurskoordination“ auf der Gutschrift (wie im Altsystem, z. B. Trainer B bei bene System).
+-- „Kurskoordination“ auf der Gutschrift (wie im Altsystem).
 --
 -- Damit bei „Eigene Gutschrift“ keine leere KK-Gutschrift über 0 € entsteht, legt billing_compute
 -- die eigene Kurskoordinations-Gutschrift nur noch für Beträge über 0 € an. Sonst unverändert

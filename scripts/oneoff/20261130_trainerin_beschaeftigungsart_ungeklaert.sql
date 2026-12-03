@@ -1,10 +1,10 @@
 -- Einmalig: Trainerin S. (beneFit MS1, Münster) – Beschäftigungsart auf „ungeklärt“ setzen.
 --
--- Hintergrund: Der Import (Skript außerhalb des Repos) hat Sabine ohne bekannte Beschäftigungsart
+-- Hintergrund: Der Import (Skript außerhalb des Repos) hat die Trainerin ohne bekannte Beschäftigungsart
 -- angelegt. Ihr Vertrag ist ein offenes Angebot (status 'pending') mit dem Platzhalter
 -- 'freelancer' (30 €/h), der wie ein echter Wert aussieht. Danach steht dort NULL = ungeklärt;
 -- Firma bzw. Kurskoordination (Recht „Verträge: darf“) legen den echten Wert im UI fest, oder
--- Sabine beantragt ihn.
+-- die Trainerin beantragt ihn.
 --
 -- Voraussetzung: Migration 20261130140000_employment_type_unresolved ist eingespielt
 -- (supabase db push --linked).
@@ -14,7 +14,7 @@
 -- oder Inhalt in den Supabase SQL Editor kopieren.
 --
 -- Sicherheit: Alles läuft in einer Transaktion. Das Skript bricht mit Fehler ab (und ändert dann
--- nichts), wenn die Firma, Sabine oder der Vertrag nicht genau einmal gefunden werden. Geändert
+-- nichts), wenn die Firma, die Trainerin oder der Vertrag nicht genau einmal gefunden werden. Geändert
 -- wird nur ein offener Vertrag ('pending') mit 'freelancer', Vergütung pro Stunde, 30 €. Nach dem
 -- UPDATE wird geprüft, dass genau 1 Zeile betroffen ist (get diagnostics). Ein Eintrag im
 -- Verlauf der Firma wird geschrieben (wie bei einer Änderung im UI). Idempotent: Steht schon NULL drin, bricht es mit
@@ -40,7 +40,7 @@ select
 from contracts c
 join companies co on co.id = c.company_id
 join profiles p on p.id = c.trainer_id
-where lower(trim(p.full_name)) = 'trainerin s.'
+where p.id = '8f5f3478-c8cc-4121-aabd-af6ac5fdadac'
   and co.name ilike '%benefit%'
 order by co.name, c.created_at;
 
@@ -66,7 +66,7 @@ begin
   select count(distinct p.id), min(p.id::text)::uuid into v_n, v_trainer_id
   from profiles p
   join contracts c on c.trainer_id = p.id and c.company_id = v_company_id
-  where lower(trim(p.full_name)) = 'trainerin s.';
+  where p.id = '8f5f3478-c8cc-4121-aabd-af6ac5fdadac';
   if v_n <> 1 then
     raise exception 'Trainerin S. bei beneFit MS1: % Personen statt 1', v_n;
   end if;
@@ -77,7 +77,7 @@ begin
     where trainer_id = v_trainer_id and company_id = v_company_id
       and status = 'pending' and employment_type is null
   ) then
-    raise exception 'Sabines offener Vertrag ist bereits „ungeklärt“ – nichts zu tun';
+    raise exception 'Ihr offener Vertrag ist bereits „ungeklärt“ – nichts zu tun';
   end if;
 
   -- Genau der offene Import-Vertrag mit Platzhalter
@@ -90,7 +90,7 @@ begin
     and c.rate_model = 'hourly'
     and c.rate_amount = 30;
   if v_n <> 1 then
-    raise exception 'Offener freelancer-Vertrag (30 €/h) von Sabine: % Treffer statt 1', v_n;
+    raise exception 'Offener freelancer-Vertrag (30 €/h) der Trainerin: % Treffer statt 1', v_n;
   end if;
 
   -- Setzen: nur genau diese Zeile, Bedingungen noch einmal im WHERE
@@ -128,6 +128,6 @@ select co.name as firma, p.full_name as trainerin, c.id as contract_id, c.status
 from contracts c
 join companies co on co.id = c.company_id
 join profiles p on p.id = c.trainer_id
-where lower(trim(p.full_name)) = 'trainerin s.'
+where p.id = '8f5f3478-c8cc-4121-aabd-af6ac5fdadac'
   and co.name ilike '%benefit%'
 order by co.name, c.created_at;

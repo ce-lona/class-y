@@ -23,7 +23,7 @@ Regeln für alle Agenten:
 
 ## Auth-Härtung: gmail/googlemail, Passwort im Profil, Reset-Guard & Zugangslink senden (2026-12-03)
 
-- Ziel: Nach einer Trainerin Fall (Doppelklick + googlemail/gmail + fehlender Passwort-Weg) vier Schutzmaßnahmen umsetzen: (1) `invite.html` nennt `{{ .Email }}`, automatisches `gmail.com`/`googlemail.com`-Fallback bei Login & Reset; (2) „Passwort ändern“ im Profil + `/auth/error` für bereits Angemeldete; (3) Admin-Knopf „Zugangslink senden“ im Personen-Panel (Edge Function `resend-access-link`); (4) Session-Check auf `/reset-password` inkl. `/login?next=/reset-password`.
+- Ziel: Nach dem Fall einer Trainerin (Doppelklick + googlemail/gmail + fehlender Passwort-Weg) vier Schutzmaßnahmen umsetzen: (1) `invite.html` nennt `{{ .Email }}`, automatisches `gmail.com`/`googlemail.com`-Fallback bei Login & Reset; (2) „Passwort ändern“ im Profil + `/auth/error` für bereits Angemeldete; (3) Admin-Knopf „Zugangslink senden“ im Personen-Panel (Edge Function `resend-access-link`); (4) Session-Check auf `/reset-password` inkl. `/login?next=/reset-password`.
 - [x] (1) `supabase/templates/invite.html`, `lib/auth.ts`, `app/(auth)/login/page.tsx` (`?next=`).
 - [x] (2) „Passwort ändern“ in Profil (Desktop + Handy) und `/auth/error` mit Session-Prüfung.
 - [x] (3) Edge Function `resend-access-link` + `lib/team.ts`/`hooks/useTeam.ts` + Button in `components/person-panel.tsx`.
@@ -33,7 +33,7 @@ Regeln für alle Agenten:
 
 ## Trainerin: Einladungslink „abgelaufen“, Reset-Mail kam nicht (2026-12-03)
 
-- Ziel: Einer Trainerin (eine Trainerin) einen funktionierenden Weg zum Passwort geben und klären, warum die Reset-Mail nicht ankam.
+- Ziel: Einer Trainerin einen funktionierenden Weg zum Passwort geben und klären, warum die Reset-Mail nicht ankam.
 - Befund (Prod-Auth-Logs, nur gelesen): Sie hat die Einladung am 02.12. 13:11 angenommen (`/verify` 200, angemeldet). 1 s später kam ein zweiter POST mit demselben Token (Doppelklick) → „One-time token not found“ → sie sah „Link ungültig“, obwohl sie angemeldet war. Passwort nie gesetzt (kein `PUT /user`). Ihre zwei „Passwort vergessen“-Anfragen hat GoTrue ohne `user_recovery_requested` in 13 ms beantwortet = zur eingegebenen Adresse gibt es kein Konto (vermutlich gmail.com statt googlemail.com). Supabase meldet das absichtlich nicht. Kein SMTP-Fehler. Ihre Sitzung lief am 03.12. noch.
 - [x] Fix `/auth/confirm`: scheitert das Einlösen, der Browser ist aber schon angemeldet, geht es zum Ziel (`/reset-password`) statt auf „Link ungültig“.
 - [x] Fix `/auth/accept`: Formular schickt nur einmal ab (`accept-form.tsx`).
@@ -170,12 +170,12 @@ Regeln für alle Agenten:
 
 ## Datenkorrektur beneFit Münster 10.11./17.11. (2026-12-01)
 
-- Ziel: Kursmeldungen an die Angaben der Studioleitung angleichen (10.11. 9/10 Uhr Trainerin A, 17.11. 9/10 Uhr Trainerin S. 15/6 TN).
-- Erledigt in Prod (nur Daten, kein Code): von Trainerin A zwei Meldungen (14/2 TN) vom 17.11. auf den 10.11. verschoben; Sabines Meldungen vom 17.11. wieder auf „gegeben“; alle vier Prüfungen bestätigt. Die ausgefallene Kurse am 10.11. unverändert.
-- GS-2026-00007 (Sabine) auf jd-Entscheid unter gleicher Nummer neu berechnet (87,50 → 147,50 €, noch nicht zugestellt): Guard billing_documents_guard einmalig in einer Transaktion aus- und wieder eingeschaltet, Eintrag im audit_log (action correct_in_place).
-- [x] von Trainerin A Tätigkeitsnachweis sauber als Version 1 neu erstellt (60,00 €, 10.11. 09:00/10:00, statt Korrektur v2); 0 offene Korrekturen in beneFit MS1.
+- Ziel: Kursmeldungen an die Angaben der Studioleitung angleichen (10.11. 9/10 Uhr Trainerin A, 17.11. 9/10 Uhr Trainerin B 15/6 TN).
+- Erledigt in Prod (nur Daten, kein Code): Zwei Meldungen von Trainerin A (14/2 TN) vom 17.11. auf den 10.11. verschoben; die Meldungen von Trainerin B vom 17.11. wieder auf „gegeben“; alle vier Prüfungen bestätigt. Ausgefallene Kurse einer dritten Trainerin am 10.11. unverändert.
+- GS-2026-00007 (Trainerin B) auf jd-Entscheid unter gleicher Nummer neu berechnet (87,50 → 147,50 €, noch nicht zugestellt): Guard billing_documents_guard einmalig in einer Transaktion aus- und wieder eingeschaltet, Eintrag im audit_log (action correct_in_place).
+- [x] Tätigkeitsnachweis von Trainerin A sauber als Version 1 neu erstellt (60,00 €, 10.11. 09:00/10:00, statt Korrektur v2); 0 offene Korrekturen in beneFit MS1.
 - [x] Legacy-Nummernkreis (`monthly`) auf Prod aktiviert (`BFCN` für bene System, `BFMS` für beneFit MS1) und alle 39 November-Belege atomar neu erzeugt (1:1 geprüfte Summen, 0 Mails eingereiht, jetzt alle 25 bene-System-Gutschriften ebenfalls mit Pflichtangaben-Fuß, alle 6 beneFit-Nachweise mit `B-BFMS-2026-11-…`).
-- [x] TEST-Firma Testdaten vom 01.12. aufgeräumt (GS-2026-00002/00003 gelöscht, Zähler auf 1, Lenas confirmed_at zurückgesetzt, Testkonto testkonto@example.com entfernt).
+- [x] TEST-Firma Testdaten vom 01.12. aufgeräumt (GS-2026-00002/00003 gelöscht, Zähler auf 1, confirmed_at der Testperson zurückgesetzt, Testkonto von jd entfernt).
 
 ## Trainer-Info-Mail über IONOS (2026-12-01)
 
@@ -186,10 +186,10 @@ Regeln für alle Agenten:
 - [x] Empfängerliste aus Prod: 38 Personen (32 Gutschrift, 6 Tätigkeitsnachweis; bene System + beneFit MS1),
   Liste in /mnt/project-files/trainer-info-mail/empfaenger_november.csv
 - [x] IONOS: einziger Absender gutschriften@class-y.de (keine gsystem-Adresse), Name wird nicht angezeigt. Liste gezeigt, wartet auf „senden“
-- [x] 01.12. abends: der Kurskoordination 25 Freigaben (bene System, 19:04–19:13) geprüft; auf jds Ja 24 zurück auf `open` (seine eigene bleibt freigegeben, Audit-Log `reopen`). Trainer B bekommt keine Mails, IONOS-Liste jetzt 37 (`empfaenger_november_final.csv`).
-- [x] Auth-Mail-Limit 30 → 60/h (Resend Free: 100/Tag reicht). Testlauf Trainerin D (Einladung 22:16, Gutschrift-Mail 22:20) zugestellt, dann 36 Einladungen über Dashboard (01.12. ~22:35) und 37 `document_ready`-Zeilen eingereiht (review_due 04.12. unverändert). `02_trainer_einladen.mjs` zählt bei `--month` jetzt auch Tätigkeitsnachweise.
+- [x] 01.12. abends: 25 Freigaben der Kurskoordination (bene System, 19:04–19:13) geprüft; auf jds Ja 24 zurück auf `open` (seine eigene bleibt freigegeben, Audit-Log `reopen`). Die Kurskoordination bekommt keine Mails, IONOS-Liste jetzt 37 (`empfaenger_november_final.csv`).
+- [x] Auth-Mail-Limit 30 → 60/h (Resend Free: 100/Tag reicht). Testlauf mit einer Trainerin (Einladung 22:16, Gutschrift-Mail 22:20) zugestellt, dann 36 Einladungen über Dashboard (01.12. ~22:35) und 37 `document_ready`-Zeilen eingereiht (review_due 04.12. unverändert). `02_trainer_einladen.mjs` zählt bei `--month` jetzt auch Tätigkeitsnachweise.
 - [x] Mail-Layout: Firmenlogo rechtsbündig (`_shared/mail-layout.ts`, Commit `868977d`) – `send-billing-notifications` (v17, `verify_jwt=false`) und `invite-trainer` (v10, `verify_jwt=true`) am 01.12. 23:29 auf Prod deployt.
-- [x] IONOS-Ankündigung gesammelt an 37 (BCC, ohne Trainer B) am 01.12. um 23:25 von jd über `gutschriften@class-y.de` gesendet.
+- [x] IONOS-Ankündigung gesammelt an 37 (BCC, ohne Kurskoordination) am 01.12. um 23:25 von jd über `gutschriften@class-y.de` gesendet.
 
 ## Trainer › Start am Handy (2026-12-01)
 
@@ -226,9 +226,9 @@ Regeln für alle Agenten:
   November 2026) zeigen dieselben Werte wie `scripts/ops/20261201_firmen_pflichtangaben.sql`.
 - [x] Jennifer bestätigt (01.12.2026): Die Angaben auf den neuen Belegen bzw. in den Templates stimmen.
 - [x] `scripts/ops/20261201_firmen_pflichtangaben.sql` auf Prod ausgeführt (bene System komplett eingetragen).
-- Offen: beneFit MS1 hat in den Legacy-Daten nur USt-IdNr. DE987654321 und St.-Nr. 99/999/99999;
+- Offen: beneFit MS1 hat in den Legacy-Daten nur USt-IdNr. und Steuernummer (Werte nur in Prod, nicht im Repo);
   Amtsgericht, HRB und Geschäftsführung fehlen. Die alte CSV nennt noch das Einzelunternehmen
-  „Inh. Inhaber (Bestandskunde)“.
+  „Inh. …“ (Einzelunternehmen).
 
 ## Kurse › „Kurs eintragen“ mit Kursplan-Terminen (2026-12-01)
 
@@ -461,7 +461,7 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
   pgTAP `course_plan_team_teach.test.sql` (geschrieben, lokal nicht ausgeführt: kein Docker).
   - `course_plan_slots.team_teach_trainer_id` (optional, nur mit erster Trainer:in, nur wenn
     „Team Teach erlauben“ an ist). Kursplan-Editor: Feld „Team Teach mit“. Stundenpläne zeigen
-    „Brit + Kay“, beide sehen den Slot als eigenen.
+    „Trainerin + Trainer“, beide sehen den Slot als eigenen.
   - Abgleich: beide Personen gelten als eingeplant (keine Vertretung, kein Prüfgrund
     „Andere Trainer:in“; bestätigtes Team Teach zwischen den beiden kein Prüfgrund „Team Teach“).
     Eine dritte Person bleibt Vertretung. Überfällig nur, solange niemand eingetragen hat.
@@ -633,7 +633,7 @@ Plan: `design/prototype/PLAN.md`, Referenz: `design/prototype/index.html`. Nur U
 
 ## Offen (Überblick, Details in HANDOFF.md, lokal)
 
-- Trainerin E 01.11. als Team Teach nachtragen (Prod, braucht OK von Jennifer).
+- Eine Trainerin 01.11. als Team Teach nachtragen (Prod, braucht OK von Jennifer).
 - Einladung Studioleitung (echte Mail, braucht OK), Gläubiger-ID, Connect GitHub.
 - Trainer-Verträge-Prototyp A/B/C und Abrechnungs-Prototyp: Entscheidung von Jennifer.
 - Monats-Export ist entfernt (`d07d2da`).

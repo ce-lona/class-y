@@ -11,7 +11,6 @@ Inhaberin: Jennifer Donath
 Heckerdamm 267c
 13627 Berlin
 E-Mail: info@class-y.de
-Telefon: [Telefon entfernt]
 
 ## 2. Wichtig: Wer ist wofür verantwortlich?
 
