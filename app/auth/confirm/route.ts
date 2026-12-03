@@ -10,15 +10,29 @@ function safeNext(next: string | null): string {
 }
 
 /**
+ * Öffentliche Adresse der Anfrage. Hinter Caddy (Hetzner, Docker) sieht der Next-Server nur
+ * HOSTNAME=0.0.0.0:3000; request.nextUrl hätte Weiterleitungen sonst auf https://0.0.0.0:3000
+ * geschickt („Website nicht erreichbar“). Caddy reicht den echten Host durch und setzt
+ * X-Forwarded-Proto.
+ */
+function publicUrl(request: NextRequest, pathname: string, search = ""): URL {
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host;
+  const proto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ?? request.nextUrl.protocol.replace(/:$/, "");
+  const url = new URL(`${proto}://${host}`);
+  url.pathname = pathname;
+  url.search = search;
+  return url;
+}
+
+/**
  * GET löst den Einmal-Link NICHT ein. Mail-Programme, Link-Vorschauen und Virenscanner rufen Links
  * oft schon vorab auf und würden den Token sonst verbrauchen („Link ungültig oder abgelaufen“).
  * Stattdessen geht es auf die Zwischenseite /auth/accept (gleicher Host, Parameter bleiben erhalten);
  * erst deren Button schickt den POST unten.
  */
 export function GET(request: NextRequest) {
-  const target = request.nextUrl.clone();
-  target.pathname = "/auth/accept";
-  return NextResponse.redirect(target);
+  return NextResponse.redirect(publicUrl(request, "/auth/accept", request.nextUrl.search));
 }
 
 /**
@@ -36,9 +50,7 @@ export async function POST(request: NextRequest) {
   const tokenHash = field("token_hash");
   const type = field("type") as EmailOtpType | null;
 
-  const redirectTo = request.nextUrl.clone();
-  redirectTo.pathname = safeNext(field("next"));
-  redirectTo.search = "";
+  const redirectTo = publicUrl(request, safeNext(field("next")));
 
   // Session-Cookies ausdrücklich auf die Redirect-Antwort schreiben (nicht nur über next/headers),
   // ohne domain-Option -> Host-Cookie genau für den aufgerufenen Host.
