@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>class-y Corporate Design – Graphit & Pflaume (Entwurf)</title>
+<style>
+  :root{--bg:#F6F6F5;--card:#fff;--subtle:#EDECEC;--line:#DFDEDC;--fg:#26252B;--muted:#66656A;--p:#6A4863;--p50:#F6F2F5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 10px}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--p)}
+  h1{font-size:34px;line-height:1.15;margin:6px 0 10px;letter-spacing:-.01em}
+  h2{font-size:24px;margin:0 0 6px}
+  h3{font-size:16px;margin:18px 0 8px}
+  p.lead{color:var(--muted);max-width:780px;margin:0}
+  nav.toc{position:sticky;top:0;z-index:5;background:rgba(246,246,245,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);margin-top:20px}
+  nav.toc div{display:flex;gap:6px;flex-wrap:wrap;padding:10px 24px;max-width:1240px;margin:0 auto}
+  nav.toc a{font-size:13.5px;font-weight:600;color:var(--fg);text-decoration:none;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff}
+  nav.toc a:hover{border-color:var(--p);color:var(--p)}
+  section{padding:40px 0 10px;border-bottom:1px solid var(--line)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .sw{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
+  .sw i{display:block;height:64px}
+  .sw b{font-size:13.5px;padding:8px 10px 0}
+  .sw small{font-size:12px;color:var(--muted);padding:0 10px 9px;font-family:ui-monospace,Menlo,monospace}
+  .scale{display:flex;border-radius:10px;overflow:hidden;height:54px;margin:8px 0 4px}
+  .scale span{flex:1;display:flex;align-items:flex-end;justify-content:center;font-size:10px;padding-bottom:4px;font-family:ui-monospace,Menlo,monospace}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  .ok{color:#23614F}
+  .pill{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700;margin:3px 4px 3px 0}
+  .pill i{width:8px;height:8px;border-radius:8px;display:inline-block}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .cmp>div{border-radius:14px;padding:16px;border:1px solid}
+  .cmp .row{display:flex;gap:8px;margin-top:8px}
+  .cmp .row span{flex:1;height:44px;border-radius:8px;display:flex;align-items:flex-end;padding:4px 6px;font:11px ui-monospace,Menlo,monospace}
+  .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;margin:3px 4px 3px 0}
+  .chip i{width:9px;height:9px;border-radius:9px;display:inline-block}
+  .shot{display:block;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:zoom-in}
+  figure{margin:0}
+  figcaption{font-size:13.5px;font-weight:700;margin-bottom:6px}
+  figcaption span{font-weight:500;color:var(--muted)}
+  .rec{display:inline-block;background:#EFE6EC;color:#573B51;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px}
+  .dodont{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .do,.dont{border-radius:14px;padding:14px 18px;background:#fff;border:1px solid var(--line)}
+  .do h3{color:#23614F;margin-top:0}.dont h3{color:#B42323;margin-top:0}
+  .do ul,.dont ul{margin:0;padding-left:18px}
+  .bar{display:flex;height:42px;border-radius:10px;overflow:hidden;font-size:13px;font-weight:700}
+  .bar div{display:flex;align-items:center;padding:0 12px}
+  .icons{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap}
+  .icons div{text-align:center;font-size:12.5px;color:var(--muted)}
+  .icons img{display:block;margin:0 auto 6px}
+  .note{background:var(--p50);border:1px solid #EBE0E8;border-radius:12px;padding:12px 16px;font-size:14.5px;margin:12px 0}
+  .ph{max-width:300px}
+  dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:transparent}
+  dialog img{max-width:96vw;max-height:94vh;display:block;border-radius:8px}
+  dialog::backdrop{background:rgba(0,0,0,.75)}
+  footer{padding:30px 0 60px;color:var(--muted);font-size:14px}
+  @media (max-width:900px){.grid2,.grid3,.grid4,.dodont{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap"><header>
+  <div class="kicker">class-y · Corporate Design · Entwurf 03.12.2026 · Stand 2</div>
+  <h1>Graphit &amp; Pflaume</h1>
+  <p class="lead">class-y gehört zur Familie von lonavel und lumi: gleiches Graphit und gleiche Schriften, die Neutrale minimal frischer (ohne Gelbstich), dunkle App-Icons mit farbigem Motiv. Jedes Produkt hat genau eine Akzentfarbe: lonavel Lavendel, lumi Amber, class-y <b style="color:var(--p)">Pflaume</b>. Beschlossen von jd, Umsetzung offen; live ist noch Petrol. Stand 2: kein Sand, keine Creme-Flächen, Status- und Kursfarben pastellig. Alle Bilder mit Demo-Daten.</p>
+</header></div>
+<nav class="toc"><div>
+  <a href="#farben">Farben</a><a href="#status">Status &amp; Kurse</a><a href="#kontrast">Kontraste</a><a href="#logo">Logo &amp; Icon</a><a href="#typo">Typo</a><a href="#flaechen">Flächenregel</a><a href="#vorschlaege">Flächen-Vorschläge</a><a href="#app">App im neuen Design</a><a href="#umsetzung">Umsetzung</a>
+</div></nav>
+
+<div class="wrap">
+<section id="farben">
+  <h2>Farben</h2>
+  <p class="lead">Neutrale gleich hell wie bei lonavel, aber ohne Gelbstich; Pflaume als einziger Akzent. Werte als CSS-Variablen in <code>design/corporate-design/entwurf-graphit-pflaume/tokens.css</code>.</p>
+  <h3>Neutrale (hell)</h3>
+  <div class="grid4">
+    <div class="sw"><i style="background:#F6F6F5"></i><b>Hintergrund</b><small>#F6F6F5</small></div>
+    <div class="sw"><i style="background:#FFFFFF"></i><b>Karte / große Fläche mit Linie</b><small>#FFFFFF</small></div>
+    <div class="sw"><i style="background:#EDECEC"></i><b>Helle Fläche</b><small>#EDECEC</small></div>
+    <div class="sw"><i style="background:#DFDEDC"></i><b>Linien</b><small>#DFDEDC</small></div>
+    <div class="sw"><i style="background:#D6D5D4"></i><b>„noch offen“, Trenner</b><small>#D6D5D4</small></div>
+    <div class="sw"><i style="background:#8B8A8F"></i><b>Eingabefeld-Rand</b><small>#8B8A8F</small></div>
+    <div class="sw"><i style="background:#66656A"></i><b>Text gedämpft</b><small>#66656A</small></div>
+    <div class="sw"><i style="background:#26252B"></i><b>Graphit / Text</b><small>#26252B</small></div>
+  </div>
+  <h3>lonavel-Warmgrau und class-y frischer</h3>
+  <div class="cmp">
+    <div style="background:#F4F3F1;border-color:#DCD9D0"><b>lonavel (warm)</b>
+      <div class="row"><span style="background:#F4F3F1;border:1px solid #DCD9D0">#F4F3F1</span><span style="background:#EAE8E3">#EAE8E3</span><span style="background:#DCD9D0">#DCD9D0</span><span style="background:#6B675F;color:#fff">#6B675F</span></div></div>
+    <div style="background:#F6F6F5;border-color:#DFDEDC"><b>class-y (frischer, gleiche Helligkeit)</b>
+      <div class="row"><span style="background:#F6F6F5;border:1px solid #DFDEDC">#F6F6F5</span><span style="background:#EDECEC">#EDECEC</span><span style="background:#DFDEDC">#DFDEDC</span><span style="background:#66656A;color:#fff">#66656A</span></div></div>
+  </div>
+  <h3>Neutrale (dunkel)</h3>
+  <div class="grid4">
+    <div class="sw"><i style="background:#26252B"></i><b>Hintergrund</b><small>#26252B</small></div>
+    <div class="sw"><i style="background:#2F2E36"></i><b>Karte</b><small>#2F2E36</small></div>
+    <div class="sw"><i style="background:#383640"></i><b>Gedämpfte Fläche</b><small>#383640</small></div>
+    <div class="sw"><i style="background:#1F1E24"></i><b>Sidebar, große Flächen</b><small>#1F1E24</small></div>
+  </div>
+  <h3>Pflaume (Akzent)</h3>
+  <div class="scale">
+    <span style="background:#F6F2F5">50</span><span style="background:#EBE0E8">100</span><span style="background:#D7C1D1">200</span><span style="background:#BC9BB4">300</span><span style="background:#9E7594;color:#fff">400</span><span style="background:#805A77;color:#fff">500</span><span style="background:#6A4863;color:#fff">600</span><span style="background:#573B51;color:#fff">700</span><span style="background:#452F41;color:#fff">800</span><span style="background:#362533;color:#fff">900</span><span style="background:#1F151D;color:#fff">950</span>
+  </div>
+  <div class="grid4" style="margin-top:12px">
+    <div class="sw"><i style="background:#6A4863"></i><b>Button / Link</b><small>#6A4863 (600)</small></div>
+    <div class="sw"><i style="background:#805A77"></i><b>Hover / Fokusring</b><small>#805A77 (500)</small></div>
+    <div class="sw"><i style="background:#EFE6EC"></i><b>Akzentfläche (klein)</b><small>#EFE6EC</small></div>
+    <div class="sw"><i style="background:#C9A9C0"></i><b>Dark Mode Akzent</b><small>#C9A9C0 · Text #2A1C26</small></div>
+  </div>
+</section>
+
+<section id="status">
+  <h2>Status- und Kursfarben (pastellig)</h2>
+  <p class="lead">Helle Pastell-Fläche, dunkle Schrift und dunkler Punkt in derselben Farbe. Status bleibt grün/amber/rot/blau, Amber nur für echte Warnungen. Kursfarben ohne Violett und Magenta, damit kein Kurs wie Pflaume aussieht.</p>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h3 style="margin-top:0">Status</h3>
+      <span class="pill" style="background:#E3F0EA;color:#23614F"><i style="background:#23614F"></i>Erfasst</span>
+      <span class="pill" style="background:#FAEFD9;color:#7E5106"><i style="background:#7E5106"></i>Korrekturwunsch</span>
+      <span class="pill" style="background:#FBE9E8;color:#B42323"><i style="background:#B42323"></i>IBAN fehlt</span>
+      <span class="pill" style="background:#ECECF8;color:#44419F"><i style="background:#44419F"></i>Info</span>
+      <span class="pill" style="background:#E7EDF5;color:#36507A"><i style="background:#36507A"></i>Notiz</span>
+      <span class="pill" style="background:#EDECEC;color:#66656A"><i style="background:#8B8A8F"></i>Geplant</span>
+      <p style="font-size:13.5px;color:var(--muted);margin:8px 0 0">Erfolg #23614F / #E3F0EA · Warnung #7E5106 / #FAEFD9 · Fehler #B42323 / #FBE9E8 · Info #44419F / #ECECF8 · Notiz #36507A / #E7EDF5 (bisher Violett)</p>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Zähler und Fortschritt</h3>
+      <span class="pill" style="background:#F1E8EE;color:#573B51">Zu prüfen 3</span>
+      <span class="pill" style="background:#F1E8EE;color:#573B51">Personal 2</span>
+      <div class="bar" style="height:12px;margin:12px 0 6px;gap:2px;border-radius:99px;background:#EDECEC"><div style="flex:22;background:#23614F;padding:0"></div><div style="flex:13;background:#D6D5D4;padding:0"></div><div style="flex:2;background:#B42323;padding:0"></div></div>
+      <p style="font-size:13.5px;color:var(--muted);margin:4px 0 0">Zähler in Pflaume-Pastell #F1E8EE mit #573B51 statt Amber. „noch offen“ im Balken neutral grau #D6D5D4 (Dark #4A4856).</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Kursfarben (8), Fläche + Schrift/Punkt</h3>
+    <span class="pill" style="background:#E6E7F7;color:#3F3D9E"><i style="background:#3F3D9E"></i>Indigo</span><span class="pill" style="background:#E9EEDC;color:#4A5F22"><i style="background:#4A5F22"></i>Moos</span><span class="pill" style="background:#F8E4DD;color:#9A3D22"><i style="background:#9A3D22"></i>Koralle</span><span class="pill" style="background:#E0ECF7;color:#22568F"><i style="background:#22568F"></i>Blau</span><span class="pill" style="background:#DDEFF3;color:#135E72"><i style="background:#135E72"></i>Cyan</span><span class="pill" style="background:#E6EAEE;color:#4A5764"><i style="background:#4A5764"></i>Schiefer</span><span class="pill" style="background:#F1E6DE;color:#6F4830"><i style="background:#6F4830"></i>Zimt</span><span class="pill" style="background:#DCEEEC;color:#195A56"><i style="background:#195A56"></i>Petrol</span>
+    <p style="font-size:13.5px;color:var(--muted);margin:8px 0 0">Tokens <code>--course-N</code> (Schrift, Punkt, Kante) und neu <code>--course-N-bg</code> (Kachel, Pille). Ersetzt: Violett #8A4FA0, Magenta #B83A7A, Lila #6D4AC7. Zuordnung per Index, keine Datenmigration; in <code>lib/format.ts</code> wird aus <code>bg-course-N/12</code> dann <code>bg-course-N-bg</code>.</p>
+  </div>
+</section>
+
+<section id="kontrast">
+  <h2>Kontraste (WCAG AA)</h2>
+  <table>
+    <tr><th>Kombination</th><th style="text-align:right">Kontrast</th></tr>
+    <tr><td>Text #26252B auf Hintergrund #F6F6F5 / auf heller Fläche #EDECEC</td><td class="n ok">14,1 / 12,9 : 1</td></tr>
+    <tr><td>Text gedämpft #66656A auf Hintergrund / heller Fläche / Weiß (#7B7A7F nur für Icons, 3,9)</td><td class="n ok">5,3 / 4,9 / 5,8 : 1</td></tr>
+    <tr><td>Weiß auf Pflaume-Button / Hover</td><td class="n ok">7,7 / 5,8 : 1</td></tr>
+    <tr><td>Pflaume-Link auf Hintergrund · Pflaume 700 auf Akzentfläche</td><td class="n ok">7,1 / 8,0 : 1</td></tr>
+    <tr><td>Zähler #573B51 auf #F1E8EE</td><td class="n ok">8,2 : 1</td></tr>
+    <tr><td>Erfolg / Warnung / Fehler auf ihrer Pastell-Fläche</td><td class="n ok">6,2 / 6,0 / 5,6 : 1</td></tr>
+    <tr><td>Info / Notiz auf ihrer Pastell-Fläche</td><td class="n ok">7,2 / 6,9 : 1</td></tr>
+    <tr><td>Weiß auf Fehler-Button #B42323</td><td class="n ok">6,6 : 1</td></tr>
+    <tr><td>Kursfarben: Schrift auf eigener Pastell-Fläche</td><td class="n ok">5,6 – 7,2 : 1</td></tr>
+    <tr><td>Dunkel: Text #F3F3F2 / gedämpft #A3A2A8 / Pflaume #C9A9C0 auf Graphit</td><td class="n ok">13,7 / 6,0 / 7,2 : 1</td></tr>
+    <tr><td>Dunkel: gedämpft auf Karte #2F2E36 · Button-Text #2A1C26 auf #C9A9C0</td><td class="n ok">5,3 / 7,7 : 1</td></tr>
+    <tr><td>Dunkel: Status und Kursfarben auf ihrer Fläche (auf Karte)</td><td class="n ok">5,4 – 6,5 : 1</td></tr>
+    <tr><td>App-Icon: Punkte #C9A9C0 auf Graphit</td><td class="n ok">7,2 : 1</td></tr>
+    <tr><td>Eingabefeld-Rand #8B8A8F auf Weiß / Hintergrund (Nicht-Text, 3 : 1 nötig)</td><td class="n ok">3,4 / 3,2 : 1</td></tr>
+  </table>
+</section>
+
+<section id="logo">
+  <h2>Logo &amp; App-Icon</h2>
+  <p class="lead">Die Wortmarke bleibt in Textfarbe, nur die drei Punkte tragen Pflaume. Das App-Icon ist dunkel wie bei lonavel und lumi.</p>
+  <h3>Wortmarke hell und dunkel</h3>
+  <img class="shot" src="cd-logo.png" alt="Wortmarke hell und auf #26252B" style="max-width:640px">
+  <h3>App-Icon, maskable, Favicon, Punkte</h3>
+  <div class="card icons">
+    <div><img src="../app-icon.svg" width="96" height="96" alt="">App-Icon<br>Graphit + #C9A9C0</div>
+    <div><img src="../app-icon-maskable.svg" width="96" height="96" alt="" style="border-radius:50%">Android maskable<br>(Sicherheitszone)</div>
+    <div><img src="../favicon.svg" width="32" height="32" alt=""><img src="../favicon.svg" width="16" height="16" alt="">Favicon 32 / 16 px<br>größere Punkte</div>
+    <div><img src="../mark.svg" width="56" height="56" alt="">Punkte hell</div>
+    <div style="background:#26252B;border-radius:10px;padding:10px;color:#A3A19A"><img src="../mark-dark.svg" width="56" height="56" alt="">Punkte dunkel</div>
+  </div>
+  <h3>Icon-Familie mit lonavel und lumi</h3>
+  <img class="shot" src="cd-icon-familie.png" alt="lonavel, lumi und class-y Icons" style="max-width:640px">
+  <p style="font-size:14px;color:var(--muted)">Gewählt: Graphit mit hellen Pflaume-Punkten. Helle Icon-Varianten sind verworfen, weil sie auf hellem Homescreen untergehen und nicht wie lonavel/lumi wirken.</p>
+</section>
+
+<section id="typo">
+  <h2>Typografie (unverändert)</h2>
+  <div class="grid3">
+    <div class="card"><b>Newsreader</b><br><span style="color:var(--muted);font-size:14px">nur für die Wortmarke „class·y“</span></div>
+    <div class="card"><b>Manrope</b><br><span style="color:var(--muted);font-size:14px">Überschriften, Buttons, Zahlen in Kacheln</span></div>
+    <div class="card"><b>Fließtext</b><br><span style="color:var(--muted);font-size:14px">wie bisher in der App; Beträge tabellarisch</span></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">Dieselben Schriften nutzt lonavel.com, das verbindet beide Seiten ohne weitere Regel.</p>
+</section>
+
+<section id="flaechen">
+  <h2>Flächenregel 60 / 30 / 10</h2>
+  <div class="bar" style="margin:12px 0">
+    <div style="flex:60;background:#F6F6F5;border:1px solid var(--line)">60 % Hintergrund</div>
+    <div style="flex:30;background:#EDECEC">30 % Karten, helle Flächen</div>
+    <div style="flex:10;background:#6A4863;color:#fff">≤10 % Pflaume</div>
+  </div>
+  <p class="lead">Pflaume nur für: einen Hauptbutton je Bereich, den aktiven Menüpunkt (Strich, Icon, Text), Links, Fokus und kleine Zeichen (Schritt-Nummern, Häkchen, Logo-Punkte). Große Flächen hell neutral (#EDECEC) oder weiß mit feiner Linie, im Dark Mode Graphit; nie vollflächig in Pflaume, keine Creme- oder Gelbtöne.</p>
+  <div class="dodont" style="margin-top:14px">
+    <div class="do"><h3>Do</h3><ul>
+      <li>weiße oder hell neutrale Fläche (dunkel: Graphit) mit einem Pflaume-Button</li>
+      <li>aktiver Menüpunkt: neutrale Fläche + Pflaume-Strich</li>
+      <li>Badges als neutrale Pille mit farbigem Punkt</li>
+      <li>Kursfarben aus der Kurspalette</li>
+      <li>Wortmarke hell auf dunklen Flächen</li></ul></div>
+    <div class="dont"><h3>Don't</h3><ul>
+      <li>ganze Hälften oder Sections in Pflaume</li>
+      <li>viele Pflaume-getönte Flächen auf einer Seite</li>
+      <li>Status (erledigt, offen, Fehler) in Pflaume</li>
+      <li>Violett oder Magenta für Kurse</li>
+      <li>Creme-, Gelb- oder Sandflächen; Amber für Nicht-Warnungen</li>
+      <li>dunkle Wortmarke auf farbiger Fläche</li></ul></div>
+  </div>
+</section>
+
+<section id="vorschlaege">
+  <h2>Flächen: vorher und neu</h2>
+  <p class="lead">„Vorher“ ist bereits mit Pflaume, nur die großen Flächen sind wie heute. Die Sand-Varianten aus Stand 1 sind verworfen (liegen in <code>vorschau/verworfen-sand/</code>). Bild antippen zum Vergrößern.</p>
+  <div id="pairs"></div>
+</section>
+
+<section id="app">
+  <h2>App im neuen Design</h2>
+  <p class="lead">Lokale Vorschau mit Demo-Daten (Tokens aus <code>tokens.css</code> plus Flächen-Regeln). Begrüßungskarte jetzt weiß mit Linie statt Creme-Verlauf; die Illustration bekommt dafür eine neutrale Wand <code>#EDECEC</code> und Boden <code>#E2E1DF</code> (dunkel <code>#383640</code>/<code>#2F2E36</code>) statt Creme <code>#F3E7D3</code>/<code>#E8D6BA</code>, Pflanze, Matte und Lampe bleiben farbig. Am Handy sind „Zu erledigen“ und „Zu bestätigen“ weiße Karten mit Pflaume-Überschrift statt Creme.</p>
+  <div class="grid2" style="margin-top:14px">
+    <figure><figcaption>Übersicht hell</figcaption><img class="shot" src="cd-uebersicht.png" alt=""></figure>
+    <figure><figcaption>Übersicht dunkel</figcaption><img class="shot" src="cd-uebersicht-dark.png" alt=""></figure>
+    <figure><figcaption>Abrechnung</figcaption><img class="shot" src="cd-abrechnung.png" alt=""></figure>
+    <figure><figcaption>Landing Page oben</figcaption><img class="shot" src="cd-landing.png" alt=""></figure>
+  </div>
+  <div class="grid3" style="margin-top:16px">
+    <figure class="ph"><figcaption>Handy · Start</figcaption><img class="shot" src="cd-handy-start.png" alt=""></figure>
+    <figure class="ph"><figcaption>Handy · Kurse</figcaption><img class="shot" src="cd-handy-meine-kurse.png" alt=""></figure>
+    <figure class="ph"><figcaption>Einladungsmail</figcaption><img class="shot" src="cd-mail.png" alt=""></figure>
+  </div>
+</section>
+
+<section id="umsetzung">
+  <h2>Umsetzung (offen, ca. 1–1,5 Tage)</h2>
+  <ul>
+    <li>Tokens in <code>app/globals.css</code> tauschen (Pflaume, Graphit-Neutrale, Status, Kursfarben)</li>
+    <li>Flächen nach oben (Login, Landing-Abschluss, Trainer-Streifen, Rechner, Hilfe-Karte, Sidebar, Begrüßungskarte + Illustrationswand, „Zu erledigen“ am Handy, Zähler, Fortschrittsbalken)</li>
+    <li>Kursfarben: neue Tokens <code>--course-N-bg</code>, <code>lib/format.ts</code> auf Pastell-Kacheln umstellen</li>
+    <li>App-Icon, PWA-PNGs, Favicon, Manifest-Farbe, Link-Vorschaubild</li>
+    <li>Mail-Layout, 4 Auth-Vorlagen (Supabase-Dashboard), <code>class-y-logo.jpg</code> für Mails und Rechnungs-PDFs</li>
+    <li>Landing-Screens neu aufnehmen, Werbevideo neu rendern, lonavel-Produktkarte und Empfehlungsblock</li>
+    <li>Doku: <code>design/corporate-design/</code> umstellen, Petrol-Fassung als „bisher“ archivieren; <code>docs/design-decisions.md</code></li>
+  </ul>
+  <div class="note">Hinweis: iPhones mit installierter class-y-App behalten das alte Icon, bis sie die App neu zum Home-Bildschirm hinzufügen.</div>
+</section>
+<footer>Entwurf, nichts davon ist live. Quelle: <code>design/corporate-design/entwurf-graphit-pflaume/</code> im class-y-Repo.</footer>
+</div>
+
+<dialog id="zoom"><img alt=""></dialog>
+<script>
+  const PAIRS=[
+    ["login","Login-Seite, linke Hälfte","Helle neutrale Fläche #EDECEC mit feiner Linie, dunkle Schrift, Kreise in hellem Pflaume; im Dark Mode Graphit.","login-neu-dark.png"],
+    ["final","Landing, Abschlussblock","Weiß mit feiner Linie oben und unten, der Pflaume-Button ist der einzige Farbpunkt."],
+    ["strip","Landing, Trainer-Streifen","Helle neutrale Fläche #EDECEC statt Pflaume-Tönung."],
+    ["calc","Landing, Preisrechner","Helle neutrale Fläche, das Ergebnis bleibt als weiße Karte hervorgehoben."],
+    ["help","Hilfe, Rundgang-Karte","Weiß mit feiner Linie und Pflaume-Button, passt zur Begrüßungskarte."],
+    ["side","Sidebar, aktiver Menüpunkt","Neutrale Fläche mit Pflaume-Strich links, Icon in Pflaume; Zähler in Pflaume-Pastell."],
+  ];
+  const root=document.getElementById("pairs");
+  PAIRS.forEach(([id,title,why,extra])=>{
+    const h=document.createElement("h3");h.textContent=title;root.append(h);
+    const p=document.createElement("p");p.style.cssText="margin:0 0 8px;color:#66656A;font-size:14.5px";p.textContent=why;root.append(p);
+    const g=document.createElement("div");g.className="grid2";if(id==="side")g.style.cssText="grid-template-columns:repeat(2,minmax(0,220px))";
+    [["vorher","Vorher"],["neu","Neu"]].forEach(([k,label])=>{const f=document.createElement("figure");f.innerHTML='<figcaption>'+label+'</figcaption>';const i=document.createElement("img");i.className="shot";i.src=id+"-"+k+".png";i.alt=title+": "+label;i.loading="lazy";f.append(i);g.append(f);});
+    root.append(g);
+    if(extra){const f=document.createElement("figure");f.style.cssText="margin-top:12px;max-width:560px";f.innerHTML='<figcaption>Neu im Dark Mode</figcaption><img class="shot" src="'+extra+'" alt="">';root.append(f);}
+  });
+    root.append(g);
+    if(extra){const f=document.createElement("figure");f.style.cssText="margin-top:12px;max-width:400px";f.innerHTML='<figcaption>A im Dark Mode</figcaption><img class="shot" src="'+extra+'" alt="">';root.append(f);}
+  });
+  document.querySelectorAll(".shot").forEach(i=>i.addEventListener("click",()=>{const d=document.getElementById("zoom");d.querySelector("img").src=i.src;d.showModal();}));
+  document.addEventListener("click",e=>{if(e.target.classList&&e.target.classList.contains("shot")&&!e.target.dataset.b){}});
+  document.getElementById("zoom").addEventListener("click",e=>e.currentTarget.close());
+  new MutationObserver(()=>{}).observe(document.body,{childList:true});
+</script>
+</body>
+</html>

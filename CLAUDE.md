@@ -47,6 +47,10 @@ ausschließlich von Company-Admins gepflegt, Trainer sehen sie nur lesend.
 
 ## Konventionen (analog classy, sobald Code existiert)
 
+- **Design-Entscheidungen:** verbindlich in `docs/design-decisions.md` (Farben/Tokens, Flächenregel, Status-/Kursfarben,
+  Logo/Icon, Buttons, Icons, Texte, Demo-Daten). Vor UI-Arbeit lesen, bei neuen Entscheidungen dort ergänzen.
+  Corporate Design: `design/corporate-design/` (Entwurf Graphit & Pflaume in `entwurf-graphit-pflaume/`).
+
 - Alle sichtbaren Texte über `t.*` (`import { t } from "@/i18n"`), keine Hardcoded-Strings in
   Komponenten. Neue Texte kommen in `i18n/de.ts` (bzw. `de-*.ts`) und in `i18n/en.ts` (bzw.
   `en-*.ts`); TypeScript meldet fehlende englische Texte. Gutschrift-/Rechnungs-PDFs bleiben Deutsch

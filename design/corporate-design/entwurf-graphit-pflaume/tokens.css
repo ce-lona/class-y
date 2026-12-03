@@ -1,0 +1,83 @@
+/* class-y Corporate Design – Entwurf „Graphit & Pflaume“ (03.12.2026, Stand 2: ohne Sand, frischere Neutrale)
+   Basis: lonavel-Familie (Graphit, Schriften), Neutrale minimal frischer und ohne Gelbstich, Pflaume als class-y-Akzent.
+   Alle Text-Kombinationen WCAG AA (Werte siehe README.md). Drop-in für :root/.dark in app/globals.css. */
+
+:root {
+  /* Pflaume – class-y-Akzent (50 → 950) */
+  --primary-50: #F6F2F5;  --primary-100: #EBE0E8; --primary-200: #D7C1D1; --primary-300: #BC9BB4;
+  --primary-400: #9E7594; --primary-500: #805A77; --primary-600: #6A4863; --primary-700: #573B51;
+  --primary-800: #452F41; --primary-900: #362533; --primary-950: #1F151D;
+
+  /* Neutrale: gleiche Helligkeit wie lonavel, aber ohne Gelbstich; 800–950 = Graphit */
+  --neutral-50: #FAFAF9;  --neutral-100: #F6F6F5; --neutral-200: #EDECEC; --neutral-300: #D6D5D4;
+  --neutral-400: #A8A7AA; --neutral-500: #7B7A7F; --neutral-600: #66656A; --neutral-700: #4A4856;
+  --neutral-800: #2F2E36; --neutral-900: #26252B; --neutral-950: #1F1E24;
+
+  --background: #F6F6F5;  --foreground: #26252B;
+  --card: #FFFFFF;        --card-foreground: #26252B;
+  --popover: #FFFFFF;     --popover-foreground: #26252B;
+  --primary: var(--primary-600); --primary-foreground: #FFFFFF;
+  --secondary: #EDECEC;   --secondary-foreground: #26252B;
+  --muted: #EDECEC;       --muted-foreground: #66656A;   /* #7B7A7F nur für Icons/Linien, als Text nur 3,9:1 */
+  --accent: #EFE6EC;      --accent-foreground: var(--primary-700);
+  --border: #DFDEDC;      --input: #8B8A8F;  --ring: var(--primary-500);
+  --sidebar: #FAFAF9;     --sidebar-foreground: #26252B; --sidebar-border: #DFDEDC;
+  --sidebar-primary: var(--primary-600); --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EDECEC; --sidebar-accent-foreground: var(--primary-700); --sidebar-ring: var(--primary-500);
+
+  /* Große Flächen (Login links, Abschlussblöcke, Hinweis-Karten): helle Fläche oder Weiß mit feiner Linie */
+  --surface-brand: #EDECEC;       /* helle neutrale Fläche, z. B. Login links */
+  --surface-brand-line: #DFDEDC;
+
+  /* Zähler („Zu prüfen 3“, „Personal 2“): Pflaume-Pastell, kein Amber */
+  --count-bg: #F1E8EE;    --count-fg: #573B51;
+
+  /* Status pastellig: Fläche hell, Schrift/Punkt dunkel (alle ≥ 4,5 : 1 auf ihrer Fläche) */
+  --success: #23614F;     --success-bg: #E3F0EA;
+  --warning: #7E5106;     --warning-bg: #FAEFD9;    /* nur echte Warnungen */
+  --destructive: #B42323; --destructive-bg: #FBE9E8;
+  --info: #44419F;        --info-bg: #ECECF8;       /* Links/Info: Indigo */
+  --note: #36507A;        --note-bg: #E7EDF5;       /* interne Notizen: Schieferblau statt Violett */
+  --progress-open: #D6D5D4;                         /* „noch offen“ im Fortschrittsbalken: neutral grau */
+
+  /* Kursfarben pastellig, ohne Violett/Magenta (Verwechslung mit Pflaume):
+     --course-N = Schrift, Punkt, Kante · --course-N-bg = Kachel/Pille */
+  --course-1: #3F3D9E; --course-1-bg: #E6E7F7; /* Indigo */
+  --course-2: #4A5F22; --course-2-bg: #E9EEDC; /* Moos */
+  --course-3: #9A3D22; --course-3-bg: #F8E4DD; /* Koralle */
+  --course-4: #22568F; --course-4-bg: #E0ECF7; /* Blau */
+  --course-5: #135E72; --course-5-bg: #DDEFF3; /* Cyan */
+  --course-6: #4A5764; --course-6-bg: #E6EAEE; /* Schiefer */
+  --course-7: #6F4830; --course-7-bg: #F1E6DE; /* Zimt */
+  --course-8: #195A56; --course-8-bg: #DCEEEC; /* Petrol (ehem. Marke) */
+}
+
+.dark {
+  --background: #26252B;  --foreground: #F3F3F2;
+  --card: #2F2E36;        --card-foreground: #F3F3F2;
+  --popover: #2F2E36;     --popover-foreground: #F3F3F2;
+  --primary: #C9A9C0;     --primary-foreground: #2A1C26;
+  --secondary: #383640;   --secondary-foreground: #F3F3F2;
+  --muted: #383640;       --muted-foreground: #A3A2A8;
+  --accent: rgba(201, 169, 192, 0.16); --accent-foreground: #D7C1D1;
+  --border: #3D3B46;      --input: #8A8794;  --ring: #C9A9C0;
+  --sidebar: #1F1E24;     --sidebar-foreground: #F3F3F2; --sidebar-border: #3D3B46;
+  --sidebar-primary: #C9A9C0; --sidebar-primary-foreground: #2A1C26;
+  --sidebar-accent: #2F2E36; --sidebar-accent-foreground: #D7C1D1; --sidebar-ring: #C9A9C0;
+  --surface-brand: #1F1E24; --surface-brand-line: #3D3B46;   /* Graphit */
+  --count-bg: rgba(201, 169, 192, 0.18); --count-fg: #E3D3DE;
+  --success: #8FD0BC; --success-bg: rgba(35, 97, 79, 0.35);
+  --warning: #EBC07A; --warning-bg: rgba(126, 81, 6, 0.32);
+  --destructive: #F29B9B; --destructive-bg: rgba(180, 35, 35, 0.28);
+  --info: #B3B2F2; --info-bg: rgba(68, 65, 159, 0.35);
+  --note: #A9BFE0; --note-bg: rgba(54, 80, 122, 0.38);
+  --progress-open: #4A4856;
+  --course-1: #B3B2F2; --course-1-bg: rgba(63, 61, 158, 0.32);
+  --course-2: #B6CB8C; --course-2-bg: rgba(74, 95, 34, 0.36);
+  --course-3: #F0AA92; --course-3-bg: rgba(154, 61, 34, 0.32);
+  --course-4: #94BDEC; --course-4-bg: rgba(34, 86, 143, 0.36);
+  --course-5: #84CDE0; --course-5-bg: rgba(19, 94, 114, 0.38);
+  --course-6: #B2BDC8; --course-6-bg: rgba(74, 87, 100, 0.40);
+  --course-7: #D4AD90; --course-7-bg: rgba(111, 72, 48, 0.38);
+  --course-8: #84C6C0; --course-8-bg: rgba(25, 90, 86, 0.40);
+}

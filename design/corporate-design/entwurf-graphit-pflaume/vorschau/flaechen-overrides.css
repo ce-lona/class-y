@@ -1,0 +1,50 @@
+/* Nur für Vorschau-Screenshots: Flächen nach CD-Entwurf Stand 2 */
+section.bg-linear-115{background:var(--card)!important}
+[data-testid=overview-scene] svg{--il-wall:#EDECEC!important;--il-floor:#E2E1DF!important}
+.dark [data-testid=overview-scene] svg{--il-wall:#383640!important;--il-floor:#2F2E36!important;--il-frame:#4A4856!important}
+.bg-warning\/35{background-color:var(--progress-open)!important}
+[data-testid^=nav-count-],span.rounded-full.bg-warning-bg.tabular-nums,a .absolute.rounded-full.bg-warning-bg{background:var(--count-bg)!important;color:var(--count-fg)!important}
+a[aria-current=page].bg-sidebar-accent{box-shadow:inset 3px 0 0 var(--primary);color:var(--foreground)!important}
+a[aria-current=page].bg-sidebar-accent svg{color:var(--primary)}
+.bg-course-1\/12,.dark\:bg-course-1\/18{background-color:var(--course-1-bg)!important}
+.bg-course-2\/12,.dark\:bg-course-2\/18{background-color:var(--course-2-bg)!important}
+.bg-course-3\/12,.dark\:bg-course-3\/18{background-color:var(--course-3-bg)!important}
+.bg-course-4\/12,.dark\:bg-course-4\/18{background-color:var(--course-4-bg)!important}
+.bg-course-5\/12,.dark\:bg-course-5\/18{background-color:var(--course-5-bg)!important}
+.bg-course-6\/12,.dark\:bg-course-6\/18{background-color:var(--course-6-bg)!important}
+.bg-course-7\/12,.dark\:bg-course-7\/18{background-color:var(--course-7-bg)!important}
+.bg-course-8\/12,.dark\:bg-course-8\/18{background-color:var(--course-8-bg)!important}
+/* Login links */
+.bg-primary-600.lg\:col-span-6{background:var(--surface-brand)!important;color:var(--foreground)!important;border-right:1px solid var(--surface-brand-line)}
+.bg-primary-600.lg\:col-span-6 .text-white{color:var(--foreground)!important}
+.bg-primary-600.lg\:col-span-6 .text-white\/80,.bg-primary-600.lg\:col-span-6 .text-white\/65{color:var(--muted-foreground)!important}
+.bg-primary-600.lg\:col-span-6 .bg-white\/12{background:var(--card)!important;border:1px solid var(--border)}
+.bg-primary-600.lg\:col-span-6 .bg-white\/12 svg{color:var(--primary)}
+.bg-primary-600.lg\:col-span-6 .text-primary-200{color:var(--primary)!important}
+.bg-primary-600.lg\:col-span-6 > svg{opacity:.55!important}
+.bg-primary-600.lg\:col-span-6 > svg circle:nth-child(1){fill:var(--primary-200)}
+.bg-primary-600.lg\:col-span-6 > svg circle:nth-child(2){fill:var(--primary-300)}
+.bg-primary-600.lg\:col-span-6 > svg circle:nth-child(3){fill:var(--primary-100)}
+.dark .bg-primary-600.lg\:col-span-6 > svg{opacity:.25!important}
+/* Landing: Trainer-Streifen und Preisrechner neutral */
+.border-primary-100.bg-primary-50{background:var(--muted)!important}
+.border-primary-100{border-color:var(--border)!important}
+/* Landing: Abschlussblock weiß mit Linie */
+section.bg-primary.text-center{background:var(--card)!important;border-block:1px solid var(--border)}
+section.bg-primary.text-center h2{color:var(--foreground)!important}
+section.bg-primary.text-center p{color:var(--muted-foreground)!important}
+section.bg-primary.text-center a.border-white\/40{border-color:var(--input)!important;color:var(--foreground)!important;background:var(--card)!important}
+section.bg-primary.text-center a.bg-primary-foreground{background:var(--primary)!important;color:var(--primary-foreground)!important}
+/* Hilfe: Rundgang-Karte weiß mit Linie */
+section.bg-primary.grid.rounded-2xl{background:var(--card)!important;border:1px solid var(--border)!important;color:var(--foreground)!important}
+section.bg-primary.grid.rounded-2xl h2 svg{color:var(--primary)}
+section.bg-primary.grid.rounded-2xl p{color:var(--muted-foreground)!important}
+section.bg-primary.grid.rounded-2xl li{background:var(--muted)!important}
+section.bg-primary.grid.rounded-2xl button{background:var(--primary)!important;color:var(--primary-foreground)!important}
+/* Handy-Start: „Zu erledigen“ als weiße Karte mit Linie statt Creme, Abschnittstitel Pflaume */
+[data-testid=trainer-home-todo]{background:var(--card)!important;border-color:var(--border)!important}
+[data-testid=trainer-home-todo] ul{border-color:var(--border)!important}
+[data-testid=trainer-home-todo] p.text-warning{color:var(--primary)!important}
+[data-testid=trainer-home-todo] .bg-card.text-warning{background:var(--muted)!important;color:var(--primary)!important}
+.border-warning\/35.md\:hidden{background:var(--card)!important;border-color:var(--border)!important}
+.border-warning\/35.md\:hidden > div.text-warning{color:var(--primary)!important}
