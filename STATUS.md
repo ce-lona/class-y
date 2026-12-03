@@ -12,6 +12,16 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Auth-Härtung: gmail/googlemail, Passwort im Profil, Reset-Guard & Zugangslink senden (2026-12-03)
+
+- Ziel: Nach einer Trainerin Fall (Doppelklick + googlemail/gmail + fehlender Passwort-Weg) vier Schutzmaßnahmen umsetzen: (1) `invite.html` nennt `{{ .Email }}`, automatisches `gmail.com`/`googlemail.com`-Fallback bei Login & Reset; (2) „Passwort ändern“ im Profil + `/auth/error` für bereits Angemeldete; (3) Admin-Knopf „Zugangslink senden“ im Personen-Panel (Edge Function `resend-access-link`); (4) Session-Check auf `/reset-password` inkl. `/login?next=/reset-password`.
+- [x] (1) `supabase/templates/invite.html`, `lib/auth.ts`, `app/(auth)/login/page.tsx` (`?next=`).
+- [x] (2) „Passwort ändern“ in Profil (Desktop + Handy) und `/auth/error` mit Session-Prüfung.
+- [x] (3) Edge Function `resend-access-link` + `lib/team.ts`/`hooks/useTeam.ts` + Button in `components/person-panel.tsx`.
+- [x] (4) Session-Check & E-Mail-Anzeige auf `/reset-password`.
+- [ ] E2E-Tests, `npm run lint`, `npm run typecheck`, `npm run functions:lint`, `npm run functions:check`, Push & CI prüfen.
+- [ ] Prod (nach OK): `resend-access-link` deployen und `invite.html` via `scripts/ops/20261201_auth_mail_vorlagen.sh` einspielen.
+
 ## Trainerin: Einladungslink „abgelaufen“, Reset-Mail kam nicht (2026-12-03)
 
 - Ziel: Einer Trainerin (eine Trainerin) einen funktionierenden Weg zum Passwort geben und klären, warum die Reset-Mail nicht ankam.

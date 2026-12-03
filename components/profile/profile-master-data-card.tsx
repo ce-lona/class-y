@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, CheckCircle2, Pencil, Trash2, User, X } from "lucide-react";
@@ -15,6 +16,7 @@ import {
 } from "@/components/profile/profile-parts";
 import { ChoicePills } from "@/components/choice-pills";
 import { useActingProfile, useUpdateMyProfile } from "@/hooks/useProfile";
+import { useViewedPerson } from "@/hooks/useViewAs";
 import { useMyBillingDetails, useSaveMyBillingDetails } from "@/hooks/useCreditNotes";
 import { formatIbanInput } from "@/lib/bankCodes";
 import { creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
@@ -68,6 +70,7 @@ export function ProfileMasterDataCard({
   bare?: boolean;
 }) {
   const P = t.profileCards;
+  const viewed = useViewedPerson();
   const { data: profile, isLoading, isError } = useActingProfile();
   const { data: details } = useMyBillingDetails();
   const updateProfile = useUpdateMyProfile();
@@ -215,6 +218,17 @@ export function ProfileMasterDataCard({
                   {userEmail ?? "–"}
                 </Value>
               </Row>
+              {!viewed && !editing && (
+                <Row label={P.rowPassword}>
+                  <Link
+                    href="/reset-password"
+                    data-testid="profile-change-password"
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    {P.changePassword}
+                  </Link>
+                </Row>
+              )}
             </div>
 
             <div className="pb-1.5">

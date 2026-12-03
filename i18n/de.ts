@@ -469,7 +469,11 @@ export const de = {
     forgotPasswordOtherAddress: "Andere Adresse eingeben",
     resetPasswordTitle: "Neues Passwort setzen",
     resetPasswordSubtitle: "Wähle ein sicheres Passwort für deinen class-y-Zugang.",
+    resetPasswordAccount: "Konto: {email}",
     resetPasswordSuccess: "Passwort erfolgreich geändert.",
+    resetNotSignedInTitle: "Anmeldung erforderlich",
+    resetNotSignedInText:
+      "Zum Festlegen oder Ändern deines Passworts musst du angemeldet sein. Falls du den Link aus einer E-Mail geöffnet hast, öffne ihn im selben Browser – oder melde dich hier kurz an.",
     loginError: "Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten.",
     backToLogin: "Zurück zum Login",
     backToHome: "Zur Startseite",
@@ -477,6 +481,10 @@ export const de = {
     linkInvalidText: "Bitte fordere einen neuen Bestätigungs- oder Reset-Link an.",
     linkInvalidHint:
       "Jeder Link funktioniert nur einmal. Über „Passwort vergessen“ bekommst du mit deiner E-Mail-Adresse jederzeit einen neuen Link und legst damit dein Passwort fest – auch wenn die Einladung abgelaufen ist.",
+    alreadySignedInTitle: "Du bist bereits angemeldet",
+    alreadySignedInText:
+      "Der Link wurde vermutlich schon einmal geöffnet. Da du bereits angemeldet bist, kannst du jetzt direkt dein Passwort festlegen.",
+    setPasswordNow: "Passwort festlegen",
     requestNewLink: "Neuen Link anfordern",
     acceptInviteTitle: "Einladung annehmen",
     acceptInviteText: "Du wurdest zu class-y eingeladen. Im nächsten Schritt legst du dein Passwort fest.",

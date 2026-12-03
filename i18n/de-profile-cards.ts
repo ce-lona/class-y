@@ -13,6 +13,8 @@ export const profileCardsDe = {
   rowPhone: "Telefon",
   rowEmail: "E-Mail",
   emailHint: "Änderst du über den Login.",
+  rowPassword: "Passwort",
+  changePassword: "Passwort ändern",
   rowStreet: "Straße, Nr.",
   rowCity: "PLZ und Ort",
   rowCountry: "Land",

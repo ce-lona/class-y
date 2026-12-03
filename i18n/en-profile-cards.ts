@@ -12,6 +12,8 @@ export const profileCardsEn: Messages["profileCards"] = {
   rowPhone: "Phone",
   rowEmail: "Email",
   emailHint: "Change it via your login.",
+  rowPassword: "Password",
+  changePassword: "Change password",
   rowStreet: "Street, no.",
   rowCity: "Postcode, city",
   rowCountry: "Country",

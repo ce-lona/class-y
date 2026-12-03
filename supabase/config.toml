@@ -452,6 +452,12 @@ verify_jwt = false
 import_map = "./functions/send-billing-notifications/deno.json"
 entrypoint = "./functions/send-billing-notifications/index.ts"
 
+[functions.resend-access-link]
+enabled = true
+verify_jwt = true
+import_map = "./functions/resend-access-link/deno.json"
+entrypoint = "./functions/resend-access-link/index.ts"
+
 # Nur für die lokale Entwicklung: die Function verweigert sich auf gehosteten Projekten
 # (SUPABASE_URL nicht lokal) und ohne Secret ALLOW_TEST_ADMIN=true; die UI zeigt sie nur in `next dev`.
 [functions.create-test-admin]

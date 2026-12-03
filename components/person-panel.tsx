@@ -10,6 +10,7 @@ import {
   Download,
   FileText,
   History,
+  Mail,
   Pencil,
   ShieldCheck,
   User,
@@ -28,6 +29,7 @@ import { useSetContractBillingOptions } from "@/hooks/useBillingRules";
 import { useDecideEmploymentTypeChange, useSetContractEmploymentType } from "@/hooks/useEmploymentType";
 import { useCompanyPeople, useDeleteUser, useExportUserData } from "@/hooks/useGdpr";
 import { useMemberMasterData, useSetMemberMasterData } from "@/hooks/useMemberMasterData";
+import { useResendAccessLink } from "@/hooks/useTeam";
 import type { ContractBillingOptions, CreditNoteForm } from "@/lib/billingRules";
 import type { CompanyContract, CompanyContractMeta } from "@/lib/contracts";
 import { isArchived, type NextStep } from "@/lib/contractWorkflow";
@@ -368,6 +370,7 @@ export function PersonPanel({
   const people = useCompanyPeople(companyId);
   const exportUser = useExportUserData();
   const deleteUser = useDeleteUser(companyId);
+  const resendLink = useResendAccessLink(companyId);
 
   const [editing, setEditing] = useState<EditKey | null>(null);
   const [confirm, setConfirm] = useState<string[] | null>(null);
@@ -901,6 +904,22 @@ export function PersonPanel({
       onMessage(gdprErrorMessage(e));
     }
   }
+  async function doResendAccessLink() {
+    if (!userId || blocked()) return;
+    try {
+      const res = await resendLink.mutateAsync(userId);
+      onMessage(
+        fillTemplate(
+          res.kind === "invite" ? P.footer.resendAccessLinkInviteSent : P.footer.resendAccessLinkRecoverySent,
+          { email: res.email },
+        ),
+      );
+    } catch (e) {
+      console.error(e);
+      const msg = e instanceof Error ? e.message : "";
+      onMessage(msg === "rate_limited" ? P.footer.resendAccessLinkRateLimited : P.footer.resendAccessLinkError);
+    }
+  }
 
   const billingNumber = billingOptions?.supplier_number?.trim();
 
@@ -1077,6 +1096,19 @@ export function PersonPanel({
           </span>
           {userId && (
             <>
+              {userId !== ownUserId && (
+                <button
+                  type="button"
+                  data-testid="panel-resend-access-link"
+                  data-ro-block
+                  disabled={resendLink.isPending}
+                  onClick={() => void doResendAccessLink()}
+                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-50"
+                >
+                  <Mail className="size-3" />
+                  {resendLink.isPending ? P.footer.resendAccessLinkSending : P.footer.resendAccessLink}
+                </button>
+              )}
               <span>{P.footer.export}</span>
               {(["json", "csv"] as const).map((f) => (
                 <button

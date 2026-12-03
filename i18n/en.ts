@@ -471,7 +471,11 @@ export const en: Messages = {
     forgotPasswordOtherAddress: "Use a different address",
     resetPasswordTitle: "Set a new password",
     resetPasswordSubtitle: "Choose a secure password for your class-y account.",
+    resetPasswordAccount: "Account: {email}",
     resetPasswordSuccess: "Password changed successfully.",
+    resetNotSignedInTitle: "Login required",
+    resetNotSignedInText:
+      "You need to be logged in to set or change your password. If you opened this link from an email, open it in the same browser – or log in here.",
     loginError: "Login failed. Please check your credentials.",
     backToLogin: "Back to login",
     backToHome: "Back to home",
@@ -479,6 +483,10 @@ export const en: Messages = {
     linkInvalidText: "Please request a new confirmation or reset link.",
     linkInvalidHint:
       "Each link only works once. Via “Forgot password” you can get a new link with your email address at any time and set your password with it – even if the invitation has expired.",
+    alreadySignedInTitle: "You're already logged in",
+    alreadySignedInText:
+      "The link was probably already opened once. Since you're already logged in, you can set your password right away.",
+    setPasswordNow: "Set password",
     requestNewLink: "Request new link",
     acceptInviteTitle: "Accept invitation",
     acceptInviteText: "You have been invited to class-y. In the next step you'll set your password.",

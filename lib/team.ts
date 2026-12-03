@@ -78,3 +78,29 @@ export async function changeTeamMemberRole(input: {
   });
   if (error) throw error;
 }
+
+/**
+ * Schickt einer Person der Firma erneut einen Zugangslink (Einladung bei unbestätigtem Konto,
+ * sonst Passwort-Reset) an die exakt hinterlegte E-Mail-Adresse.
+ */
+export async function resendAccessLink(input: {
+  companyId: string;
+  userId: string;
+}): Promise<{ kind: "invite" | "recovery"; email: string }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.functions.invoke("resend-access-link", {
+    body: {
+      company_id: input.companyId,
+      user_id: input.userId,
+      redirectTo: `${window.location.origin}/auth/confirm?next=/reset-password`,
+    },
+  });
+  if (error) {
+    if ("context" in error && error.context instanceof Response) {
+      const body = await error.context.json().catch(() => null);
+      throw new Error(body?.error ?? error.message);
+    }
+    throw error;
+  }
+  return { kind: data.kind, email: data.email };
+}

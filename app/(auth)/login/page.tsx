@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Check, Lock } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -17,8 +17,13 @@ import { signIn } from "@/lib/auth";
 import { loginSchema, type LoginInput } from "@/lib/validators";
 import { t } from "@/i18n";
 
-export default function LoginPage() {
+function safeNext(next: string | null): string {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -30,7 +35,7 @@ export default function LoginPage() {
     setFormError(null);
     try {
       await signIn(values.email, values.password);
-      router.replace("/");
+      router.replace(safeNext(searchParams.get("next")));
     } catch {
       setFormError(t.auth.loginError);
     }
@@ -154,5 +159,13 @@ export default function LoginPage() {
         </main>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

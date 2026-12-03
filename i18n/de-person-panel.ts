@@ -116,6 +116,12 @@ export const personPanelDe = {
   },
   footer: {
     since: "Angelegt am {date}",
+    resendAccessLink: "Zugangslink senden",
+    resendAccessLinkSending: "Wird gesendet…",
+    resendAccessLinkInviteSent: "Einladungslink an {email} gesendet.",
+    resendAccessLinkRecoverySent: "Passwort-Link an {email} gesendet.",
+    resendAccessLinkRateLimited: "Zu viele Mails in kurzer Zeit – bitte kurz warten.",
+    resendAccessLinkError: "Zugangslink konnte nicht gesendet werden.",
     export: "Datenauskunft",
     delete: "Konto löschen",
     deleteTitle: "Konto von {name} endgültig löschen?",

@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useTheme } from "next-themes";
-import { LogOut, Monitor, Smartphone } from "lucide-react";
+import { KeyRound, LogOut, Monitor, Smartphone } from "lucide-react";
 import { ChoicePills } from "@/components/choice-pills";
 import { SectionHeading } from "@/components/profile/profile-parts";
 import { themes, useLocaleChoice } from "@/components/app-shell/user-menu";
 import { useHasMobileHeader } from "@/components/app-shell/mobile-header-actions";
+import { useViewedPerson } from "@/hooks/useViewAs";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LegalLinks } from "@/components/legal-links";
 import { signOut } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { LOCALES, t, type Locale } from "@/i18n";
 
 /**
@@ -18,6 +21,7 @@ import { LOCALES, t, type Locale } from "@/i18n";
  */
 export function ProfileAppCard() {
   const hasMobileHeader = useHasMobileHeader();
+  const viewed = useViewedPerson();
   const { theme, setTheme } = useTheme();
   const { currentLocale, chooseLocale, localeError } = useLocaleChoice();
   const { showTrainerSection } = useWorkspace();
@@ -62,6 +66,16 @@ export function ProfileAppCard() {
             </p>
           )}
         </div>
+        {!viewed && (
+          <Link
+            href="/reset-password"
+            data-testid="profile-app-change-password"
+            className={cn(buttonVariants({ variant: "outline" }), "w-full gap-2")}
+          >
+            <KeyRound className="size-4" />
+            {t.profileCards.changePassword}
+          </Link>
+        )}
         <Button type="button" variant="outline" className="w-full gap-2 text-destructive" onClick={() => signOut()}>
           <LogOut className="size-4" />
           {t.auth.logout}

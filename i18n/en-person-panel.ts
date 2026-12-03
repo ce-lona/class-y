@@ -115,6 +115,12 @@ export const personPanelEn: Messages["personPanel"] = {
   },
   footer: {
     since: "Created on {date}",
+    resendAccessLink: "Send access link",
+    resendAccessLinkSending: "Sending…",
+    resendAccessLinkInviteSent: "Invitation link sent to {email}.",
+    resendAccessLinkRecoverySent: "Password reset link sent to {email}.",
+    resendAccessLinkRateLimited: "Too many emails in a short time – please wait a moment.",
+    resendAccessLinkError: "Could not send access link.",
     export: "Data export",
     delete: "Delete account",
     deleteTitle: "Permanently delete {name}'s account?",
