@@ -240,10 +240,10 @@ export interface CompanyPlatformPricing {
   followup_discount_percent: number;
 }
 
-/** Listenpreise laut Pricing-Entscheidung vom 29.11.2026, als Vorschlag im Formular. */
+/** Listenpreise laut Pricing-Entscheidung vom 29.11.2026 (weiteres Studio seit 03.12.2026: 9 €), als Vorschlag im Formular. */
 export const DEFAULT_PRICING = {
   base_fee: 22,
-  extra_studio_fee: 19,
+  extra_studio_fee: 9,
   freelancer_fee: 2.5,
   employee_fee: 1.25,
   freelancer_min_net: 50,

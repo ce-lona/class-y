@@ -9,18 +9,53 @@ in den Vertragsunterlagen außerhalb von Git.
 
 Gelten für jede Firma ohne eigene Zeile in `company_platform_pricing` und sind der Vorschlag im
 Plattform-Admin-Formular. Quelle: `DEFAULT_PRICING` in `lib/platformInvoices.ts` und der Fallback in
-`platform_invoice_compute` (`supabase/migrations/20261201230000_platform_invoice_rules_and_numbers.sql`).
-Beide Stellen müssen zusammenpassen.
+`platform_invoice_compute` bzw. `get_company_platform_pricing` (zuletzt
+`supabase/migrations/20261203210000_extra_studio_fee_9.sql`, dort auch der Spalten-Standard von
+`company_platform_pricing`). Alle Stellen müssen zusammenpassen; die öffentliche Preisliste auf der
+Landing Page ebenso.
 
 | Position | Feld | Listenpreis netto / Monat |
 |---|---|---|
 | Grundgebühr (inkl. 1 Studio) | `base_fee` | 22,00 € |
-| Jedes weitere Studio | `extra_studio_fee` | 19,00 € |
+| Jedes weitere Studio | `extra_studio_fee` | 9,00 € (bis 02.12.2026: 19,00 €) |
 | Aktive Person mit eigenem Beleg (Freiberufliche mit Gutschrift, Angestellte mit Tätigkeitsnachweis) | `freelancer_fee` | 2,50 € |
 | Angestellte ohne Tätigkeitsnachweis (nur Lohnliste) | `employee_fee` | 1,25 € |
 | Freigrenze für Freiberufliche (Netto vor Bearbeitungsgebühr-Abzug) | `freelancer_min_net` | 50,00 € (Plattform-Standard, `null` = Standard, `0` = keine Grenze) |
 
 class-y rechnet derzeit als Kleinunternehmerin (§ 19 UStG) ohne USt ab; die Preise sind Endbeträge.
+
+## Änderungen der Listenpreise
+
+### 03.12.2026: weiteres Studio 9 € statt 19 €
+
+Entschieden von jd am 03.12.2026. **Begründung:** Große Studios zahlen über die Personen-Gebühren
+ohnehin mehr, weil sie mehr Trainer:innen haben. Ein hoher Aufpreis je Standort hätte sie zusätzlich
+abgeschreckt und wäre gegenüber Wettbewerbern (oft Pauschalen für mehrere Standorte) schwer zu
+erklären. Mit 9 € bleibt ein Standort günstig, der Personenanteil wächst mit der Größe mit.
+
+Beispiele (Listenpreis netto/Monat, alle Personen mit Gutschrift zu 2,50 €, Angestellte ohne
+Tätigkeitsnachweis zu 1,25 €):
+
+| Beispiel | Studios | Freiberufliche | Angestellte | vorher (19 €) | neu (9 €) | Anteil Studios neu |
+|---|---|---|---|---|---|---|
+| Klein | 1 | 6 | 2 | 39,50 € | 39,50 € | 0 % |
+| Mittel | 3 | 25 | 5 | 128,75 € | 108,75 € | 17 % |
+| Groß | 8 | 80 | 20 | 380,00 € | 310,00 € | 20 % (vorher 35 %) |
+
+**Wen es betrifft:** nur Firmen **ohne** eigene Zeile in `company_platform_pricing` (Fallback) und neue
+Zeilen, die `extra_studio_fee` nicht ausdrücklich setzen (Spalten-Standard jetzt 9). Gespeicherte
+Konditionen bleiben, wie sie sind; das Plattform-Formular schlägt für neue Firmen 9 € vor. Bereits
+ausgestellte Rechnungen behalten ihre Beträge (Snapshot). Stand Prod 03.12.2026: alle Firmen haben eine
+eigene Zeile, keine wird durch die Migration billiger oder teurer.
+
+**Ankündigung:** Es ist eine Preissenkung; die 4-Wochen-Frist (AGB § 6 Abs. 5) schützt Kund:innen vor
+Erhöhungen und muss hier nicht abgewartet werden. Gilt ab Einspielen der Migration für alle noch
+nicht ausgestellten Monate.
+
+**Bestandskunden:** Lag ihr vertraglicher Studio-Aufpreis über dem neuen Listenpreis, zahlen sie für
+ein hinzugebuchtes Studio ebenfalls 9 € (jd, 03.12.2026). Umgesetzt direkt in ihrer Prod-Zeile
+(`company_platform_pricing`), nicht per Migration (Kundenwerte gehören nicht ins Repo). Die bereits
+versandten Verträge bleiben vorerst unverändert; die Abweichung ist zu ihren Gunsten.
 
 ## Zählregeln (`platform_invoice_active_people`, `platform_invoice_compute`)
 

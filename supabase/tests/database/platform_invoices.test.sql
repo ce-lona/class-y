@@ -94,7 +94,7 @@ select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', 
   '{"studios": 2, "employees": 1, "freelancers": 2, "employees_statement": 0}'::jsonb,
   'Zählt Studios und aktive Personen je Art (Absage zählt nicht)');
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
-  47.25::numeric, 'Listenpreis: 22 + 19 + 2 × 2,50 + 1 × 1,25');
+  37.25::numeric, 'Listenpreis: 22 + 9 + 2 × 2,50 + 1 × 1,25');
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'problems')
           ?& array['issuer_incomplete', 'pricing_missing'],
   'Ohne Absenderdaten und Preise kann nicht ausgestellt werden');
@@ -107,10 +107,10 @@ insert into company_platform_pricing (company_id, billing_start, discount_percen
 values ('00000000-0000-0000-0000-00000000f090', pg_temp.m(), 37, pg_temp.m(), 20);
 
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
-  29.77::numeric, 'Beta-Rabatt 37 %: 47,25 − 17,48');
+  23.47::numeric, 'Beta-Rabatt 37 %: 37,25 − 13,78 (Spalten-Standard: weiteres Studio 9 €)');
 select is((select l->>'amount' from jsonb_array_elements(
              get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines') l
-           where l->>'key' = 'discount'), '-17.48', 'Rabatt ist eine eigene Zeile');
+           where l->>'key' = 'discount'), '-13.78', 'Rabatt ist eine eigene Zeile');
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
              (pg_temp.m() + interval '1 month')::date)->'lines'->-1->>'percent')::numeric,
   20::numeric, 'Nach Ablauf gilt der Folgerabatt');
@@ -118,7 +118,7 @@ select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
 update company_platform_pricing set discount_base_only = true
 where company_id = '00000000-0000-0000-0000-00000000f090';
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->>'total')::numeric,
-  39.11::numeric, 'Rabatt nur auf die Grundgebühr: 47,25 − 37 % von 22 (8,14)');
+  29.11::numeric, 'Rabatt nur auf die Grundgebühr: 37,25 − 37 % von 22 (8,14)');
 select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines'->-1->>'base_only')::boolean,
   true, 'Rabattzeile weiß, dass sie nur für die Grundgebühr gilt');
 select is((select (p->>'discount')::numeric = round((p->>'subtotal')::numeric * 0.20, 2)
@@ -131,6 +131,8 @@ select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', 
   21.50::numeric, 'Altpreise: 20 € pauschal ohne Studio-Aufpreis, 2 × 2,50 + 1 × 0,50, Beta-Rabatt 4 €');
 select ok(not (get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines')
           @> '[{"key": "extra_studios"}]', 'Studio-Aufpreis von 0 € erscheint nicht als Position');
+-- Eigener Preis in der Zeile (z. B. Bestandskunde mit 19 € je weiterem Studio) bleibt, obwohl der
+-- Listenpreis seit 03.12.2026 bei 9 € liegt.
 update company_platform_pricing
 set base_fee = 22, extra_studio_fee = 19, employee_fee = 1.25, discount_percent = 37, discount_base_only = false
 where company_id = '00000000-0000-0000-0000-00000000f090';
@@ -160,7 +162,7 @@ insert into tmp_inv (k, id) select 'inv', issue_platform_invoice('00000000-0000-
 select is((select number from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
   'CY-BFCN-' || to_char(pg_temp.m(), 'YYYY-MM'), 'Nummer aus Vorlage CY-{FK}-{YYYY}-{MM}');
 select is((select total from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
-  29.77::numeric, 'Betrag wird gespeichert');
+  29.77::numeric, 'Betrag wird gespeichert (eigener Studiopreis 19 €: 47,25 − 37 %)');
 select is((select snapshot->'recipient'->>'name' from platform_invoices where id = (select id from tmp_inv where k = 'inv')),
   'Rechnung GmbH & Co. KG', 'Empfänger ist die vollständige Firmierung');
 select throws_ok($$ select issue_platform_invoice('00000000-0000-0000-0000-00000000f090', pg_temp.m()) $$,
