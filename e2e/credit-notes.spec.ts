@@ -157,7 +157,7 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     await expect(openNote).toContainText("44,03");
     await openNote.getByRole("button", { name: "Korrektur anfordern" }).click();
     const correction = trainer.getByRole("dialog", { name: "Korrektur anfordern" });
-    await correction.getByLabel("Was soll korrigiert werden?").fill("Der Kurs am 17. fehlt.");
+    await correction.getByLabel("Nachricht an dein Studio").fill("Der Kurs am 17. fehlt.");
     await correction.getByRole("button", { name: "Absenden" }).click();
     await expect(trainer.getByTestId("my-billing-document").first()).toContainText("Korrektur angefordert");
 

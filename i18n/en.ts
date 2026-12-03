@@ -14,6 +14,7 @@ import { billingColumnsEn, editCourseEn } from "./en-billing-columns";
 import { companyBentoEn, companyLogoEn, companyMasterDataEn, platformInvoicesEn } from "./en-invoices";
 import { formsEn } from "./en-forms";
 import { hintsEn } from "./en-hints";
+import { correctionsEn } from "./en-corrections";
 import type { Messages } from "./types";
 
 export const en: Messages = {
@@ -3063,6 +3064,7 @@ export const en: Messages = {
   companyLogo: companyLogoEn,
   platformInvoices: platformInvoicesEn,
   hints: hintsEn,
+  corrections: correctionsEn,
   billingSettings: billingSettingsEn,
   billingPage: billingPageEn,
   billingColumns: billingColumnsEn,

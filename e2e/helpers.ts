@@ -339,7 +339,7 @@ export async function logAdHocCourse(
 }
 
 /** Auswahl in einer ChoicePills-Gruppe (Radio) oder einer SelectPill (Sheet mit Optionen). */
-async function pickChoice(page: Page, scope: Locator, selectTestId: string, name: string) {
+export async function pickChoice(page: Page, scope: Locator, selectTestId: string, name: string) {
   const select = scope.getByTestId(selectTestId);
   if (await select.count()) {
     await select.click();

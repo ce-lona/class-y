@@ -21,6 +21,9 @@ import { BillingBlock, BlockEmpty, IconAction, Modal, PdfIcon } from "@/componen
 import { buildBillingDocumentPdfFile, buildBillingDraftPdfFile, downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
 import { BillingPayrollCard } from "@/components/billing/billing-payroll";
 import { BillingTransferCard, type TransferFilter } from "@/components/billing/billing-transfer-card";
+import { CorrectionHistoryAdmin } from "@/components/billing-corrections/correction-history-admin";
+import { PointLine, pointText } from "@/components/billing-corrections/correction-ui";
+import { CorrectionReviewDrawer } from "@/components/billing-corrections/correction-review-drawer";
 import { CollapseToggle, CompactFilterBar, FilterPill, ListAvatar, useCollapsedList } from "@/components/list-page";
 import { matchesSearch } from "@/components/list-toolbar";
 import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
@@ -29,6 +32,7 @@ import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { HintBadge, StatusTag } from "@/components/status-tag";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { useBillingCorrectionItems } from "@/hooks/useBillingCorrections";
 import { useContractBillingOptions } from "@/hooks/useBillingRules";
 import {
   useAdminApproveBillingDocument,
@@ -45,6 +49,7 @@ import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
 import { useStudios } from "@/hooks/useStudios";
 import { canReadCompanyBilling, isBillingReadOnly } from "@/lib/billingAccess";
+import { groupCorrectionCases, isTaken, type CorrectionCase } from "@/lib/billingCorrections";
 import { formatEuro, formatMonth, isMonthOpen, shiftMonth } from "@/lib/billingExport";
 import type { ManagedCompany } from "@/lib/companyAdmins";
 import {
@@ -66,6 +71,7 @@ const C = t.creditNotes;
 const K = t.billingColumns;
 const LS = t.listSchema.billing;
 const L = t.billingColumns.late;
+const CR = t.corrections.review;
 
 export type DocStatus = "open" | "correction_requested" | "approved" | "paid" | "cancelled";
 /** Reihenfolge der Liste und der Filter-Pills. */
@@ -191,6 +197,7 @@ export function BillingFreelancerBoard({
   const preview = useBillingPreview({ companyId: company.id, month, enabled: !!settings && canIssue });
   const documents = useBillingDocuments(company.id, month);
   const comments = useBillingComments(company.id, month, !readOnly);
+  const correctionItems = useBillingCorrectionItems(company.id, month, !readOnly);
   const issue = useIssueBillingDocuments(company.id);
   const approve = useAdminApproveBillingDocument(company.id);
   const reject = useRejectCorrectionRequest(company.id);
@@ -213,6 +220,7 @@ export function BillingFreelancerBoard({
   const [approving, setApproving] = useState<BillingDocumentListItem | null>(null);
   const [rejectComment, setRejectComment] = useState("");
   const [correcting, setCorrecting] = useState<CorrectionRequestContext | null>(null);
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
   const createdRef = useRef<HTMLDivElement>(null);
 
@@ -243,7 +251,27 @@ export function BillingFreelancerBoard({
     }
     return byDoc;
   }, [comments.data]);
-  const requests = docs.filter((d) => d.kind === kind && d.status === "correction_requested");
+  // Korrekturwünsche mit Punkten (Korrektur mit Vorschlägen), je Beleg dieses Tabs.
+  const cases = useMemo(
+    () => groupCorrectionCases(correctionItems.data ?? []).filter((c) => c.document_kind === kind),
+    [correctionItems.data, kind],
+  );
+  const openCaseByDoc = useMemo(() => {
+    const byDoc = new Map<string, CorrectionCase>();
+    for (const c of cases) if (!c.resolved_at && !byDoc.has(c.document_id)) byDoc.set(c.document_id, c);
+    return byDoc;
+  }, [cases]);
+  const finishedCaseDocs = new Set(cases.filter((c) => c.resolved_at).map((c) => c.document_id));
+  // Nach „Fertig“ wartet der Beleg unter „Korrekturen“ auf die neue Version und steht nicht mehr unter „Zu prüfen“.
+  const requests = docs.filter(
+    (d) =>
+      d.kind === kind &&
+      d.status === "correction_requested" &&
+      (requestComments.has(d.id) || openCaseByDoc.has(d.id) || !finishedCaseDocs.has(d.id)),
+  );
+  // Belege, die über „Vertragsart falsch“ schon ersetzt sind, deren Wunsch aber noch offene Punkte hat.
+  const orphanCases = Array.from(openCaseByDoc.values()).filter((c) => !requests.some((d) => d.id === c.document_id));
+  const reviewingCase = reviewing ? cases.find((c) => c.comment_id === reviewing) ?? null : null;
 
   // Stammdaten der Trainer:innen: Lücken aus der Berechnung (billing_master_data_gaps über die
   // Gründe der Übersprungenen) plus fehlende Abrechnungsnummer (nur Admins sehen die Vereinbarungen,
@@ -268,7 +296,7 @@ export function BillingFreelancerBoard({
 
   const lastIssue = docs.reduce<string | null>((max, d) => (max == null || d.issue_date > max ? d.issue_date : max), null);
   const runDate = settings ? `${shiftMonth(month, 1).slice(0, 8)}${String(settings.run_day).padStart(2, "0")}` : null;
-  const toCheck = canIssue ? skipped.length + requests.length : 0;
+  const toCheck = canIssue ? skipped.length + requests.length + orphanCases.length : 0;
   const statusLine = [
     lastIssue
       ? fill(isCredit ? B.createdAt : B.statementsCreatedAt, { date: formatDateDE(lastIssue) })
@@ -496,6 +524,69 @@ export function BillingFreelancerBoard({
   );
 
   // ── Spalte 1: Offen ────────────────────────────────────────────────
+  /** Korrekturwunsch mit Punkten: kompakte Liste, „Ablehnen“ (ganzer Wunsch) und „Vorschläge prüfen“. */
+  const caseRow = (c: CorrectionCase, d: BillingDocumentListItem | null) => {
+    const anyTaken = c.items.some((i) => isTaken(i.status));
+    return (
+      <div
+        key={`case-${c.comment_id}`}
+        className="flex gap-2.5 border-t border-border px-3.5 py-2.5 text-[13px] first:border-t-0"
+        data-testid="billing-correction-request"
+      >
+        <ListAvatar initials={initials(c.trainer_name)} small className="mt-px" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex min-h-6 items-center gap-1.5">
+            <span className="truncate font-semibold">{c.trainer_name}</span>
+            <HintBadge tone="warn">{K.tagRequest}</HintBadge>
+            <span className="ml-auto font-semibold whitespace-nowrap tabular-nums">
+              {d?.gross != null ? formatEuro(Number(d.gross)) : ""}
+            </span>
+            {d && docPdfButton(d)}
+          </div>
+          <div className="flex flex-col gap-1" data-testid="billing-correction-points">
+            {c.items.map((i) => (
+              <PointLine key={i.id} kind={i.kind} text={pointText(i)} status={i.status} testId="billing-correction-point" />
+            ))}
+          </div>
+          {c.body && (
+            <p
+              className="border-l-2 border-warning py-px pl-2.5 text-[12.5px] leading-snug whitespace-pre-wrap text-foreground"
+              data-testid="billing-comment"
+            >
+              {c.body}
+            </p>
+          )}
+          <div className="flex items-center gap-1.5">
+            <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground tabular-nums">
+              {c.document_number ?? fill(C.version, { version: c.document_version ?? 1 })}
+            </span>
+            {d && !anyTaken && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-muted-foreground"
+                disabled={reject.isPending}
+                onClick={() => setRejecting(d)}
+                data-testid="reject-correction"
+              >
+                {K.reject}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7"
+              onClick={() => setReviewing(c.comment_id)}
+              data-testid="review-correction"
+            >
+              {fill(CR.pointsButton, { count: c.items.length })}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const reviewRows = useCollapsedList<ReactNode>([
         ...skipped.map((r) => {
           const href = fixLink(r);
@@ -528,9 +619,12 @@ export function BillingFreelancerBoard({
             />
           );
         }),
+        ...orphanCases.map((c) => caseRow(c, null)),
         ...requests.map((d) => {
           const comment = requestComments.get(d.id);
           const ready = changed.some((r) => r.current_document_id === d.id);
+          const withPoints = openCaseByDoc.get(d.id);
+          if (withPoints && withPoints.items.length > 0) return caseRow(withPoints, d);
           return (
             <div
               key={d.id}
@@ -603,6 +697,29 @@ export function BillingFreelancerBoard({
     ) : null;
 
   const changedRows = useCollapsedList(changed);
+  /** „Aus Korrekturwunsch“: was die übernommenen Punkte geändert haben (eigene und gestrichene Kurse). */
+  const fromRequest = (r: BillingPreviewRow): string | null => {
+    const own = cases
+      .filter((c) => c.resolved_at && c.trainer_id === r.trainer_id && (!r.current_document_id || c.document_id === r.current_document_id))
+      .flatMap((c) => c.items)
+      .filter((i) => isTaken(i.status));
+    const struck = cases
+      .flatMap((c) => c.items)
+      .filter((i) => i.strike_other && isTaken(i.status) && i.other_trainer_id === r.trainer_id && i.trainer_id !== r.trainer_id);
+    if (own.length === 0 && struck.length === 0) return null;
+    const count = (k: string) => own.filter((i) => i.kind === k).length;
+    const added = count("missing_session");
+    const parts = [
+      added ? fill(added === 1 ? CR.whatAdded : CR.whatAddedMany, { count: added }) : null,
+      count("extra_session") ? fill(CR.whatCancelled, { count: count("extra_session") }) : null,
+      count("session_change") ? fill(CR.whatChanged, { count: count("session_change") }) : null,
+      count("contract_rate") ? CR.whatRate : null,
+      struck.length
+        ? fill(struck.length === 1 ? CR.whatStruck : CR.whatStruckMany, { count: struck.length, name: struck[0].trainer_name })
+        : null,
+    ].filter(Boolean);
+    return parts.length ? parts.join(", ") : null;
+  };
   const freshRows = useCollapsedList(fresh);
 
   const correctionsCard = (
@@ -626,10 +743,12 @@ export function BillingFreelancerBoard({
                 <>
                   {kuMark(r)}
                   {lateTag(r)}
+                  {fromRequest(r) && <HintBadge tone="info">{CR.fromRequest}</HintBadge>}
                 </>
               }
               details={
                 <>
+                  {fromRequest(r) && <span className="block">{fromRequest(r)}</span>}
                   {r.extras?.late && <span className="block">{lateDetails(r)}</span>}
                   {r.changed_lines > 0 && (
                     <span className="block">
@@ -654,6 +773,7 @@ export function BillingFreelancerBoard({
           <p className="border-t border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">{KT.correctionsHint}</p>
         </>
       )}
+      {cases.some((c) => c.items.length > 0) && <CorrectionHistoryAdmin cases={cases} />}
     </BillingBlock>
   );
 
@@ -958,7 +1078,7 @@ export function BillingFreelancerBoard({
       <div className="grid items-start gap-4 min-[1180px]:grid-cols-[minmax(0,.9fr)_minmax(0,1.2fr)_330px]">
         {canIssue && (
           <div className="flex min-w-0 flex-col gap-3" data-testid="billing-col-open">
-            <ColumnHead label={K.colOpen} count={skipped.length + requests.length + changed.length + fresh.length} />
+            <ColumnHead label={K.colOpen} count={skipped.length + requests.length + orphanCases.length + changed.length + fresh.length} />
             {reviewCard}
             {freshCard}
             {correctionsCard}
@@ -1174,6 +1294,20 @@ export function BillingFreelancerBoard({
         }}
       />
       <ResolveOverdueDrawer companyId={company.id} row={resolveRow} onClose={() => setResolveRow(null)} />
+      {reviewingCase && (
+        <CorrectionReviewDrawer
+          key={reviewingCase.comment_id}
+          companyId={company.id}
+          month={month}
+          correction={reviewingCase}
+          onClose={() => setReviewing(null)}
+          onFinished={(message) => {
+            setReviewing(null);
+            setActionError(null);
+            setNotice(message);
+          }}
+        />
+      )}
       {pdfPreview.viewer}
     </div>
   );

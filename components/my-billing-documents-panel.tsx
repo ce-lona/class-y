@@ -12,6 +12,13 @@ import { buildBillingDocumentPdfFile, downloadBillingDocumentPdf } from "@/compo
 import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
 import { CreditNoteBreakdown, documentBreakdownLines } from "@/components/credit-note-breakdown";
 import { CreditNoteCourseList } from "@/components/credit-note-course-list";
+import { CorrectionRequestDrawer } from "@/components/billing-corrections/correction-request-drawer";
+import {
+  DocumentCorrectionPoints,
+  MyCorrectionHistory,
+  latestCaseByDocument,
+} from "@/components/billing-corrections/my-correction-history";
+import { useMyBillingCorrectionHistory } from "@/hooks/useBillingCorrections";
 import { Badge } from "@/components/ui/badge";
 import {
   useApproveBillingDocument,
@@ -39,7 +46,25 @@ function PaidBadge({ paidAt }: { paidAt: string | null }) {
   );
 }
 
+/**
+ * „Korrektur anfordern“ (Fälle und Kurse als Vorschläge, siehe CorrectionRequestDrawer); ältere
+ * Nachweise ohne Prüffrist (ausgestellt) nur kommentieren.
+ */
 export function CommentDrawer({
+  document,
+  onClose,
+}: {
+  document: MyBillingDocument | null;
+  onClose: () => void;
+}) {
+  if (!document) return null;
+  if (document.kind === "statement" && document.status === "issued") {
+    return <PlainCommentDrawer key={document.id} document={document} onClose={onClose} />;
+  }
+  return <CorrectionRequestDrawer key={document.id} document={document} onClose={onClose} />;
+}
+
+function PlainCommentDrawer({
   document,
   onClose,
 }: {
@@ -48,8 +73,6 @@ export function CommentDrawer({
 }) {
   const comment = useCommentBillingDocument();
   const [body, setBody] = useState("");
-  // Korrektur anfordern bei Gutschriften und Nachweisen mit Prüffrist; alte Nachweise (ausgestellt) nur kommentieren.
-  const isCredit = !(document?.kind === "statement" && document.status === "issued");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -69,10 +92,8 @@ export function CommentDrawer({
     <Drawer
       open={!!document}
       onClose={onClose}
-      title={isCredit ? C.correctionTitle : C.commentTitle}
-      description={
-        !isCredit ? C.commentHint : document?.kind === "statement" ? C.correctionHintStatement : C.correctionHint
-      }
+      title={C.commentTitle}
+      description={C.commentHint}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {document && (
@@ -140,6 +161,7 @@ export function MyBillingDocumentsPanel({
   onPdfOpened?: () => void;
 }) {
   const { data, isLoading, isError } = useMyBillingDocuments();
+  const { data: corrections } = useMyBillingCorrectionHistory();
   const approve = useApproveBillingDocument();
   const [commenting, setCommenting] = useState<MyBillingDocument | null>(null);
   const [pdfError, setPdfError] = useState(false);
@@ -163,6 +185,11 @@ export function MyBillingDocumentsPanel({
   const open = all.filter(isOpenDocument);
   const rest = all.filter((d) => !isOpenDocument(d));
   const previewItems: PdfPreviewItem[] = sortedForPreview(all).map(previewItem);
+  const caseByDocument = latestCaseByDocument(corrections);
+  // Neue Version nach einem Korrekturwunsch: Punkte des ersetzten Belegs mit Ergebnis zeigen.
+  const caseForNewVersion = (d: MyBillingDocument) =>
+    d.number ? (corrections ?? []).find((c) => c.new_document_number === d.number) : undefined;
+  const documentIds = new Set(all.map((d) => d.id));
 
   function onPreview(d: MyBillingDocument) {
     pdfPreview.open(
@@ -227,6 +254,7 @@ export function MyBillingDocumentsPanel({
               </p>
             </div>
           </div>
+          <DocumentCorrectionPoints correction={caseForNewVersion(d)} />
           {d.kind === "credit_note" && (
             <CreditNoteBreakdown
               className="mt-4"
@@ -289,6 +317,7 @@ export function MyBillingDocumentsPanel({
       ))}
       {rest.length > 0 && <MobileDocumentList documents={rest} onPreview={onPreview} />}
 
+      <div className="grid items-start gap-6 min-[1100px]:grid-cols-2">
       {rest.length > 0 && (
         <section className="rounded-xl border border-border bg-card p-5 max-md:hidden sm:p-6">
           <div className="mb-3 flex items-center gap-2">
@@ -332,6 +361,7 @@ export function MyBillingDocumentsPanel({
                     />
                   )}
                   {d.extras?.summary && <CreditNoteCourseList documentId={d.id} />}
+                  {d.status === "correction_requested" && <DocumentCorrectionPoints correction={caseByDocument.get(d.id)} />}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {((d.kind === "statement" && d.status === "issued") ||
@@ -356,6 +386,8 @@ export function MyBillingDocumentsPanel({
           </ul>
         </section>
       )}
+        <MyCorrectionHistory documentIds={documentIds} />
+      </div>
       {pdfError && <p className="text-sm text-destructive">{C.errors.generic}</p>}
 
       <CommentDrawer document={commenting} onClose={() => setCommenting(null)} />

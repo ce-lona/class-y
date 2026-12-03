@@ -12,6 +12,7 @@ import { billingColumnsDe, editCourseDe } from "./de-billing-columns";
 import { companyBentoDe, companyLogoDe, companyMasterDataDe, platformInvoicesDe } from "./de-invoices";
 import { formsDe } from "./de-forms";
 import { hintsDe } from "./de-hints";
+import { correctionsDe } from "./de-corrections";
 
 export const de = {
   common: {
@@ -3068,6 +3069,7 @@ export const de = {
   companyLogo: companyLogoDe,
   platformInvoices: platformInvoicesDe,
   hints: hintsDe,
+  corrections: correctionsDe,
   billingSettings: billingSettingsDe,
   billingPage: billingPageDe,
   billingColumns: billingColumnsDe,

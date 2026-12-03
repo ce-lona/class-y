@@ -70,6 +70,8 @@ interface PendingNotification {
   studio_count: number | null;
   company_logo_path: string | null;
   company_address: string | null;
+  /** Nur correction_request: Punkte des Korrekturwunschs als Text („Kurs fehlt: Do 19.11. · …“). */
+  correction_points: string[] | null;
 }
 
 interface Mail {
@@ -254,6 +256,7 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
   const author = oneLine(n.comment_author_name || n.trainer_name) || "Eine Person";
   const trainer = oneLine(n.trainer_name);
   const quote = String(n.comment_body ?? "").trim().slice(0, 2000);
+  const points = (n.correction_points ?? []).filter(Boolean).slice(0, 30);
   const isStatement = n.document_kind === "statement";
   const about = isStatement
     ? `zum Tätigkeitsnachweis für ${month}${trainer && trainer !== author ? ` von ${trainer}` : ""}`
@@ -266,9 +269,25 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
       ...base,
       eyebrow: "Korrekturwunsch",
       title: `${capitalize(author)} bittet um eine Korrektur`,
-      paragraphs: [`${author} hat ${about} eine Korrektur angefordert:`],
-      quote,
-      buttons: [{ label: "Zur Abrechnung", url: `${APP_URL}/billing` }],
+      paragraphs: [
+        points.length > 0
+          ? `${author} hat ${about} eine Korrektur angefordert. ${points.length === 1 ? "Der Punkt lässt" : "Die Punkte lassen"} sich unter „Vorschläge prüfen“ direkt übernehmen.`
+          : `${author} hat ${about} eine Korrektur angefordert:`,
+      ],
+      quote: quote || null,
+      facts:
+        points.length > 0
+          ? {
+              heading: points.length === 1 ? "1 Punkt" : `${points.length} Punkte`,
+              rows: points.map((p) => {
+                const at = p.indexOf(": ");
+                return at > 0
+                  ? { label: oneLine(p.slice(0, at)), value: oneLine(p.slice(at + 2), 300) }
+                  : { label: "Punkt", value: oneLine(p, 300) };
+              }),
+            }
+          : null,
+      buttons: [{ label: points.length > 0 ? "Vorschläge prüfen" : "Zur Abrechnung", url: `${APP_URL}/billing` }],
       footerLinks: [],
     },
   };
