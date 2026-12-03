@@ -7,11 +7,13 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Kurstracking für Trainer:innen und Studios",
     start_url: "/",
     display: "standalone",
-    background_color: "#FAFAF9",
-    theme_color: "#1F5F5C",
+    background_color: "#F6F6F5",
+    theme_color: "#26252B",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/icon-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

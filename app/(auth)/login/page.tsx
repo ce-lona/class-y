@@ -43,41 +43,41 @@ function LoginForm() {
 
   return (
     <div className="grid min-h-screen flex-1 bg-background lg:grid-cols-12">
-      {/* Linke Markenbühne (Desktop, flaches Petrol ohne Farbverlauf) */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-primary-600 p-10 text-primary-foreground lg:col-span-6 lg:flex xl:p-14">
+      {/* Linke Markenbühne (Desktop): helle neutrale Fläche mit Linie, dunkel Graphit; Pflaume nur in Details */}
+      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-surface-brand-line bg-surface-brand p-10 text-foreground lg:col-span-6 lg:flex xl:p-14">
         <svg
-          className="pointer-events-none absolute -right-12 -bottom-12 size-80 opacity-15"
+          className="pointer-events-none absolute -right-12 -bottom-12 size-80 opacity-55 dark:opacity-25"
           viewBox="0 0 200 200"
           fill="none"
           aria-hidden="true"
         >
-          <circle cx="48" cy="148" r="24" fill="#A7CDCB" />
-          <circle cx="104" cy="100" r="30" fill="#79B0AD" />
-          <circle cx="158" cy="48" r="36" fill="#EEF5F5" />
+          <circle cx="48" cy="148" r="24" className="fill-primary-200" />
+          <circle cx="104" cy="100" r="30" className="fill-primary-300" />
+          <circle cx="158" cy="48" r="36" className="fill-primary-100" />
         </svg>
 
-        <Link href="/" className="relative z-10 inline-flex text-2xl text-white">
+        <Link href="/" className="relative z-10 inline-flex text-2xl">
           <Logo aria-hidden="true" />
           <span className="sr-only">{t.common.appName}</span>
         </Link>
 
         <div className="relative z-10 my-10 max-w-md space-y-5">
-          <span className="inline-flex items-center rounded-full bg-white/12 px-3 py-1 text-xs font-semibold tracking-wide text-white">
+          <span className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold tracking-wide text-primary">
             {t.auth.loginEyebrow}
           </span>
-          <h2 className="font-heading text-3xl leading-tight font-extrabold tracking-tight text-white xl:text-4xl">
+          <h2 className="font-heading text-3xl leading-tight font-extrabold tracking-tight xl:text-4xl">
             {t.auth.loginHeroTitle}
           </h2>
-          <p className="text-sm leading-relaxed text-white/80">{t.auth.loginHeroSubtitle}</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{t.auth.loginHeroSubtitle}</p>
 
-          <div className="flex flex-wrap gap-2 pt-2 text-xs font-semibold text-white">
+          <div className="flex flex-wrap gap-2 pt-2 text-xs font-semibold">
             {[t.auth.loginHeroBullet1, t.auth.loginHeroBullet2, t.auth.loginHeroBullet3].map(
               (bullet) => (
                 <span
                   key={bullet}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/12 px-3 py-1.5"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5"
                 >
-                  <Check className="size-3.5" />
+                  <Check className="size-3.5 text-primary" />
                   <span>{bullet}</span>
                 </span>
               )
@@ -85,7 +85,7 @@ function LoginForm() {
           </div>
         </div>
 
-        <p className="relative z-10 text-xs text-white/65">{t.landing.footerCopyright}</p>
+        <p className="relative z-10 text-xs text-muted-foreground">{t.landing.footerCopyright}</p>
       </div>
 
       {/* Rechte Login-Spalte */}

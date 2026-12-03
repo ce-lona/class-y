@@ -58,6 +58,21 @@
   --color-tag-sand: var(--tag-sand);
   --color-tag-coral: var(--tag-coral);
   --color-tag-gray: var(--tag-gray);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-surface-brand: var(--surface-brand);
+  --color-surface-brand-line: var(--surface-brand-line);
+  --color-count: var(--count-fg);
+  --color-count-bg: var(--count-bg);
+  --color-progress-open: var(--progress-open);
+  --color-course-1-bg: var(--course-1-bg);
+  --color-course-2-bg: var(--course-2-bg);
+  --color-course-3-bg: var(--course-3-bg);
+  --color-course-4-bg: var(--course-4-bg);
+  --color-course-5-bg: var(--course-5-bg);
+  --color-course-6-bg: var(--course-6-bg);
+  --color-course-7-bg: var(--course-7-bg);
+  --color-course-8-bg: var(--course-8-bg);
   --color-course-1: var(--course-1);
   --color-course-2: var(--course-2);
   --color-course-3: var(--course-3);
@@ -98,99 +113,114 @@
 }
 
 :root {
-  /* class-y Corporate Design — siehe design/README.md */
+  /* class-y Corporate Design „Graphit & Pflaume“ — siehe design/corporate-design/entwurf-graphit-pflaume/
+     und docs/design-decisions.md. Alle Text-Kombinationen WCAG AA. */
 
-  /* Primary — Petrol */
-  --primary-50: #EEF5F5;
-  --primary-100: #D3E6E5;
-  --primary-200: #A7CDCB;
-  --primary-300: #79B0AD;
-  --primary-400: #4C928E;
-  --primary-500: #2E7672;
-  --primary-600: #1F5F5C;
-  --primary-700: #184C4A;
-  --primary-800: #133B3A;
-  --primary-900: #0F2E2D;
-  --primary-950: #081918;
+  /* Primary — Pflaume */
+  --primary-50: #F6F2F5;
+  --primary-100: #EBE0E8;
+  --primary-200: #D7C1D1;
+  --primary-300: #BC9BB4;
+  --primary-400: #9E7594;
+  --primary-500: #805A77;
+  --primary-600: #6A4863;
+  --primary-700: #573B51;
+  --primary-800: #452F41;
+  --primary-900: #362533;
+  --primary-950: #1F151D;
 
-  /* Neutral — Warmgrau */
+  /* Neutral — ohne Gelbstich, 800–950 = Graphit (lonavel-Familie) */
   --neutral-50: #FAFAF9;
-  --neutral-100: #F2F1EF;
-  --neutral-200: #E5E3DF;
-  --neutral-300: #D3D0C9;
-  --neutral-400: #A9A59C;
-  --neutral-500: #7C7870;
-  --neutral-600: #5C5952;
-  --neutral-700: #45423D;
-  --neutral-800: #302E2A;
-  --neutral-900: #201F1C;
-  --neutral-950: #131211;
+  --neutral-100: #F6F6F5;
+  --neutral-200: #EDECEC;
+  --neutral-300: #D6D5D4;
+  --neutral-400: #A8A7AA;
+  --neutral-500: #7B7A7F;
+  --neutral-600: #66656A;
+  --neutral-700: #4A4856;
+  --neutral-800: #2F2E36;
+  --neutral-900: #26252B;
+  --neutral-950: #1F1E24;
 
   /* Link — Indigo (Links, Fokus-Badges; nie für Status) */
   --link-400: #8B8AE8;
-  --link-500: #6C6ADD;
-  --link-600: #5450C4;
+  --link-500: #5450C4;
+  --link-600: #44419F;
 
-  /* Status */
-  --success: #2A7262;
-  --success-bg: #E1F1EC;
-  --warning: #9A6203;
-  --warning-bg: #FCF1DC;
-  /* Interne Notizen (nur für Admins sichtbar) */
-  --note: #5B4BA8;
-  --note-bg: #F0EEFA;
-  --destructive-bg: #FDECEC;
+  /* Status pastellig: helle Fläche, dunkle Schrift/Punkt (alle ≥ 4,5 : 1 auf ihrer Fläche) */
+  --success: #23614F;
+  --success-bg: #E3F0EA;
+  /* Warnung nur für echte Warnungen (nicht für Zähler oder „noch offen“) */
+  --warning: #7E5106;
+  --warning-bg: #FAEFD9;
+  --info: #44419F;
+  --info-bg: #ECECF8;
+  /* Interne Notizen (nur für Admins sichtbar): Schieferblau statt Violett */
+  --note: #36507A;
+  --note-bg: #E7EDF5;
+  --destructive-bg: #FBE9E8;
+
+  /* Große Flächen (Login links, Hinweis-Karten): helle neutrale Fläche mit feiner Linie */
+  --surface-brand: #EDECEC;
+  --surface-brand-line: #DFDEDC;
+  /* Zähler („Zu prüfen 3“, Sidebar, Handy-Leiste): Pflaume-Pastell, kein Amber */
+  --count-bg: #F1E8EE;
+  --count-fg: #573B51;
+  /* „noch offen“ im Fortschrittsbalken */
+  --progress-open: #D6D5D4;
 
   /* Listen-Tags (Punkt auf neutralem Tag): Status, Kategorie, Rolle. Gleiche Farbe in Pill und Zeile,
-     siehe components/status-tag.tsx und design/prototypes/listen-schema.html. */
+     siehe components/status-tag.tsx. */
   --tag-sage: #7FB08A;
   --tag-petrol: #4E9A95;
   --tag-sky: #6FAAD8;
-  --tag-lavender: #9089DC;
-  --tag-rose: #CC8DB8;
+  --tag-lavender: #8A93D8;
+  --tag-rose: #D7949C;
   --tag-sand: #E0A84E;
   --tag-coral: #E2806F;
-  --tag-gray: #ABA59C;
+  --tag-gray: #A8A7AA;
 
-  /* Kurstyp-Palette: 8 Töne, bewusst ohne Status-Rot/Grün/Amber */
-  --course-1: #5450C4;
-  --course-2: #8A4FA0;
-  --course-3: #B83A7A;
-  --course-4: #2B6CB0;
-  --course-5: #1F8AA8;
-  --course-6: #5C6B7A;
-  --course-7: #8A5A3C;
-  --course-8: #6D4AC7;
+  /* Kurstyp-Palette pastellig: 8 Töne ohne Status-Rot/Grün/Amber und ohne Violett/Magenta
+     (Verwechslung mit Pflaume). --course-N = Schrift, Punkt, Kante · --course-N-bg = Kachel/Pille */
+  --course-1: #3F3D9E; --course-1-bg: #E6E7F7; /* Indigo */
+  --course-2: #4A5F22; --course-2-bg: #E9EEDC; /* Moos */
+  --course-3: #9A3D22; --course-3-bg: #F8E4DD; /* Koralle */
+  --course-4: #22568F; --course-4-bg: #E0ECF7; /* Blau */
+  --course-5: #135E72; --course-5-bg: #DDEFF3; /* Cyan */
+  --course-6: #4A5764; --course-6-bg: #E6EAEE; /* Schiefer */
+  --course-7: #6F4830; --course-7-bg: #F1E6DE; /* Zimt */
+  --course-8: #195A56; --course-8-bg: #DCEEEC; /* Petrol (ehem. Marke) */
 
-  /* Company-Kacheln (Company-Wechsler): warme Pastelltöne, je Ton Fläche + lesbare Schrift */
+  /* Company-Kacheln (Company-Wechsler): Pastelltöne, je Ton Fläche + lesbare Schrift */
   --company-1-bg: #E3ECDF; --company-1-fg: #4A6B45;
   --company-2-bg: #F8E1D3; --company-2-fg: #9A5130;
-  --company-3-bg: #F4E8C9; --company-3-fg: #7E5F14;
+  --company-3-bg: #F1E6DE; --company-3-fg: #6F4830;
   --company-4-bg: #F5DCDF; --company-4-fg: #9B4655;
   --company-5-bg: #DAEBE8; --company-5-fg: #2F6A64;
-  --company-6-bg: #E7E1F1; --company-6-fg: #64528F;
+  --company-6-bg: #E6E7F7; --company-6-fg: #3F3D9E;
   --company-7-bg: #DDE7F0; --company-7-fg: #3F6286;
-  --company-8-bg: #E9E5DC; --company-8-fg: #6B6350;
+  --company-8-bg: #E6EAEE; --company-8-fg: #4A5764;
 
-  /* Redesign Phase 1: neutraler Hintergrund, weiße Karten, helle Sidebar */
-  --background: #F5F4F1;
-  --foreground: var(--neutral-900);
+  /* Flächen: Hintergrund ~60 %, Karten/Flächen ~30 %, Pflaume höchstens ~10 % */
+  --background: #F6F6F5;
+  --foreground: #26252B;
   --card: #FFFFFF;
-  --card-foreground: var(--neutral-900);
+  --card-foreground: #26252B;
   --popover: #FFFFFF;
-  --popover-foreground: var(--neutral-900);
+  --popover-foreground: #26252B;
   --primary: var(--primary-600);
-  --primary-foreground: var(--neutral-50);
-  --secondary: var(--neutral-200);
-  --secondary-foreground: var(--neutral-900);
-  --muted: #F2F1EF;
-  --muted-foreground: #6B675F;
-  --accent: #E3EFEE;
-  --accent-foreground: var(--primary-600);
-  --destructive: #C81E1E;
-  --border: #E5E3DF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EDECEC;
+  --secondary-foreground: #26252B;
+  --muted: #EDECEC;
+  /* #7B7A7F nur für Icons/Linien, als Text nur 3,9 : 1 */
+  --muted-foreground: #66656A;
+  --accent: #EFE6EC;
+  --accent-foreground: var(--primary-700);
+  --destructive: #B42323;
+  --border: #DFDEDC;
   /* Eingabefelder mit 3:1 Kontrast, Karten-/Tabellenränder bleiben dezent */
-  --input: #8D8980;
+  --input: #8B8A8F;
   --ring: var(--primary-500);
   --chart-1: var(--primary-300);
   --chart-2: var(--primary-500);
@@ -198,84 +228,91 @@
   --chart-4: var(--primary-700);
   --chart-5: var(--warning);
   --radius: 0.5rem;
-  --sidebar: #FBFAF8;
-  --sidebar-foreground: var(--neutral-900);
+  --sidebar: #FAFAF9;
+  --sidebar-foreground: #26252B;
   --sidebar-primary: var(--primary-600);
-  --sidebar-primary-foreground: var(--neutral-50);
-  --sidebar-accent: #E3EFEE;
-  --sidebar-accent-foreground: var(--primary-600);
-  --sidebar-border: #E5E3DF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EDECEC;
+  --sidebar-accent-foreground: #26252B;
+  --sidebar-border: #DFDEDC;
   --sidebar-ring: var(--primary-500);
 }
 
 .dark {
-  /* Nur ein Dark-Modus: warmes Anthrazit statt Schwarz (Redesign Phase 1) */
+  /* Nur ein Dark-Modus: Graphit */
   color-scheme: dark;
-  --background: #2B2926;
-  --foreground: #F2F1EF;
-  --card: #35332F;
-  --card-foreground: #F2F1EF;
-  --popover: #35332F;
-  --popover-foreground: #F2F1EF;
-  --primary: #79B0AD;
-  --primary-foreground: #0F2E2D;
-  --secondary: #3E3B37;
-  --secondary-foreground: #F2F1EF;
-  --muted: #3E3B37;
-  --muted-foreground: #ADA99F;
-  --accent: rgba(121, 176, 173, 0.17);
-  --accent-foreground: #A7CDCB;
-  --link-400: #A3A2F0;
-  --link-500: #A3A2F0;
-  --link-600: #A3A2F0;
-  --success: #72C2AD;
-  --success-bg: rgba(42, 114, 98, 0.3);
-  --warning: #F0B44C;
-  --warning-bg: rgba(184, 117, 3, 0.22);
-  --note: #B9AEF0;
-  --note-bg: rgba(120, 100, 220, 0.18);
-  --destructive: #F38A8A;
-  --destructive-bg: rgba(220, 38, 38, 0.2);
+  --background: #26252B;
+  --foreground: #F3F3F2;
+  --card: #2F2E36;
+  --card-foreground: #F3F3F2;
+  --popover: #2F2E36;
+  --popover-foreground: #F3F3F2;
+  --primary: #C9A9C0;
+  --primary-foreground: #2A1C26;
+  --secondary: #383640;
+  --secondary-foreground: #F3F3F2;
+  --muted: #383640;
+  --muted-foreground: #A3A2A8;
+  --accent: rgba(201, 169, 192, 0.16);
+  --accent-foreground: #D7C1D1;
+  --link-400: #B3B2F2;
+  --link-500: #B3B2F2;
+  --link-600: #B3B2F2;
+  --success: #8FD0BC;
+  --success-bg: rgba(35, 97, 79, 0.35);
+  --warning: #EBC07A;
+  --warning-bg: rgba(126, 81, 6, 0.32);
+  --info: #B3B2F2;
+  --info-bg: rgba(68, 65, 159, 0.35);
+  --note: #A9BFE0;
+  --note-bg: rgba(54, 80, 122, 0.38);
+  --destructive: #F29B9B;
+  --destructive-bg: rgba(180, 35, 35, 0.28);
+  --surface-brand: #1F1E24;
+  --surface-brand-line: #3D3B46;
+  --count-bg: rgba(201, 169, 192, 0.18);
+  --count-fg: #E3D3DE;
+  --progress-open: #4A4856;
   --tag-sage: #92C49C;
   --tag-petrol: #66B4AE;
   --tag-sky: #88BDE6;
-  --tag-lavender: #A9A3EE;
-  --tag-rose: #DBA4C8;
+  --tag-lavender: #A3AAE6;
+  --tag-rose: #E3A9B0;
   --tag-sand: #EBBB6A;
   --tag-coral: #EE9887;
-  --tag-gray: #9E998F;
-  --course-1: #A3A2F0;
-  --course-2: #C79BD6;
-  --course-3: #E58AB6;
-  --course-4: #7FB0E8;
-  --course-5: #6CC3DB;
-  --course-6: #A3B0BD;
-  --course-7: #C79A7A;
-  --course-8: #A993EE;
-  --company-1-bg: #3B4637; --company-1-fg: #C3D9BC;
-  --company-2-bg: #4C3A2F; --company-2-fg: #F2C2A5;
-  --company-3-bg: #4A4130; --company-3-fg: #EBD08F;
-  --company-4-bg: #4C3539; --company-4-fg: #EFB3BD;
-  --company-5-bg: #2F4542; --company-5-fg: #A9D6CF;
-  --company-6-bg: #3E3A4C; --company-6-fg: #CBBDEB;
-  --company-7-bg: #33404C; --company-7-fg: #B1CBE6;
-  --company-8-bg: #423F38; --company-8-fg: #D6CFBE;
-  --border: #4A4741;
-  --input: #86827A;
-  --ring: #79B0AD;
+  --tag-gray: #8A8794;
+  --course-1: #B3B2F2; --course-1-bg: rgba(63, 61, 158, 0.32);
+  --course-2: #B6CB8C; --course-2-bg: rgba(74, 95, 34, 0.36);
+  --course-3: #F0AA92; --course-3-bg: rgba(154, 61, 34, 0.32);
+  --course-4: #94BDEC; --course-4-bg: rgba(34, 86, 143, 0.36);
+  --course-5: #84CDE0; --course-5-bg: rgba(19, 94, 114, 0.38);
+  --course-6: #B2BDC8; --course-6-bg: rgba(74, 87, 100, 0.40);
+  --course-7: #D4AD90; --course-7-bg: rgba(111, 72, 48, 0.38);
+  --course-8: #84C6C0; --course-8-bg: rgba(25, 90, 86, 0.40);
+  --company-1-bg: #3A4436; --company-1-fg: #C3D9BC;
+  --company-2-bg: #4A3A32; --company-2-fg: #F2C2A5;
+  --company-3-bg: #46392F; --company-3-fg: #D4AD90;
+  --company-4-bg: #4A363B; --company-4-fg: #EFB3BD;
+  --company-5-bg: #2E4442; --company-5-fg: #A9D6CF;
+  --company-6-bg: #363650; --company-6-fg: #B3B2F2;
+  --company-7-bg: #32404E; --company-7-fg: #B1CBE6;
+  --company-8-bg: #3A3F46; --company-8-fg: #B2BDC8;
+  --border: #3D3B46;
+  --input: #8A8794;
+  --ring: #C9A9C0;
   --chart-1: var(--primary-200);
   --chart-2: var(--primary-300);
-  --chart-3: #A3A2F0;
+  --chart-3: #B3B2F2;
   --chart-4: var(--primary-500);
   --chart-5: var(--warning);
-  --sidebar: #302E2A;
-  --sidebar-foreground: #F2F1EF;
-  --sidebar-primary: #79B0AD;
-  --sidebar-primary-foreground: #0F2E2D;
-  --sidebar-accent: rgba(121, 176, 173, 0.17);
-  --sidebar-accent-foreground: #A7CDCB;
-  --sidebar-border: #4A4741;
-  --sidebar-ring: #79B0AD;
+  --sidebar: #1F1E24;
+  --sidebar-foreground: #F3F3F2;
+  --sidebar-primary: #C9A9C0;
+  --sidebar-primary-foreground: #2A1C26;
+  --sidebar-accent: #2F2E36;
+  --sidebar-accent-foreground: #F3F3F2;
+  --sidebar-border: #3D3B46;
+  --sidebar-ring: #C9A9C0;
 }
 
 @layer base {

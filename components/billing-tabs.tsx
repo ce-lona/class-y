@@ -43,7 +43,7 @@ export function BillingTabs({
         >
           <span>{label}</span>
           {!!counts[key] && (
-            <span className="rounded-full bg-warning-bg px-1.5 text-[11px] text-warning tabular-nums">
+            <span className="rounded-full bg-count-bg px-1.5 text-[11px] text-count tabular-nums">
               {counts[key]}
             </span>
           )}

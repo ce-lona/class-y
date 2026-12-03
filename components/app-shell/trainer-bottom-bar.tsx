@@ -60,7 +60,7 @@ export function TrainerBottomBar() {
           {(counts[item.href] ?? 0) > 0 && (
             <span
               data-testid={`bottom-count-${item.href.split("/").pop()}`}
-              className="absolute -top-1 right-0.5 rounded-full bg-warning-bg px-1 text-[10px] leading-[14px] font-bold text-warning"
+              className="absolute -top-1 right-0.5 rounded-full bg-count-bg px-1 text-[10px] leading-[14px] font-bold text-count"
             >
               {counts[item.href]}
             </span>

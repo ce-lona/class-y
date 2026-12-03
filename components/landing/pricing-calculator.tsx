@@ -179,7 +179,7 @@ export function PricingCalculator() {
   ];
 
   return (
-    <div className="rounded-2xl border border-primary-100 bg-primary-50 p-5 sm:p-7 dark:border-primary-900 dark:bg-primary-950/40">
+    <div className="rounded-2xl border border-border bg-muted p-5 sm:p-7">
       <h3 className="mb-3 font-heading text-xl font-extrabold">{L.calcTitle}</h3>
       {counters.map((c) => (
         <CalcRow key={c.id} htmlFor={c.id} label={c.label} hint={c.hint}>
@@ -194,7 +194,7 @@ export function PricingCalculator() {
         </CalcRow>
       ))}
 
-      <div className="mt-1.5 border-t border-primary-100 pt-3 dark:border-primary-900">
+      <div className="mt-1.5 border-t border-border pt-3">
         <CalcRow label={L.calcFee} hint={L.calcFeeHint}>
           <div
             role="group"
@@ -212,7 +212,7 @@ export function PricingCalculator() {
                 onClick={() => setFeeOn(o.on)}
                 className={cn(
                   "rounded-full px-4 py-2 font-heading text-sm font-semibold text-muted-foreground transition-colors",
-                  feeOn === o.on && "bg-primary-700 text-white dark:bg-primary"
+                  feeOn === o.on && "bg-primary-700 text-white dark:bg-primary dark:text-primary-foreground"
                 )}
               >
                 {o.label}
@@ -235,7 +235,7 @@ export function PricingCalculator() {
         )}
       </div>
 
-      <div className="mt-4 rounded-xl border border-primary-100 bg-card p-5 dark:border-primary-900" aria-live="polite">
+      <div className="mt-4 rounded-xl border border-border bg-card p-5" aria-live="polite">
         <div data-testid="calc-total" className="font-heading text-4xl leading-tight font-extrabold text-primary-700 dark:text-primary-200">
           {formatEuro(total)}
         </div>
@@ -249,7 +249,7 @@ export function PricingCalculator() {
           ))}
           {feeOn && (
             <>
-              <div className="mt-2 flex justify-between gap-3 border-t border-primary-100 pt-2 font-semibold text-foreground dark:border-primary-900">
+              <div className="mt-2 flex justify-between gap-3 border-t border-border pt-2 font-semibold text-foreground">
                 <span>{L.calcCovered}</span>
                 <span data-testid="calc-covered" className="whitespace-nowrap">{formatEuro(covered)}</span>
               </div>

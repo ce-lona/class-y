@@ -192,7 +192,7 @@ export default function TrainerHomePage() {
   return (
     <div className="mx-auto max-w-[1120px] space-y-5" data-testid="trainer-home">
       {/* Begrüßung: ab 1100 px dasselbe Raster wie die Spalten darunter, Bild genau über Spalte 3 */}
-      <section className="relative flex overflow-hidden rounded-2xl border border-border min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_calc((100%_-_34px)/3_-_1px)] min-[1100px]:gap-x-[18px] bg-linear-115 from-[#FBF5EA] from-40% to-[#EAF3F2] dark:from-[#2B2F2B] dark:to-[#24312F]">
+      <section className="relative flex overflow-hidden rounded-2xl border border-border min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_calc((100%_-_34px)/3_-_1px)] min-[1100px]:gap-x-[18px] bg-card">
         <div className="flex min-w-0 flex-1 flex-col px-6 pt-5 pb-5 min-[1100px]:pr-0">
           <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-bold text-muted-foreground">
             <TodIcon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -305,7 +305,7 @@ export default function TrainerHomePage() {
               title={H.todoTitle}
               meta={
                 todoCount > 0 ? (
-                  <span className="rounded-full bg-warning-bg px-1.5 text-xs leading-[18px] text-warning tabular-nums">{todoCount}</span>
+                  <span className="rounded-full bg-count-bg px-1.5 text-xs leading-[18px] text-count tabular-nums">{todoCount}</span>
                 ) : undefined
               }
             >
@@ -321,7 +321,7 @@ export default function TrainerHomePage() {
                 </button>
               )}
             </SectionHeading>
-            <Card testId="trainer-home-todo" className={todoCount > 0 ? "border-warning/40" : undefined}>
+            <Card testId="trainer-home-todo">
               {todoCount === 0 ? (
                 <div className="px-4 pt-5 pb-6 text-center text-sm text-muted-foreground">
                   <AllDoneMark className="mx-auto mb-2" />

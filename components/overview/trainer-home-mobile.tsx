@@ -132,7 +132,7 @@ function Row({
       {accent ? (
         <span className={cn("h-8 w-1 shrink-0 rounded-full", getCourseTypeAccent(accent).dot)} aria-hidden="true" />
       ) : Icon ? (
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-card text-warning">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
           <Icon className="size-4" aria-hidden="true" />
         </span>
       ) : null}
@@ -153,7 +153,7 @@ function Row({
 
 function GroupLabel({ icon: Icon, children, action }: { icon: LucideIcon; children: ReactNode; action?: ReactNode }) {
   return (
-    <p className="flex items-center gap-1.5 px-3 pt-2.5 pb-1 text-[12px] font-bold text-warning">
+    <p className="flex items-center gap-1.5 px-3 pt-2.5 pb-1 text-[12px] font-bold text-primary">
       <Icon className="size-3.5" aria-hidden="true" />
       {children}
       <span className="flex-1" />
@@ -330,9 +330,9 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
         <>
           <SectionHead
             title={H.todoTitle}
-            meta={<span className="rounded-full bg-warning-bg px-1.5 text-xs leading-[18px] font-bold text-warning tabular-nums">{todoCount}</span>}
+            meta={<span className="rounded-full bg-count-bg px-1.5 text-xs leading-[18px] font-bold text-count tabular-nums">{todoCount}</span>}
           />
-          <section className="overflow-hidden rounded-xl border border-warning/40 bg-warning-bg/50" data-testid="trainer-home-todo">
+          <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="trainer-home-todo">
             {toConfirm.length > 0 && (
               <>
                 <GroupLabel
@@ -348,7 +348,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
                 >
                   {H.groupConfirm} · {toConfirm.length}
                 </GroupLabel>
-                <ul className="divide-y divide-warning/15">
+                <ul className="divide-y divide-border">
                   {toConfirm.slice(0, CONFIRM_SHOWN).map((o) => (
                     <Row
                       key={o.key}
@@ -400,7 +400,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
             {requestCount > 0 && (
               <>
                 <GroupLabel icon={Hand}>{requestCount === 1 ? M.groupRequestOne : H.groupRequests}</GroupLabel>
-                <ul className="divide-y divide-warning/15">
+                <ul className="divide-y divide-border">
                   {pendingIncoming.map((s) => (
                     <Row
                       key={s.id}
@@ -472,7 +472,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
             {gapContracts.length + openDocuments.length + pendingOffers.length > 0 && (
               <>
                 <GroupLabel icon={FileText}>{M.groupBilling}</GroupLabel>
-                <ul className="divide-y divide-warning/15">
+                <ul className="divide-y divide-border">
                   {gapContracts.map((c) => (
                     <Row
                       key={`gap-${c.id}`}

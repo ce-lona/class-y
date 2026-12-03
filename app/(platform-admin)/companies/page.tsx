@@ -303,7 +303,7 @@ export default function CompaniesPage() {
   return (
     <div className="flex w-full max-w-[1480px] flex-1 flex-col gap-5 px-4 py-6 sm:px-8">
       {/* Begrüßung */}
-      <section className="relative flex overflow-hidden rounded-2xl border border-border bg-linear-115 from-[#FBF5EA] from-40% to-[#EAF3F2] min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_calc((100%_-_34px)/3_-_1px)] min-[1100px]:gap-x-[18px] dark:from-[#2B2F2B] dark:to-[#24312F]">
+      <section className="relative flex overflow-hidden rounded-2xl border border-border bg-card min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_calc((100%_-_34px)/3_-_1px)] min-[1100px]:gap-x-[18px]">
         <div className="flex min-w-0 flex-1 flex-col px-6 pt-5 pb-5">
           <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-bold text-muted-foreground">
             <TodIcon className="size-3.5 shrink-0" aria-hidden="true" />

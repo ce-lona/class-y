@@ -25,8 +25,10 @@ function LogoMark({ className }: { className?: string }) {
  * "class-y"-Wortmarke. Ausschließlich diese Komponente nutzt font-logo
  * (Newsreader) — für alle anderen Headlines gilt font-heading (Manrope).
  * Größe über die font-size der aufrufenden Stelle (text-2xl, text-5xl, …).
+ * Auf farbigen Flächen Schrift per `className` (z. B. text-white) und Punkte per
+ * `markClassName` (z. B. text-primary-200) hell setzen, sonst verschwinden sie im Grund.
  */
-function Logo({ className, ...props }: React.ComponentProps<"span">) {
+function Logo({ className, markClassName, ...props }: React.ComponentProps<"span"> & { markClassName?: string }) {
   return (
     <span
       className={cn(
@@ -36,7 +38,7 @@ function Logo({ className, ...props }: React.ComponentProps<"span">) {
       {...props}
     >
       <span>class</span>
-      <LogoMark className="text-primary" />
+      <LogoMark className={cn("text-primary", markClassName)} />
       <span>y</span>
     </span>
   )

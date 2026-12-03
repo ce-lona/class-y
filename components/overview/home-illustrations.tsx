@@ -16,10 +16,10 @@ export function timeOfDay(now = new Date()): TimeOfDay {
 
 // Farben der Illustration, hell und dunkel; als CSS-Variablen auf dem <svg>.
 const sceneVars =
-  "[--il-wall:#F3E7D3] [--il-floor:#E8D6BA] [--il-frame:#FFFFFF] [--il-teal:#2F7F7A] [--il-teal-2:#7FB8B2] " +
+  "[--il-wall:#EDECEC] [--il-floor:#E2E1DF] [--il-frame:#FFFFFF] [--il-teal:#2F7F7A] [--il-teal-2:#7FB8B2] " +
   "[--il-amber:#E9A23B] [--il-amber-2:#F6CF8A] [--il-coral:#E58A6E] [--il-leaf:#4E9A72] [--il-leaf-2:#86C29A] " +
   "[--il-pot:#C9744F] [--il-ink:#2E3B3A] [--il-white:#FFFFFF] " +
-  "dark:[--il-wall:#38403D] dark:[--il-floor:#2F3532] dark:[--il-frame:#46504D] dark:[--il-teal:#5FA6A0] " +
+  "dark:[--il-wall:#383640] dark:[--il-floor:#2F2E36] dark:[--il-frame:#4A4856] dark:[--il-teal:#5FA6A0] " +
   "dark:[--il-teal-2:#3E6F6B] dark:[--il-amber:#E0A94D] dark:[--il-amber-2:#9A7438] dark:[--il-coral:#D58067] " +
   "dark:[--il-leaf:#5FA67F] dark:[--il-leaf-2:#3F7558] dark:[--il-pot:#A9654A] dark:[--il-ink:#C9D3D0] dark:[--il-white:#EDECE8]";
 

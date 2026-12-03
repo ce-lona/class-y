@@ -40,21 +40,21 @@ export interface MailContent {
 }
 
 const C = {
-  page: "#EEF2F1",
+  page: "#EDECEC",
   card: "#ffffff",
-  border: "#E3EAE9",
-  text: "#1a1a1a",
+  border: "#DFDEDC",
+  text: "#26252B",
   muted: "#555555",
-  faint: "#666666",
-  primary: "#1F5F5C",
-  primaryText: "#2E7672",
-  tint: "#EEF5F5",
-  tintBorder: "#D3E6E5",
-  tintText: "#184C4A",
-  strong: "#133B3A",
-  noticeBg: "#FFF6E5",
-  noticeBorder: "#F1D9A6",
-  noticeText: "#5C3D00",
+  faint: "#66656A",
+  primary: "#6A4863",
+  primaryText: "#6A4863",
+  tint: "#F6F2F5",
+  tintBorder: "#EBE0E8",
+  tintText: "#573B51",
+  strong: "#452F41",
+  noticeBg: "#FAEFD9",
+  noticeBorder: "#EED7A9",
+  noticeText: "#7E5106",
 };
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -116,7 +116,7 @@ export function formatPeriod(from: string | null | undefined, to: string | null 
 }
 
 export function classyLogoUrl(appUrl: string): string {
-  return `${appUrl}/brand/class-y-logo.jpg`;
+  return `${appUrl}/brand/class-y-logo.jpg?v=2`;
 }
 
 function p(text: string, style = ""): string {
@@ -165,7 +165,7 @@ ${m.facts.highlight
   const buttons = m.buttons
     .map((b) =>
       b.primary === false
-        ? `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 10px 10px 0;background:#ffffff;color:${C.primary};text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px;border:1px solid #A7CDCB">${escapeHtml(b.label)}</a>`
+        ? `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 10px 10px 0;background:#ffffff;color:${C.primary};text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px;border:1px solid #D7C1D1">${escapeHtml(b.label)}</a>`
         : `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 10px 10px 0;background:${C.primary};color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:10px;font-weight:600;font-size:15px">${escapeHtml(b.label)}</a>`,
     )
     .join("");
@@ -195,7 +195,7 @@ ${notice}
 <div style="padding:22px 0 0">${buttons}</div>
 ${m.afterButtons ? p(m.afterButtons, "font-size:13px;color:" + C.muted) : ""}
 </div>
-<div style="margin-top:20px;padding:18px 28px 22px;background:#F7F9F9;border-top:1px solid ${C.border};font-size:12px;line-height:1.6;color:${C.faint}">
+<div style="margin-top:20px;padding:18px 28px 22px;background:#FAFAF9;border-top:1px solid ${C.border};font-size:12px;line-height:1.6;color:${C.faint}">
 ${m.footer.map((f) => escapeHtml(f)).join("<br>")}${footerLinks ? `<br>${footerLinks}` : ""}
 </div>
 </div>

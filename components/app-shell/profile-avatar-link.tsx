@@ -40,7 +40,7 @@ export function ProfileAvatarLink() {
       {open > 0 && (
         <span
           data-testid="mobile-avatar-count"
-          className="absolute -top-1.5 -right-1.5 rounded-full bg-warning-bg px-1 text-[10px] leading-[14px] font-bold text-warning"
+          className="absolute -top-1.5 -right-1.5 rounded-full bg-count-bg px-1 text-[10px] leading-[14px] font-bold text-count"
         >
           {open}
         </span>

@@ -94,7 +94,7 @@ function NavLink({
       className={cn(
         "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14.5px] font-semibold transition-colors",
         active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+          ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--sidebar-primary)] [&>svg]:text-sidebar-primary"
           : "text-foreground/75 hover:bg-muted hover:text-foreground",
         collapsed && "justify-center px-0",
       )}
@@ -106,7 +106,7 @@ function NavLink({
           data-testid={`nav-count-${item.href.split("/").pop()}`}
           className={cn(
             "ml-auto rounded-full px-1.5 text-xs leading-[19px] font-bold",
-            item.countTone === "warning" ? "bg-warning-bg text-warning" : "bg-destructive-bg text-destructive",
+            item.countTone === "warning" ? "bg-count-bg text-count" : "bg-destructive-bg text-destructive",
           )}
         >
           {item.count}

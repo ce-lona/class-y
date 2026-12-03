@@ -5,8 +5,10 @@ export const alt = "class-y · Kurstracking für Gyms, Studios und Trainer:innen
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const PRIMARY = "#1F5F5C";
-const BG = "#FAFAF9";
+// Corporate Design „Graphit & Pflaume“: Schrift Graphit, nur die Punkte in Pflaume.
+const PRIMARY = "#6A4863";
+const INK = "#26252B";
+const BG = "#F6F6F5";
 
 export default function OpengraphImage() {
   const dot = (d: number, bottom: number, left: number) => (
@@ -33,7 +35,7 @@ export default function OpengraphImage() {
           justifyContent: "center",
           padding: "0 96px",
           background: BG,
-          color: "#1C1917",
+          color: INK,
         }}
       >
         <div style={{ display: "flex", alignItems: "flex-end", gap: 18 }}>
@@ -42,12 +44,12 @@ export default function OpengraphImage() {
             {dot(20, 18, 20)}
             {dot(27, 38, 42)}
           </div>
-          <div style={{ fontSize: 76, fontWeight: 700, color: PRIMARY, letterSpacing: -2 }}>class-y</div>
+          <div style={{ fontSize: 76, fontWeight: 700, color: INK, letterSpacing: -2 }}>class-y</div>
         </div>
         <div style={{ marginTop: 44, fontSize: 64, fontWeight: 800, lineHeight: 1.1, maxWidth: 960 }}>
           Kurse planen, erfassen, abrechnen.
         </div>
-        <div style={{ marginTop: 28, fontSize: 32, color: "#57534E", maxWidth: 960 }}>
+        <div style={{ marginTop: 28, fontSize: 32, color: "#66656A", maxWidth: 960 }}>
           Für Gyms, Studios und ihre Trainer:innen
         </div>
       </div>

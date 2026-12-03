@@ -497,7 +497,7 @@ export default function OverviewPage() {
       {/* Begrüßung */}
       {/* Ab 1100 px dasselbe Raster wie die Spalten darunter: Text über Spalte 1–2, Bild genau über Spalte 3
           (Spaltenbreite = (Breite − 2 × 18 px Abstand) / 3; 100 % ist hier die Innenbreite ohne 1 px Rand). */}
-      <section className="relative flex overflow-hidden rounded-2xl border border-border min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_calc((100%_-_34px)/3_-_1px)] min-[1100px]:gap-x-[18px] bg-linear-115 from-[#FBF5EA] from-40% to-[#EAF3F2] dark:from-[#2B2F2B] dark:to-[#24312F]">
+      <section className="relative flex overflow-hidden rounded-2xl border border-border min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_calc((100%_-_34px)/3_-_1px)] min-[1100px]:gap-x-[18px] bg-card">
         <div className="flex min-w-0 flex-1 flex-col px-6 pt-5 pb-5">
           <div className="flex items-start gap-3">
             <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] font-bold text-muted-foreground">
@@ -557,7 +557,7 @@ export default function OverviewPage() {
             title={H.reviewTitle}
             meta={
               openTaskCount > 0 ? (
-                <span className="rounded-full bg-warning-bg px-1.5 text-xs leading-[18px] text-warning tabular-nums">
+                <span className="rounded-full bg-count-bg px-1.5 text-xs leading-[18px] text-count tabular-nums">
                   {openTaskCount}
                 </span>
               ) : undefined
@@ -631,14 +631,14 @@ export default function OverviewPage() {
               </p>
               <div className="mt-2 mb-1.5 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                 <span className="bg-success" style={{ width: pct(done) }} />
-                {planned > 0 && <span className="bg-warning/35" style={{ width: pct(planned) }} />}
+                {planned > 0 && <span className="bg-progress-open" style={{ width: pct(planned) }} />}
                 {overdue > 0 && <span className="bg-destructive" style={{ width: pct(overdue) }} />}
                 {cancelled > 0 && <span className="bg-muted-foreground/30" style={{ width: pct(cancelled) }} />}
               </div>
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-success" />{H.legendCompleted}</span>
                 {planned > 0 && (
-                  <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-warning/35" />{fillTemplate(H.legendOpen, { count: planned })}</span>
+                  <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-progress-open" />{fillTemplate(H.legendOpen, { count: planned })}</span>
                 )}
                 {overdue > 0 && (
                   <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-destructive" />{fillTemplate(H.legendOverdue, { count: overdue })}</span>

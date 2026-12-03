@@ -2740,10 +2740,10 @@ function MobileConfirmBlock({
 }) {
   return (
     <section
-      className="overflow-hidden rounded-xl border border-warning/35 bg-[color-mix(in_srgb,var(--warning-bg)_70%,var(--card))] md:hidden"
+      className="overflow-hidden rounded-xl border border-border bg-card md:hidden"
       data-testid="mobile-confirm-block"
     >
-      <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1 font-heading text-[13px] font-extrabold text-warning">
+      <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1 font-heading text-[13px] font-extrabold text-primary">
         <Clock className="size-4" />
         <span>
           {t.trainer.sectionToConfirm} · {items.length}

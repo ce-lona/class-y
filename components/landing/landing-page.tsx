@@ -36,12 +36,12 @@ const PHONE = { width: 780, height: 1688 };
 
 function BrowserFrame({ src, alt, height, priority }: { src: string; alt: string; height: number; priority?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-xl bg-white shadow-[0_30px_70px_-24px_rgba(20,40,38,0.32)] ring-1 ring-black/5">
-      <div className="flex h-[18px] items-center gap-1.5 bg-[#EFEDE9] px-3 sm:h-[26px]" aria-hidden="true">
+    <div className="overflow-hidden rounded-xl bg-white shadow-[0_30px_70px_-24px_rgba(38,37,43,0.32)] ring-1 ring-black/5">
+      <div className="flex h-[18px] items-center gap-1.5 bg-[#EDECEC] px-3 sm:h-[26px]" aria-hidden="true">
         <i className="size-2 rounded-full bg-[#E8806F] sm:size-[9px]" />
         <i className="size-2 rounded-full bg-[#E9B04F] sm:size-[9px]" />
         <i className="size-2 rounded-full bg-[#86C08F] sm:size-[9px]" />
-        <span className="ml-2.5 hidden h-4 w-56 rounded-[5px] bg-white px-2 text-[10px] leading-4 text-[#6B675F] not-italic sm:block">
+        <span className="ml-2.5 hidden h-4 w-56 rounded-[5px] bg-white px-2 text-[10px] leading-4 text-[#66656A] not-italic sm:block">
           class-y.de
         </span>
       </div>
@@ -61,7 +61,7 @@ function BrowserFrame({ src, alt, height, priority }: { src: string; alt: string
 
 function PhoneFrame({ src, alt, priority, className }: { src: string; alt: string; priority?: boolean; className?: string }) {
   return (
-    <div className={cn("rounded-[30px] bg-[#1C1B19] p-[7px] shadow-[0_24px_50px_-18px_rgba(20,40,38,0.45)]", className)}>
+    <div className={cn("rounded-[30px] bg-[#1F1E24] p-[7px] shadow-[0_24px_50px_-18px_rgba(38,37,43,0.45)]", className)}>
       <Image
         src={src}
         alt={alt}
@@ -264,7 +264,7 @@ export function LandingPage() {
           <div className={wrap}>
             <SectionHead kicker={L.videoKicker} title={L.videoTitle} text={L.videoText} />
             {/* Querformat ab sm, Hochformat (9:16) auf dem Handy. preload="none": lädt erst beim Abspielen. */}
-            <div className="mx-auto hidden max-w-[960px] overflow-hidden rounded-2xl bg-black shadow-[0_30px_80px_-30px_rgba(20,40,38,0.4)] sm:block">
+            <div className="mx-auto hidden max-w-[960px] overflow-hidden rounded-2xl bg-black shadow-[0_30px_80px_-30px_rgba(38,37,43,0.4)] sm:block">
               <video
                 data-testid="video-wide"
                 className="block aspect-video w-full"
@@ -277,7 +277,7 @@ export function LandingPage() {
                 <source src={`${VIDEO}/werbevideo-1080p.mp4`} type="video/mp4" />
               </video>
             </div>
-            <div className="mx-auto max-w-[min(100%,calc(78vh*9/16))] overflow-hidden rounded-2xl bg-black shadow-[0_30px_80px_-30px_rgba(20,40,38,0.4)] sm:hidden">
+            <div className="mx-auto max-w-[min(100%,calc(78vh*9/16))] overflow-hidden rounded-2xl bg-black shadow-[0_30px_80px_-30px_rgba(38,37,43,0.4)] sm:hidden">
               <video
                 data-testid="video-tall"
                 className="block aspect-[9/16] w-full"
@@ -393,7 +393,7 @@ export function LandingPage() {
 
         <section
           id="trainer"
-          className="scroll-mt-16 border-y border-primary-100 bg-primary-50 py-14 sm:py-[88px] dark:border-primary-900 dark:bg-primary-950/40"
+          className="scroll-mt-16 border-y border-border bg-muted py-14 sm:py-[88px]"
         >
           <div className={wrap}>
             <SectionHead kicker={L.trainerKicker} title={L.trainerTitle} text={L.trainerText} />
@@ -403,7 +403,7 @@ export function LandingPage() {
                 [L.step2Title, L.step2Text],
                 [L.step3Title, L.step3Text],
               ].map(([title, text], i) => (
-                <li key={title} className="rounded-2xl border border-primary-100 bg-card p-7 dark:border-primary-900">
+                <li key={title} className="rounded-2xl border border-border bg-card p-7">
                   <div className="mb-4 flex size-9 items-center justify-center rounded-full bg-primary font-heading text-base font-extrabold text-primary-foreground">
                     {i + 1}
                   </div>
@@ -492,18 +492,18 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-primary py-14 text-center sm:py-[72px] dark:border-y dark:border-primary/30 dark:bg-[color-mix(in_oklab,var(--primary)_10%,var(--background))]">
+        <section className="border-y border-border bg-card py-14 text-center sm:py-[72px]">
           <div className={wrap}>
-            <h2 className="mb-2.5 font-heading text-[27px] font-extrabold text-primary-foreground sm:text-[34px] dark:text-foreground">
+            <h2 className="mb-2.5 font-heading text-[27px] font-extrabold sm:text-[34px]">
               {L.finalTitle}
             </h2>
-            <p className="mb-7 text-lg text-primary-foreground/85 dark:text-muted-foreground">{L.finalText}</p>
+            <p className="mb-7 text-lg text-muted-foreground">{L.finalText}</p>
             <div className="flex flex-wrap justify-center gap-3">
               <a
                 {...demoLink}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-12 w-full border-white/40 bg-transparent px-6 font-heading text-[15px] text-primary-foreground hover:bg-white/10 hover:text-primary-foreground sm:w-auto dark:border-border dark:text-foreground"
+                  "h-12 w-full border-input bg-card px-6 font-heading text-[15px] sm:w-auto"
                 )}
               >
                 {L.demoCta}
@@ -512,7 +512,7 @@ export function LandingPage() {
                 href="/login"
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "h-12 w-full gap-2 bg-primary-foreground px-6 font-heading text-[15px] text-primary hover:bg-primary-foreground/90 sm:w-auto dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
+                  "h-12 w-full gap-2 px-6 font-heading text-[15px] sm:w-auto"
                 )}
               >
                 {t.auth.login}

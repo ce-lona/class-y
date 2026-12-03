@@ -54,7 +54,7 @@ export type HintTone = "warn" | "danger" | "info" | "neutral";
 const HINT_TONE: Record<HintTone, string> = {
   warn: "bg-warning-bg text-warning",
   danger: "bg-destructive-bg text-destructive",
-  info: "bg-note-bg text-note",
+  info: "bg-info-bg text-info",
   neutral: "bg-accent text-accent-foreground",
 };
 

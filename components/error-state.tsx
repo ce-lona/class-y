@@ -13,7 +13,7 @@ type ErrorStateProps = {
 
 /**
  * Gemeinsames Layout für 404- und 500-Seiten: große, gedämpfte Statuszahl in
- * Petrol, Titel, Erklärung und Aktionen.
+ * Akzentfarbe, Titel, Erklärung und Aktionen.
  */
 export function ErrorState({ code, title, text, reference, children, className }: ErrorStateProps) {
   return (
