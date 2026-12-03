@@ -21,8 +21,11 @@ Regeln für alle Agenten:
 - [x] Deploy `46906696260` grün: Image `a0744b2f36f0` läuft auf Hetzner, `/api/health` antwortet ok.
 - Gating in `deploy.yml` geprüft: Der Build-Job läuft nur bei `workflow_run.conclusion == 'success'` und `AUTO_DEPLOY_ENABLED == 'true'` und checkt `workflow_run.head_sha` aus. Für `e067c61` wurde also nichts deployt (der Verdacht „Deploy trotz roter CI“ hat sich nicht bestätigt).
 - Hinweis: Lokale macOS-DNS-Caches können `www` noch eine Weile auf Vercel (`216.198.79.65`) auflösen. Das verschwindet mit dem Ablauf der TTL.
-- [ ] Den `preview.class-y.de`-Block aus `deploy/Caddyfile` entfernen (lokal vorbereitet, nicht committet). Danach auch den IONOS-Eintrag und den Eintrag in der Supabase-`uri_allow_list` entfernen.
-- [ ] Das Vercel-Projekt nach ein paar Tagen ohne Traffic abschalten.
+- [x] 03.12.: `preview.class-y.de`-Block aus `deploy/Caddyfile` entfernt (Freigabe Jennifer). Supabase-Redirect-URLs enthielten `preview` nie (nur localhost, www, apex). Healthchecks in CI/Deploy prüfen `127.0.0.1:3000`, nicht `preview`.
+- [x] 03.12. Vercel: keine Production-Logs in 12 h; Domains `class-y.de` + `www` aus dem Vercel-Projekt entfernt, Git-Verbindung getrennt. Das Projekt selbst existiert noch und kann später gelöscht werden.
+- [x] 03.12. IONOS: automatische Weiterleitung des class-y.de-Postfachs an Jennifers Gmail (mit Kopie im Postfach) aktiv.
+- [ ] DNS-Eintrag `preview` bei IONOS löschen.
+- [ ] Vercel-Reste im Repo (nur Hinweis, nicht gelöscht): Fallback `APP_URL` `https://class-y.vercel.app` in `supabase/functions/invite-trainer`, `send-billing-notifications` und `scripts/ops/gutschriften-spaeter-einladen/02_trainer_einladen.mjs`; `process.env.VERCEL` in `next.config.ts`; Vercel in `docs/backup-restore.md`, `docs/legal/dpa-checkliste.md` (Datenschutz/AVV-Texte anpassen); `deploy/README.md` beschreibt noch Phase 2 mit `preview`.
 
 ## Vertragsablage für Firmen: unterschriebene Kundenverträge (2026-12-02)
 

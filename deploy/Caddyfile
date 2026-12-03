@@ -31,11 +31,6 @@
 	}
 }
 
-# Phase 2: Test-Subdomain (wird nach erfolgreicher Live-Prüfung entfernt)
-preview.class-y.de {
-	import app_proxy
-}
-
 # Produktion (Hetzner Cloud Nürnberg)
 class-y.de {
 	header -Server
