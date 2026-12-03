@@ -463,7 +463,10 @@ export const de = {
     forgotPasswordTitle: "Passwort zurücksetzen",
     forgotPasswordSubtitle: "Gib deine E-Mail-Adresse ein. Wir senden dir einen Link zum Zurücksetzen.",
     sendResetLink: "Reset-Link senden",
-    forgotPasswordSuccess: "Wir haben dir eine E-Mail mit einem Reset-Link gesendet.",
+    forgotPasswordSuccess: "Wenn es zu {email} einen class-y-Zugang gibt, ist jetzt eine E-Mail mit einem Reset-Link unterwegs.",
+    forgotPasswordCheckAddress:
+      "Keine Mail bekommen? Prüfe den Spam-Ordner und ob die Adresse genau die ist, an die deine Einladung ging (z. B. gmail.com oder googlemail.com).",
+    forgotPasswordOtherAddress: "Andere Adresse eingeben",
     resetPasswordTitle: "Neues Passwort setzen",
     resetPasswordSubtitle: "Wähle ein sicheres Passwort für deinen class-y-Zugang.",
     resetPasswordSuccess: "Passwort erfolgreich geändert.",

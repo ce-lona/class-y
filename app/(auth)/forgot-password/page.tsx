@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, KeyRound, Mail } from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound, Mail, RotateCcw } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Logo } from "@/components/logo";
@@ -15,7 +15,7 @@ import { forgotPasswordSchema, type ForgotPasswordInput } from "@/lib/validators
 import { t } from "@/i18n";
 
 export default function ForgotPasswordPage() {
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -24,8 +24,9 @@ export default function ForgotPasswordPage() {
 
   async function onSubmit(values: ForgotPasswordInput) {
     // Absichtlich kein Fehler-State: verrät sonst, ob eine E-Mail existiert.
-    await resetPassword(values.email).catch(() => {});
-    setSubmitted(true);
+    const email = values.email.trim();
+    await resetPassword(email).catch(() => {});
+    setSubmitted(email);
   }
 
   return (
@@ -49,9 +50,18 @@ export default function ForgotPasswordPage() {
                 <h1 className="font-heading text-2xl font-extrabold tracking-tight">
                   {t.auth.forgotPasswordTitle}
                 </h1>
-                <p className="text-sm text-muted-foreground">{t.auth.forgotPasswordSuccess}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t.auth.forgotPasswordSuccess.split("{email}")[0]}
+                  <strong className="font-semibold break-all text-foreground">{submitted}</strong>
+                  {t.auth.forgotPasswordSuccess.split("{email}")[1]}
+                </p>
               </div>
-              <div className="pt-2">
+              <p className="text-sm text-muted-foreground">{t.auth.forgotPasswordCheckAddress}</p>
+              <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
+                <Button type="button" variant="outline" onClick={() => setSubmitted(null)}>
+                  <RotateCcw className="size-4" />
+                  <span>{t.auth.forgotPasswordOtherAddress}</span>
+                </Button>
                 <Link href="/login" className={buttonVariants({ variant: "outline" })}>
                   <ArrowLeft className="size-4" />
                   <span>{t.auth.backToLogin}</span>

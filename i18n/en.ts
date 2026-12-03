@@ -465,7 +465,10 @@ export const en: Messages = {
     forgotPasswordTitle: "Reset password",
     forgotPasswordSubtitle: "Enter your email address. We'll send you a link to reset your password.",
     sendResetLink: "Send reset link",
-    forgotPasswordSuccess: "We've sent you an email with a reset link.",
+    forgotPasswordSuccess: "If there is a class-y account for {email}, an email with a reset link is on its way.",
+    forgotPasswordCheckAddress:
+      "No email? Check your spam folder and whether this is exactly the address your invitation was sent to (e.g. gmail.com or googlemail.com).",
+    forgotPasswordOtherAddress: "Use a different address",
     resetPasswordTitle: "Set a new password",
     resetPasswordSubtitle: "Choose a secure password for your class-y account.",
     resetPasswordSuccess: "Password changed successfully.",

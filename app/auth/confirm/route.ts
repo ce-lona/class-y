@@ -82,6 +82,16 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Token schon verbraucht, aber der Browser ist bereits angemeldet: typisch für einen Doppelklick auf
+  // den Button (der erste POST meldet an, der zweite scheitert und würde sonst mit „Link ungültig“
+  // gewinnen). Dann einfach weiter zum Ziel, z. B. /reset-password zum Festlegen des Passworts.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    return finish(redirectTo);
+  }
+
   redirectTo.pathname = "/auth/error";
   return finish(redirectTo);
 }

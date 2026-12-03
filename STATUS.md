@@ -12,6 +12,15 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## Trainerin: Einladungslink „abgelaufen“, Reset-Mail kam nicht (2026-12-03)
+
+- Ziel: Einer Trainerin (eine Trainerin) einen funktionierenden Weg zum Passwort geben und klären, warum die Reset-Mail nicht ankam.
+- Befund (Prod-Auth-Logs, nur gelesen): Sie hat die Einladung am 02.12. 13:11 angenommen (`/verify` 200, angemeldet). 1 s später kam ein zweiter POST mit demselben Token (Doppelklick) → „One-time token not found“ → sie sah „Link ungültig“, obwohl sie angemeldet war. Passwort nie gesetzt (kein `PUT /user`). Ihre zwei „Passwort vergessen“-Anfragen hat GoTrue ohne `user_recovery_requested` in 13 ms beantwortet = zur eingegebenen Adresse gibt es kein Konto (vermutlich gmail.com statt googlemail.com). Supabase meldet das absichtlich nicht. Kein SMTP-Fehler. Ihre Sitzung lief am 03.12. noch.
+- [x] Fix `/auth/confirm`: scheitert das Einlösen, der Browser ist aber schon angemeldet, geht es zum Ziel (`/reset-password`) statt auf „Link ungültig“.
+- [x] Fix `/auth/accept`: Formular schickt nur einmal ab (`accept-form.tsx`).
+- [x] „Passwort vergessen“: Erfolgsmeldung nennt die eingegebene Adresse, Hinweis Spam/Schreibweise (gmail/googlemail), Knopf „Andere Adresse eingeben“. E2E `auth-confirm.spec.ts` angepasst + Fall „Link zweimal geöffnet“.
+- [ ] Trainerin: angemeldet `https://www.class-y.de/reset-password` öffnen oder „Passwort vergessen“ mit genau der Einladungsadresse (Jennifer gibt Bescheid).
+
 ## Domain-Umzug class-y.de → Hetzner (2026-12-02)
 
 - [x] DNS bei IONOS: `@` und `www` mit `A 178.105.169.27` und `AAAA 2a01:4f8:1c19:5d10::1`, geprüft gegen alle vier IONOS-Nameserver, 1.1.1.1 und 8.8.8.8. Mail-DNS unverändert (`MX mx00/mx01.ionos.de`, SPF `include:_spf-eu.ionos.com`).

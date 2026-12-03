@@ -4,6 +4,7 @@ import { KeyRound, MailCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { getServerT } from "@/i18n/server";
+import { AcceptForm } from "./accept-form";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -44,9 +45,7 @@ export default async function AcceptLinkPage({ searchParams }: { searchParams: S
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
-        <form
-          method="post"
-          action="/auth/confirm"
+        <AcceptForm
           className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 text-center shadow-xs sm:p-8"
         >
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-900/40">
@@ -65,7 +64,7 @@ export default async function AcceptLinkPage({ searchParams }: { searchParams: S
               {copy.button}
             </Button>
           </div>
-        </form>
+        </AcceptForm>
       </main>
     </div>
   );

@@ -56,7 +56,8 @@ test("Vorab-Abruf (Link-Vorschau) verbraucht den Reset-Link nicht", async ({ pag
   await page.goto("/forgot-password");
   await page.getByLabel("E-Mail-Adresse").fill(email!);
   await page.getByRole("button", { name: "Reset-Link senden" }).click();
-  await expect(page.getByText("Wir haben dir eine E-Mail mit einem Reset-Link gesendet.")).toBeVisible();
+  await expect(page.getByText(/ist jetzt eine E-Mail mit einem Reset-Link unterwegs/)).toBeVisible();
+  await expect(page.getByText(email!, { exact: true })).toBeVisible();
 
   const link = await getInviteLink(email!);
   // Simulierter Scanner: ruft den Link inkl. Weiterleitungen ab, ohne zu klicken.
@@ -68,4 +69,10 @@ test("Vorab-Abruf (Link-Vorschau) verbraucht den Reset-Link nicht", async ({ pag
   await expect(page.getByRole("heading", { name: "Neues Passwort setzen" })).toBeVisible();
   const cookies = await page.context().cookies();
   expect(cookies.some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"))).toBeTruthy();
+
+  // Derselbe Link noch einmal (z. B. Doppelklick): Token verbraucht, aber angemeldet -> weiter zum
+  // Ziel statt „Link ungültig“.
+  await openEmailLink(page, link);
+  await page.waitForURL(/\/reset-password/);
+  await expect(page.getByRole("heading", { name: "Neues Passwort setzen" })).toBeVisible();
 });
