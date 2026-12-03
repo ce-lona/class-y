@@ -3,11 +3,25 @@ import { ThemeProvider } from "next-themes";
 import { PwaRegister } from "@/components/pwa-register";
 import { fontVariables } from "./fonts";
 import { Providers } from "./providers";
+import { SITE_URL } from "@/constants/site";
 import "./globals.css";
 
+const description =
+  "class-y verbindet Kurstracking für Trainer:innen mit Monitoring und Gutschriften für Gyms und Studios. Als App installierbar, ohne App-Store.";
+
 export const metadata: Metadata = {
-  title: "class-y",
-  description: "Kurstracking für Trainer:innen und Studios",
+  metadataBase: new URL(SITE_URL),
+  title: "class-y · Kurstracking für Gyms, Studios und Trainer:innen",
+  description,
+  applicationName: "class-y",
+  openGraph: {
+    type: "website",
+    siteName: "class-y",
+    locale: "de_DE",
+    title: "class-y · Kurstracking für Gyms, Studios und Trainer:innen",
+    description,
+  },
+  twitter: { card: "summary_large_image" },
   appleWebApp: {
     title: "class-y",
     statusBarStyle: "default",
