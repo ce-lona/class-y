@@ -14,6 +14,7 @@ import { formsDe } from "./de-forms";
 import { hintsDe } from "./de-hints";
 import { correctionsDe } from "./de-corrections";
 import { landingDe } from "./de-landing";
+import { referralDe } from "./de-referral";
 
 export const de = {
   common: {
@@ -857,6 +858,7 @@ export const de = {
     },
   },
   landing: landingDe,
+  referral: referralDe,
   studioAdmin: {
     nav: {
       monitoring: "Monitoring",

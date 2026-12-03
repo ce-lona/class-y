@@ -17,6 +17,7 @@ import { hintsEn } from "./en-hints";
 import { correctionsEn } from "./en-corrections";
 import type { Messages } from "./types";
 import { landingEn } from "./en-landing";
+import { referralEn } from "./en-referral";
 
 export const en: Messages = {
   common: {
@@ -859,6 +860,7 @@ export const en: Messages = {
     },
   },
   landing: landingEn,
+  referral: referralEn,
   studioAdmin: {
     nav: {
       monitoring: "Monitoring",

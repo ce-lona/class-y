@@ -111,7 +111,7 @@ function Figure({ title, text, children, className }: { title: string; text: str
   );
 }
 
-function LanguageSwitch() {
+export function LanguageSwitch() {
   // getLocale statt getPreferredLocale: während der Hydration Deutsch wie das Server-HTML.
   const current = getLocale();
   function choose(locale: Locale) {
