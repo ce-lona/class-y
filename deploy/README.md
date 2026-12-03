@@ -11,7 +11,9 @@ Dieses Verzeichnis enthält das eigenständige Produktions-Setup für `www.class
 
 ---
 
-## Phase 2: VM einrichten & auf `preview.class-y.de` testen
+## Neuaufsetzen einer VM (Referenz)
+
+> Hinweis: Der Umzug auf `www.class-y.de` (Hetzner-VM `class-y-prod` in Nürnberg, `178.105.169.27`) und Auto-Deploy (`AUTO_DEPLOY_ENABLED=true`) sind seit dem 02.12.2026 abgeschlossen; `preview.class-y.de` wurde am 03.12.2026 aus `deploy/Caddyfile` entfernt. Die Schritte unten dienen als Referenz für einen späteren Server-Wechsel.
 
 ### 1. Dedizierten Deploy-SSH-Key erzeugen (lokal auf deinem Mac)
 
@@ -57,10 +59,10 @@ ssh-keyscan -t ed25519 <SERVER_IP>
 ssh jd@<SERVER_IP> "sudo -u deploy tee /opt/class-y/.env.prod > /dev/null" <<'EOF'
 ACME_EMAIL=info@class-y.de
 NEXT_PUBLIC_SUPABASE_URL=https://mnltniybwofhxfhakwvb.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<AUS_VERCEL_ODER_SUPABASE>
-NEXT_PUBLIC_SENTRY_DSN=<AUS_VERCEL_ODER_SENTRY>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<AUS_SUPABASE>
+NEXT_PUBLIC_SENTRY_DSN=<AUS_SENTRY>
 NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
-NEXT_PUBLIC_VAPID_PUBLIC_KEY=<AUS_VERCEL>
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=<VAPID_PUBLIC_KEY>
 EOF
 ssh jd@<SERVER_IP> "sudo chmod 600 /opt/class-y/.env.prod && sudo chown deploy:deploy /opt/class-y/.env.prod"
 ```

@@ -1,13 +1,13 @@
 # Checkliste: AVVs/DPAs und Datenschutz-To-dos vor dem Launch
 
-> Arbeitsliste, kein Rechtstext. Grundlage: Code-Review des Repos am 25.11.2026. Links und Bedingungen bei Abschluss jeweils aktuell prüfen.
+> Arbeitsliste, kein Rechtstext. Grundlage: Code-Review des Repos am 25.11.2026, aktualisiert nach dem Hetzner-Umzug am 03.12.2026. Links und Bedingungen bei Abschluss jeweils aktuell prüfen.
 
 ## 1. Dienstleister, mit denen du einen AVV/DPA brauchst
 
-Im Code gefunden: Supabase (Datenbank, Auth, Edge Functions), Vercel (Hosting), Resend (E-Mail über Supabase-SMTP), Sentry (Fehlerüberwachung, EU-Region) und die Pwned-Passwords-API (Passwortprüfung im Browser). Kein Tracking, keine Analytics, keine externen Fonts zur Laufzeit (next/font hostet Google Fonts selbst), kein Zahlungsanbieter.
+Im Code gefunden: Supabase (Datenbank, Auth, Edge Functions), Hetzner Online GmbH (Hosting in Nürnberg/DE, löste Vercel am 02.12.2026 ab), Resend (E-Mail über Supabase-SMTP), Sentry (Fehlerüberwachung, EU-Region) und die Pwned-Passwords-API (Passwortprüfung über serverseitigen Proxy `/api/pwned-range`, sodass der Dienst keine Nutzer-IPs sieht). Kein Tracking, keine Analytics, keine externen Fonts zur Laufzeit (next/font hostet Google Fonts selbst), kein Zahlungsanbieter.
 
 - [ ] **Supabase** – DPA unter supabase.com/legal/dpa. Muss in der Regel aktiv angefordert und unterschrieben werden (im Dashboard unter Organization → Legal Documents bzw. über das verlinkte Formular). Unterschriebenes PDF ablegen. Transfer Impact Assessment (TIA) von Supabase mit herunterladen, falls angeboten.
-- [ ] **Vercel** – DPA unter vercel.com/legal/dpa. Gilt meist automatisch als Teil der Nutzungsbedingungen; als PDF herunterladen und ablegen. Aktuell Hobby-Tarif (laut Vercel nur nicht-kommerziell): reicht für die Testphase, spätestens mit dem ersten zahlenden Studio auf Pro wechseln.
+- [x] **Hetzner Online GmbH** – Hosting der App (`class-y-prod` in Nürnberg, `nbg1`). AVV in der Hetzner Cloud Console abgeschlossen (02.12.2026). *(Vercel wurde am 02./03.12.2026 abgelöst; Domains & Git getrennt.)*
 - [ ] **Sentry** – DPA unter sentry.io/legal/dpa. Gilt laut Sentry als Teil der Nutzungsbedingungen; als PDF herunterladen und ablegen. Prüfen, dass die Organisation in der **EU-Region (de.sentry.io)** angelegt ist; die Region lässt sich nachträglich nicht ändern. Datenaufbewahrung im Tarif nachsehen und in der Datenschutzerklärung eintragen. In den Organisationseinstellungen „Prevent Storing of IP Addresses“ und den serverseitigen Data Scrubber aktivieren.
 - [ ] **Resend** – DPA unter resend.com/legal/dpa. Ebenfalls herunterladen bzw. unterschreiben und ablegen.
 - [ ] **IONOS (HiDrive)** – speichert die verschlüsselten nächtlichen Backups. AVV im IONOS Control Center (Menü „Datenschutz“ bzw. „Vertrag zur Auftragsverarbeitung“) abschließen; deckt dann auch ein IONOS-Postfach ab.
@@ -15,20 +15,20 @@ Im Code gefunden: Supabase (Datenbank, Auth, Edge Functions), Vercel (Hosting), 
 - [ ] **E-Mail-Postfach für Kontakt/Support** (z. B. IONOS, Google Workspace, Microsoft 365) – AVV im jeweiligen Kundenkonto abschließen. Die Domain liegt laut Repo bei IONOS; falls dort auch Postfächer laufen, AVV im IONOS Control Center abschließen.
 - [ ] **Buchhaltung/Rechnungen an Kund:innen** (z. B. lexoffice, sevDesk, Steuerberater:in) – sobald gewählt, AVV abschließen und in Datenschutzerklärung ergänzen.
 
-Pwned Passwords (api.pwnedpasswords.com): kein DPA verfügbar, öffentliche API; erhält nur einen Hash-Präfix und die IP-Adresse. In der Datenschutzerklärung erwähnt, anwaltlich bewerten lassen (Alternative: Abfrage über eigenen Server-Endpunkt, dann sieht der Dienst keine Nutzer-IP).
+Pwned Passwords (api.pwnedpasswords.com): kein DPA verfügbar, öffentliche API; Anfragen laufen über `/api/pwned-range` auf dem eigenen Server (mit `Add-Padding`), sodass der Dienst nur das 5-Zeichen-Hash-Präfix und keine Nutzer-IPs sieht.
 
-Nicht nötig (keine personenbezogenen Daten der App): IONOS-DNS allein. Hetzner nur, falls der DevOps-Fork produktiv geht.
+Nicht nötig (keine personenbezogenen Daten der App): IONOS-DNS allein.
 
 ## 2. Einstellungen, die zu den Texten passen müssen
 
-- [x] Vercel: Function Region auf **fra1 (Frankfurt)** setzen (erledigt 25.11.2026, wirksam ab nächstem Deployment) (Project Settings → Functions), dann in Datenschutzerklärung und AVV Anlage 3 eintragen.
+- [x] Hetzner-VM: Standort **Nürnberg (`nbg1`, DE)**, Caddy-Access-Logs mit 7-Tage-Rotation ohne Cookies/Auth-Header (umgestellt 02.12.2026).
 - [x] Resend: Domain class-y.de sendet aus **eu-west-1 (Irland)** (geprüft 25.11.2026).
 - [ ] Supabase: Region eu-west-1 ist laut Projekt-Setup gesetzt, im Dashboard bestätigen.
 - [ ] Backups: Die nächtliche GitHub Action muss einmal erfolgreich gelaufen sein, bevor die AVV-Anlage 2 so unterschrieben wird (Supabase läuft im Free-Tarif ohne eigene Backups).
-- [ ] Supabase: Passwort-Mindestlänge im gehosteten Dashboard steht noch auf **6** (App prüft 8) – auf 8 erhöhen, Wert in AVV Anlage 2 eintragen.
-- [ ] 2FA für alle Admin-Zugänge (Supabase, Vercel, Resend, GitHub, Domain).
-- [x] DPF: Vercel, Sentry, Resend (und GitHub) zertifiziert; Supabase nicht, dort gelten Standardvertragsklauseln. Vertragspartner ist Supabase Pte. Ltd. (Singapur). Eingetragen am 25.11.2026.
-- [x] Log-Aufbewahrung: Vercel Hobby 1 Stunde (Pro 1 Tag), Supabase Free 1 Tag (Pro 7 Tage), Sentry 90 Tage. Bei Tarifwechsel Datenschutzerklärung prüfen.
+- [x] Supabase: Passwort-Mindestlänge im gehosteten Dashboard auf **8** erhöht (02.12.2026).
+- [ ] 2FA für alle Admin-Zugänge (Hetzner und IONOS erledigt; Supabase, Resend, GitHub prüfen).
+- [x] DPF: Sentry, Resend (und GitHub) zertifiziert; Supabase nicht, dort gelten Standardvertragsklauseln. Vertragspartner ist Supabase Pte. Ltd. (Singapur). Eingetragen am 25.11.2026.
+- [x] Log-Aufbewahrung: Hetzner/Caddy 7 Tage, Supabase Free 1 Tag (Pro 7 Tage), Sentry 90 Tage. Bei Tarifwechsel Datenschutzerklärung prüfen.
 
 ## 3. Dokumente, die du selbst führen musst
 
@@ -46,12 +46,10 @@ Nicht nötig (keine personenbezogenen Daten der App): IONOS-DNS allein. Hetzner 
 4. **Haftungshöchstgrenze und SLA-Werte** in den AGB.
 5. **Rechtsform und Impressum:** Einzelunternehmen oder GmbH/UG, ab wann Handelsregister.
 
-## 5. Plan für den Produktivbetrieb (beschlossen 26.11.2026)
+## 5. Plan für den Produktivbetrieb (umgesetzt 02.12.2026)
 
-Solange class-y eine Testversion ohne Einnahmen ist, bleibt alles auf den kostenlosen Tarifen (Vercel Hobby, Supabase Free, Sentry Developer, Resend Free). Mit dem ersten zahlenden Studio:
-
-- [ ] **Hosting:** Vercel ablösen durch eine **eigene, zweite Hetzner-Cloud-VM** (getrennt von der Uni-/DevOps-VM), aufgesetzt mit dem vorhandenen OpenTofu-/Ansible-/Docker-Setup aus `class-y-devops`. Kosten ca. 4–6 € pro Monat.
-- [ ] **Hetzner-AVV** in der Hetzner Cloud Console abschließen.
-- [ ] **Datenbank:** Supabase Free beibehalten (kommerziell erlaubt; Backups laufen über die eigene HiDrive-Sicherung). Auf Supabase Pro (25 $/Monat) erst wechseln, wenn die Datenbank Richtung 500 MB wächst oder Point-in-Time-Recovery gebraucht wird.
-- [ ] **Texte anpassen:** In Datenschutzerklärung und AVV Anlage 3 Vercel entfernen und Hetzner Online GmbH (Gunzenhausen, Rechenzentrum in Deutschland) ergänzen; Server-Log-Speicherdauer des eigenen Servers festlegen und eintragen; TOM (AVV Anlage 2) um Server-Updates, Firewall und SSH-Zugang ergänzen.
-- [ ] Sobald Vercel nicht mehr genutzt wird: Vercel-Projekt löschen.
+- [x] **Hosting:** Vercel abgelöst durch eigene Hetzner-Cloud-VM `class-y-prod` (`nbg1`, Setup in `deploy/`).
+- [x] **Hetzner-AVV** in der Hetzner Cloud Console abgeschlossen (02.12.2026).
+- [x] **Datenbank:** Supabase Free beibehalten (kommerziell erlaubt; Backups laufen über die eigene HiDrive-Sicherung). Auf Supabase Pro (25 $/Monat) erst wechseln, wenn die Datenbank Richtung 500 MB wächst oder Point-in-Time-Recovery gebraucht wird.
+- [x] **Texte angepasst:** In `datenschutz.md` und `avv-vorlage.md` Vercel durch Hetzner Online GmbH (Deutschland) ersetzt, 7-Tage-Log-Frist und TOM (Server-Updates, Firewall, SSH) ergänzt.
+- [ ] Altes Vercel-Projekt endgültig löschen (Domains & Git-Verbindung am 03.12.2026 getrennt).

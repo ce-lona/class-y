@@ -4,7 +4,7 @@
 //   (Node ≥ 20; nutzt @supabase/supabase-js aus node_modules des Repos)
 //   export SUPABASE_URL=https://<ref>.supabase.co
 //   export SUPABASE_SERVICE_ROLE_KEY=…              # Dashboard → Project Settings → API
-//   export APP_URL=https://class-y.vercel.app        # optional, Standard wie in den Edge Functions
+//   export APP_URL=https://www.class-y.de            # optional, Standard wie in den Edge Functions
 //
 //   # Vorschau (Standard, schickt nichts):
 //   node scripts/ops/gutschriften-spaeter-einladen/02_trainer_einladen.mjs --company benesystem
@@ -62,7 +62,7 @@ const MONTH = arg("month");
 const EMAILS = (arg("email") ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 const SINCE_HOURS = Number(arg("since-hours") ?? "24");
 const DELAY_MS = Number(arg("delay-ms") ?? "3000");
-const APP_URL = (env("APP_URL") ?? "https://class-y.vercel.app").replace(/\/+$/, "");
+const APP_URL = (env("APP_URL") ?? "https://www.class-y.de").replace(/\/+$/, "");
 const SUPABASE_URL = env("SUPABASE_URL");
 const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
 

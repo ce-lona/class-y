@@ -20,9 +20,9 @@ Jede Nacht um 02:15 UTC (03:15 bzw. 04:15 deutscher Zeit) läuft die GitHub-Acti
 Schlägt ein nächtlicher Lauf fehl, schickt GitHub eine E-Mail an die Person, die den
 Workflow zuletzt geändert hat.
 
-**Nicht im Backup:** Dateien in Supabase Storage (wird derzeit nicht genutzt),
+**Nicht im Backup:** Dateien in Supabase Storage (Firmenlogos, unterschriebene Verträge),
 Projekt-Einstellungen im Supabase-Dashboard (Auth/SMTP, API-Keys), Edge-Function-Secrets
-und die Vercel-Umgebungsvariablen. Die Edge Functions selbst liegen im Repo.
+sowie die Umgebungsvariablen auf der Hetzner-VM (`/opt/class-y/.env.prod`) und in GitHub Actions. Die Edge Functions selbst liegen im Repo.
 
 ---
 
@@ -127,7 +127,7 @@ kaputte Projekt zum Vergleichen erhalten.
    - Auth: Site-URL, Redirect-URLs, Signup aus, Passwort-Regeln, SMTP (Resend), E-Mail-Templates
    - Edge Functions deployen: `supabase link --project-ref <neuer-ref> && supabase functions deploy`
    - Edge-Function-Secrets neu setzen (`supabase secrets set ...`)
-5. **App umstellen**: In Vercel `NEXT_PUBLIC_SUPABASE_URL` und
+5. **App umstellen**: Auf der Hetzner-VM in `/opt/class-y/.env.prod` sowie in den GitHub-Actions-Variables `NEXT_PUBLIC_SUPABASE_URL` und
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` auf das neue Projekt setzen und neu deployen.
 6. **GitHub-Secret `SUPABASE_DB_URL`** auf das neue Projekt umstellen, damit die
    Backups weiterlaufen.

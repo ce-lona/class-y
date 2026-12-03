@@ -31,7 +31,7 @@ import {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const NOTIFY_SECRET = Deno.env.get("BILLING_NOTIFY_SECRET") ?? "";
-const APP_URL = (Deno.env.get("APP_URL") ?? "https://class-y.vercel.app").replace(/\/+$/, "");
+const APP_URL = (Deno.env.get("APP_URL") ?? "https://www.class-y.de").replace(/\/+$/, "");
 
 const SMTP_HOST = Deno.env.get("SUPPORT_SMTP_HOST");
 const SMTP_PORT = Number(Deno.env.get("SUPPORT_SMTP_PORT") ?? "465");

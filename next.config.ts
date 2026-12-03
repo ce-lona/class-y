@@ -50,7 +50,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  output: process.env.VERCEL ? undefined : "standalone",
+  output: "standalone",
   deploymentId: process.env.DEPLOYMENT_VERSION || undefined,
   poweredByHeader: false,
   async headers() {

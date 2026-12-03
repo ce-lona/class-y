@@ -19,8 +19,8 @@ Regeln für alle Agenten:
 - [x] (2) „Passwort ändern“ in Profil (Desktop + Handy) und `/auth/error` mit Session-Prüfung.
 - [x] (3) Edge Function `resend-access-link` + `lib/team.ts`/`hooks/useTeam.ts` + Button in `components/person-panel.tsx`.
 - [x] (4) Session-Check & E-Mail-Anzeige auf `/reset-password`.
-- [ ] E2E-Tests, `npm run lint`, `npm run typecheck`, `npm run functions:lint`, `npm run functions:check`, Push & CI prüfen.
-- [ ] Prod (nach OK): `resend-access-link` deployen und `invite.html` via `scripts/ops/20261201_auth_mail_vorlagen.sh` einspielen.
+- [x] E2E-Tests, `npm run lint`, `npm run typecheck`, `npm run functions:lint`, `npm run functions:check`, Push (`08ceaf5`, `02da9a7`) & CI (`47073440568`) grün; Deploy Production (`470756…`) grün.
+- [x] Prod (OK Jennifer): `resend-access-link` auf `mnltniybwofhxfhakwvb` deployt und `invite.html` via `scripts/ops/20261201_auth_mail_vorlagen.sh` eingespielt.
 
 ## Trainerin: Einladungslink „abgelaufen“, Reset-Mail kam nicht (2026-12-03)
 
@@ -44,7 +44,7 @@ Regeln für alle Agenten:
 - [x] 03.12. Vercel: keine Production-Logs in 12 h; Domains `class-y.de` + `www` aus dem Vercel-Projekt entfernt, Git-Verbindung getrennt. Das Projekt selbst existiert noch und kann später gelöscht werden.
 - [x] 03.12. IONOS: automatische Weiterleitung des class-y.de-Postfachs an Jennifers Gmail (mit Kopie im Postfach) aktiv.
 - [ ] DNS-Eintrag `preview` bei IONOS löschen.
-- [ ] Vercel-Reste im Repo (nur Hinweis, nicht gelöscht): Fallback `APP_URL` `https://class-y.vercel.app` in `supabase/functions/invite-trainer`, `send-billing-notifications` und `scripts/ops/gutschriften-spaeter-einladen/02_trainer_einladen.mjs`; `process.env.VERCEL` in `next.config.ts`; Vercel in `docs/backup-restore.md`, `docs/legal/dpa-checkliste.md` (Datenschutz/AVV-Texte anpassen); `deploy/README.md` beschreibt noch Phase 2 mit `preview`.
+- [x] 03.12. Vercel-Reste im Repo aufgeräumt: Fallback `APP_URL` → `https://www.class-y.de` in `invite-trainer`, `send-billing-notifications` und `02_trainer_einladen.mjs`; `output: "standalone"` direkt in `next.config.ts`; `docs/backup-restore.md`, `docs/legal/dpa-checkliste.md` und `deploy/README.md` auf Hetzner aktualisiert.
 
 ## Vertragsablage für Firmen: unterschriebene Kundenverträge (2026-12-02)
 
