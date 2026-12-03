@@ -3,6 +3,7 @@ import {
   findTeamRow,
   fillNewPassword,
   createActiveTrainer,
+  createStudioInSettings,
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
@@ -51,9 +52,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   await ensureAdminHasCompany(page);
 
   await page.goto("/studios");
-  await page.getByRole("button", { name: "Neues Studio" }).click();
-  await page.getByLabel("Name").fill(studioName);
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await createStudioInSettings(page, studioName);
   await expect(page.getByRole("link", { name: studioName })).toBeVisible();
 
   await page.goto("/settings?tab=config");

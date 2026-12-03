@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, ChevronRight, MapPin, Plus } from "lucide-react";
+import { Building2, ChevronRight, Info, MapPin, Plus, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,12 @@ import {
 import { AddressFields } from "@/components/address-fields";
 import { NoSearchResults, SearchInput, matchesSearch } from "@/components/list-toolbar";
 import { useMyCompany } from "@/hooks/useCompanyAdmins";
+import { useEffectiveCompanyPrices } from "@/hooks/usePlatformInvoices";
 import { useStudios, useCreateStudio } from "@/hooks/useStudios";
 import { useActiveCoursePlan, usePlanSlots } from "@/hooks/useCoursePlans";
 import { createStudioSchema, type CreateStudioInput } from "@/lib/validators";
 import { formatAddress } from "@/lib/address";
+import { fillTemplate } from "@/lib/format";
 import type { Studio } from "@/lib/studios";
 import { cn } from "@/lib/utils";
 import { intlLocale, t } from "@/i18n";
@@ -164,8 +166,11 @@ function StudioCompactRow({ studio }: { studio: Studio }) {
 export function StudiosSection({ compact = false }: { compact?: boolean } = {}) {
   const { data: company } = useMyCompany();
   const { data: studios, isLoading } = useStudios(company?.id ?? "");
+  const isCompanyAdmin = company?.role === "company_admin";
+  const prices = useEffectiveCompanyPrices(company?.id, isCompanyAdmin);
   const createStudio = useCreateStudio(company?.id ?? "");
   const [formOpen, setFormOpen] = useState(false);
+  const [confirmValues, setConfirmValues] = useState<CreateStudioInput | null>(null);
   const [search, setSearch] = useState("");
 
   const {
@@ -179,11 +184,36 @@ export function StudiosSection({ compact = false }: { compact?: boolean } = {}) 
     defaultValues: { country: "DE" },
   });
 
-  async function onSubmit(values: CreateStudioInput) {
+  const hasExtraStudioCost = isCompanyAdmin && (studios?.length ?? 0) >= 1 && prices.extraStudioAmount > 0;
+  const extraPriceNote = prices.note(prices.extraStudioList);
+
+  useEffect(() => {
+    if (!confirmValues) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setConfirmValues(null);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [confirmValues]);
+
+  async function doCreate(values: CreateStudioInput) {
     if (!company) return;
     await createStudio.mutateAsync({ company_id: company.id, ...values });
+    setConfirmValues(null);
     reset({ country: "DE" });
     setFormOpen(false);
+  }
+
+  async function onSubmit(values: CreateStudioInput) {
+    if (!company) return;
+    if (hasExtraStudioCost) {
+      setConfirmValues(values);
+      return;
+    }
+    await doCreate(values);
   }
 
   const visibleStudios =
@@ -223,6 +253,7 @@ export function StudiosSection({ compact = false }: { compact?: boolean } = {}) 
       <Drawer
         open={formOpen}
         onClose={() => {
+          setConfirmValues(null);
           reset({ country: "DE" });
           setFormOpen(false);
         }}
@@ -238,18 +269,32 @@ export function StudiosSection({ compact = false }: { compact?: boolean } = {}) 
 
           <AddressFields register={register} control={control} />
 
+          {hasExtraStudioCost && (
+            <div
+              data-testid="studio-extra-price-hint"
+              className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+            >
+              <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
+              <span>
+                {fillTemplate(t.studios.extraStudioHint, { price: prices.extraStudio })}
+                {extraPriceNote && ` ${extraPriceNote}`}
+              </span>
+            </div>
+          )}
+
           {createStudio.isError && (
             <p className="text-sm text-destructive">{t.studios.createError}</p>
           )}
 
           <div className="flex items-center gap-2 border-t border-border pt-4">
-            <Button type="submit" disabled={isSubmitting} className="flex-1">
+            <Button type="submit" disabled={isSubmitting || createStudio.isPending} className="flex-1">
               {t.studios.create}
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={() => {
+                setConfirmValues(null);
                 reset({ country: "DE" });
                 setFormOpen(false);
               }}
@@ -259,6 +304,64 @@ export function StudiosSection({ compact = false }: { compact?: boolean } = {}) 
           </div>
         </form>
       </Drawer>
+
+      {confirmValues && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !createStudio.isPending) setConfirmValues(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.studios.priceConfirmTitle}
+            data-testid="studio-price-confirm"
+            className="w-full max-w-[400px] rounded-2xl border border-border bg-card p-5 shadow-2xl"
+          >
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 className="text-[15px] font-bold">{t.studios.priceConfirmTitle}</h3>
+              <button
+                type="button"
+                aria-label={t.common.cancel}
+                onClick={() => setConfirmValues(null)}
+                disabled={createStudio.isPending}
+                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <p className="mb-4 text-sm text-muted-foreground">
+              {fillTemplate(t.studios.priceConfirmText, {
+                name: confirmValues.name.trim(),
+                price: prices.extraStudio,
+              })}
+              {extraPriceNote && ` ${extraPriceNote}`}
+            </p>
+            {createStudio.isError && (
+              <p className="mb-3 text-sm text-destructive">{t.studios.createError}</p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={createStudio.isPending}
+                onClick={() => setConfirmValues(null)}
+              >
+                {t.common.cancel}
+              </Button>
+              <Button
+                type="button"
+                disabled={createStudio.isPending}
+                data-testid="studio-price-confirm-submit"
+                onClick={() => void doCreate(confirmValues)}
+              >
+                {t.studios.priceConfirmSubmit}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {studios && studios.length > 1 && (
         <div className={cn("mb-4 flex", compact ? "[&>*]:w-full" : "justify-end")}>

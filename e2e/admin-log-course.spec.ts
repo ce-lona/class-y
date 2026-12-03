@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import {
   createActiveTrainer,
+  createStudioInSettings,
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
@@ -25,9 +26,7 @@ test("Admin trägt Kurs für Trainer:in ein", async ({ page, browser }, testInfo
 
   try {
     await page.goto("/studios");
-    await page.getByRole("button", { name: "Neues Studio" }).click();
-    await page.getByLabel("Name").fill(studioName);
-    await page.getByRole("button", { name: "Studio anlegen" }).click();
+    await createStudioInSettings(page, studioName);
     await expect(page.getByRole("link", { name: studioName })).toBeVisible();
 
     await page.goto("/settings?tab=config");

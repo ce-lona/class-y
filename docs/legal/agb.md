@@ -40,7 +40,7 @@
 2. Die Vergütung wird monatlich nachträglich im Portal class-y elektronisch in Rechnung gestellt und ist innerhalb von 14 Tagen nach Rechnungsstellung ohne Abzug per Überweisung zahlbar, soweit nichts anderes vereinbart ist.
 3. Optional kann der Kunde in class-y ein SEPA-Basislastschriftmandat erteilen. In diesem Fall wird der Rechnungsbetrag zum Fälligkeitsdatum eingezogen. Die Rechnung im Portal gilt als Vorabankündigung (Pre-Notification) und steht mindestens 5 Tage vor dem Einzug (regelmäßig mit dem Zahlungsziel von 14 Tagen) bereit.
 4. Nach Ausstellung einer Monatsrechnung ist der abgerechnete Monat für Änderungen gesperrt, die die Anzahl der abzurechnenden Gutschriften oder Personen verändern würden. Sind nachträgliche Korrekturen erforderlich, kann der Kunde in class-y eine Korrektur anfragen; der Anbieter storniert die Rechnung und stellt sie nach Korrektur neu aus.
-5. Änderungen der Listenpreise teilt der Anbieter mindestens sechs Wochen vor Inkrafttreten zum Monatsbeginn in Textform mit. Erhöhen sich die Preise, kann der Kunde den Vertrag zum Inkrafttreten der Änderung kündigen.
+5. Änderungen der Listenpreise teilt der Anbieter mindestens vier Wochen vor Inkrafttreten zum Monatsbeginn in Textform mit. Erhöhen sich die Preise, kann der Kunde den Vertrag zum Inkrafttreten der Änderung kündigen.
 6. Gerät der Kunde mit einer Zahlung mehr als 30 Tage in Verzug, darf der Anbieter den Zugang nach vorheriger Ankündigung sperren, bis die offenen Beträge bezahlt sind.
 
 ## § 6a Kostenlose Testphase

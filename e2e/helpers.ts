@@ -41,6 +41,29 @@ export function uniqueName(prefix: string) {
   return `${prefix} ${Date.now()}`;
 }
 
+/**
+ * Legt in der geöffneten Studios-Ansicht ein Studio an und bestätigt ggf. den
+ * Preisänderungs-Dialog (ab dem 2. Studio).
+ */
+export async function createStudioInSettings(
+  page: Page,
+  studioName: string,
+  scope: Page | Locator = page,
+) {
+  await scope.getByRole("button", { name: "Neues Studio" }).click();
+  const drawer = page.getByRole("dialog", { name: "Neues Studio" });
+  await drawer.getByLabel("Name").fill(studioName);
+  await drawer.getByRole("button", { name: "Studio anlegen" }).click();
+  const priceConfirm = page.getByTestId("studio-price-confirm");
+  try {
+    await priceConfirm.waitFor({ state: "visible", timeout: 2_000 });
+    await priceConfirm.getByTestId("studio-price-confirm-submit").click();
+  } catch {
+    // Erstes Studio oder extra_studio_fee = 0 → kein Preis-Dialog
+  }
+  await expect(drawer).toHaveCount(0);
+}
+
 /** Stellt sicher, dass der eingeloggte Platform-Admin Company-Admin mindestens einer Company ist. */
 export async function ensureAdminHasCompany(page: Page) {
   await page.goto("/trainers");

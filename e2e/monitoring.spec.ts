@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import {
+  createStudioInSettings,
   ensureAdminHasCompany,
   ensureOwnActiveContract,
   loginAsPlatformAdmin,
@@ -20,9 +21,7 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
 
   // 2. Studio & Kurstyp anlegen
   await page.goto("/studios");
-  await page.getByRole("button", { name: "Neues Studio" }).click();
-  await page.getByLabel("Name").fill(studioName);
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await createStudioInSettings(page, studioName);
   await expect(page.getByRole("link", { name: studioName })).toBeVisible();
 
   await page.goto("/settings?tab=config");

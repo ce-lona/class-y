@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ensureAdminHasCompany, loginAsPlatformAdmin, uniqueName } from "./helpers";
+import { createStudioInSettings, ensureAdminHasCompany, loginAsPlatformAdmin, uniqueName } from "./helpers";
 
 test("Einstellungen: Rechte speichern direkt mit kurzem Häkchen, Kacheln warnen bei ungespeicherten Änderungen", async ({
   page,
@@ -16,10 +16,7 @@ test("Einstellungen: Rechte speichern direkt mit kurzem Häkchen, Kacheln warnen
   await expect(countBadge).toBeVisible();
   let studioCount = Number((await countBadge.textContent())?.trim() ?? "0");
   while (studioCount < 2) {
-    await studios.getByRole("button", { name: "Neues Studio" }).click();
-    const drawer = page.getByRole("dialog", { name: "Neues Studio" });
-    await drawer.getByLabel("Name").fill(uniqueName("E2E Rechte-Studio"));
-    await drawer.getByRole("button", { name: "Studio anlegen" }).click();
+    await createStudioInSettings(page, uniqueName("E2E Rechte-Studio"), studios);
     studioCount += 1;
     await expect(countBadge).toHaveText(String(studioCount));
   }

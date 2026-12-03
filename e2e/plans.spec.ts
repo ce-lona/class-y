@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import {
+  createStudioInSettings,
   ensureAdminHasCompany,
   ensureOwnActiveContract,
   loginAsPlatformAdmin,
@@ -22,9 +23,7 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
 
   // 2. Neues Studio anlegen, damit der Plan-Test isoliert ohne Alt-Plan startet
   await page.goto("/studios");
-  await page.getByRole("button", { name: "Neues Studio" }).click();
-  await page.getByLabel("Name").fill(studioName);
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await createStudioInSettings(page, studioName);
   await expect(page.getByRole("link", { name: studioName })).toBeVisible();
 
   // 3. Kurstyp unter Einstellungen → Konfiguration anlegen

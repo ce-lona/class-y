@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   createActiveTrainer,
+  createStudioInSettings,
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
@@ -37,9 +38,7 @@ test("Prüfliste: Ad-hoc-Kurs in den Kursplan übernehmen, gleiche Kurse werden 
 
   // Studio, Kurstyp und Kursplan (gültig seit zwei Wochen) mit einem Kurs um 07:00
   await page.goto("/settings?section=studios");
-  await page.getByRole("button", { name: "Neues Studio" }).click();
-  await page.getByLabel("Name").fill(studioName);
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await createStudioInSettings(page, studioName);
   await expect(page.getByRole("main").getByText(studioName).first()).toBeVisible();
 
   await page.goto("/settings?section=courseTypes");

@@ -23,12 +23,13 @@ import { Chip, formatRateAmount, rateModelLabel } from "@/components/contract-ch
 import { ContractStatusBadge } from "@/components/contract-status-badge";
 import { TeamRoleSection } from "@/components/team-role-change";
 import { gdprErrorMessage } from "@/components/privacy/company-privacy-panel";
-import { useConfirmContract } from "@/hooks/useCreditNotes";
+import { useBillingSettings, useConfirmContract } from "@/hooks/useCreditNotes";
 import { useEndContract, useReviewContract, useSetContractStudios } from "@/hooks/useContracts";
 import { useSetContractBillingOptions } from "@/hooks/useBillingRules";
 import { useDecideEmploymentTypeChange, useSetContractEmploymentType } from "@/hooks/useEmploymentType";
 import { useCompanyPeople, useDeleteUser, useExportUserData } from "@/hooks/useGdpr";
 import { useMemberMasterData, useSetMemberMasterData } from "@/hooks/useMemberMasterData";
+import { useEffectiveCompanyPrices } from "@/hooks/usePlatformInvoices";
 import { useResendAccessLink } from "@/hooks/useTeam";
 import type { ContractBillingOptions, CreditNoteForm } from "@/lib/billingRules";
 import type { CompanyContract, CompanyContractMeta } from "@/lib/contracts";
@@ -364,6 +365,8 @@ export function PersonPanel({
   const isFreelancer = c?.employment_type === "freelancer";
 
   const master = useMemberMasterData(companyId, isFullAdmin ? userId : null);
+  const prices = useEffectiveCompanyPrices(companyId, isFullAdmin);
+  const { data: billingSettings } = useBillingSettings(isFullAdmin ? companyId : undefined);
   const review = useReviewContract(companyId);
   const confirmContract = useConfirmContract(companyId);
   const decide = useDecideEmploymentTypeChange(companyId);
@@ -379,6 +382,7 @@ export function PersonPanel({
 
   const [editing, setEditing] = useState<EditKey | null>(null);
   const [confirm, setConfirm] = useState<string[] | null>(null);
+  const [approveRequestConfirm, setApproveRequestConfirm] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -412,7 +416,8 @@ export function PersonPanel({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
-      if (confirm) setConfirm(null);
+      if (approveRequestConfirm) setApproveRequestConfirm(null);
+      else if (confirm) setConfirm(null);
       else if (editing) {
         setEditing(null);
         setError(null);
@@ -420,7 +425,7 @@ export function PersonPanel({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [confirm, editing, onClose]);
+  }, [approveRequestConfirm, confirm, editing, onClose]);
 
   function startEdit(key: EditKey) {
     setError(null);
@@ -461,6 +466,47 @@ export function PersonPanel({
   const studioName = useMemo(() => new Map(studios.map((s) => [s.id, s.name])), [studios]);
   const namesOf = (ids: string[]) => ids.map((id) => studioName.get(id)).filter(Boolean).join(", ");
 
+  function employmentTypePriceEffect(fromType: string | null | undefined, toType: string | null | undefined): string | null {
+    if (!isFullAdmin || !fromType || !toType) return null;
+    const fromFree = fromType === "freelancer";
+    const toFree = toType === "freelancer";
+    if (fromFree === toFree) return null;
+
+    const statementsOn = billingSettings?.employee_statements ?? false;
+    const feeDiffers = !statementsOn && prices.freelancerAmount !== prices.employeeAmount;
+    const hasMin = prices.freelancerMinNet > 0;
+    const note = prices.note(toFree ? prices.freelancerList : prices.employeeList);
+    const suffix = note ? ` ${note}` : "";
+
+    if (feeDiffers) {
+      if (toFree) {
+        return (
+          fillTemplate(hasMin ? P.effects.priceToFreelancerMin : P.effects.priceToFreelancer, {
+            freelancerPrice: prices.freelancer,
+            employeePrice: prices.employee,
+            min: prices.freelancerMinNetText,
+          }) + suffix
+        );
+      }
+      return (
+        fillTemplate(P.effects.priceToEmployee, {
+          employeePrice: prices.employee,
+          freelancerPrice: prices.freelancer,
+        }) + suffix
+      );
+    }
+
+    if (hasMin) {
+      return (
+        fillTemplate(toFree ? P.effects.priceToFreelancerThreshold : P.effects.priceToEmployeeThreshold, {
+          freelancerPrice: prices.freelancer,
+          min: prices.freelancerMinNetText,
+        }) + suffix
+      );
+    }
+    return null;
+  }
+
   /* Auswirkungen eines Speicherns; leer = ohne Rückfrage speichern. */
   function agreementEffects(): string[] {
     if (!c) return [];
@@ -470,6 +516,8 @@ export function PersonPanel({
     if (artChanged) {
       const toFree = agDraft.art === "freelancer";
       if (toFree !== (c.employment_type === "freelancer")) out.push(toFree ? P.effects.toCreditNote : P.effects.toPayroll);
+      const priceLine = employmentTypePriceEffect(c.employment_type, agDraft.art);
+      if (priceLine) out.push(priceLine);
     }
     if (isFullAdmin && multiStudio) {
       const before = c.studio_ids ?? [];
@@ -596,7 +644,22 @@ export function PersonPanel({
           <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ requestId: request.id, approve: false })}>
             {P.hints.reject}
           </Button>
-          <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ requestId: request.id, approve: true })}>
+          <Button
+            size="sm"
+            disabled={decide.isPending}
+            onClick={() => {
+              const priceLine = employmentTypePriceEffect(request.current_type, request.requested_type);
+              if (priceLine) {
+                const toFree = request.requested_type === "freelancer";
+                setApproveRequestConfirm([
+                  toFree ? P.effects.toCreditNote : P.effects.toPayroll,
+                  priceLine,
+                ]);
+              } else {
+                decide.mutate({ requestId: request.id, approve: true });
+              }
+            }}
+          >
             {P.hints.approve}
           </Button>
         </Hint>,
@@ -1171,6 +1234,63 @@ export function PersonPanel({
           )}
         </div>
       </div>
+
+      {approveRequestConfirm && request && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !decide.isPending) setApproveRequestConfirm(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={P.effects.requestApproveTitle}
+            data-testid="employment-request-price-confirm"
+            className="w-full max-w-[400px] rounded-2xl border border-border bg-card p-5 shadow-2xl"
+          >
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 className="text-[15px] font-bold">{P.effects.requestApproveTitle}</h3>
+              <button
+                type="button"
+                aria-label={P.effects.back}
+                onClick={() => setApproveRequestConfirm(null)}
+                disabled={decide.isPending}
+                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <ul className="mb-4 list-disc space-y-1.5 pl-4 text-sm text-muted-foreground">
+              {approveRequestConfirm.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={decide.isPending}
+                onClick={() => setApproveRequestConfirm(null)}
+              >
+                {P.effects.back}
+              </Button>
+              <Button
+                type="button"
+                disabled={decide.isPending}
+                onClick={() => {
+                  decide.mutate(
+                    { requestId: request.id, approve: true },
+                    { onSuccess: () => setApproveRequestConfirm(null) },
+                  );
+                }}
+              >
+                {P.effects.requestApproveConfirm}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

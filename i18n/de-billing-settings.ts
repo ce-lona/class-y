@@ -34,6 +34,10 @@ export const billingSettingsDe = {
   statementsDialogText:
     "Ein Nachweis ist ein eigener Beleg wie eine Gutschrift. Angestellte kosten dann {price} statt {basePrice} im Monat.",
   statementsDialogConfirm: "Einschalten",
+  statementsOffDialogTitle: "Tätigkeitsnachweise ausschalten?",
+  statementsOffDialogText:
+    "Angestellte erhalten dann keine eigenen Nachweise mehr, sondern erscheinen nur auf der Lohnliste ({basePrice} statt {price} im Monat).",
+  statementsOffDialogConfirm: "Ausschalten",
 
   // E-Mails
   sectionMails: "E-Mails",

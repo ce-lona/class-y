@@ -53,8 +53,7 @@ import type { BillingSettings, BillingSettingsInput } from "@/lib/creditNotes";
 import { issueDateFor } from "@/lib/numberTemplates";
 import { NumberTemplatesCard } from "@/components/settings/number-templates-card";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
-import { DEFAULT_PRICING, discountedFee } from "@/lib/platformInvoices";
-import { useCompanyPricingSummary } from "@/hooks/usePlatformInvoices";
+import { useEffectiveCompanyPrices } from "@/hooks/usePlatformInvoices";
 import type { TeamMember } from "@/lib/team";
 import { parseRateAmount } from "@/lib/validators";
 import { cn } from "@/lib/utils";
@@ -422,33 +421,6 @@ function settingsInput(s: BillingSettings): BillingSettingsInput {
   };
 }
 
-/**
- * class-y-Preise der Firma mit aktuell gültigem Rabatt (nur Company-Admins dürfen sie lesen;
- * sonst die Listenpreise). `note(list)` ergänzt „(2,50 € abzgl. 12 % bis 12/2027)“.
- */
-function useEffectivePrices(companyId: string, enabled: boolean) {
-  const { data } = useCompanyPricingSummary(enabled ? companyId : undefined);
-  const freelancerList = data?.freelancer_fee ?? DEFAULT_PRICING.freelancer_fee;
-  const employeeList = data?.employee_fee ?? DEFAULT_PRICING.employee_fee;
-  const freelancerMinNet = data?.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net;
-  // Ein Rabatt nur auf die Grundgebühr ändert die Preise je Gutschrift nicht.
-  const percent = data?.discount_base_only ? 0 : (data?.discount_percent ?? 0);
-  const until = data?.discount_until ? `${data.discount_until.slice(5, 7)}/${data.discount_until.slice(0, 4)}` : null;
-  const pctText = new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(percent);
-  return {
-    percent,
-    freelancer: formatEuro(discountedFee(freelancerList, percent)),
-    employee: formatEuro(discountedFee(employeeList, percent)),
-    freelancerMinNet,
-    freelancerMinNetText: formatEuro(freelancerMinNet),
-    note: (list: number) =>
-      percent > 0
-        ? fill(until ? T.discountUntil : T.discountOpen, { list: formatEuro(list), percent: pctText, until: until ?? "" })
-        : "",
-    freelancerList,
-  };
-}
-
 function CreditColumn({
   company,
   settings,
@@ -465,7 +437,7 @@ function CreditColumn({
   const save = useSaveBillingSettings(company.id);
   const { data: team } = useCompanyTeam(company.id, isAdmin);
   const feedback = useTransientSaveState();
-  const [statementsDialog, setStatementsDialog] = useState(false);
+  const [statementsDialog, setStatementsDialog] = useState<"on" | "off" | null>(null);
 
   async function patch(p: Partial<BillingSettingsInput>) {
     if (!canEdit) return;
@@ -495,7 +467,7 @@ function CreditColumn({
   const admins = (team ?? []).filter((m) => m.role === "company_admin");
   const selectedAdmins = settings.correction_admin_ids;
   const isSelected = (id: string) => selectedAdmins == null || selectedAdmins.includes(id);
-  const prices = useEffectivePrices(company.id, isAdmin);
+  const prices = useEffectiveCompanyPrices(company.id, isAdmin);
   const price = prices.freelancer;
   const basePrice = prices.employee;
 
@@ -631,8 +603,7 @@ function CreditColumn({
                 disabled={!canEdit || save.isPending}
                 testId="billing-statements-toggle"
                 onChange={(next) => {
-                  if (next) setStatementsDialog(true);
-                  else void patch({ employee_statements: false });
+                  setStatementsDialog(next ? "on" : "off");
                 }}
               />
             }
@@ -729,22 +700,30 @@ function CreditColumn({
       )}
 
       {statementsDialog && (
-        <Modal title={T.statementsDialogTitle} onClose={() => setStatementsDialog(false)}>
+        <Modal
+          title={statementsDialog === "on" ? T.statementsDialogTitle : T.statementsOffDialogTitle}
+          onClose={() => setStatementsDialog(null)}
+        >
           <p className="mb-4 text-sm text-muted-foreground">
-            {fill(T.statementsDialogText, { price, basePrice })}
-            {prices.percent > 0 && ` ${prices.note(prices.freelancerList)}`}
+            {fill(
+              statementsDialog === "on" ? T.statementsDialogText : T.statementsOffDialogText,
+              { price, basePrice },
+            )}
+            {prices.percent > 0 &&
+              ` ${prices.note(statementsDialog === "on" ? prices.freelancerList : prices.employeeList)}`}
           </p>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setStatementsDialog(false)}>
+            <Button variant="outline" onClick={() => setStatementsDialog(null)}>
               {T.cancel}
             </Button>
             <Button
               onClick={() => {
-                setStatementsDialog(false);
-                void patch({ employee_statements: true });
+                const enable = statementsDialog === "on";
+                setStatementsDialog(null);
+                void patch({ employee_statements: enable });
               }}
             >
-              {T.statementsDialogConfirm}
+              {statementsDialog === "on" ? T.statementsDialogConfirm : T.statementsOffDialogConfirm}
             </Button>
           </div>
         </Modal>
@@ -759,7 +738,7 @@ function CreditColumn({
 
 function ExtrasColumn({ companyId, rules }: { companyId: string; rules: BillingRules }) {
   const save = useSaveBillingRules(companyId);
-  const prices = useEffectivePrices(companyId, true);
+  const prices = useEffectiveCompanyPrices(companyId, true);
   const feedback = useTransientSaveState();
   const [deductionDialog, setDeductionDialog] = useState(false);
   const [deductionCheck, setDeductionCheck] = useState(false);

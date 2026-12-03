@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { loginAsPlatformAdmin, uniqueName } from "./helpers";
+import { createStudioInSettings, loginAsPlatformAdmin, uniqueName } from "./helpers";
 
 test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page }) => {
   await loginAsPlatformAdmin(page);
@@ -17,13 +17,26 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   await expect(page.getByRole("heading", { name: "Studios" })).toBeVisible();
 
   const studioName = uniqueName("E2E Shell Studio");
-  await page.getByRole("button", { name: "Neues Studio" }).click();
-  await page.getByLabel("Name").fill(studioName);
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await createStudioInSettings(page, studioName);
 
   const row = page.getByRole("link", { name: studioName });
   await expect(row).toBeVisible();
   await expect(page.getByText("Kein aktiver Plan").first()).toBeVisible();
+
+  // Ab dem 2. Studio zeigt „Neues Studio“ einen Preis-Hinweis und fragt vor dem Anlegen nach.
+  const cancelledStudio = uniqueName("E2E Abgebrochenes Studio");
+  await page.getByRole("button", { name: "Neues Studio" }).click();
+  const drawer = page.getByRole("dialog", { name: "Neues Studio" });
+  await expect(drawer.getByTestId("studio-extra-price-hint")).toBeVisible();
+  await drawer.getByLabel("Name").fill(cancelledStudio);
+  await drawer.getByRole("button", { name: "Studio anlegen" }).click();
+  const priceDialog = page.getByTestId("studio-price-confirm");
+  await expect(priceDialog).toBeVisible();
+  await expect(priceDialog).toContainText(cancelledStudio);
+  await priceDialog.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await expect(priceDialog).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await expect(page.getByRole("link", { name: cancelledStudio })).toHaveCount(0);
 
   await row.click();
   await expect(page.getByRole("heading", { name: studioName })).toBeVisible();

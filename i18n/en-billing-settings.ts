@@ -33,6 +33,10 @@ export const billingSettingsEn: Messages["billingSettings"] = {
   statementsDialogText:
     "A statement is an own document like a credit note. Employees then cost {price} instead of {basePrice} per month.",
   statementsDialogConfirm: "Turn on",
+  statementsOffDialogTitle: "Turn off activity statements?",
+  statementsOffDialogText:
+    "Employees will no longer receive individual statements and will only appear on the payroll list ({basePrice} instead of {price} per month).",
+  statementsOffDialogConfirm: "Turn off",
 
   sectionMails: "Emails",
   readyMailTitle: "New documents to trainers",

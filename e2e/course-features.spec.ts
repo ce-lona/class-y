@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   createActiveTrainer,
+  createStudioInSettings,
   endTrainerContract,
   ensureAdminHasCompany,
   loginAsPlatformAdmin,
@@ -83,9 +84,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
 
     // 3. Studio, Kurstyp und Kursplan mit regulärem Slot (Lena) und offenem Kursspecial
     await page.goto("/settings?section=studios");
-    await page.getByRole("button", { name: "Neues Studio" }).click();
-    await page.getByLabel("Name").fill(studioName);
-    await page.getByRole("button", { name: "Studio anlegen" }).click();
+    await createStudioInSettings(page, studioName);
     await expect(page.getByRole("main").getByText(studioName).first()).toBeVisible();
 
     await page.goto("/settings?section=courseTypes");

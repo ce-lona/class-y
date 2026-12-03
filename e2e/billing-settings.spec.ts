@@ -31,13 +31,34 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
   await credit.locator("#billing-review-days").fill("4");
   await credit.locator("#billing-review-days").press("Enter");
 
-  // Tätigkeitsnachweis: Rückfrage mit Preis, Abbrechen lässt ihn aus.
+  // Tätigkeitsnachweis: Rückfrage mit Preis beim Ein- und Ausschalten; Abbrechen lässt Zustand unverändert.
   const statements = credit.getByRole("switch", { name: "Tätigkeitsnachweis für Angestellte" });
-  if ((await statements.getAttribute("aria-checked")) === "true") await statements.click();
+  if ((await statements.getAttribute("aria-checked")) === "true") {
+    await statements.click();
+    const offDialog = page.getByRole("dialog", { name: "Tätigkeitsnachweise ausschalten?" });
+    await expect(offDialog).toBeVisible();
+    await offDialog.getByRole("button", { name: "Ausschalten" }).click();
+    await expect(statements).toHaveAttribute("aria-checked", "false");
+  }
   await statements.click();
   const dialog = page.getByRole("dialog", { name: "Tätigkeitsnachweise einschalten?" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(statements).toHaveAttribute("aria-checked", "false");
+
+  // Einschalten bestätigen, danach Ausschalten mit Preis-Rückfrage bestätigen.
+  await statements.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Einschalten" }).click();
+  await expect(statements).toHaveAttribute("aria-checked", "true");
+  await statements.click();
+  const offDialog = page.getByRole("dialog", { name: "Tätigkeitsnachweise ausschalten?" });
+  await expect(offDialog).toBeVisible();
+  await offDialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(statements).toHaveAttribute("aria-checked", "true");
+  await statements.click();
+  await expect(offDialog).toBeVisible();
+  await offDialog.getByRole("button", { name: "Ausschalten" }).click();
   await expect(statements).toHaveAttribute("aria-checked", "false");
 
   await page.reload();

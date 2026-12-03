@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelPlatformInvoice,
+  DEFAULT_PRICING,
+  discountedFee,
   getAllPlatformInvoices,
   getCorrectionRequests,
   getCompanyPlatformInvoices,
@@ -24,6 +26,9 @@ import {
   type CorrectionRequestStatus,
   type PlatformInvoiceIssuer,
 } from "@/lib/platformInvoices";
+import { formatEuro } from "@/lib/billingExport";
+import { fillTemplate } from "@/lib/format";
+import { intlLocale, t } from "@/i18n";
 
 const KEY = "platform-invoices";
 
@@ -50,6 +55,48 @@ export function useCompanyPricingSummary(companyId: string | undefined) {
     enabled: !!companyId,
     retry: false,
   });
+}
+
+/**
+ * Effektive class-y-Preise der Firma inkl. aktivem Rabatt (für Hinweise/Bestätigungen bei
+ * preisrelevanten Änderungen durch Firmen-Admins). `note(list)` ergänzt „(15,00 € abzgl. 12 % Rabatt …)“.
+ */
+export function useEffectiveCompanyPrices(companyId: string | undefined, enabled = true) {
+  const { data } = useCompanyPricingSummary(enabled ? companyId : undefined);
+  const extraStudioList = data?.extra_studio_fee ?? DEFAULT_PRICING.extra_studio_fee;
+  const freelancerList = data?.freelancer_fee ?? DEFAULT_PRICING.freelancer_fee;
+  const employeeList = data?.employee_fee ?? DEFAULT_PRICING.employee_fee;
+  const freelancerMinNet = data?.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net;
+  // Ein Rabatt nur auf die Grundgebühr ändert weder weitere Studios noch Personengebühren.
+  const percent = data?.discount_base_only ? 0 : (data?.discount_percent ?? 0);
+  const until = data?.discount_until ? `${data.discount_until.slice(5, 7)}/${data.discount_until.slice(0, 4)}` : null;
+  const pctText = new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(percent);
+  const extraStudioAmount = discountedFee(extraStudioList, percent);
+  const freelancerAmount = discountedFee(freelancerList, percent);
+  const employeeAmount = discountedFee(employeeList, percent);
+  return {
+    loaded: Boolean(data),
+    percent,
+    extraStudioList,
+    extraStudioAmount,
+    extraStudio: formatEuro(extraStudioAmount),
+    freelancerList,
+    freelancerAmount,
+    freelancer: formatEuro(freelancerAmount),
+    employeeList,
+    employeeAmount,
+    employee: formatEuro(employeeAmount),
+    freelancerMinNet,
+    freelancerMinNetText: formatEuro(freelancerMinNet),
+    note: (list: number) =>
+      percent > 0
+        ? fillTemplate(until ? t.billingSettings.discountUntil : t.billingSettings.discountOpen, {
+            list: formatEuro(list),
+            percent: pctText,
+            until: until ?? "",
+          })
+        : "",
+  };
 }
 
 export function useAllPlatformInvoices(enabled = true) {

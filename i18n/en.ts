@@ -529,6 +529,11 @@ export const en: Messages = {
     empty: "No studios created yet.",
     emptyHint: "Create your first studio to assign class schedules and trainers.",
     back: "Back to companies",
+    extraStudioHint: "Each additional studio costs {price} net per month on top of the base fee.",
+    priceConfirmTitle: "Create additional studio?",
+    priceConfirmText:
+      "Adding “{name}” increases your monthly class-y invoice by {price} net (each additional studio).",
+    priceConfirmSubmit: "Create with extra fee",
   },
   companyAdmins: {
     title: "Admins",

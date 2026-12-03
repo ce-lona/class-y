@@ -3,6 +3,7 @@ import {
   findTeamRow,
   fillNewPassword,
   acceptContractOffer,
+  createStudioInSettings,
   endTrainerContract,
   ensureAdminHasCompany,
   getInviteLink,
@@ -121,9 +122,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
   await expect(payer.getByText("Gespeichert.", { exact: true })).toBeVisible();
 
   await page.goto("/studios");
-  await page.getByRole("button", { name: "Neues Studio" }).click();
-  await page.getByLabel("Name").fill(studioName);
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await createStudioInSettings(page, studioName);
   await expect(page.getByRole("link", { name: studioName })).toBeVisible();
 
   await page.goto("/settings?tab=config");

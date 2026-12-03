@@ -527,6 +527,11 @@ export const de = {
     empty: "Noch keine Studios angelegt.",
     emptyHint: "Lege dein erstes Studio an, um Kurspläne und Trainer zuzuweisen.",
     back: "Zurück zu Firmen",
+    extraStudioHint: "Jedes weitere Studio kostet {price} netto im Monat zusätzlich zur Grundgebühr.",
+    priceConfirmTitle: "Weiteres Studio anlegen?",
+    priceConfirmText:
+      "Mit „{name}“ erhöht sich eure monatliche class-y-Rechnung um {price} netto (jedes weitere Studio).",
+    priceConfirmSubmit: "Kostenpflichtig anlegen",
   },
   companyAdmins: {
     title: "Admins",
