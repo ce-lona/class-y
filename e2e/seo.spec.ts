@@ -6,7 +6,7 @@ test.describe("SEO", () => {
     const res = await request.get("/");
     expect(res.headers()["x-robots-tag"]).toBeUndefined();
     const html = await res.text();
-    expect(html).toContain("Kurse tracken. Studios im Blick. Fertig.");
+    expect(html).toContain("Kurse planen, erfassen, abrechnen.");
     expect(html).toContain('<link rel="canonical" href="https://www.class-y.de"/>');
     expect(html).toContain('property="og:image"');
     expect(html).toContain("application/ld+json");

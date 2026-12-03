@@ -16,6 +16,7 @@ import { formsEn } from "./en-forms";
 import { hintsEn } from "./en-hints";
 import { correctionsEn } from "./en-corrections";
 import type { Messages } from "./types";
+import { landingEn } from "./en-landing";
 
 export const en: Messages = {
   common: {
@@ -857,35 +858,7 @@ export const en: Messages = {
       scopeGlobalBadge: "All companies",
     },
   },
-  landing: {
-    eyebrow: "For gyms, studios and their trainers",
-    headline: "Track classes. Keep an eye on studios. Done.",
-    subheadline:
-      "class-y connects what trainers log on the go with what studios need to know — in one calm, shared interface.",
-    inviteOnly: "Access by invitation from your company only.",
-    audienceTrainerTitle: "Trainers — mobile",
-    audienceTrainerText:
-      "Log a class quickly, on the go, with your thumb. Large touch targets, little typing.",
-    audienceStudioTitle: "Class coordination — desktop",
-    audienceStudioText:
-      "Management & monitoring at a glance. Dense tables, clear statuses, calm colours.",
-    featuresTitle: "What class-y takes off your plate",
-    feature1Title: "Class schedules with a clean history",
-    feature1Text:
-      "Every change archives the old schedule automatically — past classes stay traceably assigned.",
-    feature2Title: "Ad-hoc classes & covers",
-    feature2Text:
-      "Not a special case: last-minute covers and classes outside the schedule are visible right when they're logged.",
-    feature3Title: "Monitoring at a glance",
-    feature3Text:
-      "Which classes are logged, open or overdue — per studio, without having to ask.",
-    ctaFinalTitle: "Ready to keep track?",
-    footerCopyright: "© 2026 class-y",
-    trainerWelcomeTitle: "Welcome to class-y",
-    trainerWelcomeText:
-      "Your class overview is coming soon. Until then, keep your details up to date or check open agreement offers in your profile.",
-    openSettings: "Go to profile",
-  },
+  landing: landingEn,
   studioAdmin: {
     nav: {
       monitoring: "Monitoring",

@@ -1,0 +1,177 @@
+// English texts for the public start page. Counterpart of de-landing.ts.
+import type { Messages } from "./types";
+
+export const landingEn: Messages["landing"] = {
+  footerCopyright: "© 2026 class-y",
+  trainerWelcomeTitle: "Welcome to class-y",
+  trainerWelcomeText:
+    "Your class overview is coming soon. Until then, keep your details up to date or check open agreement offers in your profile.",
+  openSettings: "Go to profile",
+
+  navLabel: "Sections",
+  navVideo: "Video",
+  navInsights: "A look inside",
+  navTrainers: "For trainers",
+  navPricing: "Pricing",
+  navFaq: "FAQ",
+  demoCta: "Request a demo",
+
+  eyebrow: "For gyms, studios and their trainers",
+  headline: "Plan, log and bill classes.",
+  headlineAccent: "All in one tool.",
+  lead: "Trainers log their classes on their phone right after the session. Studios see everything at a glance and create credit notes automatically, month after month.",
+  watchVideo: "Watch the video",
+  trainerNote: "Are you a trainer and got an invitation?",
+  trainerNoteLink: "Sign in here",
+
+  stripInstall: "Installable as an app, no app store",
+  stripStudios: "All studios of a company in one overview",
+  stripCreditNotes: "Credit notes as PDF, automatically",
+  stripCovers: "Covers are not a special case",
+
+  videoKicker: "class-y in one minute",
+  videoTitle: "From class to credit note, start to finish",
+  videoText:
+    "How trainers log classes, studios keep the overview and billing almost takes care of itself.",
+  videoAria:
+    "Promo video: class-y in one minute. No voice-over, music and on-screen text: trainers log classes on their phone, studios keep the overview, credit notes are created automatically.",
+  videoMeta: "With music, no voice-over. Only starts when you press play.",
+
+  insightsKicker: "A look inside",
+  insightsTitle: "This is what class-y looks like",
+  insightsText: "On the desktop for class coordination, on the phone for trainers.",
+  galleryLabel: "Choose a view",
+  galleryStudios: "For studios",
+  galleryTrainers: "For trainers",
+  shotStudioOverviewTitle: "Overview",
+  shotStudioOverviewText: "What's on today, what has been logged this week and what needs checking.",
+  shotStudioOverviewAlt: "Studio overview: greeting, to check, this week, today",
+  shotStudioBillingTitle: "Billing",
+  shotStudioBillingText:
+    "Create credit notes, settle correction requests and export the bulk transfer as a SEPA file.",
+  shotStudioBillingAlt: "Billing: open, created, transfer",
+  shotTrainerDesktopTitle: "Overview on the desktop",
+  shotTrainerDesktopText: "This week, what's to do, open covers and your own billing.",
+  shotTrainerDesktopAlt: "Trainer overview on the desktop",
+  shotLogCourseTitle: "Log a class",
+  shotLogCourseText: "Tap the class, enter participants, save.",
+  shotLogCourseAlt: "Logging a class on the phone",
+  shotMyCoursesTitle: "My classes",
+  shotMyCoursesText: "What's coming up, what needs confirming and open covers to take over.",
+  shotMyCoursesAlt: "My classes on the phone",
+  shotCreditNoteTitle: "Check a credit note",
+  shotCreditNoteText: "See the amount, approve it or request a correction, right on your phone.",
+  shotCreditNoteAlt: "Checking a credit note on the phone",
+
+  benefitsKicker: "Benefits",
+  benefitsTitle: "Less paperwork, fewer questions",
+  benefitStudiosTitle: "For studios",
+  benefitStudiosSub: "For owners, class coordination and bookkeeping.",
+  benefitStudios1: "Class schedules for all studios, changes with a clean history",
+  benefitStudios2: "See which classes are logged, open or overdue",
+  benefitStudios3: "Create credit notes for freelancers automatically",
+  benefitStudios4: "Agreements, personal details and documents in one place",
+  benefitTrainersTitle: "For trainers",
+  benefitTrainersSub: "For everyone who teaches classes, employed or freelance.",
+  benefitTrainers1: "Log a class in seconds, right after the session",
+  benefitTrainers2: "See covers and take them over with one tap",
+  benefitTrainers3: "Check and approve credit notes, no paper",
+  benefitTrainers4: "As an app on your home screen, no app store",
+
+  trainerKicker: "Welcome",
+  trainerTitle: "You're a trainer? Here's how easy it is",
+  trainerText:
+    "Great to have you. Your studio has invited you, and three short steps get you started.",
+  step1Title: "Accept the invitation",
+  step1Text: "Open the link in your studio's email and set your password.",
+  step2Title: "Complete your profile",
+  step2Text:
+    "Enter your name, address and bank details once. You'll find your agreement in your profile.",
+  step3Title: "Log your classes",
+  step3Text: "Briefly confirm the class after each session. Tip: add class-y to your home screen.",
+  trainerNoInvite: "No invitation yet? Just ask at your studio.",
+
+  pricingKicker: "Pricing",
+  pricingTitle: "You only pay for what you use",
+  pricingText:
+    "From {base} a month: a base fee per company, plus a small amount for each person billed in that month.",
+  priceListTitle: "List prices per month",
+  priceBase: "Base fee",
+  priceBaseHint: "includes 1 studio",
+  priceStudio: "Each additional studio",
+  priceStudioHint: "free from studio no. {n}",
+  pricePerson: "Per person with their own document",
+  pricePersonHint: "Freelancers with a credit note, employees with an activity statement",
+  priceEmployee: "Per employee without an activity statement",
+  priceEmployeeHint: "payroll list only",
+  priceNoteMinNet:
+    "Freelancers only count from {amount} in credit notes per month. Anyone teaching less or not at all costs nothing.",
+  priceNoteVat:
+    "Final prices: class-y is a small business under § 19 UStG (German VAT law), no VAT is added.",
+  priceNoteCancel:
+    "Unless agreed otherwise, cancellable monthly with four weeks' notice to the end of the month.",
+  priceNoteChanges: "We announce price changes at least four weeks in advance.",
+
+  calcTitle: "What does it cost for your studio?",
+  calcStudios: "Studios",
+  calcStudiosHint: "Locations of your company",
+  calcFreelancers: "Freelance trainers",
+  calcFreelancersHint: "with at least {amount} in credit notes per month",
+  calcEmployeesDoc: "Employees with activity statement",
+  calcEmployeesDocHint: "e.g. mini-job with statement PDF",
+  calcEmployees: "Employees without activity statement",
+  calcEmployeesHint: "payroll list only",
+  calcLess: "Fewer: {label}",
+  calcMore: "More: {label}",
+  calcFee: "Pass on an admin fee?",
+  calcFeeHint: "Optional: a fixed amount deducted from each credit note",
+  calcFeeNo: "No",
+  calcFeeYes: "Yes",
+  calcFeeAmount: "Amount per credit note",
+  calcFeeAmountHint: "per person and month, your choice",
+  calcPerMonth: "per month, final price",
+  calcLineBase: "Base fee incl. 1 studio",
+  calcLineStudiosOne: "{n} additional studio",
+  calcLineStudios: "{n} additional studios",
+  calcLineFreeStudiosOne: "{n} additional studio free of charge",
+  calcLineFreeStudios: "{n} additional studios free of charge",
+  calcLinePeopleOne: "{n} person with own document",
+  calcLinePeople: "{n} people with own document",
+  calcLineEmployees: "{n} employees without statement",
+  calcCovered: "Covered by admin fees",
+  calcRemaining: "Remaining cost for the studio",
+
+  demoKicker: "Demo",
+  demoTitle: "See class-y in 30 minutes",
+  demoText:
+    "We'll look at your studio together: class schedules, trainers and billing. No obligation, online or by phone.",
+  demoItem1: "Live walkthrough with demo data",
+  demoItem2: "How switching from lists and Excel works",
+  demoItem3: "Answers to your questions, pricing included",
+  demoMailHint:
+    "The button opens your email app with a prepared message to {email}. Just add your details.",
+  demoMailSubject: "class-y demo appointment",
+  demoMailBody:
+    "Hello class-y team,\n\nI'd like to book a demo.\n\nName: \nStudio / company: \nNumber of studios: \nPreferred date and time: \n\nBest regards",
+
+  faqTitle: "Frequently asked questions",
+  faq1Q: "Do I have to download an app from the app store?",
+  faq1A:
+    "No. class-y runs in the browser and can be added to your home screen as an app. On iPhone via Safari “Share” → “Add to Home Screen”, on Android directly via the prompt in the browser.",
+  faq2Q: "How do I get access as a trainer?",
+  faq2A: "Your studio invites you by email. Use the link to set your password and you're in.",
+  faq3Q: "Does class-y work with several studios?",
+  faq3A:
+    "Yes. A company can create several studios. Trainers with an agreement can work at all studios of the company.",
+  faq4Q: "Can employed trainers use class-y too?",
+  faq4A:
+    "Yes. Classes are logged for everyone. Freelancers get credit notes, employees appear in an overview for payroll.",
+
+  contactTitle: "Any questions?",
+  contactText: "Just send us an email and we'll get back to you.",
+  contactMailLabel: "Email {email}",
+
+  finalTitle: "Ready to keep track?",
+  finalText: "We're happy to show you class-y using your own example.",
+  languageLabel: "Language",
+};

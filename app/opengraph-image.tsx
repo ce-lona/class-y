@@ -45,7 +45,7 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 76, fontWeight: 700, color: PRIMARY, letterSpacing: -2 }}>class-y</div>
         </div>
         <div style={{ marginTop: 44, fontSize: 64, fontWeight: 800, lineHeight: 1.1, maxWidth: 960 }}>
-          Kurse tracken. Studios im Blick. Fertig.
+          Kurse planen, erfassen, abrechnen.
         </div>
         <div style={{ marginTop: 28, fontSize: 32, color: "#57534E", maxWidth: 960 }}>
           Für Gyms, Studios und ihre Trainer:innen
