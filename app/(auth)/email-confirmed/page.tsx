@@ -14,8 +14,8 @@ import { t } from "@/i18n";
 type State = { kind: "loading" } | { kind: "signedOut" } | { kind: "pending"; email: string } | { kind: "done"; email: string };
 
 /**
- * Ziel der Bestätigungslinks aus der „E-Mail ändern“-Mail. Bei „Secure email change“ braucht es
- * beide Links (alte und neue Adresse); nach dem ersten steht die neue Adresse noch in new_email.
+ * Ziel des Bestätigungslinks aus der „E-Mail ändern“-Mail. Steht danach noch eine Adresse in
+ * new_email (z. B. älterer Link, oder Prod doch mit „Secure email change“), ist der Wechsel offen.
  */
 export default function EmailConfirmedPage() {
   const { session, isLoading: sessionLoading } = useAuthStore();

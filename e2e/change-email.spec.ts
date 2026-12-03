@@ -10,8 +10,8 @@ import {
   uniqueName,
 } from "./helpers";
 
-// Profil › „E-Mail ändern“: Bestätigungslinks gehen an alte UND neue Adresse (Secure email change);
-// erst wenn beide bestätigt sind, gilt die neue Login-Adresse.
+// Profil › „E-Mail ändern“: ein Bestätigungslink an die neue Adresse (Secure email change aus),
+// danach gilt sie; die bisherige Adresse bekommt einen Hinweis.
 
 test("/change-email ohne Session zeigt Hinweis mit Login-Link", async ({ page }) => {
   await page.goto("/change-email");
@@ -35,12 +35,12 @@ test("Profil verlinkt „E-Mail ändern“, gleiche Adresse wird abgelehnt", asy
   await expect(page.getByRole("heading", { name: "E-Mail-Adresse ändern" })).toBeVisible();
   await expect(page.getByText(`Aktuell: ${email}`)).toBeVisible();
   await page.getByLabel("Neue E-Mail-Adresse").fill(email!.toUpperCase());
-  await page.getByRole("button", { name: "Bestätigungslinks senden" }).click();
+  await page.getByRole("button", { name: "Bestätigungslink senden" }).click();
   await expect(page.getByText("Das ist schon deine Adresse.")).toBeVisible();
 });
 
 // Lokaler Stack mit Mailpit nötig (wie die anderen Einladungs-Tests).
-test("Trainer:in ändert die Login-Adresse selbst, mit Bestätigung beider Adressen", async ({
+test("Trainer:in ändert die Login-Adresse selbst, mit Bestätigungslink an die neue Adresse", async ({
   page,
   browser,
 }, testInfo) => {
@@ -53,26 +53,30 @@ test("Trainer:in ändert die Login-Adresse selbst, mit Bestätigung beider Adres
   await trainer.goto("/profile");
   await trainer.getByTestId("profile-change-email").click();
   await trainer.getByLabel("Neue E-Mail-Adresse").fill(newEmail);
-  await trainer.getByRole("button", { name: "Bestätigungslinks senden" }).click();
-  await expect(trainer.getByTestId("change-email-sent")).toContainText(oldEmail);
+  await trainer.getByRole("button", { name: "Bestätigungslink senden" }).click();
   await expect(trainer.getByTestId("change-email-sent")).toContainText(newEmail);
 
   await trainer.goto("/profile");
   await expect(trainer.getByTestId("profile-email-pending")).toContainText(newEmail);
 
-  // Erst der Link an die neue Adresse. Mit „Secure email change“ ist der Wechsel danach noch
-  // offen (pending); das lokale Supabase in CI schließt ihn teils schon nach diesem Link ab
-  // (PKCE-Token). Beides zulassen; ist er offen, folgt der Link an die bisherige Adresse.
+  // Ein Link an die neue Adresse reicht.
   await openEmailLink(trainer, await getInviteLink(newEmail));
   await trainer.waitForURL(/\/email-confirmed/);
-  const pending = trainer.getByTestId("email-confirmed-pending");
   const done = trainer.getByTestId("email-confirmed-done");
-  await expect(pending.or(done)).toBeVisible();
-  if (await pending.isVisible()) {
-    await openEmailLink(trainer, await getInviteLink(oldEmail));
-    await trainer.waitForURL(/\/email-confirmed/);
-  }
   await expect(done).toContainText(newEmail);
+
+  // Hinweis-Mail an die bisherige Adresse (Mailpit, lokaler Stack).
+  const mailpit = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
+  await expect
+    .poll(
+      async () => {
+        const query = encodeURIComponent(`to:"${oldEmail}" subject:"Anmelde-Adresse wurde geändert"`);
+        const res = await fetch(`${mailpit}/api/v1/search?query=${query}`).then((r) => r.json());
+        return (res.messages ?? []).length;
+      },
+      { message: `Hinweis-Mail an ${oldEmail}`, timeout: 15_000 },
+    )
+    .toBeGreaterThan(0);
 
   await trainer.goto("/profile");
   await expect(trainer.getByText(newEmail, { exact: true }).first()).toBeVisible();

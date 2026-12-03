@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Spielt die deutsche Vorlage „E-Mail-Adresse bestätigen“ (supabase/templates/email_change.html) auf
-# Prod ein, für „E-Mail ändern“ im Profil. Secure email change bleibt an (Links an alte UND neue
-# Adresse). Entspricht Dashboard → Authentication → Emails → Change email address.
+# „E-Mail ändern“ im Profil (Prod): deutsche Vorlage für den Bestätigungslink an die NEUE Adresse
+# (supabase/templates/email_change.html) und Hinweis-Mail an die BISHERIGE Adresse
+# (email_changed_notification.html). „Secure email change“ aus: Zwei Mails im selben Postfach
+# (Gmail mit/ohne Punkt, Plus-Adressen) fasst Gmail zusammen, dann wird nur ein Link geklickt.
+# Entspricht Dashboard → Authentication → Emails / Sign In → Email.
 # Aufruf aus der Repo-Wurzel:  bash scripts/ops/20261203_auth_mail_email_change.sh
 # Token: SUPABASE_ACCESS_TOKEN, sonst der Token der Supabase-CLI aus dem macOS-Schlüsselbund.
 set -euo pipefail
@@ -18,11 +20,14 @@ import json
 print(json.dumps({
   "mailer_subjects_email_change": "E-Mail-Adresse bestätigen – class-y",
   "mailer_templates_email_change_content": open("supabase/templates/email_change.html").read(),
-  "mailer_secure_email_change_enabled": True,
+  "mailer_secure_email_change_enabled": False,
+  "mailer_notifications_email_changed_enabled": True,
+  "mailer_subjects_email_changed_notification": "Deine Anmelde-Adresse wurde geändert – class-y",
+  "mailer_templates_email_changed_notification_content": open("supabase/templates/email_changed_notification.html").read(),
 }))
 PY
 )
 
 curl -sS --fail-with-body -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data "$BODY" \
-  | python3 -c "import json,sys; d=json.load(sys.stdin); print('OK – Betreff:', d.get('mailer_subjects_email_change'), '; Secure email change:', d.get('mailer_secure_email_change_enabled'))"
+  | python3 -c "import json,sys; d=json.load(sys.stdin); print('OK – Secure email change:', d.get('mailer_secure_email_change_enabled'), '; Hinweis an alte Adresse:', d.get('mailer_notifications_email_changed_enabled'), '; Betreff:', d.get('mailer_subjects_email_change'))"

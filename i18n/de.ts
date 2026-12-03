@@ -500,13 +500,13 @@ export const de = {
     acceptEmailChangeButton: "Adresse bestätigen",
     changeEmailTitle: "E-Mail-Adresse ändern",
     changeEmailSubtitle:
-      "Mit dieser Adresse meldest du dich an. Zur Sicherheit schicken wir je einen Bestätigungslink an deine bisherige und an die neue Adresse.",
+      "Mit dieser Adresse meldest du dich an. Wir schicken dir einen Bestätigungslink an die neue Adresse, deine bisherige Adresse bekommt danach einen Hinweis.",
     changeEmailCurrent: "Aktuell: {email}",
     newEmail: "Neue E-Mail-Adresse",
-    changeEmailSubmit: "Bestätigungslinks senden",
+    changeEmailSubmit: "Bestätigungslink senden",
     changeEmailSentTitle: "Fast geschafft",
     changeEmailSentText:
-      "Wir haben je einen Bestätigungslink an {old} und an {new} geschickt. Klicke beide an, erst dann gilt die neue Adresse. Bis dahin meldest du dich weiter mit {old} an.",
+      "Wir haben einen Bestätigungslink an {new} geschickt. Sobald du ihn anklickst, gilt die neue Adresse. Bis dahin meldest du dich weiter mit {old} an.",
     changeEmailSame: "Das ist schon deine Adresse.",
     changeEmailTaken: "Diese Adresse gehört schon zu einem anderen class-y-Zugang.",
     changeEmailRateLimited: "Gerade wurden zu viele Mails verschickt. Bitte versuch es in ein paar Minuten noch einmal.",
@@ -514,11 +514,11 @@ export const de = {
     backToProfile: "Zurück zum Profil",
     emailConfirmedTitle: "Link bestätigt",
     emailConfirmedPendingText:
-      "Danke! Jetzt fehlt noch der Link aus der Mail an die andere Adresse. Sobald du auch den bestätigt hast, meldest du dich mit {email} an.",
+      "Danke! Die Änderung auf {email} ist noch nicht abgeschlossen. Bitte öffne den neuesten Bestätigungslink aus deinem Postfach.",
     emailConfirmedDoneTitle: "E-Mail-Adresse geändert",
     emailConfirmedDoneText: "Du meldest dich ab jetzt mit {email} an.",
     emailConfirmedSignedOutText:
-      "Danke! Falls noch ein zweiter Bestätigungslink offen ist, klicke bitte auch den an. Danach meldest du dich mit der neuen Adresse an.",
+      "Danke! Du meldest dich ab jetzt mit der neuen Adresse und deinem bisherigen Passwort an.",
   },
   companies: {
     title: "Firmen",

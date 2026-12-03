@@ -59,9 +59,11 @@ export async function updatePassword(password: string) {
 export type EmailChangeError = "same_email" | "email_taken" | "rate_limited" | "unknown";
 
 /**
- * Login-Adresse ändern. Supabase schickt Bestätigungslinks an die alte und die neue Adresse
- * (Prod: „Secure email change“); erst wenn beide bestätigt sind, gilt die neue Adresse.
- * Mail-Vorlage: supabase/templates/email_change.html (Link über /auth/confirm, type email_change).
+ * Login-Adresse ändern. Supabase schickt einen Bestätigungslink an die neue Adresse („Secure email
+ * change“ ist aus: zwei Mails im selben Postfach wurden von Gmail zusammengefasst und nur ein Link
+ * geklickt). Nach der Bestätigung bekommt die alte Adresse einen Hinweis.
+ * Vorlagen: supabase/templates/email_change.html (Link über /auth/confirm, type email_change) und
+ * email_changed_notification.html.
  */
 export async function requestEmailChange(newEmail: string, currentEmail: string | undefined): Promise<void> {
   const trimmed = newEmail.trim();

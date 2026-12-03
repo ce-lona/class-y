@@ -17,8 +17,8 @@ import { useAuthStore } from "@/store/authStore";
 import { t } from "@/i18n";
 
 /**
- * Profil › „E-Mail ändern“: neue Login-Adresse anfordern. Supabase schickt Bestätigungslinks an alte
- * und neue Adresse; die Links führen über /auth/confirm (type email_change) auf /email-confirmed.
+ * Profil › „E-Mail ändern“: neue Login-Adresse anfordern. Supabase schickt einen Bestätigungslink an
+ * die neue Adresse; er führt über /auth/confirm (type email_change) auf /email-confirmed.
  */
 export default function ChangeEmailPage() {
   const { session, isLoading: sessionLoading } = useAuthStore();
