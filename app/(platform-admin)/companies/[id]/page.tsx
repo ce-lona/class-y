@@ -449,6 +449,11 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                   <b>{formatEuro(pricing.base_fee)}</b>
                 </KV>
                 <KV label={D.extraStudio}>{formatEuro(pricing.extra_studio_fee)}</KV>
+                <KV label={D.freeStudiosFrom}>
+                  {pricing.free_studios_from == null
+                    ? D.noCap
+                    : fillTemplate(D.freeStudiosFromValue, { n: pricing.free_studios_from })}
+                </KV>
                 <KV label={D.perFreelancer}>{formatEuro(pricing.freelancer_fee)}</KV>
                 <KV label={D.perEmployee}>{formatEuro(pricing.employee_fee)}</KV>
                 <KV label={D.billingStart}>{formatMonth(pricing.billing_start.slice(0, 7))}</KV>

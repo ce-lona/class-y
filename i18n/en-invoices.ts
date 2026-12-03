@@ -265,6 +265,8 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
   pricingNotConfigured: "No prices saved yet, the list prices apply as a suggestion.",
   baseFee: "Base fee incl. 1 studio (€)",
   extraStudioFee: "Per additional studio (€)",
+  freeStudiosFrom: "Free from studio no.",
+  freeStudiosFromHint: "From this studio onwards, every further one is free. Empty = no cap.",
   freelancerFee: "Per active freelancer (€)",
   employeeFee: "Per active employee (€)",
   freelancerMinNet: "Freelancer threshold (€)",

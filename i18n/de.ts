@@ -552,6 +552,8 @@ export const de = {
     emptyHint: "Lege dein erstes Studio an, um Kurspläne und Trainer zuzuweisen.",
     back: "Zurück zu Firmen",
     extraStudioHint: "Jedes weitere Studio kostet {price} netto im Monat zusätzlich zur Grundgebühr.",
+    extraStudioCapHint: "Ab dem {n}. Studio ist jedes weitere kostenlos.",
+    extraStudioFreeHint: "Dieses Studio ist kostenlos: Ab dem {n}. Studio kommt kein Aufpreis mehr dazu.",
     priceConfirmTitle: "Weiteres Studio anlegen?",
     priceConfirmText:
       "Mit „{name}“ erhöht sich eure monatliche class-y-Rechnung um {price} netto (jedes weitere Studio).",

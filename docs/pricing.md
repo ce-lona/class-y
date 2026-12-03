@@ -10,7 +10,7 @@ in den Vertragsunterlagen außerhalb von Git.
 Gelten für jede Firma ohne eigene Zeile in `company_platform_pricing` und sind der Vorschlag im
 Plattform-Admin-Formular. Quelle: `DEFAULT_PRICING` in `lib/platformInvoices.ts` und der Fallback in
 `platform_invoice_compute` bzw. `get_company_platform_pricing` (zuletzt
-`supabase/migrations/20261203210000_extra_studio_fee_9.sql`, dort auch der Spalten-Standard von
+`supabase/migrations/20261203220000_free_studios_from_10.sql`, dort auch die Spalten-Standards von
 `company_platform_pricing`). Alle Stellen müssen zusammenpassen; die öffentliche Preisliste auf der
 Landing Page ebenso.
 
@@ -18,6 +18,7 @@ Landing Page ebenso.
 |---|---|---|
 | Grundgebühr (inkl. 1 Studio) | `base_fee` | 22,00 € |
 | Jedes weitere Studio | `extra_studio_fee` | 9,00 € (bis 02.12.2026: 19,00 €) |
+| Deckel: ab diesem Studio kostenlos | `free_studios_from` | ab dem 10. Studio (`null` = kein Deckel) |
 | Aktive Person mit eigenem Beleg (Freiberufliche mit Gutschrift, Angestellte mit Tätigkeitsnachweis) | `freelancer_fee` | 2,50 € |
 | Angestellte ohne Tätigkeitsnachweis (nur Lohnliste) | `employee_fee` | 1,25 € |
 | Freigrenze für Freiberufliche (Netto vor Bearbeitungsgebühr-Abzug) | `freelancer_min_net` | 50,00 € (Plattform-Standard, `null` = Standard, `0` = keine Grenze) |
@@ -57,10 +58,29 @@ ein hinzugebuchtes Studio ebenfalls 9 € (jd, 03.12.2026). Umgesetzt direkt in 
 (`company_platform_pricing`), nicht per Migration (Kundenwerte gehören nicht ins Repo). Die bereits
 versandten Verträge bleiben vorerst unverändert; die Abweichung ist zu ihren Gunsten.
 
+### 03.12.2026: ab dem 10. Studio kostenlos
+
+Entschieden von jd am 03.12.2026, zusammen mit den 9 €. **Begründung:** Das Geld kommt über die
+Personen, die mit jedem Studio mitwachsen. Für Ketten ist „ab dem 10. Studio kostenlos“ ein klares
+Verkaufsargument; Firmen unter 10 Studios (fast alle) merken keinen Unterschied. Der Studio-Anteil liegt
+damit bei höchstens 22 + 8 × 9 = 94 € im Monat.
+
+| Beispiel | Studios | Studio-Anteil ohne Deckel | mit Deckel |
+|---|---|---|---|
+| Mittlere Kette | 7 | 76 € | 76 € |
+| Große Kette | 25 | 238 € | 94 € |
+| Sehr große Kette | 200 | 1.813 € | 94 € |
+
+Umsetzung: neues Feld `company_platform_pricing.free_studios_from` (Standard 10, auch für bestehende
+Zeilen, Bestandskunden bekommen den Deckel also mit); im Plattform-Formular änderbar, leer = kein Deckel.
+Beim Anlegen eines Studios ab dem Deckel kein Preis-Dialog, sondern der Hinweis, dass es kostenlos ist.
+
 ## Zählregeln (`platform_invoice_active_people`, `platform_invoice_compute`)
 
 - **Studios:** alle Studios der Firma, die bis Monatsende angelegt waren. Die Grundgebühr deckt das
-  erste ab, jedes weitere kostet `extra_studio_fee`.
+  erste ab, jedes weitere kostet `extra_studio_fee`, aber nur bis Studio Nr. `free_studios_from` − 1;
+  ab dort sind weitere Studios kostenlos (Standard 10 → höchstens 8 bezahlte Zusatzstudios). Auf der
+  Rechnung steht nur die Zahl der bezahlten Zusatzstudios.
 - **Freiberufliche:** jede aktive Kurs-Gutschrift ab Freigrenze zählt 1×. Eine eigene
   Koordinations-Gutschrift zählt nur als Fallback (1×), wenn die Person keine gezählte
   Kurs-Gutschrift hat. Vor Belegerstellung zählen Freiberufliche mit getrackten Kursen ab Freigrenze
@@ -93,8 +113,9 @@ Preisänderungen kündigt class-y mindestens vier Wochen vor Inkrafttreten zum M
 Ändert ein Firmen-Admin etwas, das die class-y-Rechnung verändert, zeigt die App vorher den neuen
 Preis und fragt nach (Ausnahme: neue Trainer:innen anlegen/einladen). Abgedeckt sind:
 
-- **Weiteres Studio anlegen** (ab dem 2. Studio, wenn `extra_studio_fee` > 0): Hinweis im Formular
-  und Bestätigungsdialog (`components/settings/studios-section.tsx`).
+- **Weiteres Studio anlegen** (ab dem 2. Studio, wenn `extra_studio_fee` > 0, bis vor
+  `free_studios_from`): Hinweis im Formular und Bestätigungsdialog
+  (`components/settings/studios-section.tsx`). Ab dem Deckel nur ein Hinweis „kostenlos“.
 - **Tätigkeitsnachweise für Angestellte ein- oder ausschalten** (Einstellungen › Abrechnung,
   `components/settings/billing-settings-section.tsx`).
 - **Beschäftigungsart wechseln** (freiberuflich ↔ angestellt), beim Bearbeiten der Vereinbarung und

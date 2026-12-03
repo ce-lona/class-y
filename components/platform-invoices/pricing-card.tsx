@@ -33,6 +33,11 @@ const month = z.string().regex(/^\d{4}-\d{2}$/);
 const schema = z.object({
   base_fee: money,
   extra_studio_fee: money,
+  free_studios_from: z
+    .string()
+    .trim()
+    .regex(/^(\d{1,4})?$/)
+    .refine((v) => v === "" || Number(v) >= 2),
   freelancer_fee: money,
   employee_fee: money,
   freelancer_min_net: z.string().trim().regex(/^(\d{1,5}([.,]\d{1,2})?)?$/),
@@ -52,6 +57,7 @@ function toForm(p: CompanyPlatformPricing | null | undefined): FormIn {
   return {
     base_fee: d.base_fee,
     extra_studio_fee: d.extra_studio_fee,
+    free_studios_from: d.free_studios_from == null ? "" : String(d.free_studios_from),
     freelancer_fee: d.freelancer_fee,
     employee_fee: d.employee_fee,
     freelancer_min_net: p?.freelancer_min_net == null ? "" : String(p.freelancer_min_net).replace(".", ","),
@@ -87,6 +93,7 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
         company_id: companyId,
         base_fee: v.base_fee,
         extra_studio_fee: v.extra_studio_fee,
+        free_studios_from: v.free_studios_from === "" ? null : Number(v.free_studios_from),
         freelancer_fee: v.freelancer_fee,
         employee_fee: v.employee_fee,
         freelancer_min_net: v.freelancer_min_net === "" ? null : Number(v.freelancer_min_net.replace(",", ".")),
@@ -134,6 +141,12 @@ export function CompanyPlatformPricingCard({ companyId }: { companyId: string })
           {field("extra_studio_fee", L.extraStudioFee, moneyProps)}
           {field("freelancer_fee", L.freelancerFee, moneyProps)}
           {field("employee_fee", L.employeeFee, moneyProps)}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div className="space-y-1.5">
+            {field("free_studios_from", L.freeStudiosFrom, { inputMode: "numeric" })}
+            <p className="text-xs text-muted-foreground">{L.freeStudiosFromHint}</p>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-4">
           <div className="space-y-1.5">

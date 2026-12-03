@@ -554,6 +554,8 @@ export const en: Messages = {
     emptyHint: "Create your first studio to assign class schedules and trainers.",
     back: "Back to companies",
     extraStudioHint: "Each additional studio costs {price} net per month on top of the base fee.",
+    extraStudioCapHint: "From studio no. {n} onwards, every further studio is free.",
+    extraStudioFreeHint: "This studio is free: from studio no. {n} onwards there is no extra fee.",
     priceConfirmTitle: "Create additional studio?",
     priceConfirmText:
       "Adding “{name}” increases your monthly class-y invoice by {price} net (each additional studio).",

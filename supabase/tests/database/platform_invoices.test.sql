@@ -4,7 +4,7 @@
 begin;
 -- Testdaten enthalten „gegebene“ Kurse in der Zukunft (siehe 20261130130000_no_completed_before_start).
 set local class_y.allow_future_completed = 'on';
-select plan(47);
+select plan(50);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -131,10 +131,20 @@ select is((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', 
   21.50::numeric, 'Altpreise: 20 € pauschal ohne Studio-Aufpreis, 2 × 2,50 + 1 × 0,50, Beta-Rabatt 4 €');
 select ok(not (get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines')
           @> '[{"key": "extra_studios"}]', 'Studio-Aufpreis von 0 € erscheint nicht als Position');
+-- Deckel: ab Studio Nr. free_studios_from kostenlos (Standard 10, null = kein Deckel)
+update company_platform_pricing set extra_studio_fee = 9, free_studios_from = 2
+where company_id = '00000000-0000-0000-0000-00000000f090';
+select ok(not (get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines')
+          @> '[{"key": "extra_studios"}]', 'Deckel ab dem 2. Studio: zweites Studio kostet nichts');
+update company_platform_pricing set free_studios_from = null
+where company_id = '00000000-0000-0000-0000-00000000f090';
+select is((select (l->>'quantity')::int from jsonb_array_elements(
+             get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090', pg_temp.m())->'lines') l
+           where l->>'key' = 'extra_studios'), 1, 'Ohne Deckel wird das zweite Studio berechnet');
 -- Eigener Preis in der Zeile (z. B. Bestandskunde mit 19 € je weiterem Studio) bleibt, obwohl der
 -- Listenpreis seit 03.12.2026 bei 9 € liegt.
 update company_platform_pricing
-set base_fee = 22, extra_studio_fee = 19, employee_fee = 1.25, discount_percent = 37, discount_base_only = false
+set base_fee = 22, extra_studio_fee = 19, free_studios_from = 10, employee_fee = 1.25, discount_percent = 37, discount_base_only = false
 where company_id = '00000000-0000-0000-0000-00000000f090';
 
 select ok((get_platform_invoice_preview('00000000-0000-0000-0000-00000000f090',
@@ -180,6 +190,8 @@ select is((get_company_platform_pricing('00000000-0000-0000-0000-00000000f090') 
   'Company-Admin liest die eigenen Preise über die Funktion');
 select is((get_company_platform_pricing('00000000-0000-0000-0000-00000000f090') ->> 'freelancer_min_net')::numeric, 50::numeric,
   'Company-Admin sieht auch die Freigrenze für Freiberufliche');
+select is((get_company_platform_pricing('00000000-0000-0000-0000-00000000f090') ->> 'free_studios_from')::int, 10,
+  'Company-Admin sieht, ab welchem Studio weitere kostenlos sind');
 select throws_ok($$ select get_company_platform_pricing('00000000-0000-0000-0000-00000000f091') $$,
   'not_authorized', 'Fremde Preise bleiben verborgen');
 reset role;

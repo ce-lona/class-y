@@ -184,7 +184,11 @@ export function StudiosSection({ compact = false }: { compact?: boolean } = {}) 
     defaultValues: { country: "DE" },
   });
 
-  const hasExtraStudioCost = isCompanyAdmin && (studios?.length ?? 0) >= 1 && prices.extraStudioAmount > 0;
+  // Nummer des neuen Studios; ab prices.freeStudiosFrom kostet es nichts mehr (Deckel).
+  const newStudioNumber = (studios?.length ?? 0) + 1;
+  const isFreeByCap = prices.freeStudiosFrom != null && newStudioNumber >= prices.freeStudiosFrom;
+  const extraStudioPriced = isCompanyAdmin && newStudioNumber >= 2 && prices.extraStudioAmount > 0;
+  const hasExtraStudioCost = extraStudioPriced && !isFreeByCap;
   const extraPriceNote = prices.note(prices.extraStudioList);
 
   useEffect(() => {
@@ -278,7 +282,19 @@ export function StudiosSection({ compact = false }: { compact?: boolean } = {}) 
               <span>
                 {fillTemplate(t.studios.extraStudioHint, { price: prices.extraStudio })}
                 {extraPriceNote && ` ${extraPriceNote}`}
+                {prices.freeStudiosFrom != null &&
+                  ` ${fillTemplate(t.studios.extraStudioCapHint, { n: prices.freeStudiosFrom })}`}
               </span>
+            </div>
+          )}
+
+          {extraStudioPriced && isFreeByCap && prices.freeStudiosFrom != null && (
+            <div
+              data-testid="studio-free-hint"
+              className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+            >
+              <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
+              <span>{fillTemplate(t.studios.extraStudioFreeHint, { n: prices.freeStudiosFrom })}</span>
             </div>
           )}
 

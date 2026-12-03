@@ -226,6 +226,8 @@ export interface CompanyPlatformPricing {
   company_id: string;
   base_fee: number;
   extra_studio_fee: number;
+  /** Ab dieser Studio-Nummer kostet jedes weitere Studio nichts; null = kein Deckel. */
+  free_studios_from: number | null;
   freelancer_fee: number;
   employee_fee: number;
   /** Eigene Freigrenze (Netto vor Abzug) für Freiberufliche; null = Plattform-Standard, 0 = keine Grenze. */
@@ -244,6 +246,8 @@ export interface CompanyPlatformPricing {
 export const DEFAULT_PRICING = {
   base_fee: 22,
   extra_studio_fee: 9,
+  /** Ab dem 10. Studio kostenlos (seit 03.12.2026). */
+  free_studios_from: 10,
   freelancer_fee: 2.5,
   employee_fee: 1.25,
   freelancer_min_net: 50,
@@ -282,6 +286,8 @@ export interface CompanyPricingSummary {
   configured: boolean;
   base_fee: number;
   extra_studio_fee: number;
+  /** Ab dieser Studio-Nummer kostet jedes weitere Studio nichts; null = kein Deckel. */
+  free_studios_from: number | null;
   freelancer_fee: number;
   employee_fee: number;
   /** Freigrenze (Netto vor Abzug) für Freiberufliche; 0 = keine Grenze. */
@@ -307,6 +313,7 @@ export async function getCompanyPricingSummary(companyId: string): Promise<Compa
     ...r,
     base_fee: Number(r.base_fee),
     extra_studio_fee: Number(r.extra_studio_fee),
+    free_studios_from: r.free_studios_from == null ? null : Number(r.free_studios_from),
     freelancer_fee: Number(r.freelancer_fee),
     employee_fee: Number(r.employee_fee),
     freelancer_min_net: Number(r.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net),
@@ -520,6 +527,7 @@ export async function getCompanyPlatformPricing(companyId: string): Promise<Comp
     ...row,
     base_fee: num(row.base_fee),
     extra_studio_fee: num(row.extra_studio_fee),
+    free_studios_from: row.free_studios_from == null ? null : num(row.free_studios_from),
     freelancer_fee: num(row.freelancer_fee),
     employee_fee: num(row.employee_fee),
     freelancer_min_net: row.freelancer_min_net == null ? null : num(row.freelancer_min_net),

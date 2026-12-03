@@ -64,6 +64,8 @@ export function useCompanyPricingSummary(companyId: string | undefined) {
 export function useEffectiveCompanyPrices(companyId: string | undefined, enabled = true) {
   const { data } = useCompanyPricingSummary(enabled ? companyId : undefined);
   const extraStudioList = data?.extra_studio_fee ?? DEFAULT_PRICING.extra_studio_fee;
+  // Ab dieser Studio-Nummer kostenlos (null = kein Deckel); ohne Daten der Listen-Standard.
+  const freeStudiosFrom: number | null = data ? data.free_studios_from : DEFAULT_PRICING.free_studios_from;
   const freelancerList = data?.freelancer_fee ?? DEFAULT_PRICING.freelancer_fee;
   const employeeList = data?.employee_fee ?? DEFAULT_PRICING.employee_fee;
   const freelancerMinNet = data?.freelancer_min_net ?? DEFAULT_PRICING.freelancer_min_net;
@@ -79,6 +81,7 @@ export function useEffectiveCompanyPrices(companyId: string | undefined, enabled
     percent,
     extraStudioList,
     extraStudioAmount,
+    freeStudiosFrom,
     extraStudio: formatEuro(extraStudioAmount),
     freelancerList,
     freelancerAmount,

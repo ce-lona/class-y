@@ -275,6 +275,8 @@ export const platformInvoicesDe = {
   pricingNotConfigured: "Noch keine Preise gespeichert, es gelten die Listenpreise als Vorschlag.",
   baseFee: "Grundgebühr inkl. 1 Studio (€)",
   extraStudioFee: "Je weiteres Studio (€)",
+  freeStudiosFrom: "Kostenlos ab Studio Nr.",
+  freeStudiosFromHint: "Ab diesem Studio kostet jedes weitere nichts. Leer = kein Deckel.",
   freelancerFee: "Je aktive freiberufliche Person (€)",
   employeeFee: "Je aktive angestellte Person (€)",
   freelancerMinNet: "Freigrenze Freiberufliche (€)",
