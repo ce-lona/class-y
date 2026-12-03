@@ -44,6 +44,8 @@ test("Trainer:in ändert die Login-Adresse selbst, mit Bestätigungslink an die 
   page,
   browser,
 }, testInfo) => {
+  // Trainer:in anlegen + Vertrag annehmen + Wechsel + Aufräumen: deutlich über 30 s in CI.
+  test.setTimeout(120_000);
   await loginAsPlatformAdmin(page);
   await ensureAdminHasCompany(page);
   const name = uniqueName("E2E Mailwechsel");
