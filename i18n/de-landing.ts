@@ -163,11 +163,40 @@ export const landingDe = {
   demoItem1: "Live-Einblick mit Demo-Daten",
   demoItem2: "Wie der Umstieg von Listen und Excel abläuft",
   demoItem3: "Antworten auf deine Fragen, auch zu Preisen",
-  demoMailHint:
-    "Der Button öffnet dein E-Mail-Programm mit einer vorbereiteten Nachricht an {email}. Ergänze nur noch deine Angaben.",
-  demoMailSubject: "Demo-Termin class-y",
-  demoMailBody:
-    "Hallo class-y-Team,\n\nich hätte gern einen Demo-Termin.\n\nName: \nStudio / Firma: \nAnzahl Studios: \nWunschtermin (Tag und Uhrzeit): \n\nViele Grüße",
+  contactAltText: "Lieber direkt schreiben? {email}",
+
+  // Kontaktformular (#kontakt)
+  formTopic: "Worum geht es?",
+  formTopicDemo: "Demo-Termin",
+  formTopicQuestion: "Allgemeine Frage",
+  formName: "Dein Name",
+  formCompany: "Studio / Firma",
+  formEmail: "E-Mail",
+  formPhone: "Telefon",
+  formOptional: "(optional)",
+  formStudios: "Wie viele Studios?",
+  formStudioCounts: { "1": "1", "2-3": "2–3", "4-9": "4–9", "10+": "10 oder mehr" },
+  formPreferredTime: "Wunschtermin",
+  formPreferredTimePlaceholder: "z. B. Di oder Do vormittags",
+  formMessage: "Nachricht",
+  formMessagePlaceholderDemo: "z. B. Anzahl Trainer:innen, was dir wichtig ist",
+  formMessagePlaceholderQuestion: "Deine Frage",
+  formPrivacyBefore: "Wir nutzen deine Angaben nur, um dir zu antworten. Mehr in der",
+  formPrivacyLink: "Datenschutzerklärung",
+  formPrivacyAfter: ".",
+  formSubmitDemo: "Demo-Termin anfragen",
+  formSubmitQuestion: "Frage senden",
+  formSending: "Wird gesendet…",
+  formSuccessTitle: "Danke, wir melden uns!",
+  formSuccessText: "Deine Nachricht ist bei uns angekommen. Wir antworten dir per E-Mail.",
+  formNameRequired: "Bitte gib deinen Namen an.",
+  formCompanyRequired: "Bitte gib dein Studio oder deine Firma an.",
+  formEmailInvalid: "Bitte gib eine gültige E-Mail-Adresse an.",
+  formMessageRequired: "Bitte schreib uns deine Frage.",
+  formMessageTooLong: "Die Nachricht ist zu lang.",
+  formErrorRateLimited: "Du hast gerade schon mehrere Anfragen geschickt. Bitte versuch es in einer Stunde noch einmal.",
+  formErrorInvalid: "Bitte prüf deine Angaben und versuch es noch einmal.",
+  formErrorGeneric: "Das hat leider nicht geklappt. Bitte versuch es später noch einmal oder schreib direkt an {email}.",
 
   // Fragen
   faqTitle: "Häufige Fragen",
@@ -182,11 +211,6 @@ export const landingDe = {
   faq4Q: "Können auch angestellte Trainer:innen class-y nutzen?",
   faq4A:
     "Ja. Kurse werden für alle erfasst. Gutschriften entstehen für Freelancer:innen, für Angestellte gibt es eine Übersicht für die Lohnabrechnung.",
-
-  // Kontakt (id „kontakt“, auch für Links aus Impressum o. Ä.)
-  contactTitle: "Noch Fragen?",
-  contactText: "Schreib uns einfach eine E-Mail, wir melden uns.",
-  contactMailLabel: "E-Mail an {email}",
 
   // Abschluss
   finalTitle: "Bereit, den Überblick zu behalten?",

@@ -19,6 +19,8 @@ import { LegalLinks } from "@/components/legal-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { PricingCalculator, formatEuro } from "@/components/landing/pricing-calculator";
+import { ContactForm } from "@/components/landing/contact-form";
+import type { ContactTopic } from "@/lib/contact";
 import { DEFAULT_PRICING } from "@/lib/platformInvoices";
 import { fillTemplate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -31,12 +33,6 @@ const SCREENS = "/landing/screens";
 const VIDEO = "/landing/video";
 const DESKTOP = { width: 1600, height: 800 };
 const PHONE = { width: 780, height: 1688 };
-
-function demoMailto(): string {
-  const subject = encodeURIComponent(t.landing.demoMailSubject);
-  const body = encodeURIComponent(t.landing.demoMailBody);
-  return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
-}
 
 function BrowserFrame({ src, alt, height, priority }: { src: string; alt: string; height: number; priority?: boolean }) {
   return (
@@ -144,7 +140,9 @@ export function LandingPage() {
   const L = t.landing;
   const P = DEFAULT_PRICING;
   const [gallery, setGallery] = useState<"studios" | "trainers">("studios");
-  const mailto = demoMailto();
+  const [topic, setTopic] = useState<ContactTopic>("demo");
+  // Demo-Buttons springen zum Formular und stellen es auf „Demo-Termin“.
+  const demoLink = { href: "#kontakt", onClick: () => setTopic("demo") };
 
   const nav = [
     { href: "#video", label: L.navVideo },
@@ -195,7 +193,7 @@ export function LandingPage() {
           </nav>
           <div className="flex items-center gap-2 sm:gap-2.5">
             <ThemeToggle />
-            <a href={mailto} className={cn(buttonVariants({ variant: "outline" }), "hidden h-9 px-3.5 font-heading sm:inline-flex")}>
+            <a {...demoLink} className={cn(buttonVariants({ variant: "outline" }), "hidden h-9 px-3.5 font-heading sm:inline-flex")}>
               {L.demoCta}
             </a>
             <Link href="/login" className={cn(buttonVariants(), "h-9 px-3.5 font-heading")}>
@@ -218,7 +216,7 @@ export function LandingPage() {
               </h1>
               <p className="mx-auto mb-7 max-w-[640px] text-[17px] text-muted-foreground sm:text-[19px]">{L.lead}</p>
               <div className="flex flex-wrap justify-center gap-3">
-                <a href={mailto} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full gap-2 px-6 font-heading text-[15px] sm:w-auto")}>
+                <a {...demoLink} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full gap-2 px-6 font-heading text-[15px] sm:w-auto")}>
                   <Mail className="size-4" />
                   {L.demoCta}
                 </a>
@@ -453,37 +451,30 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="demo" className="scroll-mt-16 pb-14 sm:pb-[88px]">
-          <div className={wrap}>
-            <div className="grid items-center gap-8 rounded-2xl border border-border bg-card p-6 shadow-[0_20px_50px_-30px_rgba(20,40,38,0.25)] sm:p-10 md:grid-cols-[1.1fr_0.9fr]">
-              <div>
-                <div className="mb-2.5 font-heading text-[13px] font-bold tracking-[0.12em] text-primary uppercase">{L.demoKicker}</div>
-                <h2 className="mb-3.5 font-heading text-[29px] leading-tight font-extrabold tracking-tight sm:text-[38px]">{L.demoTitle}</h2>
-                <p className="mb-5 text-base text-muted-foreground sm:text-lg">{L.demoText}</p>
-                <ul className="grid gap-3">
-                  {[L.demoItem1, L.demoItem2, L.demoItem3].map((item) => (
-                    <CheckItem key={item}>{item}</CheckItem>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-xl bg-primary-50 p-6 text-center dark:bg-primary-950/40">
-                <a
-                  href={mailto}
-                  data-testid="demo-mailto"
-                  className={cn(buttonVariants({ size: "lg" }), "h-12 w-full gap-2 px-6 font-heading text-[15px]")}
-                >
-                  <Mail className="size-4" />
-                  {L.demoCta}
+        <section id="kontakt" className="scroll-mt-16 pb-14 sm:pb-[88px]">
+          <div className={cn(wrap, "relative grid items-start gap-8 md:grid-cols-[0.9fr_1.1fr] md:gap-12")}>
+            <div>
+              <div className="mb-2.5 font-heading text-[13px] font-bold tracking-[0.12em] text-primary uppercase">{L.demoKicker}</div>
+              <h2 className="mb-3.5 font-heading text-[29px] leading-tight font-extrabold tracking-tight sm:text-[38px]">{L.demoTitle}</h2>
+              <p className="mb-5 text-base text-muted-foreground sm:text-lg">{L.demoText}</p>
+              <ul className="grid gap-3">
+                {[L.demoItem1, L.demoItem2, L.demoItem3].map((item) => (
+                  <CheckItem key={item}>{item}</CheckItem>
+                ))}
+              </ul>
+              <p className="mt-6 text-[15px] text-muted-foreground">
+                {L.contactAltText.split("{email}")[0]}
+                <a href={`mailto:${CONTACT_EMAIL}`} data-testid="contact-mail" className="font-semibold text-primary hover:underline">
+                  {CONTACT_EMAIL}
                 </a>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {fillTemplate(L.demoMailHint, { email: CONTACT_EMAIL })}
-                </p>
-              </div>
+                {L.contactAltText.split("{email}")[1]}
+              </p>
             </div>
+            <ContactForm topic={topic} onTopicChange={setTopic} contactEmail={CONTACT_EMAIL} />
           </div>
         </section>
 
-        <section id="fragen" className="scroll-mt-16 pb-6 sm:pb-8">
+        <section id="fragen" className="scroll-mt-16 pb-14 sm:pb-[88px]">
           <div className={wrap}>
             <SectionHead title={L.faqTitle} />
             <div className="mx-auto max-w-[780px]">
@@ -501,26 +492,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="kontakt" className="scroll-mt-16 pb-14 sm:pb-[88px]">
-          <div className={wrap}>
-            <div className="mx-auto flex max-w-[780px] flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-8 text-center sm:flex-row sm:justify-between sm:text-left">
-              <div>
-                <h2 className="font-heading text-xl font-extrabold">{L.contactTitle}</h2>
-                <p className="mt-1 text-muted-foreground">{L.contactText}</p>
-              </div>
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
-                data-testid="contact-mail"
-                aria-label={fillTemplate(L.contactMailLabel, { email: CONTACT_EMAIL })}
-                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 flex-none gap-2 px-5 font-heading text-[15px]")}
-              >
-                <Mail className="size-4" />
-                {CONTACT_EMAIL}
-              </a>
-            </div>
-          </div>
-        </section>
-
         <section className="bg-primary py-14 text-center sm:py-[72px] dark:border-y dark:border-primary/30 dark:bg-[color-mix(in_oklab,var(--primary)_10%,var(--background))]">
           <div className={wrap}>
             <h2 className="mb-2.5 font-heading text-[27px] font-extrabold text-primary-foreground sm:text-[34px] dark:text-foreground">
@@ -529,7 +500,7 @@ export function LandingPage() {
             <p className="mb-7 text-lg text-primary-foreground/85 dark:text-muted-foreground">{L.finalText}</p>
             <div className="flex flex-wrap justify-center gap-3">
               <a
-                href={mailto}
+                {...demoLink}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-12 w-full border-white/40 bg-transparent px-6 font-heading text-[15px] text-primary-foreground hover:bg-white/10 hover:text-primary-foreground sm:w-auto dark:border-border dark:text-foreground"

@@ -11,6 +11,7 @@ Deutschland
 ## Kontakt
 
 E-Mail: info@class-y.de
+Kontaktformular: [www.class-y.de/#kontakt](https://www.class-y.de/#kontakt)
 
 ## Verbraucherstreitbeilegung
 

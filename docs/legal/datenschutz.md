@@ -77,6 +77,14 @@ Für Unternehmen, die class-y nutzen, verarbeiten wir Firmierung, Anschrift, Reg
 
 Wenn du uns per E-Mail oder über die Support-Funktion in class-y schreibst, verarbeiten wir deine Angaben (Name, E-Mail-Adresse, Unternehmenszuordnung, Nachricht und Zeitpunkt), um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO). Wir löschen die Daten, wenn die Anfrage erledigt ist und keine Aufbewahrungspflichten bestehen.
 
+## 6a. Kontaktformular auf der Website
+
+Über das Kontaktformular auf www.class-y.de kannst du einen Demo-Termin anfragen oder uns eine Frage stellen. Dabei verarbeiten wir die Angaben, die du einträgst (Name, Studio bzw. Firma, E-Mail-Adresse, freiwillig Telefonnummer, Anzahl der Studios, Wunschtermin und Nachricht), um deine Anfrage zu beantworten und gegebenenfalls einen Termin zu vereinbaren. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Anbahnung eines Vertrags) bzw. Art. 6 Abs. 1 lit. f DSGVO (unser berechtigtes Interesse, Anfragen zu beantworten).
+
+Das Formular übermittelt deine Angaben über eine serverseitige Funktion bei Supabase per E-Mail an unser Postfach info@class-y.de (IONOS). In der Datenbank speichern wir sie nicht. Die E-Mail löschen wir, wenn deine Anfrage erledigt ist und keine Aufbewahrungspflichten bestehen, etwa weil daraus ein Vertrag entsteht.
+
+Zum Schutz vor Missbrauch (Spam, massenhafte Anfragen) speichern wir für höchstens 24 Stunden je einen nicht umkehrbaren Prüfwert (gesalzener Hash) deiner IP-Adresse und deiner E-Mail-Adresse zusammen mit dem Zeitpunkt der Anfrage (Art. 6 Abs. 1 lit. f DSGVO). Danach werden diese Einträge automatisch gelöscht. Wir setzen dafür keine Captcha-Dienste von Drittanbietern und keine Cookies ein.
+
 ## 7. Cookies und lokale Speicherung
 
 Wir verwenden ausschließlich technisch notwendige Speichermechanismen:

@@ -448,6 +448,14 @@ verify_jwt = true
 import_map = "./functions/send-support-message/deno.json"
 entrypoint = "./functions/send-support-message/index.ts"
 
+# Kontaktformular auf der Startseite (ohne Anmeldung). Spamschutz in der Function: Honeypot,
+# Mindest-Ausfüllzeit, Rate-Limit über contact_request_allowed(). SMTP wie send-support-message.
+[functions.send-contact-request]
+enabled = true
+verify_jwt = false
+import_map = "./functions/send-contact-request/deno.json"
+entrypoint = "./functions/send-contact-request/index.ts"
+
 # Mails zu Gutschriften/Nachweisen aus der Outbox billing_notifications. Aufruf durch pg_cron
 # ohne Nutzer-JWT; die Function prüft selbst Authorization: Bearer <BILLING_NOTIFY_SECRET>.
 [functions.course-end-push]
