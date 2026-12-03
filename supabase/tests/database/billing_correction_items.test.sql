@@ -277,14 +277,16 @@ on conflict (id) do nothing;
 insert into company_platform_pricing (company_id, billing_start)
 values ('00000000-0000-0000-0000-0000000041e0', (pg_temp.m() - interval '1 month')::date);
 -- Tom hat im Monat keinen Kurs mehr (an Lena umgetragen); ein eigener Kurs für ihn, damit er zählt.
+-- In Altstadt (ohne Kursplan): ein Ad-hoc-Kurs in City Nord stünde in der Prüfliste, würde
+-- zurückgehalten und für die class-y-Rechnung nicht gezählt.
 insert into course_sessions (id, studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
-values ('00000000-0000-0000-0000-000000004122', '00000000-0000-0000-0000-0000000041f1',
+values ('00000000-0000-0000-0000-000000004122', '00000000-0000-0000-0000-0000000041f2',
         '00000000-0000-0000-0000-000000004101', pg_temp.m() + 14, '18:00', '19:00', '00000000-0000-0000-0000-0000000041b2', 'completed');
 insert into billing_documents (id, company_id, trainer_id, month, kind, number, status, net, gross, snapshot)
 values ('00000000-0000-0000-0000-0000000041ac', '00000000-0000-0000-0000-0000000041e0', '00000000-0000-0000-0000-0000000041b2',
    pg_temp.m(), 'credit_note', 'G-KORR-3', 'open', 30, 30,
    jsonb_build_object('lines', jsonb_build_array(
-     jsonb_build_object('key', 'session:00000000-0000-0000-0000-000000004122', 'date', pg_temp.m() + 14, 'start', '18:00', 'end', '19:00', 'course', 'Zumba', 'studio', 'City Nord', 'studio_id', '00000000-0000-0000-0000-0000000041f1', 'fee', 30))));
+     jsonb_build_object('key', 'session:00000000-0000-0000-0000-000000004122', 'date', pg_temp.m() + 14, 'start', '18:00', 'end', '19:00', 'course', 'Zumba', 'studio', 'Altstadt', 'studio_id', '00000000-0000-0000-0000-0000000041f2', 'fee', 30))));
 update billing_documents set status = 'superseded' where id = '00000000-0000-0000-0000-0000000041ab';
 
 select pg_temp.login('00000000-0000-0000-0000-0000000041d1');
