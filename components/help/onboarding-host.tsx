@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { GuidedTour } from "@/components/help/guided-tour";
+import { ReferralNotice } from "@/components/referral/referral-notice";
 import { useAuthStore } from "@/store/authStore";
 import { useTourStore } from "@/store/tourStore";
 import { useMyProfile } from "@/hooks/useProfile";
@@ -129,11 +130,19 @@ function Notice() {
   );
 }
 
-/** Willkommens-Dialog beim ersten Login pro Rolle, Rundgang und Hinweise. */
+/** Willkommens-Dialog beim ersten Login pro Rolle, Rundgang, Hinweise und einmalige Neuigkeiten. */
 export function OnboardingHost() {
+  const pathname = usePathname();
+  const { data: profile } = useMyProfile();
+  const { helpRole } = useWorkspace();
+  // Gleiche ruhige Seiten und gleiches E2E-Flag wie der Willkommens-Dialog; Neuigkeiten erst danach.
+  const quiet = quietPrefixes.some((p) => pathname?.startsWith(p)) || onboardingSkipped();
+  const onboardingPending = !!helpRole && !(profile?.onboarding_seen ?? []).includes(helpRole);
+
   return (
     <>
       <WelcomeDialog />
+      <ReferralNotice quiet={quiet} onboardingPending={onboardingPending} />
       <GuidedTour />
       <Notice />
     </>

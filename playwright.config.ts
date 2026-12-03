@@ -19,13 +19,17 @@ export default defineConfig({
     baseURL,
     video: "retain-on-failure",
     trace: "retain-on-failure",
-    // Willkommens-Dialog (Hilfe & Support) in allen Tests aus; e2e/help.spec.ts schaltet ihn gezielt ein.
+    // Willkommens-Dialog (Hilfe & Support) und einmalige Hinweise (Empfehlungsbonus) in allen Tests aus;
+    // e2e/help.spec.ts bzw. e2e/referral.spec.ts schalten sie gezielt ein.
     storageState: {
       cookies: [],
       origins: [
         {
           origin: baseURL,
-          localStorage: [{ name: "class-y:e2e-skip-onboarding", value: "1" }],
+          localStorage: [
+            { name: "class-y:e2e-skip-onboarding", value: "1" },
+            { name: "class-y:e2e-skip-notices", value: "1" },
+          ],
         },
       ],
     },

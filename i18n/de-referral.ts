@@ -32,4 +32,20 @@ export const referralDe = {
     "Für die Empfehlung verarbeiten wir deinen Namen, deine E-Mail-Adresse, die Angaben zum Studio und für die Auszahlung deine Bankverbindung, nur zur Abwicklung des Bonus.",
   privacyLink: "Zur Datenschutzerklärung",
   login: "Anmelden",
+
+  // Einmaliger Hinweis nach dem Login (nur reine Trainer:innen)
+  notice: {
+    eyebrow: "Neu: class-y Empfehlungsbonus",
+    title: "{amount} für deine Studio-Empfehlung",
+    text: "Du kennst ein Studio, das class-y gut gebrauchen kann? Empfiehl uns weiter und bekomm {amount} für jedes neue Studio.",
+    steps: [
+      { title: "Studio empfehlen", text: "Kurze Mail an uns, bevor das Studio sich meldet." },
+      { title: "Studio startet mit class-y", text: "Nach der Testphase zahlt es seine erste Rechnung." },
+      { title: "Du bekommst {amount}", text: "Per Überweisung, für jedes weitere neue Studio wieder." },
+    ],
+    fine: "Gilt nur für Studios, die class-y noch nicht nutzen.",
+    more: "Zeig mir mehr",
+    later: "Später erinnern",
+    skip: "Überspringen",
+  },
 };

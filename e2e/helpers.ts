@@ -193,7 +193,7 @@ export async function createActiveTrainer(
   adminPage: Page,
   browser: Browser,
   testInfo: TestInfo,
-  options: { showOnboarding?: boolean; name?: string } = {},
+  options: { showOnboarding?: boolean; showNotices?: boolean; name?: string } = {},
 ): Promise<{ trainer: Page; context: BrowserContext; email: string }> {
   const email = uniqueEmail("e2e-trainer");
   const amount = "41,00";
@@ -207,9 +207,20 @@ export async function createActiveTrainer(
 
   const context = await browser.newContext({
     baseURL: testInfo.project.use.baseURL,
-    // Ohne Skip-Flag erscheint der Willkommens-Dialog wie bei echten neuen Konten.
+    // Ohne Skip-Flag erscheint der Willkommens-Dialog wie bei echten neuen Konten; einmalige
+    // Hinweise (Empfehlungsbonus) nur mit showNotices.
     storageState: options.showOnboarding
-      ? { cookies: [], origins: [] }
+      ? {
+          cookies: [],
+          origins: options.showNotices
+            ? []
+            : [
+                {
+                  origin: String(testInfo.project.use.baseURL),
+                  localStorage: [{ name: "class-y:e2e-skip-notices", value: "1" }],
+                },
+              ],
+        }
       : testInfo.project.use.storageState,
     recordVideo: { dir: testInfo.outputPath("trainer-video") },
   });

@@ -15,6 +15,8 @@ export interface Profile {
   kleinunternehmer: boolean;
   /** Rollen, für die der Willkommens-Dialog schon gezeigt wurde. */
   onboarding_seen: string[];
+  /** Einmalige Hinweise, die abgeschlossen sind (Zeig mir mehr / Überspringen), z. B. Empfehlungsbonus. */
+  notices_seen: string[];
   /** Persönliche Abbestellung der Abrechnungs-Mails (zusätzlich zur Company-Einstellung). */
   mail_document_ready: boolean;
   mail_review_reminder: boolean;

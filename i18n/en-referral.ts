@@ -30,4 +30,19 @@ export const referralEn: Messages["referral"] = {
     "For the recommendation we process your name, your email address, the details of the studio and, for the payout, your bank details, solely to handle the bonus.",
   privacyLink: "Privacy policy",
   login: "Sign in",
+
+  notice: {
+    eyebrow: "New: class-y referral bonus",
+    title: "{amount} for recommending a studio",
+    text: "Know a studio that could use class-y? Recommend us and get {amount} for every new studio.",
+    steps: [
+      { title: "Recommend a studio", text: "Send us a short email before the studio contacts us." },
+      { title: "The studio starts with class-y", text: "After the trial it pays its first invoice." },
+      { title: "You get {amount}", text: "By bank transfer, and again for every further new studio." },
+    ],
+    fine: "Only for studios that do not use class-y yet.",
+    more: "Show me more",
+    later: "Remind me later",
+    skip: "Skip",
+  },
 };

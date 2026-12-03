@@ -6,25 +6,11 @@ import { Logo } from "@/components/logo";
 import { LegalLinks } from "@/components/legal-links";
 import { LanguageSwitch } from "@/components/landing/landing-page";
 import { buttonVariants } from "@/components/ui/button";
-import { REFERRAL_BONUS_EUR, REFERRAL_EMAIL } from "@/constants/referral";
+import { REFERRAL_EMAIL } from "@/constants/referral";
 import { fillTemplate } from "@/lib/format";
+import { formatReferralAmount, referralMailto } from "@/lib/referral";
 import { cn } from "@/lib/utils";
-import { intlLocale, t } from "@/i18n";
-
-/** Bonusbetrag ohne Nachkommastellen: „100 €“ bzw. „€100“. */
-export function formatReferralAmount(): string {
-  return new Intl.NumberFormat(intlLocale(), {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(REFERRAL_BONUS_EUR);
-}
-
-/** E-Mail-Link mit vorbereitetem Betreff und Text für die Meldung einer Empfehlung. */
-export function referralMailto(): string {
-  const r = t.referral;
-  return `mailto:${REFERRAL_EMAIL}?subject=${encodeURIComponent(r.mailSubject)}&body=${encodeURIComponent(r.mailBody)}`;
-}
+import { t } from "@/i18n";
 
 /**
  * Öffentliche Seite /empfehlungsbonus: Angebot, Ablauf, Teilnahmebedingungen, Datenschutzhinweis.
