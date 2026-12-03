@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { E2E_IBAN, ensureAdminHasCompany, loginAsPlatformAdmin } from "./helpers";
+import { E2E_IBAN, createCompanyWithSelfAsAdmin, loginAsPlatformAdmin } from "./helpers";
 
 // SEPA-Lastschrift für die class-y-Rechnungen: Plattform-Admin hinterlegt die Gläubiger-ID,
 // Firmen-Admin erteilt unter Abrechnung › „Nutzungsgebühren“ das Mandat (gesperrter Button erklärt sich),
@@ -10,7 +10,7 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   page.on("dialog", (dialog) => void dialog.accept());
 
   await loginAsPlatformAdmin(page);
-  await ensureAdminHasCompany(page);
+  await createCompanyWithSelfAsAdmin(page);
 
   // 1. Plattform-Einstellungen: Gläubiger-ID beim Rechnungsaussteller (Formular in der Seitenleiste)
   await page.goto("/platform-settings");

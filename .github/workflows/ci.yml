@@ -252,9 +252,8 @@ jobs:
           platforms: linux/amd64
           load: true
           push: true
-          tags: |
-            class-y:ci
-            ${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.image_tag }}
+          # Nur der GHCR-Tag: Ein lokaler Tag wie class-y:ci würde mit push nach Docker Hub gehen.
+          tags: ${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.image_tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
@@ -271,11 +270,13 @@ jobs:
             sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Verify container startup & /api/health response
+        env:
+          IMAGE: ${{ env.PUSH_IMAGE == 'true' && format('{0}:{1}', steps.meta.outputs.image_name, steps.meta.outputs.image_tag) || 'class-y:ci' }}
         run: |
           docker run -d --name class-y-ci -p 3000:3000 \
             -e NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
             -e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-test-key \
-            class-y:ci
+            "$IMAGE"
           for i in $(seq 1 15); do
             STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" http://127.0.0.1:3000/api/health || true)
             if [ "$STATUS" = "200" ] || [ "$STATUS" = "503" ]; then

@@ -74,6 +74,18 @@ export async function ensureAdminHasCompany(page: Page) {
   } catch {
     // keine Company → per UI anlegen und sich selbst als Admin eintragen
   }
+  await createCompanyWithSelfAsAdmin(page);
+}
+
+/**
+ * Legt eine neue Firma an und trägt den eingeloggten Platform-Admin als Company-Admin ein. Eigene
+ * Firmen stehen in der Firmenauswahl vorn, die neue (oder eine andere eigene) ist danach also aktiv.
+ * Für Tests, die echte Company-Admin-Rechte brauchen (z. B. SEPA-Mandat): `ensureAdminHasCompany`
+ * reicht dort nicht, weil Plattform-Admins „Vereinbarung anbieten“ auch in fremden Firmen sehen und
+ * der Test in einem eigenen Shard nicht darauf zählen kann, dass companies.spec vorher lief.
+ */
+export async function createCompanyWithSelfAsAdmin(page: Page) {
+  const offerButton = page.getByRole("button", { name: "Vereinbarung anbieten" });
   const companyName = uniqueName("E2E Vertrags-Firma");
   await page.goto("/companies");
   await page.getByRole("button", { name: "Neue Firma" }).click();
