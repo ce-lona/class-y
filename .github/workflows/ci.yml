@@ -6,11 +6,14 @@ on:
   pull_request:
     branches: [main]
 
-# Pro Branch läuft nur ein CI-Lauf. Pusht man mehrmals hintereinander, wartet nur der neueste
-# (ältere wartende Läufe werden übersprungen); ein schon laufender Lauf wird nicht abgebrochen.
+# Pro Branch läuft nur ein CI-Lauf. Ein neuer Push bricht den veralteten Lauf ab (der neue
+# Commit enthält ja alles); abgebrochene main-Läufe lösen keinen Deploy aus.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   checks:
@@ -109,8 +112,14 @@ jobs:
           retention-days: 14
 
   database-and-e2e:
-    name: Database (pgTAP) & Playwright E2E
+    name: Database (pgTAP) & Playwright E2E (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    # Playwright auf 3 Runner verteilt; jeder Shard hat sein eigenes Supabase, die Tests
+    # bleiben also so isoliert wie mit einem Worker.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       E2E_PLATFORM_ADMIN_EMAIL: e2e-admin@example.test
       E2E_PLATFORM_ADMIN_PASSWORD: E2e-Admin-Password-2026!
@@ -128,7 +137,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -149,9 +158,10 @@ jobs:
           fi
 
       - name: Start local Supabase stack
-        run: supabase start -x studio,postgres-meta,imgproxy,logflare,vector,supavisor
+        run: supabase start -x studio,postgres-meta,imgproxy,logflare,vector,supavisor,realtime
 
       - name: Run pgTAP database & RLS tests
+        if: matrix.shard == 1
         run: supabase test db
 
       - name: Configure .env.local and seed E2E platform_admin
@@ -180,14 +190,14 @@ jobs:
           supabase functions serve &
           FUNC_PID=$!
           sleep 3
-          npm run test:e2e
+          npm run test:e2e -- --shard=${{ matrix.shard }}/3
           kill $FUNC_PID || true
 
       - name: Upload Playwright report & videos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-e2e-artifacts
+          name: playwright-e2e-artifacts-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -196,12 +206,69 @@ jobs:
   docker:
     name: Docker Build & Healthcheck
     runs-on: ubuntu-latest
+    # Auf main wird das Image hier direkt mit den Prod-Variablen gebaut und nach GHCR gepusht
+    # (Tag = 12-stelliger Short-SHA). "Deploy Production" rollt danach genau dieses Image aus.
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUSH_IMAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build production Docker image
-        run: docker build -t class-y:ci .
+      - name: Derive image tag & repository name
+        id: meta
+        run: |
+          echo "image_tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "image_name=ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: env.PUSH_IMAGE == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build production image (PR, nur lokal)
+        if: env.PUSH_IMAGE != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: class-y:ci
+          cache-from: type=gha
+
+      - name: Build & push production image (main)
+        if: env.PUSH_IMAGE == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: true
+          tags: |
+            class-y:ci
+            ${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.image_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+            DEPLOYMENT_VERSION=${{ steps.meta.outputs.image_tag }}
+            CI=true
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Verify container startup & /api/health response
         run: |
