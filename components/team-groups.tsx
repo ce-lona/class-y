@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ChevronDown, ChevronUp, Download, Mail, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatRateAmount, rateModelLabel } from "@/components/contract-chips";
-import { waitingLabel } from "@/components/contract-board";
 import { matchesSearch } from "@/components/list-toolbar";
 import {
   ColumnFilter,
@@ -32,7 +31,7 @@ import { useCompanyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { downloadCsv } from "@/lib/csv";
 import { EMPLOYMENT_TYPES, employmentTypeLabel } from "@/lib/employmentType";
-import { gapChecks, latestContracts, nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
+import { daysSince, gapChecks, latestContracts, nextStep, type NextStep, type WorkflowContext } from "@/lib/contractWorkflow";
 import type { FilterColumn, FilterOption, FilterPreset, TagColor } from "@/lib/listFilters";
 import { sortTeam, type TeamMember, type TeamRole } from "@/lib/team";
 import type { CompanyContract } from "@/lib/contracts";
@@ -43,6 +42,14 @@ import { t } from "@/i18n";
 const G = t.teamGroups;
 const B = t.contractBoard;
 const L = t.listSchema.personal;
+
+function waitingLabel(iso: string | null | undefined): string | null {
+  const days = daysSince(iso);
+  if (days == null) return null;
+  if (days === 0) return B.sub.waitingToday;
+  if (days === 1) return B.sub.waitingOne;
+  return fillTemplate(B.sub.waitingDays, { count: days });
+}
 
 export type TeamGroup = "todo" | "wait" | "team" | "archive";
 
@@ -83,6 +90,8 @@ export function TeamGroups({
   companyName,
   initialGroup,
   initialPerson,
+  isFullAdmin = true,
+  canEditEmployment = true,
   canEndContracts,
   onNewAgreement,
   onEditCoordinator,
@@ -97,6 +106,9 @@ export function TeamGroups({
   initialGroup?: "todo" | "wait" | null;
   /** Deep-Link aus Übersicht/Abrechnung (?person=user_id oder E-Mail): Personen-Panel direkt öffnen. */
   initialPerson?: string | null;
+  /** False für Kurskoordination: nur Trainer:innen der eigenen Studios, ohne Admin-Aktionen. */
+  isFullAdmin?: boolean;
+  canEditEmployment?: boolean;
   canEndContracts: boolean;
   /** „Neue Vereinbarung“ im Personen-Panel: Angebotsformular mit dieser Person öffnen. */
   onNewAgreement?: (person: { email: string; name: string | null; contract: CompanyContract | null }) => void;
@@ -104,11 +116,13 @@ export function TeamGroups({
   onManageBookkeepers?: () => void;
   onMessage: (message: string | null) => void;
 }) {
-  const { data: team, isLoading, isError } = useCompanyTeam(companyId);
-  const { data: contracts } = useCompanyContracts(companyId);
+  const { data: team, isLoading: teamLoading, isError: teamError } = useCompanyTeam(companyId, isFullAdmin);
+  const { data: contracts, isLoading: contractsLoading, isError: contractsError } = useCompanyContracts(companyId);
+  const isLoading = isFullAdmin ? teamLoading : contractsLoading;
+  const isError = isFullAdmin ? teamError : contractsError;
   const { data: metaRows } = useCompanyContractMeta(companyId || undefined);
   const { data: employmentRequests } = useCompanyEmploymentTypeRequests(companyId || undefined);
-  const { data: billingOptions } = useContractBillingOptions(companyId || undefined);
+  const { data: billingOptions } = useContractBillingOptions(companyId || undefined, isFullAdmin);
   const review = useReviewContract(companyId);
   const confirm = useConfirmContract(companyId);
   const { studios, studioId, isAll } = useStudioFilter();
@@ -134,15 +148,43 @@ export function TeamGroups({
   const contextFor = (c: CompanyContract): WorkflowContext => {
     const options = optionsByContract.get(c.id);
     return {
-      isFullAdmin: true,
-      canEditEmployment: true,
+      isFullAdmin,
+      canEditEmployment,
       hasRequest: requestByContract.has(c.id),
-      supplierMissing: !!options && !options.supplier_number?.trim(),
+      supplierMissing: isFullAdmin && !!options && !options.supplier_number?.trim(),
     };
   };
 
   const people = useMemo<Person[]>(() => {
     const contractByEmail = latestContracts(contracts ?? []);
+    if (!isFullAdmin) {
+      return [...contractByEmail.values()]
+        .sort((a, b) => (a.trainer_name || a.trainer_email).localeCompare(b.trainer_name || b.trainer_email, "de"))
+        .map((c) => {
+          const step = nextStep(c, contextFor(c));
+          const g = step.group;
+          const group: TeamGroup = g === "todo" || g === "wait" ? g : g === "archive" ? "archive" : "team";
+          const trainerMember: TeamMember = {
+            user_id: "",
+            email: c.trainer_email,
+            full_name: c.trainer_name,
+            role: "trainer",
+            studio_ids: c.studio_ids ?? null,
+            contract_status: c.status,
+            updated_at: null,
+          };
+          return {
+            key: c.trainer_email.toLowerCase(),
+            email: c.trainer_email,
+            name: c.trainer_name,
+            roles: ["trainer"] as TeamRole[],
+            byRole: { trainer: trainerMember },
+            contract: c,
+            step,
+            group,
+          };
+        });
+    }
     const map = new Map<string, Person>();
     for (const m of sortTeam(team ?? [])) {
       const key = m.user_id ?? m.email.toLowerCase();
@@ -165,9 +207,9 @@ export function TeamGroups({
         g === "todo" || g === "wait" ? g : g === "archive" && p.roles.length === 1 ? "archive" : "team";
     }
     return [...map.values()];
-    // contextFor liest nur die memoisierten Maps.
+    // contextFor liest nur die memoisierten Maps und stabilen Rollen-Flags.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [team, contracts, requestByContract, optionsByContract]);
+  }, [isFullAdmin, canEditEmployment, team, contracts, requestByContract, optionsByContract]);
 
   // Vertragsdaten nur zeigen, wenn die Vereinbarung zur Gruppe der Person passt (beendete nur im Archiv).
   const showsContract = (p: Person) => !!p.contract && !(p.step?.group === "archive" && p.group !== "archive");
@@ -213,12 +255,16 @@ export function TeamGroups({
     { value: "none", label: L.noRate },
   ];
   const columns: FilterColumn<Person>[] = [
-    {
-      key: "role",
-      label: G.cols.role,
-      values: (p) => p.roles,
-      options: ROLES.map((r) => ({ value: r, label: roleLabel[r], color: ROLE_COLOR[r] })),
-    },
+    ...(isFullAdmin
+      ? [
+          {
+            key: "role",
+            label: G.cols.role,
+            values: (p: Person) => p.roles,
+            options: ROLES.map((r) => ({ value: r, label: roleLabel[r], color: ROLE_COLOR[r] })),
+          },
+        ]
+      : []),
     {
       key: "employment",
       label: G.cols.employment,
@@ -226,20 +272,27 @@ export function TeamGroups({
       options: [
         ...EMPLOYMENT_TYPES.map((e) => ({ value: e, label: employmentTypeLabel(e) })),
         { value: "unresolved", label: t.contracts.employmentTypeUnresolved },
-        { value: "none", label: L.noAgreement },
+        ...(isFullAdmin ? [{ value: "none", label: L.noAgreement }] : []),
       ],
     },
     { key: "rate", label: G.cols.rate, values: (p) => [rateText(p) ?? "none"], options: rateOptions },
   ];
   const presets: FilterPreset[] = [
-    { id: "admin", label: L.presets.admin, color: "petrol", set: { role: ["company_admin", "coordinator", "bookkeeper"] } },
+    ...(isFullAdmin
+      ? [{ id: "admin", label: L.presets.admin, color: "petrol" as const, set: { role: ["company_admin", "coordinator", "bookkeeper"] } }]
+      : []),
     {
       id: "employees",
       label: L.presets.employees,
       color: "lavender",
-      set: { role: ["trainer"], employment: ["minijob", "festangestellt"] },
+      set: isFullAdmin ? { role: ["trainer"], employment: ["minijob", "festangestellt"] } : { employment: ["minijob", "festangestellt"] },
     },
-    { id: "freelancers", label: L.presets.freelancers, color: "sky", set: { role: ["trainer"], employment: ["freelancer"] } },
+    {
+      id: "freelancers",
+      label: L.presets.freelancers,
+      color: "sky",
+      set: isFullAdmin ? { role: ["trainer"], employment: ["freelancer"] } : { employment: ["freelancer"] },
+    },
   ];
   const list = useListFilters({ rows: listPeople, columns, presets });
   const visible = list.filtered;
@@ -412,7 +465,7 @@ export function TeamGroups({
     }
   };
 
-  const colCount = multiStudio ? 5 : 4;
+  const colCount = (isFullAdmin ? 4 : 3) + (multiStudio ? 1 : 0);
 
   return (
     <ListPage width={1040}>
@@ -500,8 +553,8 @@ export function TeamGroups({
 
       <ListTable minWidth={multiStudio ? 820 : 640} testId="team-list">
         <colgroup>
-          <col className="w-[32%]" />
-          <col className="w-[19%]" />
+          <col className={isFullAdmin ? "w-[32%]" : "w-[38%]"} />
+          {isFullAdmin && <col className="w-[19%]" />}
           <col className="w-[17%]" />
           <col className={multiStudio ? "w-[16%]" : undefined} />
           {multiStudio ? <col /> : null}
@@ -509,7 +562,7 @@ export function TeamGroups({
         <thead>
           <tr>
             <ListTh>{G.cols.name}</ListTh>
-            <ListTh filter={<ColumnFilter list={list} column="role" />}>{G.cols.role}</ListTh>
+            {isFullAdmin && <ListTh filter={<ColumnFilter list={list} column="role" />}>{G.cols.role}</ListTh>}
             <ListTh filter={<ColumnFilter list={list} column="employment" />}>{G.cols.employment}</ListTh>
             <ListTh align="right" filter={<ColumnFilter list={list} column="rate" />}>
               {G.cols.rate}
@@ -538,7 +591,7 @@ export function TeamGroups({
                       {archived && <StatusTag className="shrink-0">{L.ended}</StatusTag>}
                     </span>
                   </ListCell>
-                  <ListCell>{roleCell(p)}</ListCell>
+                  {isFullAdmin && <ListCell>{roleCell(p)}</ListCell>}
                   <ListCell>
                     {!c ? (
                       <span className="text-muted-foreground">{t.listSchema.none}</span>
@@ -592,6 +645,8 @@ export function TeamGroups({
           request={panelPerson.contract ? (requestByContract.get(panelPerson.contract.id) ?? null) : null}
           billingOptions={panelPerson.contract ? (optionsByContract.get(panelPerson.contract.id) ?? null) : null}
           adminCount={people.filter((p) => p.roles.includes("company_admin")).length}
+          isFullAdmin={isFullAdmin}
+          canEditEmployment={canEditEmployment}
           canEndContracts={canEndContracts}
           onClose={() => setPanel(null)}
           onMessage={onMessage}

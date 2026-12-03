@@ -4,6 +4,7 @@ import {
   acceptContractOffer,
   endContractInDrawer,
   ensureAdminHasCompany,
+  findTeamRow,
   getInviteLink,
   loginAsPlatformAdmin,
   uniqueEmail,
@@ -14,13 +15,6 @@ import {
 // Vertragsfluss gegen den lokalen Stack: braucht `supabase start`, `supabase functions serve`
 // (invite-trainer) und Mailpit. Admin (/trainers) und Trainer:in (/profile, Spalte Verträge)
 // laufen in getrennten Browser-Kontexten.
-
-function adminRow(page: Page, trainerEmail: string, amount: string): Locator {
-  return page
-    .getByRole("row")
-    .filter({ hasText: trainerEmail })
-    .filter({ hasText: amount });
-}
 
 function trainerRow(page: Page, amount: string): Locator {
   return page.getByRole("listitem").filter({ hasText: amount });
@@ -46,9 +40,9 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
   await ensureAdminHasCompany(page);
   await offerContract(page, trainerEmail, "42,50");
   await expect(page.getByText("Einladung und Angebot gesendet.")).toBeVisible();
-  await expect(adminRow(page, trainerEmail, "42,50")).toContainText("Wartet auf Annahme");
+  await expect(await findTeamRow(page, trainerEmail)).toContainText("Angebot nicht angenommen");
 
-  // Trainer:in: Einladungslink → Passwort setzen → Angebot unter Einstellungen annehmen
+  // Trainer:in: Einladungslink → Passwort setzen → Angebot im Profil annehmen
   const trainerContext = await browser.newContext({
     baseURL: testInfo.project.use.baseURL,
     storageState: testInfo.project.use.storageState,
@@ -60,7 +54,7 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
     await expect(trainer.getByRole("heading", { name: "Neues Passwort setzen" })).toBeVisible();
     await fillNewPassword(trainer, trainerPassword);
     await trainer.getByRole("button", { name: "Neues Passwort setzen" }).click();
-    await trainer.waitForURL("/");
+    await trainer.waitForURL((url) => !url.pathname.startsWith("/reset-password"));
 
     await trainer.goto("/profile");
     const offer = trainerRow(trainer, "42,50");
@@ -69,9 +63,10 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
     await expect(offer).toContainText("Aktiv");
     await expect(offer.getByRole("button", { name: "Annehmen" })).toHaveCount(0);
 
-    // Admin sieht den Vertrag als aktiv und bietet zusätzlich einen zweiten an (Konto existiert)
+    // Admin sieht den aktiven Vertrag im Panel und bietet zusätzlich einen zweiten an (Konto existiert)
     await page.reload();
-    await expect(adminRow(page, trainerEmail, "42,50")).toContainText("Aktiv");
+    const rowAfterAccept = await findTeamRow(page, trainerEmail);
+    await expect(rowAfterAccept).toContainText("Stammdaten noch nicht bestätigt");
     await offerContract(page, trainerEmail, "30,00");
     await expect(page.getByText("Angebot gesendet. Die Person muss es noch annehmen.")).toBeVisible();
 
@@ -79,17 +74,22 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
     await trainer.reload();
     const second = trainerRow(trainer, "30,00");
     await second.getByRole("button", { name: "Ablehnen" }).click();
-    // Abgelehnte Angebote wandern unter „Frühere Verträge“ (eingeklappt).
+    // Abgelehnte Angebote wandern unter „Frühere Vereinbarungen“ (eingeklappt).
     await openEarlierContracts(trainer);
     await expect(second).toContainText("Abgelehnt");
 
-    // Admin sieht das abgelehnte Angebot im Filter "Alle" und beendet den aktiven Vertrag
+    // Admin sieht das abgelehnte Angebot im Panel unter „Frühere Vereinbarungen“ und beendet den aktiven Vertrag
     await page.reload();
-    await page.getByRole("button", { name: /^Alle \d+$/ }).click();
-    await expect(adminRow(page, trainerEmail, "30,00")).toContainText("Abgelehnt");
-    const active = adminRow(page, trainerEmail, "42,50");
-    await endContractInDrawer(page, active, trainerEmail);
-    await expect(active).toContainText("Beendet");
+    const active = await findTeamRow(page, trainerEmail);
+    await active.click();
+    const panel = page.getByTestId("person-panel");
+    await expect(panel).toBeVisible();
+    await panel.getByRole("button", { name: /Frühere Vereinbarungen/ }).click();
+    await expect(panel).toContainText("30,00");
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+
+    await endContractInDrawer(page, active);
 
     await trainer.reload();
     await openEarlierContracts(trainer);

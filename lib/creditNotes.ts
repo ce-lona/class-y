@@ -462,6 +462,57 @@ export function summarizeBillingPending(rows: readonly BillingPendingRow[] | und
   return sum;
 }
 
+export interface BillingMonthState {
+  month: string;
+  has_docs: boolean;
+  is_open: boolean;
+}
+
+/**
+ * Gebündelter Monatsstatus für die Abrechnung (useBillingMonth): eine RPC-Abfrage für alle
+ * sichtbaren Monate. Fällt vor dem Einspielen der Migration 20261203120000 sauber auf die
+ * Einzelabfragen zurück, damit der App-Deploy keine Lücke bis zum DB-Push hat.
+ */
+export async function getBillingMonthStates(
+  companyId: string,
+  months: string[],
+  canPreview: boolean,
+): Promise<BillingMonthState[]> {
+  if (months.length === 0) return [];
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_billing_month_states", {
+    target_company_id: companyId,
+    p_months: months,
+  });
+  if (!error) {
+    return (data ?? []) as BillingMonthState[];
+  }
+  if (error.code !== "PGRST202" && !error.message?.includes("get_billing_month_states")) {
+    throw error;
+  }
+  // Fallback solange die Migration auf Prod noch nicht eingespielt ist.
+  return Promise.all(
+    months.map(async (month) => {
+      const docs = await getBillingDocuments(companyId, month);
+      const docOpen = docs.some(
+        (d) =>
+          d.kind === "credit_note" &&
+          (d.status === "open" ||
+            d.status === "correction_requested" ||
+            ((d.status === "approved" || d.status === "auto_approved") && !d.paid_at)),
+      );
+      let previewOpen = false;
+      if (canPreview && !docOpen) {
+        const preview = await getBillingPreview({ companyId, month }).catch(() => []);
+        previewOpen = preview.some(
+          (r) => r.kind === "credit_note" && (r.skip_reasons.length > 0 || r.change === "new" || r.change === "changed"),
+        );
+      }
+      return { month, has_docs: docs.length > 0, is_open: docOpen || previewOpen };
+    }),
+  );
+}
+
 export async function getBillingPreview(params: {
   companyId: string;
   month: string;

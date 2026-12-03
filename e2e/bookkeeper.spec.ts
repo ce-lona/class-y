@@ -71,7 +71,7 @@ test("Buchhaltung: ohne Mail anlegen, nur Abrechnung sehen und herunterladen", a
   );
   try {
     await page.goto("/trainers");
-    const row = page.getByRole("row").filter({ hasText: trainerEmail });
+    const row = await findTeamRow(page, trainerEmail);
     const confirm = row.getByRole("button", { name: "Bestätigen" });
     if (await confirm.isVisible()) {
       await confirm.click();

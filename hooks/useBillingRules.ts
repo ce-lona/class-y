@@ -138,6 +138,7 @@ export function useMarkDocumentsPaid(companyId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["payment-documents", companyId] });
       queryClient.invalidateQueries({ queryKey: ["billing-documents", companyId] });
+      queryClient.invalidateQueries({ queryKey: ["billing-preview", companyId, "month-states"] });
     },
   });
 }

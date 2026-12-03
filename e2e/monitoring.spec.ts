@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import {
-  acceptContractOffer,
   ensureAdminHasCompany,
+  ensureOwnActiveContract,
   loginAsPlatformAdmin,
   uniqueName, logAdHocCourse } from "./helpers";
 
@@ -16,28 +16,7 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   const courseTypeName = uniqueName("E2E Cycling");
 
   // 1. Aktiven Vertrag sicherstellen
-  await page.goto("/trainers");
-  await expect(page.getByText("Lädt…")).toHaveCount(0);
-  const hasActive = await page
-    .getByRole("row")
-    // Der eigene Vertrag zählt: aktive Verträge anderer Test-Personen helfen hier nicht.
-    .filter({ hasText: adminEmail })
-    .filter({ hasText: "Aktiv" })
-    .first()
-    .isVisible();
-
-  if (!hasActive) {
-    await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
-    await page.getByLabel("E-Mail-Adresse der Person").fill(adminEmail);
-    await page.getByLabel("Betrag (€)").fill("40,00");
-    await page.getByLabel("Gültig ab").fill("2026-01-01");
-    await page.getByRole("button", { name: "Angebot senden" }).click();
-    await expect(page.getByText(/Angebot gesendet/)).toBeVisible();
-
-    await page.goto("/profile?tab=contracts");
-    await acceptContractOffer(page, page.getByRole("listitem").filter({ hasText: "40,00" }).first());
-    await expect(page.getByText("Aktiv").first()).toBeVisible();
-  }
+  await ensureOwnActiveContract(page, adminEmail, "40,00");
 
   // 2. Studio & Kurstyp anlegen
   await page.goto("/studios");

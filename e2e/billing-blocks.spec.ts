@@ -164,7 +164,7 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     await expect(offer).toContainText("Aktiv");
 
     await page.goto("/trainers");
-    const row = page.getByRole("row").filter({ hasText: trainerEmail });
+    const row = await findTeamRow(page, trainerEmail);
     await row.getByRole("button", { name: "Bestätigen" }).click();
     await expect(row.getByRole("button", { name: "Bestätigen" })).toHaveCount(0);
 

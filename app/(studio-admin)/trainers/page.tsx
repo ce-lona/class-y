@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
@@ -28,14 +27,9 @@ import { useAddCompanyAdmin, useMyCompany } from "@/hooks/useCompanyAdmins";
 import { TeamGroups } from "@/components/team-groups";
 import { ListHeader } from "@/components/list-page";
 import { RoleExplanation, roleSummary } from "@/components/role-explanation";
-import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { BookkeeperInviteDrawer, BookkeepersPanel } from "@/components/bookkeepers-panel";
 import { setTeamMemberName, type TeamMember } from "@/lib/team";
-import {
-  useCompanyContracts,
-  useOfferContract,
-  useSetContractStudios,
-} from "@/hooks/useContracts";
+import { useOfferContract } from "@/hooks/useContracts";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
 import {
   useCompanyCoordinators,
@@ -53,11 +47,9 @@ import {
   suggestEmailTypo,
   type OfferContractFormInput,
 } from "@/lib/validators";
-import { ContractBoard, type ContractFilter } from "@/components/contract-board";
 import { DateInput } from "@/components/ui/date-input";
 import { t } from "@/i18n";
 
-type TeamSection = "all" | "contracts";
 type AddKind = "admin" | "coordinator" | "bookkeeper" | "trainer";
 
 export default function TrainersPage() {
@@ -73,7 +65,6 @@ function TeamPage() {
   const companyId = company?.id ?? "";
   const isFullAdmin = company?.role !== "coordinator";
 
-  const { data: contracts, isLoading, isError } = useCompanyContracts(companyId);
   const { data: studios } = useStudios(companyId);
   const { data: coordinators } = useCompanyCoordinators(
     companyId,
@@ -85,7 +76,6 @@ function TeamPage() {
   const showCoordinatorsTab = canInviteCoordinators || (coordinators?.length ?? 0) > 0;
 
   const offer = useOfferContract(companyId);
-  const setStudios = useSetContractStudios(companyId);
   const { data: permissions } = useStudioAdminPermissions(isFullAdmin ? undefined : companyId);
   // Studio-Admins: Recht „Verträge“ (darf / mit Bestätigung / darf nicht), Company-Admins dürfen alles.
   const contractPermission = isFullAdmin ? "allowed" : (permissions?.contracts ?? "approval");
@@ -98,15 +88,13 @@ function TeamPage() {
 
   const queryClient = useQueryClient();
   const addAdmin = useAddCompanyAdmin(companyId);
-  // Team (Company-Admins, /team): eine gruppierte Liste aller Personen ohne Tabs (TeamGroups).
-  // /trainers (Kurskoordination, alte Links) zeigt die Vertragsübersicht.
   const pathname = usePathname();
+  const onTeamRoute = Boolean(isFullAdmin && pathname?.startsWith("/team"));
   // Deep-Links: /team?group=todo|wait springt zum Abschnitt, /team?person=… öffnet das Personen-Panel.
   const searchParams = useSearchParams();
   const groupParam = searchParams.get("group");
   const initialGroup = groupParam === "todo" || groupParam === "wait" ? groupParam : null;
   const initialPerson = searchParams.get("person");
-  const section: TeamSection = isFullAdmin && pathname?.startsWith("/team") ? "all" : "contracts";
   const [bookkeepersOpen, setBookkeepersOpen] = useState(false);
   // „Person hinzufügen“ in einem Schritt: Rollenwahl oben im jeweiligen Formular-Drawer.
   const [unifiedAdd, setUnifiedAdd] = useState(false);
@@ -119,12 +107,6 @@ function TeamPage() {
   const [coordName, setCoordName] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
-  const [filter, setFilter] = useState<ContractFilter>("activeOpen");
-  // Globaler Studio-Filter aus der Sidebar.
-  const globalStudio = useStudioFilter();
-  const studioFilter = globalStudio.studioId;
-  const setStudioFilter = globalStudio.setStudioId;
-  const [search, setSearch] = useState("");
 
   // Studio scope for new contract
   const [contractRestricted, setContractRestricted] = useState(false);
@@ -140,10 +122,6 @@ function TeamPage() {
   const [editingCoord, setEditingCoord] = useState<CompanyCoordinator | null>(null);
   const [editCoordStudioIds, setEditCoordStudioIds] = useState<string[]>([]);
   const [editCoordError, setEditCoordError] = useState<string | null>(null);
-
-  // Company-Admin: Studio-Freigabe eines Vertrags ändern
-  const [editingContract, setEditingContract] = useState<{ id: string; label: string } | null>(null);
-  const [editContractStudioIds, setEditContractStudioIds] = useState<string[]>([]);
 
   const {
     register,
@@ -161,8 +139,6 @@ function TeamPage() {
   const watchedEmail = useWatch({ control, name: "email" }) ?? "";
   const emailSuggestion = suggestEmailTypo(watchedEmail);
   const coordEmailSuggestion = suggestEmailTypo(coordEmail);
-
-  const studioNameMap = new Map((studios ?? []).map((s) => [s.id, s.name]));
 
   // Name beim Anlegen ins Profil übernehmen (nur wenn die Person noch keinen eingetragen hat).
   async function saveMemberName(email: string, fullName: string | undefined) {
@@ -296,27 +272,9 @@ function TeamPage() {
             : t.contracts.offered
       );
       closeContractDrawer();
-      if (filter === "archived") {
-        setFilter("activeOpen");
-      }
     } catch (error) {
       console.error(error);
       setError("email", { message: t.contracts.offerError });
-    }
-  }
-
-  async function handleSaveContractStudios(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editingContract) return;
-    try {
-      await setStudios.mutateAsync({
-        contractId: editingContract.id,
-        studioIds: editContractStudioIds,
-      });
-      setSuccess(t.roleModel.studiosSaved);
-      setEditingContract(null);
-    } catch (error) {
-      console.error(error);
     }
   }
 
@@ -388,14 +346,6 @@ function TeamPage() {
     }
   }
 
-  const studioNamesFor = (studioIds: string[] | null | undefined) =>
-    (studioIds ?? []).map((sid) => studioNameMap.get(sid)).filter((n): n is string => Boolean(n));
-
-  // Kopf-Zähler: aktive und offene Verträge (Filter und Gruppen stecken im ContractBoard).
-  const activeOpenCount = (contracts ?? []).filter(
-    (c) => c.status === "active" || c.status === "pending"
-  ).length;
-
   const noStudios = !studios || studios.length === 0;
   const roleSwitcher = unifiedAdd ? (
     <fieldset className="mb-5 space-y-2 border-b border-border pb-5">
@@ -464,63 +414,44 @@ function TeamPage() {
     </div>
   );
 
-  // Personal (Listen-Schema): Titel + ein Satz links, „Person hinzufügen“ rechts über der Liste.
-  const teamHeader = (
+  // Personal & Trainer:innen im gemeinsamen Listen-Schema: Titel + ein Satz links, Aktion rechts.
+  const pageHeader = (
     <>
       <ListHeader
-        title={t.team.title}
-        subtitle={showCoordinatorsTab ? t.team.subtitle : t.team.subtitleNoCoordination}
+        title={isFullAdmin ? t.team.title : t.trainers.title}
+        subtitle={
+          isFullAdmin
+            ? showCoordinatorsTab
+              ? t.team.subtitle
+              : t.team.subtitleNoCoordination
+            : t.trainers.subtitle
+        }
         actions={
-          <Button
-            onClick={() => {
-              startAdd("trainer");
-              setUnifiedAdd(true);
-            }}
-            className="gap-1.5"
-          >
-            <UserPlus className="size-4" />
-            <span>{t.team.addPerson}</span>
-          </Button>
+          onTeamRoute ? (
+            <Button
+              onClick={() => {
+                startAdd("trainer");
+                setUnifiedAdd(true);
+              }}
+              className="gap-1.5"
+            >
+              <UserPlus className="size-4" />
+              <span>{t.team.addPerson}</span>
+            </Button>
+          ) : canOffer ? (
+            <Button onClick={openContractDrawer} className="gap-1.5">
+              <Plus className="size-4" />
+              <span>{t.contracts.offerTitle}</span>
+            </Button>
+          ) : undefined
         }
       />
       {successBox}
     </>
   );
 
-  const headerBlock = (
-    <>
-  <div className="flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <div className="flex items-center gap-2.5">
-        <h1 className="font-heading text-2xl font-extrabold tracking-tight">
-          {isFullAdmin ? t.team.title : t.trainers.title}
-        </h1>
-        {contracts && (
-          <Badge variant="secondary" className="font-semibold">
-            {activeOpenCount}
-          </Badge>
-        )}
-      </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {isFullAdmin ? (showCoordinatorsTab ? t.team.subtitle : t.team.subtitleNoCoordination) : t.trainers.subtitle}
-      </p>
-    </div>
-
-    {canOffer && (
-      <Button onClick={openContractDrawer} className="gap-1.5">
-        <Plus className="size-4" />
-        <span>{t.contracts.offerTitle}</span>
-      </Button>
-    )}
-  </div>
-
-  {successBox}
-    </>
-  );
-
   return (
     <div className="space-y-6">
-      {section !== "all" && headerBlock}
 
       {/* Drawer: Vertrag anbieten */}
       <Drawer
@@ -911,56 +842,6 @@ function TeamPage() {
         </form>
       </Drawer>
 
-      {/* Drawer: Studio-Freigabe eines Vertrags (nur Company-Admins) */}
-      <Drawer
-        open={Boolean(editingContract)}
-        onClose={() => setEditingContract(null)}
-        title={t.roleModel.editStudiosTitle}
-        description={
-          editingContract
-            ? `${editingContract.label} — ${t.roleModel.editStudiosHint}`
-            : undefined
-        }
-      >
-        {editingContract && (
-          <form onSubmit={handleSaveContractStudios} className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3.5">
-              {(studios ?? []).map((studio) => (
-                <label
-                  key={studio.id}
-                  className="flex cursor-pointer items-center gap-2 text-xs font-medium"
-                >
-                  <input
-                    type="checkbox"
-                    checked={editContractStudioIds.includes(studio.id)}
-                    onChange={() =>
-                      setEditContractStudioIds((prev) =>
-                        prev.includes(studio.id)
-                          ? prev.filter((id) => id !== studio.id)
-                          : [...prev, studio.id]
-                      )
-                    }
-                    className="size-3.5 rounded accent-primary"
-                  />
-                  <span>{studio.name}</span>
-                </label>
-              ))}
-            </div>
-            {setStudios.isError && (
-              <p className="text-sm text-destructive">{t.roleModel.studiosError}</p>
-            )}
-            <div className="flex items-center gap-2 border-t border-border pt-4">
-              <Button type="submit" disabled={setStudios.isPending} className="flex-1">
-                {t.common.save}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setEditingContract(null)}>
-                {t.common.cancel}
-              </Button>
-            </div>
-          </form>
-        )}
-      </Drawer>
-
       {/* Drawer: Studio-Admin-Studios ändern */}
       <Drawer
         open={Boolean(editingCoord)}
@@ -1031,66 +912,35 @@ function TeamPage() {
         </Drawer>
       )}
 
-      {section === "all" ? (
-        <TeamGroups
-          header={teamHeader}
-          companyId={companyId}
-          companyName={company?.name ?? ""}
-          initialGroup={initialGroup}
-          initialPerson={initialPerson}
-          canEndContracts={canEndContracts}
-          onNewAgreement={
-            canOffer
-              ? (p) => {
-                  openContractDrawer();
-                  setValue("email", p.email);
-                  if (p.name) setValue("fullName", p.name);
-                  if (p.contract?.employment_type) {
-                    setValue("employmentType", p.contract.employment_type as OfferContractFormInput["employmentType"]);
-                  }
-                  if (p.contract) {
-                    setValue("rateModel", p.contract.rate_model as OfferContractFormInput["rateModel"]);
-                    setValue("rateAmount", String(p.contract.rate_amount).replace(".", ","));
-                  }
+      <TeamGroups
+        header={pageHeader}
+        companyId={companyId}
+        companyName={company?.name ?? ""}
+        initialGroup={initialGroup}
+        initialPerson={initialPerson}
+        isFullAdmin={isFullAdmin}
+        canEditEmployment={canEditEmployment}
+        canEndContracts={canEndContracts}
+        onNewAgreement={
+          canOffer
+            ? (p) => {
+                openContractDrawer();
+                setValue("email", p.email);
+                if (p.name) setValue("fullName", p.name);
+                if (p.contract?.employment_type) {
+                  setValue("employmentType", p.contract.employment_type as OfferContractFormInput["employmentType"]);
                 }
-              : undefined
-          }
-          onEditCoordinator={editCoordinator}
-          onManageBookkeepers={() => setBookkeepersOpen(true)}
-          onMessage={setSuccess}
-        />
-      ) : (
-        <>
-          <ContractBoard
-            companyId={companyId}
-            contracts={contracts}
-            isLoading={isLoading}
-            isError={isError}
-            studioOptions={globalStudio.studios}
-            studioFilter={studioFilter}
-            setStudioFilter={setStudioFilter}
-            studioNamesFor={studioNamesFor}
-            search={search}
-            setSearch={setSearch}
-            filter={filter}
-            setFilter={setFilter}
-            isFullAdmin={isFullAdmin}
-            canEditEmployment={canEditEmployment}
-            canEndContracts={canEndContracts}
-            coordinators={coordinators}
-            onEditStudios={
-              isFullAdmin && studios && studios.length > 1
-                ? (c) => {
-                    setSuccess(null);
-                    setEditContractStudioIds(c.studio_ids ?? []);
-                    setEditingContract({ id: c.id, label: c.trainer_name || c.trainer_email });
-                  }
-                : undefined
-            }
-            onMessage={setSuccess}
-          />
-        </>
-      )}
+                if (p.contract) {
+                  setValue("rateModel", p.contract.rate_model as OfferContractFormInput["rateModel"]);
+                  setValue("rateAmount", String(p.contract.rate_amount).replace(".", ","));
+                }
+              }
+            : undefined
+        }
+        onEditCoordinator={isFullAdmin ? editCoordinator : undefined}
+        onManageBookkeepers={isFullAdmin ? () => setBookkeepersOpen(true) : undefined}
+        onMessage={setSuccess}
+      />
     </div>
   );
 }

@@ -12,6 +12,15 @@ Regeln für alle Agenten:
 - Prod-Migrationen: `supabase db push --linked` nur mit OK von Jennifer.
 - UI-Texte nur in `i18n/de.ts`, Antworten an Jennifer auf Deutsch.
 
+## /trainers vereinheitlichen, Abrechnung-Monatsstatus & Prototyp Kursspecial (2026-12-03)
+
+- Ziel: (1) `/trainers` (Kurskoordination) auf `TeamGroups` + `PersonPanel` umstellen und altes `ContractBoard`/`ContractDetailDrawer` entfernen; (2) HTML-Prototyp `design/prototypes/kursspecial-planen.html` für einmalige Specials im „Kurs eintragen“-Drawer; (3) `useBillingMonth` über gebündelte RPC `get_billing_month_states` von bis zu 39 auf 1 Abfrage optimieren.
+- [x] (1) `TeamGroups` + `PersonPanel` mit `isFullAdmin`/`canEditEmployment`-Guards; `trainers/page.tsx` vereinheitlicht; `components/contract-board.tsx` & `contract-detail-drawer.tsx` entfernt; E2E-Tests (`helpers.ts`, `contracts`, `credit-notes`, `billing-blocks`, `bookkeeper`, `monitoring`, `plans`, `trainer-courses`) angepasst.
+- [x] (2) Prototyp `design/prototypes/kursspecial-planen.html` erstellt und in `design/prototypes/README.md` + `HANDOFF.md` eingetragen (wartet auf jds Feedback).
+- [x] (3) Migration `20261203120000_billing_month_states.sql` (`get_billing_month_states`), pgTAP `billing_month_states.test.sql` (8 Tests), `lib/creditNotes.ts` (inkl. `PGRST202`-Fallback bis Prod-Push), `hooks/useCreditNotes.ts`, `hooks/useBillingMonth.ts`, `hooks/useBillingRules.ts`.
+- [ ] `npm run typecheck`, `npm run lint`, Push & CI (inkl. pgTAP + E2E) grün.
+- [ ] Prod (erst nach OK von Jennifer): Migration `20261203120000_billing_month_states.sql` per `supabase db push --linked` einspielen.
+
 ## Auth-Härtung: gmail/googlemail, Passwort im Profil, Reset-Guard & Zugangslink senden (2026-12-03)
 
 - Ziel: Nach einer Trainerin Fall (Doppelklick + googlemail/gmail + fehlender Passwort-Weg) vier Schutzmaßnahmen umsetzen: (1) `invite.html` nennt `{{ .Email }}`, automatisches `gmail.com`/`googlemail.com`-Fallback bei Login & Reset; (2) „Passwort ändern“ im Profil + `/auth/error` für bereits Angemeldete; (3) Admin-Knopf „Zugangslink senden“ im Personen-Panel (Edge Function `resend-access-link`); (4) Session-Check auf `/reset-password` inkl. `/login?next=/reset-password`.

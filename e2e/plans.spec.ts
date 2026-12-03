@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import {
-  acceptContractOffer,
   ensureAdminHasCompany,
+  ensureOwnActiveContract,
   loginAsPlatformAdmin,
   uniqueName,
 } from "./helpers";
@@ -18,33 +18,7 @@ test("Kurstypen anlegen, Wochen-Stundenplan veröffentlichen und als neue Versio
 
   // 1. Sicherstellen, dass es mindestens eine:n Trainer:in mit aktivem Vertrag gibt
   //    (Admin bietet sich selbst einen Vertrag an und nimmt ihn an — kein Mailpit nötig).
-  await page.goto("/trainers");
-  await expect(page.getByText("Lädt…")).toHaveCount(0);
-  const activeTab = page.getByRole("button", { name: /^Aktiv\s+\d+/ });
-  const hasActiveContract = await page
-    .getByRole("row")
-    // Der eigene Vertrag zählt: aktive Verträge anderer Test-Personen helfen hier nicht.
-    .filter({ hasText: adminEmail })
-    .filter({ hasText: "Aktiv" })
-    .first()
-    .isVisible();
-
-  if (!hasActiveContract) {
-    await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
-    await page.getByLabel("E-Mail-Adresse der Person").fill(adminEmail);
-    await page.getByLabel("Betrag (€)").fill("45,00");
-    await page.getByLabel("Gültig ab").fill("2026-01-01");
-    await page.getByRole("button", { name: "Angebot senden" }).click();
-    await expect(page.getByText(/Angebot gesendet/)).toBeVisible();
-
-    await page.goto("/profile?tab=contracts");
-    const offer = page.getByRole("listitem").filter({ hasText: "45,00" }).first();
-    await expect(offer.getByRole("button", { name: "Annehmen" })).toBeVisible();
-    await acceptContractOffer(page, offer);
-    await expect(page.getByText("Aktiv").first()).toBeVisible();
-  } else {
-    await expect(activeTab).toBeVisible();
-  }
+  await ensureOwnActiveContract(page, adminEmail, "45,00");
 
   // 2. Neues Studio anlegen, damit der Plan-Test isoliert ohne Alt-Plan startet
   await page.goto("/studios");

@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useActingUserId } from "@/hooks/useViewAs";
 import {
   acceptContractWithMasterData,
@@ -10,6 +10,7 @@ import {
   getBillingComments,
   getBillingDocument,
   getBillingDocuments,
+  getBillingMonthStates,
   getBillingPendingCount,
   getBillingPreview,
   getBillingSettings,
@@ -80,23 +81,21 @@ export function useBillingDocuments(companyId: string | undefined, month: string
 }
 
 /**
- * Welche Monate schon abgerechnet sind (mindestens ein Beleg), je Monat eine Abfrage, parallel.
- * Bleibt bis zum Verlassen der Seite stehen (staleTime Infinity, gcTime 0), damit die
- * Monatsauswahl und ihr Standardmonat nach „Gutschriften erstellen“ nicht springen.
+ * Gebündelter Monatsstatus für die Abrechnungsseite (has_docs + is_open je Monat in einer Abfrage).
+ * Der Query-Key beginnt mit ["billing-preview", companyId], damit Erstellen, Freigeben und Bezahlen
+ * ihn über invalidateBilling automatisch mit aktualisieren.
  */
-export function useBilledMonths(companyId: string | undefined, months: string[]) {
-  return useQueries({
-    queries: months.map((m) => ({
-      queryKey: ["billing-billed-month", companyId, m],
-      queryFn: async () => (await getBillingDocuments(companyId!, m)).length > 0,
-      enabled: !!companyId,
-      staleTime: Infinity,
-      gcTime: 0,
-    })),
-    combine: (results) => ({
-      billed: new Set(months.filter((_, i) => results[i]?.data === true)),
-      isLoading: results.some((r) => r.isLoading),
-    }),
+export function useBillingMonthStates(
+  companyId: string | undefined,
+  months: string[],
+  canPreview: boolean | undefined,
+) {
+  const key = months.join(",");
+  return useQuery({
+    queryKey: ["billing-preview", companyId, "month-states", canPreview === true, key],
+    queryFn: () => getBillingMonthStates(companyId!, months, canPreview === true),
+    enabled: !!companyId && canPreview !== undefined && months.length > 0,
+    retry: false,
   });
 }
 

@@ -71,7 +71,32 @@ export async function ensureAdminHasCompany(page: Page) {
  */
 export async function findTeamRow(page: Page, text: string): Promise<Locator> {
   await page.getByRole("searchbox", { name: "Name, E-Mail oder Studio suchen…" }).fill(text);
+  if (text.includes("@")) {
+    return page.getByTestId("team-row").filter({ has: page.locator(`[title="${text}"]`) });
+  }
   return page.getByTestId("team-row").filter({ hasText: text });
+}
+
+/** Stellt sicher, dass der eingeloggte Admin einen aktiven eigenen Vertrag hat (ohne Mailpit). */
+export async function ensureOwnActiveContract(page: Page, adminEmail: string, amount = "40,00") {
+  await page.goto("/profile?tab=contracts");
+  await expect(page.getByText("Lädt…")).toHaveCount(0);
+  if (await page.locator("#contracts").getByText("Aktiv", { exact: true }).first().isVisible()) {
+    return;
+  }
+  await page.goto("/trainers");
+  await page.getByRole("button", { name: "Vereinbarung anbieten" }).click();
+  await page.getByLabel("E-Mail-Adresse der Person").fill(adminEmail);
+  await page.getByLabel("Betrag (€)").fill(amount);
+  await page.getByLabel("Gültig ab").fill("2026-01-01");
+  await page.getByRole("button", { name: "Angebot senden" }).click();
+  await expect(page.getByText(/Angebot gesendet/)).toBeVisible();
+
+  await page.goto("/profile?tab=contracts");
+  const offer = page.getByRole("listitem").filter({ hasText: amount }).first();
+  await expect(offer.getByRole("button", { name: "Annehmen" })).toBeVisible();
+  await acceptContractOffer(page, offer);
+  await expect(page.locator("#contracts").getByText("Aktiv", { exact: true }).first()).toBeVisible();
 }
 
 export function uniqueEmail(prefix: string) {
@@ -172,22 +197,23 @@ export async function createActiveTrainer(
  */
 export async function endTrainerContract(adminPage: Page, email: string) {
   await adminPage.goto("/trainers");
-  const row = adminPage.getByRole("row").filter({ hasText: email });
-  await endContractInDrawer(adminPage, row, email);
-  // Beendete Verträge verschwinden aus dem Standardfilter "Aktiv & Offen".
-  await expect(row).toHaveCount(0);
+  const row = await findTeamRow(adminPage, email);
+  await endContractInDrawer(adminPage, row);
 }
 
 /**
- * Team › Verträge: Zeile anklicken öffnet den Detail-Drawer, dort „Vertrag beenden“ mit
+ * Personal / Trainer:innen: Zeile anklicken öffnet das Seitenpanel, dort „Beenden“ mit
  * Rückfrage „Ja, beenden“.
  */
-export async function endContractInDrawer(adminPage: Page, row: Locator, email: string) {
-  await row.getByText(email, { exact: true }).click();
-  const drawer = adminPage.getByRole("dialog");
-  await drawer.getByRole("button", { name: "Vereinbarung beenden" }).click();
-  await drawer.getByRole("button", { name: "Ja, beenden" }).click();
-  await expect(drawer).toHaveCount(0);
+export async function endContractInDrawer(adminPage: Page, row: Locator) {
+  await row.click();
+  const panel = adminPage.getByTestId("person-panel");
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Beenden", exact: true }).click();
+  await panel.getByRole("button", { name: "Ja, beenden" }).click();
+  await expect(panel.getByRole("button", { name: "Beenden", exact: true })).toHaveCount(0);
+  await adminPage.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 }
 
 /** Profil › Verträge: beendete/abgelehnte Verträge stehen eingeklappt unter „Frühere Verträge“. */

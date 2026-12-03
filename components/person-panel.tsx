@@ -310,6 +310,8 @@ export function PersonPanel({
   request,
   billingOptions,
   adminCount,
+  isFullAdmin = true,
+  canEditEmployment = true,
   canEndContracts,
   onClose,
   onMessage,
@@ -327,6 +329,9 @@ export function PersonPanel({
   request: EmploymentTypeChangeRequest | null;
   billingOptions: ContractBillingOptions | null;
   adminCount: number;
+  /** False für Kurskoordination: nur Vereinbarung (gemäß Firmenrechten), keine Rollen/Stammdaten/DSGVO. */
+  isFullAdmin?: boolean;
+  canEditEmployment?: boolean;
   canEndContracts: boolean;
   onClose: () => void;
   onMessage: (message: string | null) => void;
@@ -358,7 +363,7 @@ export function PersonPanel({
   const archived = c ? isArchived(c) : true;
   const isFreelancer = c?.employment_type === "freelancer";
 
-  const master = useMemberMasterData(companyId, userId);
+  const master = useMemberMasterData(companyId, isFullAdmin ? userId : null);
   const review = useReviewContract(companyId);
   const confirmContract = useConfirmContract(companyId);
   const decide = useDecideEmploymentTypeChange(companyId);
@@ -367,7 +372,7 @@ export function PersonPanel({
   const setStudios = useSetContractStudios(companyId);
   const saveMaster = useSetMemberMasterData(companyId);
   const endContract = useEndContract(companyId);
-  const people = useCompanyPeople(companyId);
+  const people = useCompanyPeople(isFullAdmin ? companyId : "");
   const exportUser = useExportUserData();
   const deleteUser = useDeleteUser(companyId);
   const resendLink = useResendAccessLink(companyId);
@@ -466,7 +471,7 @@ export function PersonPanel({
       const toFree = agDraft.art === "freelancer";
       if (toFree !== (c.employment_type === "freelancer")) out.push(toFree ? P.effects.toCreditNote : P.effects.toPayroll);
     }
-    if (multiStudio) {
+    if (isFullAdmin && multiStudio) {
       const before = c.studio_ids ?? [];
       const after = agDraft.studios;
       if (before.length === 0 && after.length > 0) {
@@ -487,11 +492,11 @@ export function PersonPanel({
   async function saveAgreement() {
     if (!c) return;
     try {
-      if (agDraft.art && agDraft.art !== c.employment_type) {
+      if (canEditEmployment && agDraft.art && agDraft.art !== c.employment_type) {
         await setEmployment.mutateAsync({ contractId: c.id, employmentType: agDraft.art });
       }
       const art = agDraft.art ?? c.employment_type;
-      if (billingOptions && art === "freelancer") {
+      if (isFullAdmin && billingOptions && art === "freelancer") {
         const label = agDraft.form === "summary" ? agDraft.label.trim() : null;
         if (agDraft.form !== billingOptions.credit_note_form || label !== (billingOptions.credit_note_label ?? null)) {
           await setOptions.mutateAsync({
@@ -503,7 +508,7 @@ export function PersonPanel({
         }
       }
       const before = [...(c.studio_ids ?? [])].sort().join();
-      if (multiStudio && before !== [...agDraft.studios].sort().join()) {
+      if (isFullAdmin && multiStudio && before !== [...agDraft.studios].sort().join()) {
         await setStudios.mutateAsync({ contractId: c.id, studioIds: agDraft.studios });
       }
       cancelEdit();
@@ -568,7 +573,7 @@ export function PersonPanel({
   const actionHints: ReactNode[] = [];
   const infoHints: ReactNode[] = [];
   if (c && !archived && person.step) {
-    if (person.step.reason === "approval") {
+    if (isFullAdmin && person.step.reason === "approval") {
       actionHints.push(
         <Hint key="approval" icon={<Clock />} title={P.hints.approvalTitle}
           text={c.created_by_name ? fillTemplate(P.hints.approvalText, { by: c.created_by_name, name: firstName }) : P.hints.approvalTextNoName}
@@ -583,7 +588,7 @@ export function PersonPanel({
         </Hint>,
       );
     }
-    if (request) {
+    if (canEditEmployment && request) {
       actionHints.push(
         <Hint key="request" icon={<Clock />} title={P.hints.requestTitle}
           text={fillTemplate(P.hints.requestText, { name: firstName, requested: employmentTypeLabel(request.requested_type), current: employmentTypeLabel(request.current_type) })}
@@ -603,7 +608,7 @@ export function PersonPanel({
         <Hint key="gaps" block icon={<AlertCircle />} title={P.hints.gapsTitle} titleRest={masterDataGapLabels(gaps)} text={P.hints.gapsText} />,
       );
     }
-    if (person.step.reason === "confirm" || person.step.reason === "reconfirm") {
+    if (isFullAdmin && (person.step.reason === "confirm" || person.step.reason === "reconfirm")) {
       const re = person.step.reason === "reconfirm";
       actionHints.push(
         <Hint key="confirm" block={!re} icon={<AlertCircle />} title={re ? P.hints.reconfirmTitle : P.hints.confirmTitle}
@@ -654,7 +659,7 @@ export function PersonPanel({
       title={P.sections.agreement}
       editKey="agreement"
       editing={editing}
-      canEdit={!archived}
+      canEdit={!archived && (isFullAdmin || canEditEmployment)}
       busy={busy}
       confirm={editing === "agreement" ? confirm : null}
       onEdit={() => startEdit("agreement")}
@@ -666,18 +671,20 @@ export function PersonPanel({
     >
       {editing === "agreement" ? (
         <div className="space-y-3">
-          <EditField label={P.fields.employment}>
-            <ChoiceTags
-              label={P.fields.employment}
-              options={EMPLOYMENT_TYPES.map((v) => ({ value: v, label: employmentTypeLabel(v) }))}
-              value={agDraft.art}
-              invalid={!agDraft.art}
-              onChange={(art) => {
-                setConfirm(null);
-                setAgDraft((d) => ({ ...d, art }));
-              }}
-            />
-          </EditField>
+          {canEditEmployment && (
+            <EditField label={P.fields.employment}>
+              <ChoiceTags
+                label={P.fields.employment}
+                options={EMPLOYMENT_TYPES.map((v) => ({ value: v, label: employmentTypeLabel(v) }))}
+                value={agDraft.art}
+                invalid={!agDraft.art}
+                onChange={(art) => {
+                  setConfirm(null);
+                  setAgDraft((d) => ({ ...d, art }));
+                }}
+              />
+            </EditField>
+          )}
           <dl className="m-0">
             <Field label={P.fields.rate}>
               {formatRateAmount(c.rate_amount)} {rateModelLabel(c.rate_model)}
@@ -687,7 +694,7 @@ export function PersonPanel({
             </Field>
           </dl>
           <p className="text-[12.5px] text-muted-foreground">{P.edit.termsLocked}</p>
-          {(agDraft.art ?? c.employment_type) === "freelancer" && (
+          {isFullAdmin && (agDraft.art ?? c.employment_type) === "freelancer" && (
             <EditField label={P.fields.creditNote}>
               <ChoiceTags
                 label={P.fields.creditNote}
@@ -700,7 +707,7 @@ export function PersonPanel({
               />
             </EditField>
           )}
-          {(agDraft.art ?? c.employment_type) === "freelancer" && agDraft.form === "summary" && (
+          {isFullAdmin && (agDraft.art ?? c.employment_type) === "freelancer" && agDraft.form === "summary" && (
             <EditField label={P.edit.summaryLabel} htmlFor="panel-summary-label">
               <Input
                 id="panel-summary-label"
@@ -710,7 +717,7 @@ export function PersonPanel({
               />
             </EditField>
           )}
-          {multiStudio && (
+          {isFullAdmin && multiStudio && (
             <EditField label={P.fields.studios}>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={P.fields.studios}>
                 {studios.map((s) => {
@@ -754,7 +761,7 @@ export function PersonPanel({
             <Field label={P.fields.status}>
               {c.approval_status === "pending_approval" ? <Chip tone="warn">{t.contractBoard.approvalChip}</Chip> : <ContractStatusBadge status={c.status} />}
             </Field>
-            {isFreelancer && (
+            {isFullAdmin && isFreelancer && (
               <Field label={P.fields.creditNote}>
                 {billingOptions?.credit_note_form === "summary"
                   ? fillTemplate(P.values.creditNoteSummary, { label: billingOptions.credit_note_label ?? "" })
@@ -955,6 +962,9 @@ export function PersonPanel({
                   </span>
                 ))}
               </span>
+              {!isFullAdmin && person.name && (
+                <span className="truncate">{person.email}</span>
+              )}
               {c?.employment_type && !archived && (
                 <span>
                   {employmentTypeLabel(c.employment_type)} · {formatRateAmount(c.rate_amount)} {rateModelLabel(c.rate_model)}
@@ -962,7 +972,7 @@ export function PersonPanel({
               )}
               {confirmTag}
             </div>
-            {viewAsTarget && userId && userId !== ownUserId && (
+            {isFullAdmin && viewAsTarget && userId && userId !== ownUserId && (
               <ViewAsPersonButton userId={userId} companyId={companyId} target={viewAsTarget} className="mt-2" />
             )}
           </div>
@@ -978,77 +988,79 @@ export function PersonPanel({
           )}
           {infoHints.length > 0 && <div className="mx-5 mt-2 px-3 sm:mx-6">{infoHints}</div>}
 
-          <div className="border-b border-border px-5 sm:px-6">
-            <Section
-              icon={<ShieldCheck />}
-              title={P.sections.roles}
-              editKey="roles"
-              editing={editing}
-              canEdit
-              onEdit={() => startEdit("roles")}
-              onCancel={cancelEdit}
-              testId="panel-roles"
-            >
-              {editing === "roles" && member ? (
-                <>
-<TeamRoleSection
-                  member={member}
-                  companyId={companyId}
-                  studios={studios}
-                  heldRoles={person.roles}
-                  adminCount={adminCount}
-                  canManage
-                  onChanged={(message) => {
-                    cancelEdit();
-                    onRoleChanged(message);
-                  }}
-                />
-                  {(person.roles.includes("coordinator") && multiStudio && onEditCoordinator && person.byRole.coordinator) ||
-                  (person.roles.includes("bookkeeper") && onManageBookkeepers) ? (
-                    <div className="mt-3 flex flex-wrap gap-4">
-                      {person.roles.includes("coordinator") && multiStudio && onEditCoordinator && person.byRole.coordinator && (
-                        <button
-                          type="button"
-                          className="text-[13px] font-semibold text-primary hover:underline"
-                          onClick={() => {
-                            cancelEdit();
-                            onEditCoordinator(person.byRole.coordinator!);
-                          }}
-                        >
-                          {t.team.panelEditStudioAdmins}
-                        </button>
-                      )}
-                      {person.roles.includes("bookkeeper") && onManageBookkeepers && (
-                        <button
-                          type="button"
-                          className="text-[13px] font-semibold text-primary hover:underline"
-                          onClick={() => {
-                            cancelEdit();
-                            onManageBookkeepers();
-                          }}
-                        >
-                          {t.team.panelEditBookkeepers}
-                        </button>
-                      )}
-                    </div>
-                  ) : null}
-                </>
-              ) : (
-                <div className="flex flex-col gap-1.5">{roleLines}</div>
-              )}
-            </Section>
-          </div>
+          {isFullAdmin && (
+            <div className="border-b border-border px-5 sm:px-6">
+              <Section
+                icon={<ShieldCheck />}
+                title={P.sections.roles}
+                editKey="roles"
+                editing={editing}
+                canEdit
+                onEdit={() => startEdit("roles")}
+                onCancel={cancelEdit}
+                testId="panel-roles"
+              >
+                {editing === "roles" && member ? (
+                  <>
+                    <TeamRoleSection
+                      member={member}
+                      companyId={companyId}
+                      studios={studios}
+                      heldRoles={person.roles}
+                      adminCount={adminCount}
+                      canManage
+                      onChanged={(message) => {
+                        cancelEdit();
+                        onRoleChanged(message);
+                      }}
+                    />
+                    {(person.roles.includes("coordinator") && multiStudio && onEditCoordinator && person.byRole.coordinator) ||
+                    (person.roles.includes("bookkeeper") && onManageBookkeepers) ? (
+                      <div className="mt-3 flex flex-wrap gap-4">
+                        {person.roles.includes("coordinator") && multiStudio && onEditCoordinator && person.byRole.coordinator && (
+                          <button
+                            type="button"
+                            className="text-[13px] font-semibold text-primary hover:underline"
+                            onClick={() => {
+                              cancelEdit();
+                              onEditCoordinator(person.byRole.coordinator!);
+                            }}
+                          >
+                            {t.team.panelEditStudioAdmins}
+                          </button>
+                        )}
+                        {person.roles.includes("bookkeeper") && onManageBookkeepers && (
+                          <button
+                            type="button"
+                            className="text-[13px] font-semibold text-primary hover:underline"
+                            onClick={() => {
+                              cancelEdit();
+                              onManageBookkeepers();
+                            }}
+                          >
+                            {t.team.panelEditBookkeepers}
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <div className="flex flex-col gap-1.5">{roleLines}</div>
+                )}
+              </Section>
+            </div>
+          )}
 
           <div
             className={cn(
               "grid grid-cols-1",
-              c && "md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]",
-              c && editing === "master" && "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
-              c && editing === "agreement" && "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
+              isFullAdmin && c && "md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]",
+              isFullAdmin && c && editing === "master" && "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+              isFullAdmin && c && editing === "agreement" && "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
             )}
           >
             {c && (
-              <div className="min-w-0 border-b border-border px-5 sm:px-6 md:border-r md:border-b-0">
+              <div className={cn("min-w-0 px-5 sm:px-6", isFullAdmin && "border-b border-border md:border-r md:border-b-0")}>
                 {agreementSection}
                 {history.length > 0 && !editing && (
                   <section className="border-t border-border py-3">
@@ -1080,7 +1092,7 @@ export function PersonPanel({
                 )}
               </div>
             )}
-            <div className="min-w-0 px-5 sm:px-6">{masterSection}</div>
+            {isFullAdmin && <div className="min-w-0 px-5 sm:px-6">{masterSection}</div>}
           </div>
         </div>
 
@@ -1094,7 +1106,7 @@ export function PersonPanel({
           <span className="flex-1">
             {flash ? P.finishEditing : meta?.created_at ? fillTemplate(P.footer.since, { date: formatTimestamp(meta.created_at) }) : ""}
           </span>
-          {userId && (
+          {isFullAdmin && userId && (
             <>
               {userId !== ownUserId && (
                 <button

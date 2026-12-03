@@ -6,6 +6,7 @@ import {
   acceptContractOffer,
   endTrainerContract,
   ensureAdminHasCompany,
+  findTeamRow,
   getInviteLink,
   loginAsPlatformAdmin,
   uniqueEmail,
@@ -130,8 +131,8 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
 
     // 4. Admin bestätigt den Vertrag
     await page.goto("/trainers");
-    const row = page.getByRole("row").filter({ hasText: trainerEmail });
-    await expect(row).toContainText("Nicht bestätigt");
+    const row = await findTeamRow(page, trainerEmail);
+    await expect(row).toContainText("Stammdaten noch nicht bestätigt");
     await row.getByRole("button", { name: "Bestätigen" }).click();
     await expect(row.getByRole("button", { name: "Bestätigen" })).toHaveCount(0);
 
