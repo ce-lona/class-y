@@ -160,7 +160,8 @@ test("Personen-Panel: Zugangslink erneut senden & gmail/googlemail-Fallback", as
   const initialCount = await mailCountFor(googlemail);
   expect(initialCount).toBeGreaterThanOrEqual(1);
 
-  // Im Personen-Panel den Zugangslink erneut senden.
+  // Im Personen-Panel (Personal) den Zugangslink erneut senden.
+  await page.goto("/team");
   const row = await findTeamRow(page, googlemail);
   await expect(row).toBeVisible();
   await row.click();
