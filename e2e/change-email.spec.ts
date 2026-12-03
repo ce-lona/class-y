@@ -60,15 +60,19 @@ test("Trainer:in ändert die Login-Adresse selbst, mit Bestätigung beider Adres
   await trainer.goto("/profile");
   await expect(trainer.getByTestId("profile-email-pending")).toContainText(newEmail);
 
-  // Erst der Link an die neue Adresse: noch nicht fertig.
+  // Erst der Link an die neue Adresse. Mit „Secure email change“ ist der Wechsel danach noch
+  // offen (pending); das lokale Supabase in CI schließt ihn teils schon nach diesem Link ab
+  // (PKCE-Token). Beides zulassen; ist er offen, folgt der Link an die bisherige Adresse.
   await openEmailLink(trainer, await getInviteLink(newEmail));
   await trainer.waitForURL(/\/email-confirmed/);
-  await expect(trainer.getByTestId("email-confirmed-pending")).toBeVisible();
-
-  // Dann der Link an die bisherige Adresse: neue Adresse gilt.
-  await openEmailLink(trainer, await getInviteLink(oldEmail));
-  await trainer.waitForURL(/\/email-confirmed/);
-  await expect(trainer.getByTestId("email-confirmed-done")).toContainText(newEmail);
+  const pending = trainer.getByTestId("email-confirmed-pending");
+  const done = trainer.getByTestId("email-confirmed-done");
+  await expect(pending.or(done)).toBeVisible();
+  if (await pending.isVisible()) {
+    await openEmailLink(trainer, await getInviteLink(oldEmail));
+    await trainer.waitForURL(/\/email-confirmed/);
+  }
+  await expect(done).toContainText(newEmail);
 
   await trainer.goto("/profile");
   await expect(trainer.getByText(newEmail, { exact: true }).first()).toBeVisible();

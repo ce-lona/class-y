@@ -12,6 +12,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: "html",
+  // In CI läuft `next dev`: Die erste Navigation auf eine Route kompiliert sie erst (bis ~5 s),
+  // dann reichen die 5 s Standard-Timeout für expect nicht (z. B. Studio-Detailseite).
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: {
     baseURL,
     video: "retain-on-failure",
