@@ -33,7 +33,7 @@ test("Studio-Admin-Shell: Studio anlegen und Detailseite prüfen", async ({ page
   const priceDialog = page.getByTestId("studio-price-confirm");
   await expect(priceDialog).toBeVisible();
   await expect(priceDialog).toContainText(cancelledStudio);
-  await priceDialog.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await priceDialog.getByRole("button", { name: "Abbrechen", exact: true }).last().click();
   await expect(priceDialog).toHaveCount(0);
   await drawer.getByRole("button", { name: "Abbrechen", exact: true }).click();
   await expect(page.getByRole("link", { name: cancelledStudio })).toHaveCount(0);
