@@ -16,22 +16,37 @@ const WEEKDAYS_DE: Record<number, string> = {
   7: "Sonntag",
 };
 
+// Uhrzeitunabhängig: Browser und Datumsangaben laufen in Europe/Berlin wie die Datenbank
+// („gegeben“ ab Kursbeginn Ortszeit). Sonst liegen zwischen 23 und 24 Uhr UTC Browser-Datum und
+// Datenbank-Datum auseinander.
+test.use({ timezoneId: "Europe/Berlin" });
+
+function berlinToday(): { iso: string; weekday: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+  }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  return { iso: `${get("year")}-${get("month")}-${get("day")}`, weekday: weekdays.indexOf(get("weekday")) + 1 };
+}
+
 function todayWeekdayDE(): string {
-  const jsDay = new Date().getDay();
-  return WEEKDAYS_DE[jsDay === 0 ? 7 : jsDay];
+  return WEEKDAYS_DE[berlinToday().weekday];
 }
 
 function todayISO(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return berlinToday().iso;
 }
 
 test("Trainer-Kurserfassung: Zeitleiste, Kurs bestätigen, Ad-hoc-Vertretung eintragen und entfernen", async ({
   page,
 }) => {
+  // Langer Ablauf über viele Seiten; im Dev-Server der CI kompiliert jede Seite beim ersten Aufruf.
+  test.setTimeout(180_000);
   await loginAsPlatformAdmin(page);
   await ensureAdminHasCompany(page);
 
