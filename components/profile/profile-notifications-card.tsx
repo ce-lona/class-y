@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCircle2 } from "lucide-react";
 import { SectionHeading, Switch } from "@/components/profile/profile-parts";
+import { Modal } from "@/components/billing/billing-ui";
+import { Button } from "@/components/ui/button";
 import { useActingProfile, useUpdateMyMailPreferences } from "@/hooks/useProfile";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { MailPreferences } from "@/lib/profiles";
@@ -39,7 +41,7 @@ function OptionRow({
         <span className="min-w-0 flex-1 text-sm font-semibold">{label}</span>
         <Switch checked={checked} label={label} disabled={disabled} title={title} onChange={onChange} />
       </div>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground" title={hint}>
+      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground" title={hint}>
         {hint}
       </p>
     </div>
@@ -59,6 +61,8 @@ export function ProfileNotificationsCard({ userEmail, showPush }: { userEmail: s
   const [saved, setSaved] = useState(false);
   // Sofort anzeigen, was angeklickt wurde; bei einem Fehler zurück auf den gespeicherten Stand.
   const [pending, setPending] = useState<MailPreferences | null>(null);
+  // Beleg-Mails ausschalten fragt nach: die Prüffrist läuft auch ohne Mail.
+  const [confirmReadyOff, setConfirmReadyOff] = useState(false);
 
   const [pushSupported] = useState(() => isPushSupported());
   const [deviceOn, setDeviceOn] = useState<boolean | null>(null);
@@ -81,6 +85,11 @@ export function ProfileNotificationsCard({ userEmail, showPush }: { userEmail: s
   };
 
   function toggleMail(key: keyof MailPreferences, value: boolean) {
+    if (key === "mail_document_ready" && !value && !confirmReadyOff) {
+      setConfirmReadyOff(true);
+      return;
+    }
+    setConfirmReadyOff(false);
     const next = { ...current, [key]: value };
     setSaved(false);
     setPending(next);
@@ -143,7 +152,7 @@ export function ProfileNotificationsCard({ userEmail, showPush }: { userEmail: s
           <OptionRow
             key={m.key}
             label={m.label}
-            hint={m.hint}
+            hint={m.key === "mail_document_ready" && !current[m.key] ? P.mailDocumentReadyOffHint : m.hint}
             checked={current[m.key]}
             disabled={update.isPending}
             onChange={(next) => toggleMail(m.key, next)}
@@ -163,6 +172,17 @@ export function ProfileNotificationsCard({ userEmail, showPush }: { userEmail: s
       </div>
       {update.isError && <p className="mt-2 text-sm text-destructive">{t.common.error}</p>}
       {pushError && <p className="mt-2 text-sm text-destructive">{pushError}</p>}
+      {confirmReadyOff && (
+        <Modal title={P.mailDocumentReadyOffTitle} onClose={() => setConfirmReadyOff(false)}>
+          <p className="mb-4 text-sm text-muted-foreground">{P.mailDocumentReadyOffText}</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirmReadyOff(false)}>
+              {P.mailDocumentReadyOffCancel}
+            </Button>
+            <Button onClick={() => toggleMail("mail_document_ready", false)}>{P.mailDocumentReadyOffConfirm}</Button>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

@@ -54,6 +54,12 @@ export const profileCardsDe = {
   mailsTo: "Mails an {email}",
   mailDocumentReady: "Neue Gutschrift oder neuer Nachweis",
   mailDocumentReadyHint: "Sobald ein Beleg für dich ausgestellt ist.",
+  mailDocumentReadyOffHint: "Aus: Du erfährst von neuen Gutschriften nur in class-y. Die Prüffrist läuft trotzdem ab Ausstellung.",
+  mailDocumentReadyOffTitle: "Gutschrift-Mails ausschalten?",
+  mailDocumentReadyOffText:
+    "Du erfährst dann nur in class-y von neuen Gutschriften und Nachweisen. Die Prüffrist läuft trotzdem ab Ausstellung. Schaust du nicht rein, wird die Gutschrift nach Ablauf ausgezahlt.",
+  mailDocumentReadyOffConfirm: "Ausschalten",
+  mailDocumentReadyOffCancel: "Abbrechen",
   mailReviewReminder: "Erinnerung am letzten Prüftag",
   mailReviewReminderHint: "Wenn eine Gutschrift oder ein Nachweis heute noch offen ist.",
   mailCorrection: "Korrekturwünsche und Kommentare",

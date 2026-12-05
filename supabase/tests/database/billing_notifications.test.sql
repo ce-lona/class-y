@@ -27,7 +27,8 @@ insert into studio_coordinators (user_id, studio_id) values
 insert into course_types (id, company_id, name, default_duration_min)
 values ('00000000-0000-0000-0000-00000000c393', '00000000-0000-0000-0000-00000000c090', 'Yoga', 60);
 
--- Mails für Nachweise zunächst aus.
+-- Der Firmen-Schalter notify_document_ready wirkt seit 20261206121000 nicht mehr: er bleibt hier
+-- die ganze Zeit aus, entscheidend ist nur das Profil.
 insert into company_billing_settings (company_id, employee_statements, notify_document_ready)
 values ('00000000-0000-0000-0000-00000000c090', true, false);
 
@@ -74,7 +75,10 @@ values
   ('00000000-0000-0000-0000-00000000c292', '00000000-0000-0000-0000-00000000c393', pg_temp.m() + 2, '10:00', '11:00', '00000000-0000-0000-0000-0000000007b2', 'completed'),
   ('00000000-0000-0000-0000-00000000c191', '00000000-0000-0000-0000-00000000c393', pg_temp.m() + 3, '10:00', '11:00', '00000000-0000-0000-0000-0000000007b3', 'completed');
 
--- ── Ausgeschaltet: keine Mail bei neuen Belegen ────────────────
+-- ── Im Profil ausgeschaltet: keine Mail bei neuen Belegen ──────
+update profiles set mail_document_ready = false
+where id in ('00000000-0000-0000-0000-0000000007b1', '00000000-0000-0000-0000-0000000007b2',
+             '00000000-0000-0000-0000-0000000007b3');
 select pg_temp.login('00000000-0000-0000-0000-0000000007a1');
 select is(
   issue_billing_documents('00000000-0000-0000-0000-00000000c090', pg_temp.m(), null),
@@ -83,11 +87,12 @@ select is(
 );
 reset role;
 select is((select count(*) from billing_notifications), 0::bigint,
-  'Ausgeschaltet: keine Benachrichtigung bei neuen Belegen');
+  'Im Profil ausgeschaltet: keine Benachrichtigung bei neuen Belegen');
 
--- ── Eingeschaltet: Mail an die Trainer:in ──────────────────────
-update company_billing_settings set notify_document_ready = true
-where company_id = '00000000-0000-0000-0000-00000000c090';
+-- ── Im Profil an (Standard): Mail an die Trainer:in, auch wenn der Firmen-Schalter aus ist ──
+update profiles set mail_document_ready = true
+where id in ('00000000-0000-0000-0000-0000000007b1', '00000000-0000-0000-0000-0000000007b2',
+             '00000000-0000-0000-0000-0000000007b3');
 insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
 values
   ('00000000-0000-0000-0000-00000000c191', '00000000-0000-0000-0000-00000000c393', pg_temp.m() + 8, '10:00', '11:00', '00000000-0000-0000-0000-0000000007b1', 'completed'),
@@ -110,7 +115,7 @@ select is(
    join auth.users u on u.id = n.recipient_id
    where n.kind = 'document_ready'),
   'statement:marco@notify.test, credit_note:sabine@notify.test',
-  'Je eine Mail für neue Gutschrift und neuen Nachweis, keine für die Stornogutschrift'
+  'Je eine Mail für neue Gutschrift und neuen Nachweis (Firmen-Schalter aus), keine für die Stornogutschrift'
 );
 
 -- ── Korrekturwunsch → Admins + Koordinator:in des Studios ──────

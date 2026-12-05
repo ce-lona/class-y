@@ -76,13 +76,15 @@ const LS = t.listSchema.billing;
 const L = t.billingColumns.late;
 const CR = t.corrections.review;
 
-export type DocStatus = "open" | "correction_requested" | "approved" | "paid" | "cancelled";
+/** released = nach Ablauf der Prüffrist zur Zahlung freigegeben (auto_approved). */
+export type DocStatus = "open" | "correction_requested" | "released" | "approved" | "paid" | "cancelled";
 /** Reihenfolge der Liste und der Filter-Pills. */
-const DOC_STATUSES: DocStatus[] = ["open", "correction_requested", "approved", "paid", "cancelled"];
+const DOC_STATUSES: DocStatus[] = ["open", "correction_requested", "released", "approved", "paid", "cancelled"];
 /** In Prüfung=grau, Korrekturwunsch=sand, Freigegeben=salbei, Bezahlt=petrol, Storniert=koralle. */
 const DOC_STATUS_COLOR: Record<DocStatus, TagColor> = {
   open: "gray",
   correction_requested: "sand",
+  released: "sage",
   approved: "sage",
   paid: "petrol",
   cancelled: "coral",
@@ -96,8 +98,9 @@ export function docStatusValue(d: BillingDocumentListItem): DocStatus {
       return "open";
     case "correction_requested":
       return "correction_requested";
-    case "approved":
     case "auto_approved":
+      return "released";
+    case "approved":
     case "issued":
       return "approved";
     default:
@@ -894,7 +897,7 @@ export function BillingFreelancerBoard({
         <BlockEmpty>{KT.createdEmpty}</BlockEmpty>
       ) : (
         <>
-          <div className="hidden grid-cols-[30px_minmax(0,1fr)_132px_88px_104px] items-center gap-2 border-b border-border px-3.5 py-2 text-[11px] font-semibold text-muted-foreground sm:grid">
+          <div className="hidden grid-cols-[30px_minmax(0,1fr)_168px_88px_104px] items-center gap-2 border-b border-border px-3.5 py-2 text-[11px] font-semibold text-muted-foreground sm:grid">
             <span />
             <span>{K.headPerson}</span>
             <span>{LS.colStatus}</span>
@@ -924,7 +927,7 @@ export function BillingFreelancerBoard({
                 <div
                   key={d.id}
                   className={cn(
-                    "grid grid-cols-[30px_minmax(0,1fr)_auto_auto] items-center gap-2 border-t border-border px-3.5 py-2 text-[13px] first:border-t-0 sm:grid-cols-[30px_minmax(0,1fr)_132px_88px_104px]",
+                    "grid grid-cols-[30px_minmax(0,1fr)_auto_auto] items-center gap-2 border-t border-border px-3.5 py-2 text-[13px] first:border-t-0 sm:grid-cols-[30px_minmax(0,1fr)_168px_88px_104px]",
                     status === "cancelled" && "opacity-60",
                   )}
                   data-testid="billing-document-row"
@@ -1164,9 +1167,7 @@ export function BillingFreelancerBoard({
             const isNew = confirming === "new";
             const days = settings?.review_days ?? 0;
             const period = days === 1 ? K.confirmDaysOne : fill(K.confirmDays, { days });
-            const mailText = fill(settings?.notify_document_ready === false ? KT.confirmMailOff : KT.confirmMailOn, {
-              period,
-            });
+            const mailText = fill(KT.confirmMail, { period });
             const sum = confirmList.reduce((acc, r) => acc + Number(r.gross), 0);
             return (
               <>
@@ -1233,7 +1234,7 @@ export function BillingFreelancerBoard({
       {approving && (
         <Modal title={KT.approveTitle} onClose={() => setApproving(null)}>
           <p className="text-sm text-muted-foreground">
-            {fill(approving.review_due ? K.approveText : K.approveTextNoDate, {
+            {fill(approving.review_due ? KT.approveText : KT.approveTextNoDate, {
               name: approving.trainer_name ?? "",
               date: approving.review_due ? formatDateDE(approving.review_due) : "",
             })}

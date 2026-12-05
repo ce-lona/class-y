@@ -299,8 +299,8 @@ update company_billing_settings set review_days = 7 where company_id = '00000000
 reset role;
 select is(
   (select review_days from company_billing_settings where company_id = '00000000-0000-0000-0000-00000000b090'),
-  3::smallint,
-  'Koordinator:in kann die Abrechnungs-Einstellungen nicht ändern'
+  10::smallint,
+  'Koordinator:in kann die Abrechnungs-Einstellungen nicht ändern (Standard 10 Tage)'
 );
 
 select * from finish();

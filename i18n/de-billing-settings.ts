@@ -16,7 +16,10 @@ export const billingSettingsDe = {
   runDayTitle: "Stichtag",
   runDayDesc: "Tag im Folgemonat",
   reviewTitle: "Prüffrist",
-  reviewDesc: "Danach ohne Rückmeldung freigegeben",
+  reviewDesc: "Danach in die Auszahlung, Korrekturen bleiben möglich",
+  reviewDialogTitle: "Prüffrist von {from} auf {to} Tage ändern?",
+  reviewDialogText: "Gilt für Gutschriften, die ab heute ausgestellt werden. Bereits ausgestellte behalten ihre Frist.",
+  reviewDialogConfirm: "Ändern",
   payTitle: "Zahlungsziel",
   payDesc: "nach Ausstellung",
   days: "Tage",
@@ -41,14 +44,12 @@ export const billingSettingsDe = {
 
   // E-Mails
   sectionMails: "E-Mails",
-  readyMailTitle: "Neue Belege an Trainer:innen",
-  readyMailDesc: "Mail, sobald eine Gutschrift oder ein Nachweis erstellt ist",
   reminderMailTitle: "Erinnerung am letzten Prüftag",
   reminderMailDesc: "Mail an Trainer:innen, die noch nicht geprüft haben",
   correctionTitle: "Korrekturwünsche und Kommentare",
   mailTo: "Mail an",
   mailCoordinators: "Koordinator:innen des Studios",
-  mailsNote: "Trainer:innen können Mails zu neuen Belegen und Erinnerungen zusätzlich in ihrem Profil abschalten.",
+  mailsNote: "Trainer:innen stellen Mails zu neuen Belegen und die Erinnerung in ihrem Profil ein.",
 
   // Zusätzliche Zeilen
   sectionExtras: "Zusätzliche Zeilen",
@@ -139,9 +140,9 @@ export const billingSettingsDe = {
   // Nummernkreise & Ausstellungsdatum
   issueDateTitle: "Ausstellungsdatum",
   issueDateDesc: "Gilt auch für Stornos und Korrekturen. {month}-Belege: {date}",
-  issueDateLast: "Letzter des Monats",
-  issueDateFirst: "1. des Folgemonats",
-  issueDateCreated: "Tag der Erstellung",
+  issueDateLast: "Monatsletzter",
+  issueDateFirst: "1. Folgemonat",
+  issueDateCreated: "Erstellung",
   issueDateCreatedExample: "Tag der Erstellung",
   numbersSection: "Nummernkreise",
   numbersIntro: "Feste Zeichen plus Platzhalter. Ein Klick fügt ihn ins aktive Feld ein:",

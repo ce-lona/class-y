@@ -24,12 +24,24 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
   await credit.locator("#billing-run-day").press("Enter");
   await expect(credit.getByLabel("Gespeichert")).toBeVisible();
 
-  // Prüffrist außerhalb 1–14 wird abgelehnt.
-  await credit.locator("#billing-review-days").fill("30");
-  await credit.locator("#billing-review-days").press("Enter");
-  await expect(credit.getByText("Bitte eine ganze Zahl von 1 bis 14 eingeben.")).toBeVisible();
-  await credit.locator("#billing-review-days").fill("4");
-  await credit.locator("#billing-review-days").press("Enter");
+  // Prüffrist außerhalb 7–30 wird abgelehnt; eine Änderung fragt nach (Abbrechen setzt das Feld zurück).
+  const reviewDays = credit.locator("#billing-review-days");
+  await reviewDays.fill("5");
+  await reviewDays.press("Enter");
+  await expect(credit.getByText("Bitte eine ganze Zahl von 7 bis 30 eingeben.")).toBeVisible();
+  const before = await page.getByTestId("billing-credit").locator("#billing-review-days").inputValue();
+  const target = before === "14" ? "12" : "14";
+  await page.getByTestId("billing-credit").locator("#billing-review-days").fill(target);
+  await page.getByTestId("billing-credit").locator("#billing-review-days").press("Enter");
+  const reviewDialog = page.getByRole("dialog", { name: /^Prüffrist von \d+ auf \d+ Tage ändern\?$/ });
+  await expect(reviewDialog).toContainText("Bereits ausgestellte behalten ihre Frist.");
+  await reviewDialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByTestId("billing-credit").locator("#billing-review-days")).toHaveValue(before);
+  await page.getByTestId("billing-credit").locator("#billing-review-days").fill("14");
+  await page.getByTestId("billing-credit").locator("#billing-review-days").press("Enter");
+  if (before !== "14") {
+    await page.getByRole("dialog", { name: /^Prüffrist von/ }).getByRole("button", { name: "Ändern" }).click();
+  }
 
   // Tätigkeitsnachweis: Rückfrage mit Preis beim Ein- und Ausschalten; Abbrechen lässt Zustand unverändert.
   const statements = credit.getByRole("switch", { name: "Tätigkeitsnachweis für Angestellte" });
@@ -63,14 +75,14 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
 
   await page.reload();
   await expect(page.getByTestId("billing-credit").locator("#billing-run-day")).toHaveValue("5");
-  await expect(page.getByTestId("billing-credit").locator("#billing-review-days")).toHaveValue("4");
+  await expect(page.getByTestId("billing-credit").locator("#billing-review-days")).toHaveValue("14");
 
-  // Ausstellungsdatum: Pills, danach zurück auf den Standard „1. des Folgemonats“.
+  // Ausstellungsdatum: Pills, danach zurück auf den Standard „1. Folgemonat“.
   const issueDate = page.getByTestId("billing-issue-date");
-  await issueDate.getByRole("radio", { name: "Letzter des Monats" }).click();
-  await expect(issueDate.getByRole("radio", { name: "Letzter des Monats" })).toHaveAttribute("aria-checked", "true");
-  await issueDate.getByRole("radio", { name: "1. des Folgemonats" }).click();
-  await expect(issueDate.getByRole("radio", { name: "1. des Folgemonats" })).toHaveAttribute("aria-checked", "true");
+  await issueDate.getByRole("radio", { name: "Monatsletzter" }).click();
+  await expect(issueDate.getByRole("radio", { name: "Monatsletzter" })).toHaveAttribute("aria-checked", "true");
+  await issueDate.getByRole("radio", { name: "1. Folgemonat" }).click();
+  await expect(issueDate.getByRole("radio", { name: "1. Folgemonat" })).toHaveAttribute("aria-checked", "true");
 
   // Nummernkreise: Beispiel unter dem Feld, Fehler bei ungültiger Vorlage, Verwerfen.
   const numbers = page.getByTestId("billing-numbers-editor");
@@ -83,12 +95,14 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
   await numbers.getByRole("button", { name: "Verwerfen" }).click();
   await expect(creditTpl).toHaveValue(original);
 
-  // Für andere Tests wieder auf den Standard: manuell, 3 Tage Prüffrist.
+  // Für andere Tests wieder auf den Standard: manuell, 10 Tage Prüffrist.
   const credit2 = page.getByTestId("billing-credit");
   await credit2.getByRole("switch", { name: "Automatisch erstellen" }).click();
   await expect(credit2.getByRole("switch", { name: "Automatisch erstellen" })).toHaveAttribute("aria-checked", "false");
-  await credit2.locator("#billing-review-days").fill("3");
+  await credit2.locator("#billing-review-days").fill("10");
   await credit2.locator("#billing-review-days").press("Enter");
+  await page.getByRole("dialog", { name: "Prüffrist von 14 auf 10 Tage ändern?" }).getByRole("button", { name: "Ändern" }).click();
+  await expect(credit2.locator("#billing-review-days")).toHaveValue("10");
 
   // Provision: eigenes Zeitfenster anlegen, bearbeiten, löschen.
   const provision = page.getByTestId("billing-provision");

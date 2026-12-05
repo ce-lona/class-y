@@ -1856,7 +1856,7 @@ export const en: Messages = {
       open: "Open until {date}",
       openShort: "Open",
       approved: "Approved",
-      auto_approved: "Approved automatically",
+      auto_approved: "Released for payment",
       correction_requested: "Correction requested",
       cancelled: "Cancelled",
       issued: "Issued",
@@ -1883,8 +1883,10 @@ export const en: Messages = {
     coursesShort: "{count} classes",
     breakdownToggle: "How the amount is made up",
     downloadPdfLong: "Download PDF",
-    reviewHint: "Without a response by {date}, the credit note is considered approved.",
-    reviewHintStatement: "Without a response by {date}, the activity record is considered approved.",
+    reviewHint:
+      "You can request corrections until {date}. After that, the credit note is paid out. You can still report mistakes later.",
+    reviewHintStatement:
+      "You can report corrections until {date}. After that, the activity record goes to payroll. Missing courses can still be added to the next record later.",
     correctionHintStatement:
       "Briefly describe what is wrong. Your studio checks the classes and then issues a new version of the activity record.",
     replaces: "replaces {number}",
@@ -1915,7 +1917,7 @@ export const en: Messages = {
     modeScheduledOption: "Manually + automatically on the cut-off day",
     runDayLabel: "Cut-off day (day in the following month)",
     reviewDaysLabel: "Review period for trainers (days)",
-    reviewDaysHint: "After that, a credit note without a response is considered approved.",
+    reviewDaysHint: "Then goes to payout, corrections stay possible.",
     statementsLabel: "Activity record for employees",
     statementsHint: "For permanent employees and minijobs. Not a payslip, but the list of classes for payroll.",
     paymentDaysLabel: "Payment term (days after issue)",
@@ -2198,8 +2200,8 @@ export const en: Messages = {
     },
     payment: {
       subtitle: "Bulk transfer for one month's credit notes.",
-      bannerInReview: "{count} credit notes are still in the review period (until {date} at the latest). Until then, the file only contains those already approved. After that, the rest are approved automatically.",
-      bannerReady: "All approved and automatically approved credit notes are included.",
+      bannerInReview: "{count} credit notes are still in the review period (until {date} at the latest). Until then, the file only contains those already approved. After that, the rest are released for payment.",
+      bannerReady: "All approved credit notes and those released for payment are included.",
       transfers: "{count} transfers",
       transfersOne: "1 transfer",
       total: "{amount} total",

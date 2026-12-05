@@ -12,7 +12,6 @@ import {
   FileText,
   Hourglass,
   Layers,
-  Mail,
   MessageSquare,
   Pencil,
   Repeat,
@@ -52,6 +51,7 @@ import type { ManagedCompany } from "@/lib/companyAdmins";
 import type { BillingSettings, BillingSettingsInput } from "@/lib/creditNotes";
 import { issueDateFor } from "@/lib/numberTemplates";
 import { NumberTemplatesCard } from "@/components/settings/number-templates-card";
+import { REVIEW_DAYS_MAX, REVIEW_DAYS_MIN } from "@/constants/billing";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import { useEffectiveCompanyPrices } from "@/hooks/usePlatformInvoices";
 import type { TeamMember } from "@/lib/team";
@@ -380,22 +380,30 @@ export function BillingSettingsSection({ company }: { company: ManagedCompany })
           isAdmin && "lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]",
         )}
       >
-        <CreditColumn
-          company={company}
-          settings={settings}
-          canEdit={canEdit}
-          isAdmin={isAdmin}
-          showCoordination={rules ? rules.coordination_enabled && rules.coordination_document === "own" : true}
-        />
-        {isAdmin && rules && <ExtrasColumn companyId={company.id} rules={rules} />}
-        {isAdmin && rules && <ProvisionColumn companyId={company.id} rules={rules} />}
+        <CreditColumn company={company} settings={settings} canEdit={canEdit} />
+        {isAdmin && rules && (
+          <div className="flex min-w-0 flex-col gap-4">
+            <ExtrasColumn companyId={company.id} rules={rules} />
+            <ProvisionColumn companyId={company.id} rules={rules} />
+          </div>
+        )}
+        <div className="flex min-w-0 flex-col gap-4">
+          <NumberTemplatesCard
+            companyId={company.id}
+            settings={settings}
+            settingsInput={settingsInput}
+            canEdit={canEdit}
+            showCoordination={rules ? rules.coordination_enabled && rules.coordination_document === "own" : true}
+          />
+          {isAdmin && <MailsCard company={company} settings={settings} canEdit={canEdit} />}
+        </div>
       </div>
     </div>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────
-// Spalte 1: Gutschriften und E-Mails
+// Spalte 1: Gutschriften · Spalte 3: Nummernkreise und E-Mails
 // ─────────────────────────────────────────────────────────────────
 
 function settingsInput(s: BillingSettings): BillingSettingsInput {
@@ -425,19 +433,22 @@ function CreditColumn({
   company,
   settings,
   canEdit,
-  isAdmin,
-  showCoordination,
 }: {
   company: ManagedCompany;
   settings: BillingSettings;
   canEdit: boolean;
-  isAdmin: boolean;
-  showCoordination: boolean;
 }) {
+  const isAdmin = company.role === "company_admin";
   const save = useSaveBillingSettings(company.id);
-  const { data: team } = useCompanyTeam(company.id, isAdmin);
   const feedback = useTransientSaveState();
   const [statementsDialog, setStatementsDialog] = useState<"on" | "off" | null>(null);
+  const [reviewDialog, setReviewDialog] = useState<number | null>(null);
+  // Abbrechen setzt das Feld auf den gespeicherten Wert zurück.
+  const [reviewInputKey, setReviewInputKey] = useState(0);
+  function cancelReviewDialog() {
+    setReviewDialog(null);
+    setReviewInputKey((k) => k + 1);
+  }
 
   async function patch(p: Partial<BillingSettingsInput>) {
     if (!canEdit) return;
@@ -456,6 +467,10 @@ function CreditColumn({
       feedback.markError(fill(T.numberInvalid, { min, max }));
       return;
     }
+    if (key === "review_days") {
+      if (n !== settings.review_days) setReviewDialog(n);
+      return;
+    }
     void patch({ [key]: n });
   }
 
@@ -464,25 +479,9 @@ function CreditColumn({
   lastMonth.setMonth(lastMonth.getMonth() - 1);
   const issueExampleMonth = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, "0")}`;
   const issueExampleMonthLabel = lastMonth.toLocaleDateString(intlLocale(), { month: "long" });
-  const admins = (team ?? []).filter((m) => m.role === "company_admin");
-  const selectedAdmins = settings.correction_admin_ids;
-  const isSelected = (id: string) => selectedAdmins == null || selectedAdmins.includes(id);
   const prices = useEffectiveCompanyPrices(company.id, isAdmin);
   const price = prices.freelancer;
   const basePrice = prices.employee;
-
-  function toggleAdmin(id: string) {
-    const current = selectedAdmins ?? admins.map((a) => a.user_id);
-    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
-    const all = admins.every((a) => next.includes(a.user_id));
-    void patch({ correction_admin_ids: all ? null : next });
-  }
-
-  const chip = (on: boolean) =>
-    cn(
-      "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs disabled:cursor-default",
-      on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
-    );
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -525,11 +524,12 @@ function CreditColumn({
             desc={T.reviewDesc}
             control={
               <UnitInput
+                key={reviewInputKey}
                 id="billing-review-days"
                 value={String(settings.review_days)}
                 suffix={T.days}
                 disabled={!canEdit}
-                onCommit={(v) => commitNumber("review_days", v, 1, 14)}
+                onCommit={(v) => commitNumber("review_days", v, REVIEW_DAYS_MIN, REVIEW_DAYS_MAX)}
               />
             }
           />
@@ -562,7 +562,7 @@ function CreditColumn({
               role="radiogroup"
               aria-label={T.issueDateTitle}
               data-testid="billing-issue-date"
-              className="inline-flex flex-wrap gap-0.5 rounded-[9px] border border-border bg-muted p-[2px]"
+              className="inline-flex gap-0.5 rounded-[9px] border border-border bg-muted p-[2px]"
             >
               {(["last", "first", "created"] as const).map((v) => (
                 <button
@@ -575,7 +575,7 @@ function CreditColumn({
                     if (settings.issue_date_mode !== v) void patch({ issue_date_mode: v });
                   }}
                   className={cn(
-                    "cursor-pointer rounded-[7px] px-2.5 py-0.5 text-xs font-semibold disabled:cursor-default",
+                    "cursor-pointer whitespace-nowrap rounded-[7px] px-2 py-0.5 text-xs font-semibold disabled:cursor-default",
                     settings.issue_date_mode === v
                       ? "bg-card text-foreground shadow-sm ring-1 ring-border"
                       : "text-muted-foreground",
@@ -611,94 +611,6 @@ function CreditColumn({
         </div>
       </section>
 
-      <NumberTemplatesCard
-        companyId={company.id}
-        settings={settings}
-        settingsInput={settingsInput}
-        canEdit={canEdit}
-        showCoordination={showCoordination}
-      />
-
-      {isAdmin && (
-        <section data-testid="billing-mails">
-          <SectionLabel>{T.sectionMails}</SectionLabel>
-          <div className="rounded-xl border border-border bg-card">
-            <Row
-              icon={Mail}
-              title={T.readyMailTitle}
-              desc={T.readyMailDesc}
-              control={
-                <Toggle
-                  checked={settings.notify_document_ready}
-                  label={T.readyMailTitle}
-                  disabled={!canEdit || save.isPending}
-                  testId="billing-ready-mail-toggle"
-                  onChange={(next) => void patch({ notify_document_ready: next })}
-                />
-              }
-            />
-            <Row
-              icon={Hourglass}
-              title={T.reminderMailTitle}
-              desc={T.reminderMailDesc}
-              control={
-                <Toggle
-                  checked={settings.notify_review_reminder}
-                  label={T.reminderMailTitle}
-                  disabled={!canEdit || save.isPending}
-                  testId="billing-reminder-mail-toggle"
-                  onChange={(next) => void patch({ notify_review_reminder: next })}
-                />
-              }
-            />
-            <Row
-              icon={MessageSquare}
-              title={T.correctionTitle}
-              control={
-                <Toggle
-                  checked={settings.notify_correction_request}
-                  label={T.correctionTitle}
-                  disabled={!canEdit || save.isPending}
-                  testId="billing-correction-toggle"
-                  onChange={(next) => void patch({ notify_correction_request: next })}
-                />
-              }
-            >
-              <div
-                className={cn(
-                  "flex flex-wrap items-center gap-1.5",
-                  !settings.notify_correction_request && "opacity-55",
-                )}
-              >
-                <span className="mr-0.5 text-xs text-muted-foreground">{T.mailTo}</span>
-                {admins.map((a) => (
-                  <button
-                    key={a.user_id}
-                    type="button"
-                    aria-pressed={isSelected(a.user_id)}
-                    disabled={!canEdit || save.isPending}
-                    onClick={() => toggleAdmin(a.user_id)}
-                    className={chip(isSelected(a.user_id))}
-                  >
-                    {a.full_name || a.email}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-pressed={settings.correction_coordinators}
-                  disabled={!canEdit || save.isPending}
-                  onClick={() => void patch({ correction_coordinators: !settings.correction_coordinators })}
-                  className={chip(settings.correction_coordinators)}
-                >
-                  {T.mailCoordinators}
-                </button>
-              </div>
-            </Row>
-          </div>
-          <p className="mt-1.5 px-0.5 text-xs text-muted-foreground">{T.mailsNote}</p>
-        </section>
-      )}
-
       {statementsDialog && (
         <Modal
           title={statementsDialog === "on" ? T.statementsDialogTitle : T.statementsOffDialogTitle}
@@ -728,7 +640,139 @@ function CreditColumn({
           </div>
         </Modal>
       )}
+
+      {reviewDialog != null && (
+        <Modal
+          title={fill(T.reviewDialogTitle, { from: settings.review_days, to: reviewDialog })}
+          onClose={cancelReviewDialog}
+        >
+          <p className="mb-4 text-sm text-muted-foreground">{T.reviewDialogText}</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={cancelReviewDialog}>
+              {T.cancel}
+            </Button>
+            <Button
+              data-testid="billing-review-days-confirm"
+              onClick={() => {
+                const days = reviewDialog;
+                setReviewDialog(null);
+                void patch({ review_days: days });
+              }}
+            >
+              {T.reviewDialogConfirm}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </div>
+  );
+}
+
+/** E-Mails: Erinnerung am letzten Prüftag und Korrekturwünsche. Mails zu neuen Belegen stellt jede Person im Profil ein. */
+function MailsCard({
+  company,
+  settings,
+  canEdit,
+}: {
+  company: ManagedCompany;
+  settings: BillingSettings;
+  canEdit: boolean;
+}) {
+  const save = useSaveBillingSettings(company.id);
+  const { data: team } = useCompanyTeam(company.id, true);
+  const feedback = useTransientSaveState();
+  const admins = (team ?? []).filter((m) => m.role === "company_admin");
+  const selectedAdmins = settings.correction_admin_ids;
+  const isSelected = (id: string) => selectedAdmins == null || selectedAdmins.includes(id);
+
+  async function patch(p: Partial<BillingSettingsInput>) {
+    if (!canEdit) return;
+    feedback.markPending();
+    try {
+      await save.mutateAsync({ ...settingsInput(settings), ...p });
+      feedback.markSaved();
+    } catch (err) {
+      feedback.markError(errorText(err));
+    }
+  }
+
+  function toggleAdmin(id: string) {
+    const current = selectedAdmins ?? admins.map((a) => a.user_id);
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    const all = admins.every((a) => next.includes(a.user_id));
+    void patch({ correction_admin_ids: all ? null : next });
+  }
+
+  const chip = (on: boolean) =>
+    cn(
+      "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs disabled:cursor-default",
+      on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
+    );
+
+  return (
+      <section data-testid="billing-mails">
+        <SectionLabel extra={<SaveState state={feedback.state} />}>{T.sectionMails}</SectionLabel>
+        <div className="rounded-xl border border-border bg-card">
+          <Row
+            icon={Hourglass}
+            title={T.reminderMailTitle}
+            desc={T.reminderMailDesc}
+            control={
+              <Toggle
+                checked={settings.notify_review_reminder}
+                label={T.reminderMailTitle}
+                disabled={!canEdit || save.isPending}
+                testId="billing-reminder-mail-toggle"
+                onChange={(next) => void patch({ notify_review_reminder: next })}
+              />
+            }
+          />
+          <Row
+            icon={MessageSquare}
+            title={T.correctionTitle}
+            control={
+              <Toggle
+                checked={settings.notify_correction_request}
+                label={T.correctionTitle}
+                disabled={!canEdit || save.isPending}
+                testId="billing-correction-toggle"
+                onChange={(next) => void patch({ notify_correction_request: next })}
+              />
+            }
+          >
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-1.5",
+                !settings.notify_correction_request && "opacity-55",
+              )}
+            >
+              <span className="mr-0.5 text-xs text-muted-foreground">{T.mailTo}</span>
+              {admins.map((a) => (
+                <button
+                  key={a.user_id}
+                  type="button"
+                  aria-pressed={isSelected(a.user_id)}
+                  disabled={!canEdit || save.isPending}
+                  onClick={() => toggleAdmin(a.user_id)}
+                  className={chip(isSelected(a.user_id))}
+                >
+                  {a.full_name || a.email}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={settings.correction_coordinators}
+                disabled={!canEdit || save.isPending}
+                onClick={() => void patch({ correction_coordinators: !settings.correction_coordinators })}
+                className={chip(settings.correction_coordinators)}
+              >
+                {T.mailCoordinators}
+              </button>
+            </div>
+          </Row>
+        </div>
+        <p className="mt-1.5 px-0.5 text-xs text-muted-foreground">{T.mailsNote}</p>
+      </section>
   );
 }
 

@@ -47,7 +47,7 @@ values
 update profiles set full_name = 'Anna Alt' where id = '00000000-0000-0000-0000-0000000032b1';
 update profiles set full_name = 'Ben Neu' where id = '00000000-0000-0000-0000-0000000032b2';
 insert into company_billing_settings (company_id, employee_statements, review_days)
-values ('00000000-0000-0000-0000-00000000a0b0', true, 4);
+values ('00000000-0000-0000-0000-00000000a0b0', true, 7);
 
 -- Anna hat schon einen Nachweis (Version 1).
 insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)

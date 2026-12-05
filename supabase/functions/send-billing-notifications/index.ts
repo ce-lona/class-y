@@ -22,7 +22,8 @@ import {
 //   BILLING_NOTIFY_SECRET  gemeinsames Secret mit dem Vault-Secret billing_notify_secret
 //   APP_URL                Adresse der App für die Links in den Mails
 //   SUPPORT_SMTP_*         derselbe SMTP-Zugang wie für send-support-message
-// Abbestellen: Company-weit (Einstellungen → Abrechnung) und persönlich (Profil); beides prüft
+// Abbestellen: Beleg-Mails und Erinnerung persönlich im Profil (seit 20261206121000 kein Firmen-
+// Schalter mehr für Beleg-Mails), Erinnerung/Korrekturwünsche zusätzlich Company-weit; das prüft
 // schon die Datenbank beim Einreihen bzw. Abholen.
 // Ohne SMTP-Secrets bleiben die Mails in der Outbox liegen (höchstens 7 Tage).
 // Layout: ../_shared/mail-layout.ts (class-y-Logo, Logo der Firma, Petrol).
@@ -127,7 +128,12 @@ function courseFacts(n: PendingNotification) {
 function footer(n: PendingNotification): string[] {
   const company = oneLine(n.company_name);
   const address = oneLine(n.company_address, 160);
-  return [`Diese Nachricht wurde automatisch im Auftrag von ${company}${address ? `, ${address}` : ""} verschickt.`];
+  const lines = [`Diese Nachricht wurde automatisch im Auftrag von ${company}${address ? `, ${address}` : ""} verschickt.`];
+  // Beleg-Mails und Erinnerung lassen sich im Profil abschalten (Antworten auf Korrekturwünsche nicht).
+  if (n.kind === "document_ready" || n.kind === "review_reminder") {
+    lines.unshift("Diese Mail kannst du in deinem Profil unter Benachrichtigungen abschalten.");
+  }
+  return lines;
 }
 
 const trainerFooterLinks = [
@@ -146,9 +152,9 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
     footer: footer(n),
     footerLinks: trainerFooterLinks,
   };
-  const deadline = n.review_due
-    ? { strong: `Bitte prüfen bis ${formatDateLong(n.review_due)}.`, text: "" }
-    : null;
+  // Variante A: Nach der Prüffrist wird ausgezahlt, Schweigen gilt nicht als Zustimmung.
+  const deadline = (pronoun: "sie" | "ihn") =>
+    `Bitte prüfe ${pronoun} bis ${n.review_due ? formatDateLong(n.review_due) : ""}.`;
 
   if (n.kind === "document_ready" && n.document_kind === "statement") {
     const version = n.document_version > 1 ? ` (Version ${n.document_version})` : "";
@@ -165,7 +171,12 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
           `${company} hat deinen Tätigkeitsnachweis für ${month}${version} bereitgestellt. Schau ihn dir bitte an und melde dich, wenn etwas nicht stimmt.`,
         ],
         facts: { heading: "Dein Nachweis", rows: courseFacts(n) },
-        notice: deadline && { ...deadline, text: "Ohne Rückmeldung gilt er danach automatisch als freigegeben." },
+        notice: n.review_due
+          ? {
+              strong: deadline("ihn"),
+              text: "Danach geht er an die Lohnabrechnung. Fehlende Kurse kommen auch später noch auf den nächsten Nachweis.",
+            }
+          : null,
         buttons: [
           { label: "Nachweis prüfen", url: billingUrl },
           { label: "PDF ansehen", url: pdfUrl, primary: false },
@@ -191,7 +202,9 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
           `${company} hat dir die Gutschrift für deine Kurse im ${month} ausgestellt.${replaces} Schau sie dir bitte an und gib sie frei oder melde dich, wenn etwas nicht stimmt.`,
         ],
         facts: { heading: "Deine Gutschrift", rows },
-        notice: deadline && { ...deadline, text: "Ohne Rückmeldung gilt die Gutschrift danach automatisch als freigegeben." },
+        notice: n.review_due
+          ? { strong: deadline("sie"), text: "Danach wird sie ausgezahlt. Fehler kannst du auch später noch melden." }
+          : null,
         buttons: [
           { label: "Gutschrift prüfen", url: billingUrl },
           { label: "PDF ansehen", url: pdfUrl, primary: false },
@@ -215,7 +228,11 @@ export function buildMail(n: PendingNotification, companyLogoUrl: string | null)
         eyebrow: "Erinnerung",
         title: `${hello(n.recipient_name)}heute endet deine Prüffrist`,
         paragraphs: [
-          `Heute ist der letzte Tag, um ${what} von ${company} zu prüfen. Ohne Rückmeldung gilt ${isStatement ? "er" : "sie"} ab morgen als freigegeben.`,
+          `Heute ist der letzte Tag, um ${what} von ${company} zu prüfen. ${
+            isStatement
+              ? "Ab morgen geht er an die Lohnabrechnung. Fehlende Kurse kommen auch später noch auf den nächsten Nachweis."
+              : "Ab morgen wird sie ausgezahlt. Fehler kannst du auch später noch melden."
+          }`,
         ],
         facts: { heading: isStatement ? "Dein Nachweis" : "Deine Gutschrift", rows },
         notice: { strong: "Stimmt etwas nicht?", text: "Fordere bitte heute noch eine Korrektur an." },

@@ -1856,7 +1856,7 @@ export const de = {
       open: "Offen bis {date}",
       openShort: "Offen",
       approved: "Freigegeben",
-      auto_approved: "Automatisch freigegeben",
+      auto_approved: "Zur Zahlung freigegeben",
       correction_requested: "Korrektur angefordert",
       cancelled: "Storniert",
       issued: "Ausgestellt",
@@ -1884,8 +1884,10 @@ export const de = {
     coursesShort: "{count} Kurse",
     breakdownToggle: "So setzt sich der Betrag zusammen",
     downloadPdfLong: "PDF herunterladen",
-    reviewHint: "Ohne Rückmeldung bis {date} gilt die Gutschrift als freigegeben.",
-    reviewHintStatement: "Ohne Rückmeldung bis {date} gilt der Nachweis als freigegeben.",
+    reviewHint:
+      "Bis {date} kannst du Korrekturen anfordern. Danach wird die Gutschrift ausgezahlt. Fehler kannst du auch später noch melden.",
+    reviewHintStatement:
+      "Bis {date} kannst du Korrekturen melden. Danach geht der Nachweis an die Lohnabrechnung. Fehlende Kurse kommen auch später noch auf den nächsten Nachweis.",
     correctionHintStatement:
       "Beschreibe kurz, was nicht stimmt. Dein Studio prüft die Kurse und stellt danach eine neue Version des Nachweises aus.",
     replaces: "ersetzt {number}",
@@ -1917,7 +1919,7 @@ export const de = {
     modeScheduledOption: "Manuell + automatisch am Stichtag",
     runDayLabel: "Stichtag (Tag im Folgemonat)",
     reviewDaysLabel: "Prüffrist für Trainer:innen (Tage)",
-    reviewDaysHint: "Danach gilt eine Gutschrift ohne Rückmeldung als freigegeben.",
+    reviewDaysHint: "Danach in die Auszahlung, Korrekturen bleiben möglich.",
     statementsLabel: "Tätigkeitsnachweis für Angestellte",
     statementsHint: "Für Festangestellte und Minijob. Kein Lohnbeleg, sondern die Kursliste für die Lohnabrechnung.",
     paymentDaysLabel: "Zahlungsziel (Tage nach Ausstellung)",
@@ -2203,8 +2205,8 @@ export const de = {
     },
     payment: {
       subtitle: "Sammelüberweisung für die Gutschriften eines Monats.",
-      bannerInReview: "{count} Gutschriften sind noch in der Prüffrist (längstens bis {date}). Bis dahin enthält die Datei nur bereits freigegebene. Danach sind die übrigen automatisch freigegeben.",
-      bannerReady: "Alle freigegebenen und automatisch freigegebenen Gutschriften sind enthalten.",
+      bannerInReview: "{count} Gutschriften sind noch in der Prüffrist (längstens bis {date}). Bis dahin enthält die Datei nur bereits freigegebene. Danach sind die übrigen zur Zahlung freigegeben.",
+      bannerReady: "Alle freigegebenen und zur Zahlung freigegebenen Gutschriften sind enthalten.",
       transfers: "{count} Überweisungen",
       transfersOne: "1 Überweisung",
       total: "{amount} gesamt",

@@ -53,6 +53,12 @@ export const profileCardsEn: Messages["profileCards"] = {
   mailsTo: "Emails go to {email}",
   mailDocumentReady: "New credit note or new record",
   mailDocumentReadyHint: "As soon as a document is issued for you.",
+  mailDocumentReadyOffHint: "Off: you only learn about new credit notes in class-y. The review period still runs from issue.",
+  mailDocumentReadyOffTitle: "Turn off credit note emails?",
+  mailDocumentReadyOffText:
+    "You will then only learn about new credit notes and statements in class-y. The review period still runs from issue. If you don't check, the credit note is paid out once it ends.",
+  mailDocumentReadyOffConfirm: "Turn off",
+  mailDocumentReadyOffCancel: "Cancel",
   mailReviewReminder: "Reminder on the last review day",
   mailReviewReminderHint: "If a credit note or activity record is still open today.",
   mailCorrection: "Correction requests and comments",

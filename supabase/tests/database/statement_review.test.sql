@@ -48,7 +48,7 @@ values
 update profiles set full_name = 'Mia Mini' where id = '00000000-0000-0000-0000-0000000031b1';
 update profiles set full_name = 'Fritz Fest' where id = '00000000-0000-0000-0000-0000000031b2';
 insert into company_billing_settings (company_id, employee_statements, review_days)
-values ('00000000-0000-0000-0000-00000000a0a0', true, 4);
+values ('00000000-0000-0000-0000-00000000a0a0', true, 7);
 
 insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
 values
@@ -88,7 +88,7 @@ select is(
 reset role;
 
 select ok(
-  (select status = 'open' and review_due = current_date + 4
+  (select status = 'open' and review_due = current_date + 7
    from pg_temp.doc('00000000-0000-0000-0000-0000000031b1')),
   'Nachweis startet offen mit Prüffrist aus den Einstellungen'
 );
@@ -125,7 +125,7 @@ select is(
 );
 
 -- Am letzten Prüftag Erinnerung auch für den offenen Nachweis.
-select billing_run_daily(current_date + 4);
+select billing_run_daily(current_date + 7);
 select ok(
   exists (select 1 from billing_notifications n join billing_documents d on d.id = n.document_id
           where n.kind = 'review_reminder' and d.kind = 'statement'
@@ -134,7 +134,7 @@ select ok(
 );
 
 -- Nach Ablauf der Frist automatisch freigegeben.
-select billing_run_daily(current_date + 5);
+select billing_run_daily(current_date + 8);
 select is((pg_temp.doc('00000000-0000-0000-0000-0000000031b1')).status, 'auto_approved',
   'Nach der Prüffrist automatisch freigegeben');
 select is((pg_temp.doc('00000000-0000-0000-0000-0000000031b2')).status, 'approved',
