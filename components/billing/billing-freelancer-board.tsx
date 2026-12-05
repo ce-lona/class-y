@@ -12,6 +12,7 @@ import {
   Info,
   Plus,
   RefreshCw,
+  Repeat,
   Send,
   Undo2,
   X,
@@ -48,6 +49,8 @@ import {
 import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
 import { useStudios } from "@/hooks/useStudios";
+import { useCompanySubstitutionReports } from "@/hooks/useSubstitutionReports";
+import { isOpenForStudio } from "@/components/substitution-reports-admin";
 import { canReadCompanyBilling, isBillingReadOnly } from "@/lib/billingAccess";
 import { groupCorrectionCases, isTaken, type CorrectionCase } from "@/lib/billingCorrections";
 import { formatEuro, formatMonth, isMonthOpen, shiftMonth } from "@/lib/billingExport";
@@ -195,6 +198,7 @@ export function BillingFreelancerBoard({
   const monthOpen = isMonthOpen(month);
 
   const preview = useBillingPreview({ companyId: company.id, month, enabled: !!settings && canIssue });
+  const substReports = useCompanySubstitutionReports(canIssue && isCredit ? company.id : undefined, null);
   const documents = useBillingDocuments(company.id, month);
   const comments = useBillingComments(company.id, month, !readOnly);
   const correctionItems = useBillingCorrectionItems(company.id, month, !readOnly);
@@ -587,7 +591,34 @@ export function BillingFreelancerBoard({
     );
   };
 
+  // Offene Vertretungsmeldungen im Monat: Hinweis unter „Zu prüfen“ (Kurs wechselt evtl. noch die Person).
+  const openSubstReports = (substReports.data ?? []).filter(
+    (r) => isOpenForStudio(r) && r.date.slice(0, 7) === month.slice(0, 7),
+  ).length;
   const reviewRows = useCollapsedList<ReactNode>([
+        ...(openSubstReports > 0
+          ? [
+              <div
+                key="subst-reports"
+                className="flex items-center gap-2.5 border-t border-border px-3.5 py-2.5 text-[13px] first:border-t-0"
+                data-testid="billing-subst-reports"
+              >
+                <Repeat className="size-4 shrink-0 text-link-600 dark:text-link-400" />
+                <span className="min-w-0 flex-1">
+                  {openSubstReports === 1
+                    ? t.substReports.billingHintOne
+                    : fill(t.substReports.billingHint, { count: openSubstReports })}
+                </span>
+                <Link
+                  href="/monitoring?view=substitutions"
+                  className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-semibold whitespace-nowrap text-primary hover:bg-accent"
+                >
+                  {t.substReports.billingHintLink}
+                  <ChevronRight className="size-3.5" />
+                </Link>
+              </div>,
+            ]
+          : []),
         ...skipped.map((r) => {
           const href = fixLink(r);
           const reasons = skipReasonsDeduped(r.skip_reasons);

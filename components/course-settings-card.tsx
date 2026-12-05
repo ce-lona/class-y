@@ -57,7 +57,7 @@ function Segmented<V extends string>({
   );
 }
 
-/** Einstellungen → Kurse: „Kurserfassung“ mit je einer Card für Teilnehmerzahl und Bezahltes Team Teach. */
+/** Einstellungen → Kurse: „Kurserfassung“ mit je einer Card für Teilnehmerzahl, Bezahltes Team Teach, offene Slots und Vertretungen. */
 export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; canEdit: boolean }) {
   const { data: saved, isLoading } = useCourseSettings(companyId);
   const save = useSaveCourseSettings(companyId);
@@ -184,6 +184,22 @@ export function CourseSettingsCard({ companyId, canEdit }: { companyId: string; 
               <span className="block text-xs text-muted-foreground">{T.openSlotsNameHint}</span>
             </label>
           )}
+        </div>
+        <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-4 py-3 lg:mr-3" data-testid="substitution-approval-setting">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{t.substReports.settingLabel}</span>
+            <Segmented
+              name={t.substReports.settingLabel}
+              value={current.substitution_studio_approval ? "on" : "off"}
+              options={[
+                { value: "on", label: t.substReports.settingOn },
+                { value: "off", label: t.substReports.settingOff },
+              ]}
+              disabled={!canEdit || save.isPending}
+              onChange={(next) => void applyChange({ substitution_studio_approval: next === "on" })}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{t.substReports.settingDescription}</p>
         </div>
       </div>
     </section>

@@ -13,6 +13,7 @@ import {
   useUpdateCourseSessionStatus,
 } from "@/hooks/useCourseSessions";
 import { useMySubstitutions, useVisibleOpenSubstitutions } from "@/hooks/useSubstitutions";
+import { useMySubstitutionReports } from "@/hooks/useSubstitutionReports";
 import { useMyBillingDocuments } from "@/hooks/useCreditNotes";
 import { useMyMonthBilling } from "@/hooks/useBillingExport";
 import { isSessionBilled } from "@/lib/courseSessions";
@@ -71,6 +72,7 @@ export function useTrainerHome() {
   const { data: slots } = useTrainerStudioSlots();
   const { data: sessions } = useMyCourseSessions();
   const { data: substitutions } = useMySubstitutions();
+  const { data: reports } = useMySubstitutionReports();
   const { data: trainerStudios } = useTrainerStudios();
   const { data: billedMonths } = useMyBilledMonths();
   const { data: teamTeachInvites } = useMyTeamTeachInvites();
@@ -96,7 +98,7 @@ export function useTrainerHome() {
   const from = weekDays[0] < prevMonthStart ? weekDays[0] : prevMonthStart;
   const to = [weekDays[6], monthEnd, weekAhead].sort().at(-1) ?? monthEnd;
 
-  const occurrences = buildMyOccurrences({ from, to, actingUserId, slots, sessions, substitutions, now });
+  const occurrences = buildMyOccurrences({ from, to, actingUserId, slots, sessions, substitutions, reports, now });
   const stateOf = (o: MyOccurrence) => myOccurrenceState(o, now);
   const billed = (o: MyOccurrence) =>
     isSessionBilled(billedMonths, { company_id: o.slot.company_id, studio_id: o.slot.studio_id, isoDate: o.isoDate });

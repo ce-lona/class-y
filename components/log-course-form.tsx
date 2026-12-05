@@ -33,6 +33,10 @@ import {
   participantsError,
 } from "@/components/session-extra-fields";
 import { courseSessionErrorCode, hasCourseStarted } from "@/lib/courseSessions";
+import { useMySubstitutions } from "@/hooks/useSubstitutions";
+import { useReportSubstitution } from "@/hooks/useSubstitutionReports";
+import { useCourseSettings } from "@/hooks/useCourseSettings";
+import { firstName, substitutionReportErrorMessage } from "@/lib/substitutionReports";
 import { useCourseTypes } from "@/hooks/useCourseTypes";
 import { isCourseTypeAvailableInStudio } from "@/lib/courseTypes";
 import {
@@ -78,6 +82,7 @@ export function LogCourseForm({
     useTrainerStudioSlots();
   const logSession = useLogCourseSession();
   const inviteTeamTeach = useInviteTeamTeach();
+  const reportSubstitution = useReportSubstitution();
 
   const [mode, setMode] = useState<LogMode>("planned");
   const [date, setDate] = useState(todayISO());
@@ -153,6 +158,27 @@ export function LogCourseForm({
   const notStarted = Boolean(date && courseStart) && !hasCourseStarted(date, courseStart);
   // Status aus der Zeit: vorbei bzw. begonnen → gegeben, später → geplant.
   const effectiveStatus: "completed" | "planned" = notStarted ? "planned" : "completed";
+  // Vertretung für eine Kolleg:in (Slot mit eingeteilter Person, keine angenommene Vertretungsanfrage
+  // an mich): wird als Meldung gespeichert, die Kolleg:in bestätigt (Migration 20261205120000).
+  const { data: mySubstitutions } = useMySubstitutions({ from: date, to: date });
+  const acceptedForMe =
+    !!activeSlot &&
+    (mySubstitutions ?? []).some(
+      (s) =>
+        s.direction === "incoming" &&
+        s.status === "accepted" &&
+        s.course_plan_slot_id === activeSlot.slot_id &&
+        s.date === date,
+    );
+  const reportMode =
+    mode === "planned" &&
+    !!activeSlot &&
+    activeSlot.scheduled_trainer_id !== null &&
+    !isOwnSlot(activeSlot) &&
+    !acceptedForMe;
+  const reportOriginalName = reportMode ? firstName(activeSlot?.scheduled_trainer_name) : "";
+  const { data: reportCompanySettings } = useCourseSettings(reportMode ? contextStudio?.company_id : undefined);
+  const studioApproval = reportCompanySettings?.substitution_studio_approval ?? true;
   // Kursspecial ohne festes Format: Kurstyp wird hier gewählt.
   const needsCourseType = mode === "adhoc" || (activeSlot !== null && !activeSlot.course_type_id);
 
@@ -209,6 +235,28 @@ export function LogCourseForm({
         }
         if (needsCourseType && !effectiveCourseTypeId) {
           setErrorMsg(t.trainer.courseTypeRequired);
+          return;
+        }
+        if (reportMode) {
+          if (notStarted) {
+            setErrorMsg(t.substReports.logNotStarted);
+            return;
+          }
+          try {
+            await reportSubstitution.mutateAsync({
+              slotId: activeSlot.slot_id,
+              date,
+              direction: "i_substituted",
+              note: notes,
+              participantCount,
+              courseTypeId: needsCourseType ? effectiveCourseTypeId : null,
+            });
+          } catch (reportError) {
+            console.error(reportError);
+            setErrorMsg(substitutionReportErrorMessage(reportError));
+            return;
+          }
+          onDone();
           return;
         }
         const sub =
@@ -305,7 +353,7 @@ export function LogCourseForm({
       : activeSlot
         ? `${slotTitle(activeSlot)} ${formatTimeShort(activeSlot.start_time)}`
         : "";
-  const saveLabel = fillTemplate(
+  const saveLabel = reportMode ? t.substReports.logSave : fillTemplate(
     effectiveStatus === "planned" ? t.trainer.logSavePlanned : t.trainer.logSaveGiven,
     { course: courseLabel },
   );
@@ -564,7 +612,7 @@ export function LogCourseForm({
             />
           )}
 
-          {effectiveStatus === "completed" && teamTeachEnabled && contextStudio && (
+          {effectiveStatus === "completed" && teamTeachEnabled && contextStudio && !reportMode && (
             <TeamTeachField
               id="log-team-teach"
               companyId={contextStudio.company_id}
@@ -580,7 +628,44 @@ export function LogCourseForm({
             />
           )}
 
-          {noteOpen || notes ? (
+          {reportMode && (
+            <div
+              className="space-y-1 rounded-lg border border-link-500/30 bg-link-500/5 px-3.5 py-2.5 text-xs text-foreground/85"
+              data-testid="log-report-info"
+            >
+              {notStarted ? (
+                <p>{t.substReports.logNotStarted}</p>
+              ) : (
+                <>
+                  <p className="font-semibold">{fillTemplate(t.substReports.logAsk, { name: reportOriginalName })}</p>
+                  <p>
+                    {fillTemplate(studioApproval ? t.substReports.logEffectStudio : t.substReports.logEffect, {
+                      name: reportOriginalName,
+                    })}
+                  </p>
+                  <p>{fillTemplate(t.substReports.logOnBehalf, { name: reportOriginalName })}</p>
+                </>
+              )}
+            </div>
+          )}
+
+          {reportMode ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="log-notes">
+                {fillTemplate(t.substReports.logNoteFor, { name: reportOriginalName })}{" "}
+                <span className="font-normal text-muted-foreground">{t.substReports.optional}</span>
+              </Label>
+              <textarea
+                id="log-notes"
+                rows={2}
+                maxLength={500}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={fillTemplate(t.substReports.logNotePlaceholder, { name: reportOriginalName })}
+                className="w-full rounded-lg border border-input bg-card px-3 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+              />
+            </div>
+          ) : noteOpen || notes ? (
             <div className="space-y-1.5">
               <Label htmlFor="log-notes">{t.trainer.notes}</Label>
               <textarea
@@ -624,17 +709,20 @@ export function LogCourseForm({
               data-testid="log-save"
               disabled={
                 logSession.isPending ||
+                reportSubstitution.isPending ||
                 (mode === "planned"
-                  ? !activeSlot || (needsCourseType && !effectiveCourseTypeId)
+                  ? !activeSlot || (needsCourseType && !effectiveCourseTypeId) || (reportMode && notStarted)
                   : !effectiveStudioId || !effectiveCourseTypeId)
               }
               disabledReason={
-                logSession.isPending
+                logSession.isPending || reportSubstitution.isPending
                   ? null
                   : mode === "planned"
                     ? !activeSlot
                       ? t.hints.logNoSlot
-                      : t.hints.logNoCourseType
+                      : reportMode && notStarted
+                        ? t.substReports.logNotStarted
+                        : t.hints.logNoCourseType
                     : !effectiveStudioId
                       ? t.hints.logNoStudio
                       : t.hints.logNoCourseType

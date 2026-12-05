@@ -37,6 +37,9 @@ import { useContractBillingOptions } from "@/hooks/useBillingRules";
 import { latestContracts, nextStep } from "@/lib/contractWorkflow";
 import { countContractsNeedingAction } from "@/components/profile/profile-parts";
 import { useCourseReviews } from "@/hooks/useCourseReviews";
+import { useCompanySubstitutionReports, useMySubstitutionReports } from "@/hooks/useSubstitutionReports";
+import { reportPartyId } from "@/lib/substitutionReports";
+import { useActingUserId } from "@/hooks/useViewAs";
 import { useSupportInboxCounts } from "@/hooks/useSupport";
 import { useCorrectionRequests } from "@/hooks/usePlatformInvoices";
 import { useBillingPendingCount } from "@/hooks/useCreditNotes";
@@ -220,9 +223,14 @@ export function useAdminNavItems(): NavItem[] {
     myCompany && !isBookkeeper ? myCompany.id : undefined,
     "pending",
   );
-  const reviewCount = (pendingReviews ?? []).filter(
-    (r) => !queryStudioId || r.studio_id === queryStudioId,
-  ).length;
+  // Kurse: Prüfliste plus Vertretungsmeldungen, über die das Studio entscheidet.
+  const { data: substReports } = useCompanySubstitutionReports(
+    myCompany && !isBookkeeper ? myCompany.id : undefined,
+    queryStudioId,
+  );
+  const reviewCount =
+    (pendingReviews ?? []).filter((r) => !queryStudioId || r.studio_id === queryStudioId).length +
+    (substReports ?? []).filter((r) => r.status === "pending_studio").length;
   // Abrechnung: Belege, die in der Firma zu erstellen oder zu prüfen sind (Zählregel in der
   // Migration 20261201220000_billing_pending_count.sql). Ohne Recht zum Erstellen bleibt es leer.
   const { data: pendingBilling } = useBillingPendingCount(myCompany && !isBookkeeper ? myCompany.id : undefined);
@@ -292,8 +300,18 @@ function trainerSectionItems(readOnly = false): NavItem[] {
 export function useTrainerNavItems(): NavItem[] {
   const { data: myContracts } = useMyContracts();
   const open = countContractsNeedingAction(myContracts);
+  // Meine Kurse: Vertretungsmeldungen, die ich bestätigen soll.
+  const actingUserId = useActingUserId();
+  const { data: reports } = useMySubstitutionReports();
+  const toConfirm = (reports ?? []).filter(
+    (r) => r.status === "pending_party" && !!actingUserId && reportPartyId(r) === actingUserId,
+  ).length;
   return trainerNavItems.map((item) =>
-    item.href === "/profile" && open > 0 ? { ...item, count: open, countTone: "warning" as const } : item,
+    item.href === "/profile" && open > 0
+      ? { ...item, count: open, countTone: "warning" as const }
+      : item.href === "/courses" && toConfirm > 0
+        ? { ...item, count: toConfirm, countTone: "warning" as const }
+        : item,
   );
 }
 

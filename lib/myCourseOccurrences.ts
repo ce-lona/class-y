@@ -1,6 +1,7 @@
 import type { MyCourseSession, TrainerStudioSlot } from "@/lib/courseSessions";
 import { hasCourseStarted } from "@/lib/courseSessions";
 import type { MySubstitution } from "@/lib/substitutions";
+import type { MySubstitutionReport } from "@/lib/substitutionReports";
 import { formatTimeShort, getIsoWeekday, toLocalISO } from "@/lib/format";
 
 /**
@@ -49,6 +50,8 @@ export function buildMyOccurrences(params: {
   slots: TrainerStudioSlot[] | undefined;
   sessions: MyCourseSession[] | undefined;
   substitutions: MySubstitution[] | undefined;
+  /** Vertretungsmeldungen: eigene Termine, die (vorerst) nicht bei mir zählen, fallen weg. */
+  reports?: MySubstitutionReport[];
   now?: Date;
 }): MyOccurrence[] {
   const { from, to, actingUserId } = params;
@@ -62,6 +65,19 @@ export function buildMyOccurrences(params: {
 
   const out: MyOccurrence[] = [];
   const keys = new Set<string>();
+  // Wie „Meine Kurse“: gemeldet (offen/übergeben) oder widersprochene eigene Meldung → nicht bei mir.
+  const awayByReport = new Set(
+    (params.reports ?? [])
+      .filter(
+        (r) =>
+          r.original_trainer_id === actingUserId &&
+          (r.status === "pending_party" ||
+            r.status === "pending_studio" ||
+            r.status === "accepted" ||
+            (r.status === "declined" && r.direction === "was_substituted")),
+      )
+      .map((r) => `${r.course_plan_slot_id}-${r.date}`),
+  );
 
   // 1. Eigene Plan-Termine mit Eintrag und ausgehender Vertretung
   for (const isoDate of isoDaysBetween(from, to)) {
@@ -70,6 +86,7 @@ export function buildMyOccurrences(params: {
       if (slot.weekday !== weekday || slot.plan_valid_from > isoDate) continue;
       const key = `${slot.slot_id}-${isoDate}`;
       keys.add(key);
+      if (awayByReport.has(key)) continue;
       const outgoing = substitutions.filter(
         (sub) =>
           sub.direction === "outgoing" &&

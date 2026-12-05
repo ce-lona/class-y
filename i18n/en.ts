@@ -18,6 +18,7 @@ import { correctionsEn } from "./en-corrections";
 import type { Messages } from "./types";
 import { landingEn } from "./en-landing";
 import { referralEn } from "./en-referral";
+import { substReportsEn } from "./en-substitution-reports";
 
 export const en: Messages = {
   common: {
@@ -2510,6 +2511,23 @@ export const en: Messages = {
             "The cover applies as soon as the person accepts. Requests to you are under “Open cover requests”.",
           ],
         },
+        substitutionReports: {
+          title: "Report and confirm covers",
+          summary: "Who covered for whom? Both sides confirm",
+          steps: [
+            "If you covered for a colleague, go to “Log class” › “Cover a colleague's class”, pick the class and report the cover. Your colleague is asked to confirm.",
+            "If someone covered for you, choose “Covered” or ⋯ › “Someone covered for me …” on the class and pick the person or “I don't know”. From then on, the class is no longer billed to you.",
+            "Requests to you are under “Please confirm” in “My classes”. “Not right” only tells the person who reported it; they can withdraw the report. Depending on the settings, the studio then approves the handover.",
+          ],
+        },
+        substitutionReportsAdmin: {
+          title: "Approve covers",
+          summary: "Check reported covers and hand classes over",
+          steps: [
+            "Under “Classes” › “Substitutions” you see all reported covers. “Studio decides” shows what is waiting for you: approve the handover, reject it, or enter the person for “I don't know”.",
+            "If someone doesn't respond, you can send a reminder or confirm on their behalf. Whether the studio approves handovers is set under “Settings” › “Classes”. If the month has already been billed, the change appears under corrections.",
+          ],
+        },
         schedule: {
           title: "View timetable",
           summary: "All regular classes at a glance",
@@ -3052,4 +3070,5 @@ export const en: Messages = {
   trainerHome: trainerHomeEn,
   courseCalendar: courseCalendarEn,
   platformAdmin: platformAdminEn,
+  substReports: substReportsEn,
 };

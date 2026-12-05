@@ -10,6 +10,8 @@ export interface CourseSettings {
   open_slots: boolean;
   /** Bezeichnung offener Kursslots in dieser Firma, z. B. „Kursspecial“. */
   open_slot_label: string;
+  /** Vertretungsmeldungen: Studio gibt die Übergabe nach der Bestätigung frei (Standard an). */
+  substitution_studio_approval: boolean;
 }
 
 export const DEFAULT_OPEN_SLOT_LABEL = "Kursspecial";
@@ -19,6 +21,7 @@ export const DEFAULT_COURSE_SETTINGS: CourseSettings = {
   team_teach: false,
   open_slots: false,
   open_slot_label: DEFAULT_OPEN_SLOT_LABEL,
+  substitution_studio_approval: true,
 };
 
 /** Bezeichnung offener Kursslots, leer → Standard. */
@@ -30,7 +33,7 @@ export async function getCourseSettings(companyId: string): Promise<CourseSettin
   const supabase = createClient();
   const { data, error } = await supabase
     .from("company_course_settings")
-    .select("participants_mode, team_teach, open_slots, open_slot_label")
+    .select("participants_mode, team_teach, open_slots, open_slot_label, substitution_studio_approval")
     .eq("company_id", companyId)
     .maybeSingle();
   if (error) throw error;

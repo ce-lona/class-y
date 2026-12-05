@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { CourseReviewList } from "@/components/course-review-list";
 import { CourseReviewPanel } from "@/components/course-review-panel";
+import { SubstitutionReportsAdmin, useOpenSubstitutionReportCount } from "@/components/substitution-reports-admin";
+import { PILL_ACTIVE } from "@/lib/pillStyles";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { AdminLogCourseDrawer } from "@/components/admin-log-course-drawer";
 import { AdminEditCourseDrawer } from "@/components/admin-edit-course-drawer";
@@ -66,7 +68,7 @@ import { matchesSearch } from "@/components/list-toolbar";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
-type MonitoringTab = "courses" | "review";
+type MonitoringTab = "courses" | "review" | "substitutions";
 
 /** Status-Werte der Liste; „Vertretung“ kommt zusätzlich zum eigentlichen Status vor. */
 type StatusValue = MonitoringStatus | "substitution";
@@ -129,7 +131,13 @@ function CoursesView() {
   const router = useRouter();
   const pathname = usePathname();
   // Prüf-Verlauf über ?view=review (Link aus der Prüf-Card), zurück zur Liste ohne Parameter.
-  const tab: MonitoringTab = searchParams.get("view") === "review" ? "review" : "courses";
+  // Vertretungsmeldungen über ?view=substitutions (Tab „Vertretungen“).
+  const viewParam = searchParams.get("view");
+  const tab: MonitoringTab = viewParam === "review" ? "review" : viewParam === "substitutions" ? "substitutions" : "courses";
+  const openReportCount = useOpenSubstitutionReportCount(companyId, queryStudioId);
+  function setTab(next: "courses" | "substitutions") {
+    router.replace(next === "courses" ? pathname : `${pathname}?view=substitutions`, { scroll: false });
+  }
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   // Checkboxen nur im Export-Modus (Knopf neben der Monatsauswahl), da der Export selten gebraucht wird.
@@ -276,19 +284,52 @@ function CoursesView() {
         }
       />
 
-      {/* Ansicht links, Zeitauswahl rechts */}
+      {/* Tabs Kurse | Vertretungen, Ansicht, Zeitauswahl rechts */}
       <div className="flex flex-wrap items-center gap-2">
+        {tab !== "review" && (
+          <div role="tablist" aria-label={t.courses.title} className="inline-flex rounded-[9px] border border-border bg-card p-0.5" data-testid="courses-tabs">
+            {(
+              [
+                { key: "courses", label: t.substReports.tabCourses },
+                { key: "substitutions", label: t.substReports.tabReports, count: openReportCount },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.key}
+                onClick={() => setTab(item.key)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[13px] font-semibold",
+                  tab === item.key ? PILL_ACTIVE : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.label}
+                {"count" in item && item.count > 0 && (
+                  <span className="min-w-4 rounded-full bg-warning px-1 text-[10px] leading-4 font-extrabold text-card tabular-nums">
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
         {tab === "courses" && <ViewToggle value={view} onChange={setView} />}
-        <div className="ml-auto">
-          <PeriodControl
-            value={period}
-            onChange={setPeriod}
-            allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
-          />
-        </div>
+        {tab !== "substitutions" && (
+          <div className="ml-auto">
+            <PeriodControl
+              value={period}
+              onChange={setPeriod}
+              allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
+            />
+          </div>
+        )}
       </div>
 
-      {tab === "review" ? (
+      {tab === "substitutions" ? (
+        <SubstitutionReportsAdmin companyId={companyId} studioId={queryStudioId} multiStudio={multiStudio} />
+      ) : tab === "review" ? (
         <div className="space-y-3">
           <button
             type="button"

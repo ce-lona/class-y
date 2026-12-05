@@ -59,7 +59,7 @@ select is(
                        'get_my_substitutions', 'get_open_substitutions', 'get_my_team_teach_invites',
                        'get_company_colleagues', 'get_my_contracts', 'get_my_billing_documents',
                        'get_my_billing_companies', 'get_billing_export', 'get_my_billed_months',
-                       'get_my_managed_companies')
+                       'get_my_managed_companies', 'get_my_substitution_reports', 'get_substitution_candidates')
      and (p.prosrc like '%auth.uid()%' or p.prosrc not like '%effective_user_id()%')),
   0,
   '„Meine“-Lesefunktionen nutzen effective_user_id() statt auth.uid()'
@@ -71,7 +71,8 @@ select is(
                        'get_company_coordinators', 'get_company_active_trainers', 'get_company_colleagues',
                        'get_company_monitoring', 'get_company_open_substitutions', 'get_course_reviews',
                        'get_plan_slots_detailed', 'get_studio_admin_permissions',
-                       'get_company_billing_settings', 'get_billing_comments', 'billing_can_issue')
+                       'get_company_billing_settings', 'get_billing_comments', 'billing_can_issue',
+                       'get_company_substitution_reports')
      and (p.prosrc like '%is_platform_admin()%' or p.prosrc like '%auth.uid()%')),
   0,
   'Firmen-Lesefunktionen nutzen acts_as_platform_admin() und effective_user_id() (Migration 20261201113000)'

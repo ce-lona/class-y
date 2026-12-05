@@ -15,6 +15,7 @@ import { hintsDe } from "./de-hints";
 import { correctionsDe } from "./de-corrections";
 import { landingDe } from "./de-landing";
 import { referralDe } from "./de-referral";
+import { substReportsDe } from "./de-substitution-reports";
 
 export const de = {
   common: {
@@ -2513,6 +2514,23 @@ export const de = {
             "Die Vertretung gilt, sobald die Person annimmt. Anfragen an dich findest du unter „Offene Vertretungsanfragen“.",
           ],
         },
+        substitutionReports: {
+          title: "Vertretungen melden und bestätigen",
+          summary: "Wer hat wen vertreten? Beide Seiten bestätigen",
+          steps: [
+            "Hast du für eine Kolleg:in vertreten, wählst du unter „Kurs eintragen“ › „Kurs von Kolleg:innen vertreten“ den Kurs und meldest die Vertretung. Die Kolleg:in wird gefragt, ob das stimmt.",
+            "Wurdest du vertreten, wählst du am Kurs „Vertreten“ bzw. ⋯ › „Ich wurde vertreten …“ und dann die Person oder „Weiß ich nicht“. Der Kurs wird bei dir ab sofort nicht mehr abgerechnet.",
+            "Fragen an dich stehen in „Meine Kurse“ unter „Bitte bestätigen“. „Stimmt nicht“ teilt das nur der meldenden Person mit, sie kann die Meldung zurückziehen. Je nach Einstellung gibt danach das Studio die Übergabe frei.",
+          ],
+        },
+        substitutionReportsAdmin: {
+          title: "Vertretungen freigeben",
+          summary: "Gemeldete Vertretungen prüfen und übergeben",
+          steps: [
+            "Unter „Kurse“ › „Vertretungen“ siehst du alle gemeldeten Vertretungen. „Studio entscheidet“ zeigt, was auf dich wartet: Übergabe bestätigen, ablehnen oder bei „Weiß ich nicht“ die Person eintragen.",
+            "Reagiert jemand nicht, kannst du erinnern oder für die Person bestätigen. Ob das Studio Übergaben freigibt, legst du unter „Einstellungen“ › „Kurse“ fest. Ist der Monat schon abgerechnet, landet die Änderung unter Korrekturen.",
+          ],
+        },
         schedule: {
           title: "Stundenplan ansehen",
           summary: "Alle festen Kurse auf einen Blick",
@@ -3057,4 +3075,5 @@ export const de = {
   trainerHome: trainerHomeDe,
   courseCalendar: courseCalendarDe,
   platformAdmin: platformAdminDe,
+  substReports: substReportsDe,
 } as const;

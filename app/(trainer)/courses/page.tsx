@@ -2,7 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Popconfirm } from "@/components/ui/popconfirm";
 import { Popover } from "@base-ui/react/popover";
+import {
+  ConfirmReportsCard,
+  MyReportsCard,
+  WasSubstitutedDrawer,
+  reportTagLabel,
+  reportWaitText,
+  type WasSubstitutedTarget,
+} from "@/components/substitution-reports-trainer";
+import { useMySubstitutionReports } from "@/hooks/useSubstitutionReports";
+import { reportPartyId, type MySubstitutionReport } from "@/lib/substitutionReports";
+import { useViewedPerson } from "@/hooks/useViewAs";
 import {
   ArrowDownUp,
   Building2,
@@ -17,6 +29,7 @@ import {
   List,
   Lock,
   CalendarRange,
+  MoreHorizontal,
   Check,
   FileText,
   Pencil,
@@ -118,7 +131,6 @@ import {
   type CalendarEntry,
   type CalendarTone,
 } from "@/components/course-calendar";
-import { useWorkspace } from "@/hooks/useWorkspace";
 import { t } from "@/i18n";
 import { PILL_ACTIVE } from "@/lib/pillStyles";
 
@@ -133,6 +145,15 @@ interface WeekSlotOccurrence {
   incomingAcceptedSubstitution: MySubstitution | null;
   /** Team Teach laut Plan: Name der anderen Person (nur eigene Slots). */
   planPartnerName?: string | null;
+  /** Vertretungsmeldung zu diesem Termin (offen oder übergeben), siehe substitution_reports. */
+  report?: MySubstitutionReport | null;
+  /** Tag „⇄ Vertretung für Tom“ / „⇄ Vertreten von Mia“ und kleine Zeile darunter. */
+  reportTag?: string;
+  reportWait?: string | null;
+  /** Kurs zählt (vorerst) nicht bei mir: durchgestrichen. */
+  reportAway?: boolean;
+  /** Ich bin die Vertretung und der Kurs ist übergeben: normale Zeile mit Tag. */
+  reportMine?: boolean;
 }
 
 /** Anzeigename eines Slots: bei Kursspecials der Titel, sonst der Kurstyp. */
@@ -334,6 +355,8 @@ function SubstitutionRequestDrawer({
 type OccurrenceState = "open" | "planned" | "done" | "cancelled" | "away";
 
 function occurrenceState(item: WeekSlotOccurrence): OccurrenceState {
+  // Vertretungsmeldung: ohne Aktionen, nicht bei „Zu bestätigen“ (außer übergeben an mich).
+  if (item.report && !item.reportMine) return "away";
   const s = item.session;
   if (s?.status === "completed") return "done";
   if (s?.status === "cancelled") return "cancelled";
@@ -342,7 +365,17 @@ function occurrenceState(item: WeekSlotOccurrence): OccurrenceState {
   return hasCourseStarted(item.isoDate, formatTimeShort(item.slot.start_time)) ? "open" : "planned";
 }
 
-type StateFilter = Exclude<OccurrenceState, "away">;
+type StateFilter = Exclude<OccurrenceState, "away"> | "subs";
+
+/** Filter „Vertretungen“: Meldungen, angenommene Anfragen und als Vertretung erfasste Kurse. */
+function isSubstitutionItem(item: WeekSlotOccurrence): boolean {
+  return Boolean(
+    item.report ||
+      item.incomingAcceptedSubstitution ||
+      item.session?.is_substitution ||
+      item.outgoingSubstitution?.status === "accepted",
+  );
+}
 
 const stateLabel: Record<OccurrenceState, string> = {
   open: t.trainer.statOpen,
@@ -379,10 +412,17 @@ function StatePill({ state, className }: { state: OccurrenceState; className?: s
 function occurrenceBadges(item: WeekSlotOccurrence): { key: string; label: string; className: string }[] {
   const s = item.session;
   const out: { key: string; label: string; className: string }[] = [];
+  if (item.report && item.reportTag) {
+    out.push({
+      key: "sub",
+      label: item.reportTag,
+      className: "border-transparent bg-link-500/12 text-link-600 dark:text-link-400",
+    });
+  }
   const subFor =
     item.incomingAcceptedSubstitution?.original_trainer_name ??
     (s?.is_substitution ? s.scheduled_trainer_name : null);
-  if (item.incomingAcceptedSubstitution || s?.is_substitution) {
+  if (!item.report && (item.incomingAcceptedSubstitution || s?.is_substitution)) {
     out.push({
       key: "sub",
       label: subFor ? `${t.trainer.substitutionFor} ${subFor}` : t.trainer.substitutionBadge,
@@ -434,6 +474,8 @@ type ConfirmExtras = { participants: number | null; courseTypeId: string | null;
 /** Aktionen der Zeilen (es gibt kein Kursdetail mehr, alles geht direkt in der Zeile). */
 type RowActions = {
   onSubstitute: (item: WeekSlotOccurrence) => void;
+  /** „Ich wurde vertreten …“ an einem gegebenen eigenen Kurs. */
+  onWasSubstituted: (item: WeekSlotOccurrence) => void;
   /** „Ausgefallen“, optional mit Notiz (Drawer). */
   onCancel: (item: WeekSlotOccurrence, notes?: string | null) => void;
   /** „Gegeben“ aus der Zeile; true bei Erfolg. */
@@ -485,58 +527,44 @@ function RowCourseTypeSelect({
   );
 }
 
-/**
- * Popconfirm: Rückfrage in einem kleinen Popover direkt am Knopf (Titel, kurze Erklärung,
- * Abbrechen / rote Bestätigung). `trigger` ist der Knopf, der das Popover öffnet.
- */
-function RowConfirm({
-  trigger,
-  children,
-  title,
-  hint,
-  actionLabel,
-  onConfirm,
-  disabled,
-  testId,
-}: {
-  trigger: React.ReactElement;
-  children: React.ReactNode;
-  title: string;
-  hint: string;
-  actionLabel: string;
-  onConfirm: () => void;
-  disabled?: boolean;
-  testId?: string;
-}) {
+/** Rückfrage am Knopf: gemeinsame Popconfirm-Komponente (components/ui/popconfirm.tsx). */
+const RowConfirm = Popconfirm;
+
+/** ⋯ an der Zeile: weitere Aktionen (derzeit „Ich wurde vertreten …“). */
+function RowMoreMenu({ onWasSubstituted }: { onWasSubstituted: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger render={trigger}>{children}</Popover.Trigger>
+      <Popover.Trigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t.substReports.menuLabel}
+            title={t.substReports.menuLabel}
+            className="text-muted-foreground"
+            data-testid="row-more"
+          />
+        }
+      >
+        <MoreHorizontal className="size-4" />
+      </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="top" align="end" sideOffset={6} className="isolate z-50">
-          <Popover.Popup
-            data-testid={testId}
-            className="w-64 origin-(--transform-origin) rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
-          >
-            <Popover.Title className="text-sm font-semibold">{title}</Popover.Title>
-            <Popover.Description className="mt-1 text-xs text-muted-foreground">{hint}</Popover.Description>
-            <div className="mt-3 flex justify-end gap-2">
-              <Popover.Close render={<Button type="button" variant="outline" size="sm" />}>
-                {t.common.cancel}
-              </Popover.Close>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={disabled}
-                onClick={() => {
-                  setOpen(false);
-                  onConfirm();
-                }}
-              >
-                {actionLabel}
-              </Button>
-            </div>
+        <Popover.Positioner side="bottom" align="end" sideOffset={4} className="isolate z-50">
+          <Popover.Popup className="min-w-48 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none">
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-muted"
+              onClick={() => {
+                setOpen(false);
+                onWasSubstituted();
+              }}
+              data-testid="row-was-substituted"
+            >
+              <Repeat className="size-3.5 text-link-600 dark:text-link-400" />
+              {t.substReports.menuWasSubstituted}
+            </button>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -638,8 +666,22 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
   if (session?.logged_by_name) where.push(fillTemplate(t.resolveOverdue.loggedBy, { name: session.logged_by_name }));
 
   const small = "h-7 gap-1 px-2 text-xs";
+  // „Ich wurde vertreten …“: gegebener eigener Plan-Kurs ohne Meldung, noch nicht abgerechnet.
+  const canReportWasSubstituted =
+    state === "done" &&
+    Boolean(session?.course_plan_slot_id) &&
+    !session?.is_substitution &&
+    !session?.team_teach_lead_name &&
+    !item.incomingAcceptedSubstitution &&
+    !item.report &&
+    !billed;
+  const reportOpen = Boolean(item.report) && (item.report?.status === "pending_party" || item.report?.status === "pending_studio");
   return (
-    <li data-testid="course-row" className="text-left">
+    <li
+      data-testid="course-row"
+      data-report={item.report ? item.report.status : undefined}
+      className={cn("text-left", reportOpen && "bg-warning-bg/40")}
+    >
       <div className={ROW_GRID}>
         <span className="flex items-center gap-2 text-sm leading-5 font-bold tabular-nums">
           <span className={cn("size-2.5 shrink-0 rounded-[3px]", accent.dot)} aria-hidden="true" />
@@ -653,7 +695,8 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
             <span
               className={cn(
                 "font-heading text-[15px] leading-5 font-bold",
-                state === "cancelled" && "line-through decoration-muted-foreground"
+                (state === "cancelled" || item.reportAway) && "line-through decoration-muted-foreground",
+                item.reportAway && "text-muted-foreground"
               )}
             >
               {slotName(item.slot) || t.trainer.adHocBadge}
@@ -668,6 +711,11 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
               </Badge>
             ))}
           </span>
+          {item.reportWait && (
+            <span className="mt-0.5 block text-xs font-semibold text-warning" data-testid="report-wait">
+              {item.reportWait}
+            </span>
+          )}
         </span>
         {/* Studio · Firma: unter dem Kursnamen; breit in eigener Spalte, Studio oben, Firma klein darunter */}
         <span
@@ -699,7 +747,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
             // Gegebene Kurse ohne Kennzeichen; der Status bleibt für Screenreader
             <span className="sr-only">{stateLabel.done}</span>
           ) : (
-            state !== "open" && <StatePill state={state} />
+            state !== "open" && !item.report && <StatePill state={state} />
           )}
           {mode === "edit" ? (
             <>
@@ -830,6 +878,7 @@ function CourseRow({ item, actions }: { item: WeekSlotOccurrence; actions: RowAc
                   <span>{t.trainer.editParticipants}</span>
                 </Button>
               )}
+              {canReportWasSubstituted && <RowMoreMenu onWasSubstituted={() => actions.onWasSubstituted(item)} />}
             </>
           )}
           {tnError && <span className="w-full text-xs text-destructive @2xl:text-right">{tnError}</span>}
@@ -1324,11 +1373,12 @@ function startsAt(item: WeekSlotOccurrence): number {
 export default function TrainerCoursesPage() {
   // Bei „Als Person ansehen“ die angesehene Person (für „mein Slot“-Vergleiche).
   const actingUserId = useActingUserId();
-  const { showTrainerArea } = useWorkspace();
   const { data: myContracts, isLoading: contractsLoading } = useMyContracts();
   const { data: studioSlots, isLoading: slotsLoading } = useTrainerStudioSlots();
   const { data: mySessions, isLoading: sessionsLoading } = useMyCourseSessions();
   const { data: mySubstitutions } = useMySubstitutions();
+  const { data: myReports } = useMySubstitutionReports();
+  const readOnly = Boolean(useViewedPerson());
   const { data: trainerStudios } = useTrainerStudios();
   const { data: teamTeachInvites } = useMyTeamTeachInvites();
   const deleteSession = useDeleteCourseSession();
@@ -1346,6 +1396,7 @@ export default function TrainerCoursesPage() {
   const [studioFilter, setStudioFilter] = useState<string>("all");
   const [actionError, setActionError] = useState<string | null>(null);
   const [subDrawerItem, setSubDrawerItem] = useState<WeekSlotOccurrence | null>(null);
+  const [wasSubTarget, setWasSubTarget] = useState<WasSubstitutedTarget | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState<StateFilter | null>(null);
   // Zeitraum-Steuerung: Tag/Woche/Monat/Quartal/Jahr, unbegrenzt zurück und vor. Standard: aktueller Monat.
@@ -1410,6 +1461,41 @@ export default function TrainerCoursesPage() {
     (companyFilter === "all" || companyId === companyFilter) &&
     (studioFilter === "all" || studioId === studioFilter);
 
+  // Vertretungsmeldungen (Migration 20261205120000): offen oder übergeben am Termin anzeigen.
+  const activeReports = (myReports ?? []).filter((r) => r.status !== "withdrawn");
+  const isInvolved = (r: MySubstitutionReport) =>
+    !!actingUserId && (r.original_trainer_id === actingUserId || r.substitute_trainer_id === actingUserId);
+  /** Widersprochene „Ich wurde vertreten“-Meldung: Termin nicht in der Kursliste (nur in der Karte). */
+  const hiddenByDeclinedReport = (slotId: string, date: string) =>
+    activeReports.some(
+      (r) =>
+        r.status === "declined" &&
+        r.direction === "was_substituted" &&
+        r.original_trainer_id === actingUserId &&
+        r.course_plan_slot_id === slotId &&
+        r.date === date
+    );
+  function withReport(item: WeekSlotOccurrence): WeekSlotOccurrence {
+    if (!item.slot.slot_id) return item;
+    const r = activeReports.find(
+      (x) =>
+        x.course_plan_slot_id === item.slot.slot_id &&
+        x.date === item.isoDate &&
+        (x.status === "pending_party" || x.status === "pending_studio" || x.status === "accepted") &&
+        isInvolved(x)
+    );
+    if (!r) return item;
+    const mine = r.substitute_trainer_id === actingUserId;
+    return {
+      ...item,
+      report: r,
+      reportTag: reportTagLabel(r, actingUserId),
+      reportWait: reportWaitText(r, actingUserId),
+      reportMine: mine && r.status === "accepted",
+      reportAway: !mine && (r.status === "accepted" || r.direction === "was_substituted"),
+    };
+  }
+
   // 1. Plan-Termine (eigene Slots) im Zeitraum, mit Eintrag und ausgehender Vertretung
   const occurrences: WeekSlotOccurrence[] = [];
   const addedKeys = new Set<string>();
@@ -1424,6 +1510,7 @@ export default function TrainerCoursesPage() {
     for (const slot of daySlots) {
       const key = `${slot.slot_id}-${day.isoDate}`;
       addedKeys.add(key);
+      if (hiddenByDeclinedReport(slot.slot_id, day.isoDate)) continue;
       const existing =
         (mySessions ?? []).find(
           (s) => s.course_plan_slot_id === slot.slot_id && s.date === day.isoDate
@@ -1443,7 +1530,7 @@ export default function TrainerCoursesPage() {
         outgoingList[0] ??
         null;
 
-      occurrences.push({
+      occurrences.push(withReport({
         key,
         slot,
         isoDate: day.isoDate,
@@ -1456,7 +1543,7 @@ export default function TrainerCoursesPage() {
             ? slot.team_teach_trainer_name
             : slot.scheduled_trainer_name
           : null,
-      });
+      }));
     }
   }
 
@@ -1478,7 +1565,7 @@ export default function TrainerCoursesPage() {
         (s) => s.course_plan_slot_id === sub.course_plan_slot_id && s.date === sub.date
       ) ?? null;
 
-    occurrences.push({
+    occurrences.push(withReport({
       key,
       slot: {
         slot_id: sub.course_plan_slot_id,
@@ -1505,7 +1592,52 @@ export default function TrainerCoursesPage() {
       session: existing,
       outgoingSubstitution: null,
       incomingAcceptedSubstitution: sub,
-    });
+    }));
+  }
+
+  // 2b. Offene Meldungen, in denen ich die Vertretung bin (Kurs zählt erst nach Bestätigung)
+  for (const r of activeReports) {
+    if (
+      r.substitute_trainer_id !== actingUserId ||
+      (r.status !== "pending_party" && r.status !== "pending_studio") ||
+      r.date < weekStart ||
+      r.date > weekEnd ||
+      !matchesFilter(r.company_id, r.studio_id)
+    )
+      continue;
+    const key = `${r.course_plan_slot_id}-${r.date}`;
+    if (addedKeys.has(key)) continue;
+    addedKeys.add(key);
+    occurrences.push(
+      withReport({
+        key,
+        slot: {
+          slot_id: r.course_plan_slot_id,
+          studio_id: r.studio_id,
+          studio_name: r.studio_name,
+          company_id: r.company_id,
+          company_name: r.company_name,
+          course_plan_id: "",
+          plan_valid_from: r.date,
+          weekday: getIsoWeekday(r.date),
+          start_time: r.start_time,
+          end_time: r.end_time,
+          course_type_id: r.course_type_id,
+          course_type_name: r.course_type_name,
+          scheduled_trainer_id: r.original_trainer_id,
+          scheduled_trainer_name: r.original_trainer_name,
+          is_special: Boolean(r.slot_title),
+          title: r.slot_title,
+          team_teach_trainer_id: null,
+          team_teach_trainer_name: null,
+        },
+        isoDate: r.date,
+        isToday: r.date === todayIso,
+        session: null,
+        outgoingSubstitution: null,
+        incomingAcceptedSubstitution: null,
+      })
+    );
   }
 
   // 3. Erfasste Kurse ohne eigenen Plan-Termin (Ad-hoc, spontane Vertretung, Slot eines
@@ -1519,7 +1651,7 @@ export default function TrainerCoursesPage() {
     if (!matchesFilter(s.company_id, s.studio_id)) continue;
     const day = weekDays.find((d) => d.isoDate === s.date);
     if (!day) continue;
-    occurrences.push({
+    occurrences.push(withReport({
       key: `session-${s.id}`,
       slot: {
         slot_id: s.course_plan_slot_id ?? "",
@@ -1546,7 +1678,7 @@ export default function TrainerCoursesPage() {
       session: s,
       outgoingSubstitution: null,
       incomingAcceptedSubstitution: null,
-    });
+    }));
   }
 
   occurrences.sort((a, b) => {
@@ -1555,14 +1687,30 @@ export default function TrainerCoursesPage() {
     return formatTimeShort(a.slot.start_time).localeCompare(formatTimeShort(b.slot.start_time));
   });
 
-  const counts: Record<StateFilter, number> = { open: 0, planned: 0, done: 0, cancelled: 0 };
+  const counts: Record<StateFilter, number> = { open: 0, planned: 0, done: 0, cancelled: 0, subs: 0 };
   for (const item of occurrences) {
     const st = occurrenceState(item);
     if (st !== "away") counts[st] += 1;
+    if (isSubstitutionItem(item)) counts.subs += 1;
   }
   const visible = stateFilter
-    ? occurrences.filter((item) => occurrenceState(item) === stateFilter)
+    ? occurrences.filter((item) =>
+        stateFilter === "subs" ? isSubstitutionItem(item) : occurrenceState(item) === stateFilter
+      )
     : occurrences;
+
+  // Rechte Spalte: „Bitte bestätigen“ (alle offenen an mich) und „Vertretungen“ im Zeitraum.
+  const reportsToConfirm = activeReports.filter(
+    (r) => r.status === "pending_party" && !!actingUserId && reportPartyId(r) === actingUserId
+  );
+  const periodReports = activeReports.filter(
+    (r) =>
+      r.status !== "accepted" &&
+      !reportsToConfirm.includes(r) &&
+      r.date >= weekStart &&
+      r.date <= weekEnd &&
+      matchesFilter(r.company_id, r.studio_id)
+  );
   const toConfirm = occurrences.filter((item) => occurrenceState(item) === "open");
   const listRestAll = stateFilter ? visible : visible.filter((item) => occurrenceState(item) !== "open");
 
@@ -1623,7 +1771,7 @@ export default function TrainerCoursesPage() {
 
   const { visible: openSubsForBadge } = useVisibleOpenSubstitutions();
   // Badge am Listen-Icon in der Kalenderansicht: was in der Liste oben wartet.
-  const waitingCount = toConfirm.length + incomingPendingRequests.length + (teamTeachInvites?.length ?? 0) + openSubsForBadge.length;
+  const waitingCount = toConfirm.length + reportsToConfirm.length + incomingPendingRequests.length + (teamTeachInvites?.length ?? 0) + openSubsForBadge.length;
 
   const openItem = openKey ? (occurrences.find((item) => item.key === openKey) ?? null) : null;
   // Kalender (Desktop): gleicher Stil wie bei Admins; Studio-Zeilen nur bei mehreren Studios.
@@ -1773,8 +1921,30 @@ export default function TrainerCoursesPage() {
     }
   }
 
+  /** Termin für „Wer hat dich vertreten?“. */
+  function wasSubstitutedTarget(item: WeekSlotOccurrence): WasSubstitutedTarget {
+    return {
+      slotId: item.slot.slot_id,
+      date: item.isoDate,
+      companyId: item.slot.company_id,
+      studioName: item.slot.studio_name,
+      title: slotName(item.slot) || t.trainer.adHocBadge,
+      startTime: item.slot.start_time,
+      endTime: item.slot.end_time,
+    };
+  }
+  /** „Vertreten“: vor Kursbeginn Vertretung anfragen, ab Beginn melden, wer vertreten hat. */
+  function handleSubstitute(item: WeekSlotOccurrence) {
+    if (item.slot.slot_id && hasCourseStarted(item.isoDate, formatTimeShort(item.slot.start_time))) {
+      setWasSubTarget(wasSubstitutedTarget(item));
+    } else {
+      setSubDrawerItem(item);
+    }
+  }
+
   const rowActions: RowActions = {
-    onSubstitute: setSubDrawerItem,
+    onSubstitute: handleSubstitute,
+    onWasSubstituted: (item) => setWasSubTarget(wasSubstitutedTarget(item)),
     onCancel: quickCancel,
     onConfirm: quickConfirm,
     onEditParticipants: editParticipants,
@@ -1880,6 +2050,7 @@ export default function TrainerCoursesPage() {
 
 
   const loading = slotsLoading || sessionsLoading;
+  const hasSideColumn = view === "list" && (reportsToConfirm.length > 0 || periodReports.length > 0);
   const groupByWeek = period.unit !== "day" && period.unit !== "week";
 
   function renderTimeline(items: WeekSlotOccurrence[], heading: string) {
@@ -1919,7 +2090,12 @@ export default function TrainerCoursesPage() {
   }
 
   return (
-    <div className={cn("mx-auto space-y-5 max-md:space-y-3", view === "list" ? "max-w-5xl" : "max-w-6xl")}>
+    <div
+      className={cn(
+        "mx-auto space-y-5 max-md:space-y-3",
+        hasSideColumn ? "max-w-[1240px]" : view === "list" ? "max-w-5xl" : "max-w-6xl"
+      )}
+    >
       <div className="flex flex-wrap items-end justify-between gap-3 max-md:hidden">
         <div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight">{t.trainer.title}</h1>
@@ -1934,13 +2110,11 @@ export default function TrainerCoursesPage() {
             <CalendarRange className="size-4" />
             <span>{t.trainer.navSchedule}</span>
           </Link>
-          {/* Trainer:innen haben „Kurs eintragen“ in der Sidebar bzw. Bottom-Bar */}
-          {!showTrainerArea && (
-            <Link href="/courses/log" className={cn(buttonVariants(), "gap-1.5")}>
-              <Plus className="size-4" />
-              <span>{t.shell.trainerLogCourse}</span>
-            </Link>
-          )}
+          {/* „Kurs eintragen“ auch hier: darüber werden auch Vertretungen für Kolleg:innen gemeldet */}
+          <Link href="/courses/log" className={cn(buttonVariants(), "gap-1.5")} data-testid="header-log-course">
+            <Plus className="size-4" />
+            <span>{t.shell.trainerLogCourse}</span>
+          </Link>
           <PeriodControl
             value={period}
             onChange={setPeriod}
@@ -1987,6 +2161,19 @@ export default function TrainerCoursesPage() {
         </div>
       </MobileHeaderActions>
 
+      <div
+        className={cn(
+          hasSideColumn && "grid gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1100px]:items-start"
+        )}
+      >
+      {/* Vertretungsmeldungen: rechte Spalte (unter 1100 px oben) */}
+      {hasSideColumn && (
+        <aside className="space-y-4 min-[1100px]:sticky min-[1100px]:top-4 min-[1100px]:order-2" data-testid="subst-side">
+          <ConfirmReportsCard reports={reportsToConfirm} readOnly={readOnly} onError={setActionError} />
+          <MyReportsCard reports={periodReports} selfId={actingUserId} readOnly={readOnly} onError={setActionError} />
+        </aside>
+      )}
+      <div className="min-w-0 space-y-5 max-md:space-y-3">
       {/* Anfragen und offene Vertretungen; im Kalender (Handy) nur als Badge am Listen-Icon */}
       <div className={cn("space-y-5 empty:hidden max-md:space-y-3", view === "calendar" && "max-md:hidden")}>
       {/* Team-Teach-Anfragen: Kolleg:in hat eingetragen, dass wir zusammen gegeben haben */}
@@ -2130,6 +2317,7 @@ export default function TrainerCoursesPage() {
               { value: "planned", label: t.trainer.statusPlanned, count: counts.planned },
               { value: "done", label: t.trainer.statusCompleted, count: counts.done },
               { value: "cancelled", label: t.trainer.statusCancelled, count: counts.cancelled },
+              { value: "subs", label: t.substReports.filterPill, count: counts.subs },
             ]}
           />
           {companies.length > 1 && (
@@ -2248,7 +2436,11 @@ export default function TrainerCoursesPage() {
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading text-sm font-extrabold max-md:hidden">
-              {stateFilter ? stateLabel[stateFilter] : t.trainer.allCoursesInPeriod}
+              {stateFilter === "subs"
+                ? t.substReports.filterPill
+                : stateFilter
+                  ? stateLabel[stateFilter]
+                  : t.trainer.allCoursesInPeriod}
             </h2>
             {listControls}
           </div>
@@ -2264,6 +2456,9 @@ export default function TrainerCoursesPage() {
           )}
         </div>
       )}
+
+      </div>
+      </div>
 
       <Drawer
         open={!!dayOpen}
@@ -2320,7 +2515,11 @@ export default function TrainerCoursesPage() {
               ...rowActions,
               onSubstitute: (item) => {
                 setOpenKey(null);
-                setSubDrawerItem(item);
+                handleSubstitute(item);
+              },
+              onWasSubstituted: (item) => {
+                setOpenKey(null);
+                setWasSubTarget(wasSubstitutedTarget(item));
               },
             }}
           />
@@ -2332,6 +2531,7 @@ export default function TrainerCoursesPage() {
         currentUserId={actingUserId ?? ""}
         onClose={() => setSubDrawerItem(null)}
       />
+      <WasSubstitutedDrawer target={wasSubTarget} onClose={() => setWasSubTarget(null)} />
     </div>
   );
 }
@@ -2633,7 +2833,9 @@ function MobileRow({
   const tn = item.session?.participant_count;
   const meta = [
     item.slot.studio_name,
-    item.incomingAcceptedSubstitution || item.session?.is_substitution ? t.trainer.substitutionBadge : null,
+    item.reportTag ?? null,
+    item.reportWait ?? null,
+    !item.report && (item.incomingAcceptedSubstitution || item.session?.is_substitution) ? t.trainer.substitutionBadge : null,
     item.session && !item.session.course_plan_slot_id ? t.trainer.adHocBadge : null,
     tn != null ? fillTemplate(t.trainer.participantsShort, { count: tn }) : null,
   ]
@@ -2657,7 +2859,7 @@ function MobileRow({
           <span
             className={cn(
               "block truncate font-heading text-sm leading-tight font-bold",
-              state === "cancelled" && "line-through decoration-muted-foreground"
+              (state === "cancelled" || item.reportAway) && "line-through decoration-muted-foreground"
             )}
           >
             {slotName(item.slot) || t.trainer.adHocBadge}
