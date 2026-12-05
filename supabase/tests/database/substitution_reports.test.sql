@@ -139,8 +139,8 @@ select is(
 select pg_temp.login('00000000-0000-0000-0000-0000000051b1');
 select is(
   (select status from substitution_reports
-   where id = report_substitution('00000000-0000-0000-0000-0000000051f2', current_date - 8, 'was_substituted',
-     '00000000-0000-0000-0000-0000000051b2')),
+   where id = (select report_substitution('00000000-0000-0000-0000-0000000051f2', current_date - 8, 'was_substituted',
+     '00000000-0000-0000-0000-0000000051b2'))),
   'pending_party',
   'Anna meldet: Ben hat mich vertreten'
 );
@@ -184,7 +184,7 @@ select ok(
 select pg_temp.login('00000000-0000-0000-0000-0000000051b1');
 select is(
   (select status from substitution_reports
-   where id = report_substitution('00000000-0000-0000-0000-0000000051f3', current_date - 9, 'was_substituted')),
+   where id = (select report_substitution('00000000-0000-0000-0000-0000000051f3', current_date - 9, 'was_substituted'))),
   'pending_studio',
   'Ohne Namen entscheidet gleich das Studio'
 );

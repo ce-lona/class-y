@@ -42,6 +42,8 @@ test("Vertretung melden, bestätigen und freigeben", async ({ page, browser }, t
     await page.goto("/settings?section=courseTypes");
     await page.getByRole("button", { name: "Neuer Kurstyp" }).click();
     await page.getByLabel("Kursname").fill(courseTypeName);
+    await page.getByLabel("Eigene Dauer (Min.)").fill("45");
+    await page.getByLabel("Eigene Dauer (Min.)").press("Enter");
     await page.getByRole("button", { name: "Kurstyp anlegen" }).click();
     await expect(page.getByText(courseTypeName)).toBeVisible();
 
