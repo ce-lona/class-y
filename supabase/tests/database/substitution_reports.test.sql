@@ -8,7 +8,7 @@
 --   * Rechte: Kursbeginn, fremde Firma, Kurse › Vertretungen nur für Admins/Kurskoordination.
 -- Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(25);
+select plan(27);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -137,14 +137,17 @@ select is(
 
 -- ── „Ich wurde vertreten“ ───────────────────────────────────────
 select pg_temp.login('00000000-0000-0000-0000-0000000051b1');
-select is(
-  (select status from substitution_reports
-   where id = (select report_substitution('00000000-0000-0000-0000-0000000051f2', current_date - 8, 'was_substituted',
-     '00000000-0000-0000-0000-0000000051b2'))),
-  'pending_party',
+select ok(
+  report_substitution('00000000-0000-0000-0000-0000000051f2', current_date - 8, 'was_substituted',
+    '00000000-0000-0000-0000-0000000051b2') is not null,
   'Anna meldet: Ben hat mich vertreten'
 );
 reset role;
+select is(
+  (select status from substitution_reports where course_plan_slot_id = '00000000-0000-0000-0000-0000000051f2'),
+  'pending_party',
+  'Ben muss bestätigen'
+);
 select ok(
   substitution_report_away('00000000-0000-0000-0000-0000000051f2', current_date - 8,
     '00000000-0000-0000-0000-0000000051b1'),
@@ -182,13 +185,16 @@ select ok(
 
 -- ── „Weiß ich nicht“: Studio trägt ein ──────────────────────────
 select pg_temp.login('00000000-0000-0000-0000-0000000051b1');
+select ok(
+  report_substitution('00000000-0000-0000-0000-0000000051f3', current_date - 9, 'was_substituted') is not null,
+  'Anna meldet ohne Namen („Weiß ich nicht“)'
+);
+reset role;
 select is(
-  (select status from substitution_reports
-   where id = (select report_substitution('00000000-0000-0000-0000-0000000051f3', current_date - 9, 'was_substituted'))),
+  (select status from substitution_reports where course_plan_slot_id = '00000000-0000-0000-0000-0000000051f3'),
   'pending_studio',
   'Ohne Namen entscheidet gleich das Studio'
 );
-reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-0000000051a1');
 select throws_ok(

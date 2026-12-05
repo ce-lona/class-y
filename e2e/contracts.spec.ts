@@ -32,6 +32,8 @@ test("Vertrag: einladen, annehmen, zweites Angebot ablehnen, beenden", async ({
   page,
   browser,
 }, testInfo) => {
+  // Viele Schritte mit zwei Browsern; auf dem CI-Dev-Server knapp über 30 s.
+  test.setTimeout(60_000);
   const trainerEmail = uniqueEmail("e2e-trainer");
   const trainerPassword = `E2e-${Date.now()}`;
 
