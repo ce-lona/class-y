@@ -2094,6 +2094,7 @@ export const de = {
       contract_not_found_or_not_acceptable: "Das Angebot ist abgelaufen oder bereits beantwortet.",
       month_invoiced: platformInvoicesDe.lockError,
       nothing_to_defer: "Es gibt keine Kurse mehr, die noch nicht abgerechnet sind.",
+      document_not_correction_requested: "Zu dieser Gutschrift ist kein Korrekturwunsch mehr offen.",
       consent_text_invalid: "Der Text der Zustimmung fehlt. Bitte lade die Seite neu.",
       not_a_freelancer_contract: "Das Gutschriftverfahren gilt nur für freiberufliche Vereinbarungen.",
       contract_not_found: "Die Vereinbarung wurde nicht gefunden.",

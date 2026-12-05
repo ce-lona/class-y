@@ -41,6 +41,7 @@ import {
   useBillingDocuments,
   useBillingPreview,
   useBillingSettings,
+  useDeferBillingCorrection,
   useDeferBillingCourses,
   useIssueBillingDocuments,
   useRejectCorrectionRequest,
@@ -209,6 +210,7 @@ export function BillingFreelancerBoard({
   const approve = useAdminApproveBillingDocument(company.id);
   const reject = useRejectCorrectionRequest(company.id);
   const defer = useDeferBillingCourses(company.id);
+  const deferCorrection = useDeferBillingCorrection(company.id);
   const undoDefer = useUndoBillingCourseDeferral(company.id);
   const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin && isCredit);
   const { data: platformInvoices } = useCompanyPlatformInvoices(canReadAll ? company.id : undefined);
@@ -227,6 +229,8 @@ export function BillingFreelancerBoard({
   const [approving, setApproving] = useState<BillingDocumentListItem | null>(null);
   const [rejectComment, setRejectComment] = useState("");
   const [correcting, setCorrecting] = useState<CorrectionRequestContext | null>(null);
+  // Korrekturwunsch zu einer bezahlten Gutschrift: Auswahl „Auf nächste Gutschrift“ / „Storno und neue Gutschrift“.
+  const [paidCorrect, setPaidCorrect] = useState<BillingDocumentListItem | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
   const createdRef = useRef<HTMLDivElement>(null);
@@ -376,6 +380,57 @@ export function BillingFreelancerBoard({
       );
     });
   }
+
+  /** Kontext für „Korrigieren“ (Kurs-Drawer mit dem Text des Korrekturwunsches). */
+  const correctionContext = (d: BillingDocumentListItem): CorrectionRequestContext => {
+    const comment = requestComments.get(d.id);
+    return {
+      trainerId: d.trainer_id,
+      trainerName: d.trainer_name ?? "",
+      body: comment?.body ?? "",
+      createdAt: comment?.created_at ?? d.issue_date,
+      number: d.number,
+      month,
+    };
+  };
+  /** Noch nicht abgerechnete Kurse der Person (Zeile unter „Korrekturen“) → Differenz zur alten Gutschrift. */
+  const changedFor = (d: BillingDocumentListItem) =>
+    changed.find((r) => r.trainer_id === d.trainer_id && r.current_document_id === d.id) ?? null;
+
+  async function onPaidCorrectNext() {
+    const d = paidCorrect;
+    if (!d) return;
+    setPaidCorrect(null);
+    if (!changedFor(d)) {
+      // Erst den fehlenden Kurs eintragen, dann erneut „Auf nächste Gutschrift“.
+      setActionError(null);
+      setNotice(K.paidCorrectNextEnter);
+      setCorrecting(correctionContext(d));
+      return;
+    }
+    await run(async () => {
+      const res = await deferCorrection.mutateAsync(d.id);
+      setNotice(
+        fill(res.count === 1 ? K.paidDeferredOne : K.paidDeferred, {
+          count: res.count,
+          name: d.trainer_name ?? "",
+          month: formatMonth(res.target_month.slice(0, 7)),
+        }),
+      );
+    });
+  }
+
+  function onPaidCorrectStorno() {
+    const d = paidCorrect;
+    if (!d) return;
+    setPaidCorrect(null);
+    setCorrecting(correctionContext(d));
+  }
+
+  // Überweisung, in die eine Differenz aus Korrekturen kommt: der neueste Abrechnungsmonat
+  // (in der Regel der Vormonat von heute), mindestens der gewählte Monat.
+  const prevCalendarMonth = shiftMonth(`${new Date().toISOString().slice(0, 7)}-01`, -1);
+  const transferMonth = prevCalendarMonth > month ? prevCalendarMonth : month;
 
   async function onUndoDefer(r: BillingPreviewRow) {
     await run(
@@ -550,6 +605,11 @@ export function BillingFreelancerBoard({
             </span>
             {d && docPdfButton(d)}
           </div>
+          {d?.paid_at && (
+            <p className="-mt-1 text-[12px] text-muted-foreground" data-testid="billing-correction-paid">
+              {fill(K.paidSub, { month: formatMonth(month.slice(0, 7)), date: formatDateDE(d.paid_at.slice(0, 10)) })}
+            </p>
+          )}
           <div className="flex flex-col gap-1" data-testid="billing-correction-points">
             {c.items.map((i) => (
               <PointLine key={i.id} kind={i.kind} text={pointText(i)} status={i.status} testId="billing-correction-point" />
@@ -675,6 +735,11 @@ export function BillingFreelancerBoard({
                   </span>
                   {docPdfButton(d)}
                 </div>
+                {d.paid_at && (
+                  <p className="-mt-1 text-[12px] text-muted-foreground" data-testid="billing-correction-paid">
+                    {fill(K.paidSub, { month: formatMonth(month.slice(0, 7)), date: formatDateDE(d.paid_at.slice(0, 10)) })}
+                  </p>
+                )}
                 {comment && (
                   <p
                     className="border-l-2 border-warning py-px pl-2.5 text-[12.5px] leading-snug whitespace-pre-wrap text-foreground"
@@ -702,19 +767,10 @@ export function BillingFreelancerBoard({
                     size="sm"
                     variant="outline"
                     className="h-7"
-                    onClick={() =>
-                      setCorrecting({
-                        trainerId: d.trainer_id,
-                        trainerName: d.trainer_name ?? "",
-                        body: comment?.body ?? "",
-                        createdAt: comment?.created_at ?? d.issue_date,
-                        number: d.number,
-                        month,
-                      })
-                    }
+                    onClick={() => (d.paid_at && isCredit ? setPaidCorrect(d) : setCorrecting(correctionContext(d)))}
                     data-testid="correct-correction"
                   >
-                    {K.correct}
+                    {d.paid_at && isCredit ? K.correctMenu : K.correct}
                   </Button>
                 </div>
               </div>
@@ -1176,8 +1232,15 @@ export function BillingFreelancerBoard({
                 </p>
                 <div className="overflow-hidden rounded-lg border border-border" data-testid="confirm-issue-list">
                   <ul className="max-h-80 divide-y divide-border overflow-y-auto text-sm">
-                    {confirmList.map((r) => (
-                      <li key={`${r.trainer_id}-${r.purpose}`} className="flex items-baseline gap-3 px-3 py-2">
+                    {confirmList.map((r) => {
+                      const paidDoc =
+                        !isNew && r.current_document_id
+                          ? docs.find((d) => d.id === r.current_document_id && d.paid_at) ?? null
+                          : null;
+                      const diff = paidDoc ? Number(r.gross) - Number(r.current_gross ?? 0) : 0;
+                      return (
+                      <li key={`${r.trainer_id}-${r.purpose}`} className="px-3 py-2">
+                       <div className="flex items-baseline gap-3">
                         <span className="min-w-0 flex-1 truncate">
                           {r.trainer_name}
                           <span className="ml-2 text-xs text-muted-foreground">
@@ -1194,8 +1257,26 @@ export function BillingFreelancerBoard({
                           )}
                           {formatEuro(Number(r.gross))}
                         </span>
+                       </div>
+                        {paidDoc && (
+                          <dl
+                            className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-md bg-muted/60 px-2 py-1 text-xs tabular-nums"
+                            data-testid="confirm-paid-diff"
+                          >
+                            <dt className="text-muted-foreground">{K.confirmPaidAlready}</dt>
+                            <dd className="text-right">{formatEuro(Number(r.current_gross ?? 0))}</dd>
+                            <dt className="text-muted-foreground">{K.confirmPaidNew}</dt>
+                            <dd className="text-right">{formatEuro(Number(r.gross))}</dd>
+                            <dt className="font-semibold">{K.confirmPaidDiff}</dt>
+                            <dd className="text-right font-semibold">
+                              {diff > 0 ? "+" : ""}
+                              {formatEuro(diff)}
+                            </dd>
+                          </dl>
+                        )}
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                   <div className="flex items-baseline gap-3 border-t border-border bg-muted px-3 py-2 text-sm font-semibold">
                     <span className="flex-1">

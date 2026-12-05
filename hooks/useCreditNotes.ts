@@ -3,6 +3,7 @@ import { useActingUserId } from "@/hooks/useViewAs";
 import {
   acceptContractWithMasterData,
   acceptCreditNoteConsent,
+  deferBillingCorrection,
   adminApproveBillingDocument,
   approveBillingDocument,
   commentBillingDocument,
@@ -129,6 +130,14 @@ export function useDeferBillingCourses(companyId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (params: { month: string; trainerId: string }) => deferBillingCourses({ companyId, ...params }),
+    onSuccess: () => invalidateBilling(queryClient, companyId),
+  });
+}
+
+export function useDeferBillingCorrection(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deferBillingCorrection,
     onSuccess: () => invalidateBilling(queryClient, companyId),
   });
 }

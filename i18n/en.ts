@@ -2087,6 +2087,7 @@ export const en: Messages = {
       contract_not_found_or_not_acceptable: "The offer has expired or has already been answered.",
       month_invoiced: platformInvoicesEn.lockError,
       nothing_to_defer: "There are no unbilled courses left.",
+      document_not_correction_requested: "There is no open correction request for this credit note anymore.",
       consent_text_invalid: "The consent text is missing. Please reload the page.",
       not_a_freelancer_contract: "Self-billing only applies to freelance agreements.",
       contract_not_found: "The agreement was not found.",

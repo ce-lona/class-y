@@ -612,6 +612,14 @@ export interface DeferResult {
 }
 
 /** „Auf nächste Gutschrift“: noch nicht abgerechnete Kurse der Person aus einem vergangenen Monat. */
+/** Korrekturwunsch „Auf nächste Gutschrift“: nicht abgerechnete Kurse als Nachmeldung, Gutschrift wieder freigegeben. */
+export async function deferBillingCorrection(documentId: string): Promise<DeferResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("defer_billing_correction", { target_document_id: documentId });
+  if (error) throw error;
+  return data as DeferResult;
+}
+
 export async function deferBillingCourses(params: {
   companyId: string;
   month: string;
