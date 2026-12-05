@@ -34,6 +34,8 @@ test.describe("Empfehlungsbonus", () => {
   });
 
   test("Hinweis nach dem Login: Später erinnern, dann Zeig mir mehr", async ({ page, browser }, testInfo) => {
+    // Zwei Browser und Aufräumen am Ende: auf dem CI-Dev-Server knapp über 30 s.
+    test.setTimeout(60_000);
     await loginAsPlatformAdmin(page);
     await ensureAdminHasCompany(page);
     const { trainer, context, email } = await createActiveTrainer(page, browser, testInfo, {
