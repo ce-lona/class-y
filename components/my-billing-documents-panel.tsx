@@ -127,6 +127,17 @@ function PlainCommentDrawer({
   );
 }
 
+/** „davon N Nachmeldungen aus {Monate} (+Betrag)“ – nur wenn die Gutschrift Nachmeldungen enthält. */
+export function lateHint(d: Pick<MyBillingDocument, "extras">): string | null {
+  const late = d.extras?.late;
+  if (!late || !late.count) return null;
+  return fill(late.count === 1 ? C.lateHintOne : C.lateHint, {
+    count: late.count,
+    months: late.months.map((m) => formatMonth(m.slice(0, 7))).join(", "),
+    amount: formatEuro(Number(late.amount ?? 0)),
+  });
+}
+
 function amountLabel(d: MyBillingDocument): string {
   return formatEuro(Number(d.gross));
 }
@@ -252,6 +263,11 @@ export function MyBillingDocumentsPanel({
               <p className="text-xs text-muted-foreground">
                 {C.cols.courses}: {d.course_count}
               </p>
+              {lateHint(d) && (
+                <p className="text-xs text-muted-foreground" data-testid="credit-note-late">
+                  {lateHint(d)}
+                </p>
+              )}
             </div>
           </div>
           <DocumentCorrectionPoints correction={caseForNewVersion(d)} />
@@ -439,6 +455,11 @@ function MobileOpenDocument({
             .filter(Boolean)
             .join(" · ")}
         </p>
+        {lateHint(d) && (
+          <p className="text-xs text-muted-foreground" data-testid="credit-note-late-mobile">
+            {lateHint(d)}
+          </p>
+        )}
       </div>
       {(d.kind === "credit_note" || d.course_count > 0) && (
         <div className="rounded-lg bg-muted/60">

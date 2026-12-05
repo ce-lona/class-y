@@ -26,7 +26,7 @@ import { BillingStatusBadge } from "@/components/billing-status-badge";
 import { downloadBillingDocumentPdf } from "@/components/billing/billing-pdf";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
 import { CourseTypeIcon } from "@/components/course-type-icon";
-import { CommentDrawer } from "@/components/my-billing-documents-panel";
+import { CommentDrawer, lateHint } from "@/components/my-billing-documents-panel";
 import { Kitty, timeOfDay, type TimeOfDay } from "@/components/overview/home-illustrations";
 import { useActingProfile } from "@/hooks/useProfile";
 import { useRespondTeamTeach } from "@/hooks/useCourseSessions";
@@ -511,7 +511,11 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
                       key={d.id}
                       icon={Receipt}
                       title={fillTemplate(d.kind === "statement" ? M.statement : H.creditNote, { month: formatMonth(d.month.slice(0, 7)) })}
-                      sub={[d.review_due ? fillTemplate(H.creditNoteHint, { date: formatDateDE(d.review_due) }) : null, formatEuro(Number(d.gross))]
+                      sub={[
+                        d.review_due ? fillTemplate(H.creditNoteHint, { date: formatDateDE(d.review_due) }) : null,
+                        formatEuro(Number(d.gross)),
+                        lateHint(d),
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     >

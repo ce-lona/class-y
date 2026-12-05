@@ -5,9 +5,10 @@
 --     Nachmeldung steht dort unter „Neu“, die anderen Gutschriften bleiben unverändert.
 --   * „Auf nächste Gutschrift“ (defer_billing_courses) und Zurücknehmen, Rechte, Fehlerfälle.
 --   * Trainer:innen setzen billing_month nicht selbst.
+--   * get_my_billing_documents liefert den Betrag der Nachmeldungen (extras.late.amount).
 -- Läuft in einer Transaktion und wird zurückgerollt.
 begin;
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -145,6 +146,15 @@ select is(
   '75.00 2',
   'Gutschrift m1 mit Nachmeldung im Snapshot'
 );
+-- Trainer-App: Betrag der Nachmeldungen (Migration 20261206125000).
+select pg_temp.login('00000000-0000-0000-0000-0000000033b1');
+select is(
+  (select (extras -> 'late' ->> 'count') || ' ' || ((extras -> 'late' ->> 'amount')::numeric(10,2))::text
+   from get_my_billing_documents() where kind = 'credit_note' and status <> 'cancelled'),
+  '2 75.00',
+  'Trainer:in sieht Anzahl und Betrag der Nachmeldungen'
+);
+reset role;
 select ok(
   (select bool_and(billing_session_on_document(id)) from course_sessions
    where trainer_id = '00000000-0000-0000-0000-0000000033b1'),

@@ -1881,6 +1881,9 @@ export const de = {
     myEmpty: "Noch keine Gutschriften oder Nachweise.",
     reviewTitle: "Bitte prüfen bis {date}",
     reviewDueShort: "Prüfen bis {date}",
+    // Nachgemeldete Kurse aus früheren Monaten auf dieser Gutschrift.
+    lateHint: "davon {count} Nachmeldungen aus {months} (+{amount})",
+    lateHintOne: "davon 1 Nachmeldung aus {months} (+{amount})",
     coursesShort: "{count} Kurse",
     breakdownToggle: "So setzt sich der Betrag zusammen",
     downloadPdfLong: "PDF herunterladen",

@@ -1880,6 +1880,8 @@ export const en: Messages = {
     myEmpty: "No credit notes or records yet.",
     reviewTitle: "Please review by {date}",
     reviewDueShort: "Review by {date}",
+    lateHint: "incl. {count} late entries from {months} (+{amount})",
+    lateHintOne: "incl. 1 late entry from {months} (+{amount})",
     coursesShort: "{count} classes",
     breakdownToggle: "How the amount is made up",
     downloadPdfLong: "Download PDF",

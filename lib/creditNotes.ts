@@ -29,7 +29,7 @@ export interface BillingExtras {
   deduction?: { label: string; amount: number };
   summary?: { label: string; amount: number };
   /** Nachmeldungen aus früheren Monaten: Anzahl, frühestes Kursdatum, Monate (YYYY-MM). */
-  late?: { count: number; from: string; months: string[] };
+  late?: { count: number; from: string; months: string[]; amount?: number };
 }
 export type BillingSkipReason =
   | "contract_not_confirmed"
