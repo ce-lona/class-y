@@ -37,6 +37,7 @@ function maskIban(iban: string | null | undefined): string {
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100;
+const signedEuro = (n: number) => (n > 0 ? `+${formatEuro(n)}` : formatEuro(n));
 
 /** Einstellungen › Firma, Bank-Kachel (öffnet sich über den Anker direkt zum Bearbeiten). */
 const PAYER_SETTINGS_HREF = "/settings?section=company#payer-account";
@@ -224,6 +225,27 @@ export function BillingTransferCard({
             {legend("bg-primary", T.legendPaid, paid.length, paidSum, "paid")}
             {legend("bg-tag-sage", T.legendReady, run.transfers.length, run.total, "approved")}
             {legend("bg-border", T.legendReview, review.length, reviewSum, "open")}
+            {run.carryIn.length > 0 && (
+              <div className="mt-2.5 rounded-lg bg-muted/60 px-2.5 py-2 text-xs" data-testid="payment-from-earlier">
+                <p className="font-semibold" title={T.fromEarlierHint}>
+                  {fill(T.fromEarlier, { sum: signedEuro(sum(run.carryIn)) })}
+                </p>
+                <ul className="mt-1 space-y-0.5">
+                  {run.carryIn.map((c) => (
+                    <li
+                      key={`${c.trainerId}-${c.month}`}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 text-muted-foreground"
+                    >
+                      <span className="truncate">
+                        {c.name} · {formatMonth(c.month.slice(0, 7))} ·{" "}
+                        {c.amount >= 0 ? T.earlierCorrection : T.earlierOverpaid}
+                      </span>
+                      <b className="font-semibold whitespace-nowrap text-foreground tabular-nums">{signedEuro(c.amount)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {excluded.length > 0 && (
               <p className="mt-2 flex items-start gap-1.5 text-xs text-warning" data-testid="payment-excluded">
                 <AlertTriangle className="mt-px size-3.5 shrink-0" />

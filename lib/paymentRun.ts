@@ -11,6 +11,10 @@ import type { BillingPurpose, BillingSkipReason } from "@/lib/creditNotes";
  *   * Stornos einer bereits bezahlten Gutschrift werden mit neuen Gutschriften derselben Person
  *     verrechnet; es gibt keine negativen Posten. Ohne neue Gutschrift wartet der Storno auf die
  *     nächste Datei. Stornos unbezahlter Gutschriften spielen keine Rolle.
+ *   * Offene Verrechnungsposten aus Vormonaten (Storno einer bezahlten Gutschrift + neue Gutschrift,
+ *     `from_month`) liefert get_payment_documents im neuesten Abrechnungsmonat mit. Sie zählen wie
+ *     Posten des Monats: eine positive Differenz wird überwiesen (auch ohne neue Gutschrift), eine
+ *     negative nur mit einer positiven Gutschrift verrechnet, sonst wartet sie weiter.
  *   * Bezahlte Posten erscheinen als „Bezahlt“ und nicht mehr in der Datei.
  */
 
@@ -30,6 +34,8 @@ export interface PaymentDocument {
   cancels_paid: boolean;
   paid_at: string | null;
   open_corrections: number;
+  /** Monat des Belegs, wenn er als offener Verrechnungsposten aus einem Vormonat kommt. */
+  from_month: string | null;
 }
 
 export interface SkippedPerson {
@@ -61,6 +67,16 @@ export interface PaymentItem {
   /** Datum zum Grund (Ende der Prüffrist) bzw. Gründe der Übersprungenen. */
   reviewDue: string | null;
   skipReasons: BillingSkipReason[];
+  /** Monat des Belegs bei Posten aus Vormonaten, sonst null. */
+  fromMonth: string | null;
+}
+
+/** Summe der Posten einer Person aus einem Vormonat, die in diese Überweisung eingehen. */
+export interface PaymentCarryIn {
+  trainerId: string;
+  name: string;
+  month: string;
+  amount: number;
 }
 
 export interface PaymentTransfer {
@@ -77,6 +93,8 @@ export interface PaymentTransfer {
 export interface PaymentRun {
   items: PaymentItem[];
   transfers: PaymentTransfer[];
+  /** Aus Vormonaten in diese Überweisung übernommen (je Person und Monat; + Korrektur, − Überzahlung). */
+  carryIn: PaymentCarryIn[];
   total: number;
   excludedCount: number;
   paidCount: number;
@@ -91,7 +109,7 @@ export async function getPaymentDocuments(companyId: string, month: string): Pro
     p_month: `${month.slice(0, 7)}-01`,
   });
   if (error) throw error;
-  return ((data ?? []) as PaymentDocument[]).map((d) => ({ ...d, gross: Number(d.gross) }));
+  return ((data ?? []) as PaymentDocument[]).map((d) => ({ ...d, gross: Number(d.gross), from_month: d.from_month ?? null }));
 }
 
 export async function markDocumentsPaid(companyId: string, documentIds: string[]): Promise<number> {
@@ -145,6 +163,7 @@ export function buildPaymentRun(
     purpose: d.purpose,
     reviewDue: d.review_due,
     skipReasons: [],
+    fromMonth: d.from_month ?? null,
   });
 
   // Kandidaten je Person: Gutschriften (+) und zu verrechnende Stornos (−).
@@ -186,6 +205,7 @@ export function buildPaymentRun(
   }
 
   const transfers: PaymentTransfer[] = [];
+  const carryIn: PaymentCarryIn[] = [];
   for (const [trainerId, { credits, offsets }] of candidates) {
     const sum = cents([...credits, ...offsets].reduce((acc, i) => acc + i.amount, 0));
     if (credits.length === 0 || sum <= 0) {
@@ -205,6 +225,13 @@ export function buildPaymentRun(
       offsetNumbers: offsets.map((o) => o.number ?? "").filter(Boolean),
       documentIds: [...credits, ...offsets].map((i) => i.documentId!),
     });
+    const earlier = new Map<string, number>();
+    for (const i of [...credits, ...offsets]) {
+      if (i.fromMonth) earlier.set(i.fromMonth, (earlier.get(i.fromMonth) ?? 0) + i.amount);
+    }
+    for (const [month, amount] of earlier) {
+      carryIn.push({ trainerId, name: credits[0].name, month, amount: cents(amount) });
+    }
   }
 
   for (const s of skipped) {
@@ -222,14 +249,17 @@ export function buildPaymentRun(
       reason: s.skip_reasons.includes("iban_missing") ? "iban_missing" : "skipped",
       reviewDue: null,
       skipReasons: s.skip_reasons,
+      fromMonth: null,
     });
   }
 
   items.sort((a, b) => a.name.localeCompare(b.name, "de") || a.key.localeCompare(b.key));
   transfers.sort((a, b) => a.name.localeCompare(b.name, "de"));
+  carryIn.sort((a, b) => a.name.localeCompare(b.name, "de") || a.month.localeCompare(b.month));
   return {
     items,
     transfers,
+    carryIn,
     total: cents(transfers.reduce((acc, t) => acc + t.amount, 0)),
     excludedCount: items.filter((i) => i.state === "excluded").length,
     paidCount: items.filter((i) => i.state === "paid").length,

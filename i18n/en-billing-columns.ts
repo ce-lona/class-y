@@ -83,6 +83,10 @@ export const billingColumnsEn: Messages["billingColumns"] = {
     sepaFrom: "Payer account: {name} · {iban}",
     sepaCreate: "Create file",
     excluded: "Not included: {names}",
+    fromEarlier: "From earlier months · {sum}",
+    fromEarlierHint: "Differences from corrected credit notes that were already paid. Included in the amount above.",
+    earlierCorrection: "Correction",
+    earlierOverpaid: "Overpayment",
   },
 
   rejectTitle: "Decline correction request?",

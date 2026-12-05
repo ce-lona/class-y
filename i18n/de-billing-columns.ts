@@ -86,6 +86,10 @@ export const billingColumnsDe = {
     sepaFrom: "Auftraggeber-Konto: {name} · {iban}",
     sepaCreate: "Datei erstellen",
     excluded: "Nicht enthalten: {names}",
+    fromEarlier: "Aus Vormonaten · {sum}",
+    fromEarlierHint: "Differenzen aus korrigierten, schon bezahlten Gutschriften. Sind im Betrag oben enthalten.",
+    earlierCorrection: "Korrektur",
+    earlierOverpaid: "Überzahlung",
   },
 
   // Korrekturwunsch ablehnen
