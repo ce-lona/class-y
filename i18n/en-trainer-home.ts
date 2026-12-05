@@ -45,6 +45,9 @@ export const trainerHomeEn: Messages["trainerHome"] = {
   creditNote: "Review credit note {month}",
   creditNoteHint: "Review by {date}",
   creditNoteAction: "View",
+  reconsent: "New rules for credit notes",
+  reconsentHint: "{company} · please read and agree",
+  reconsentAction: "View",
   moreTodos: "+{count} more in My classes",
 
   subsTitle: "Open covers",

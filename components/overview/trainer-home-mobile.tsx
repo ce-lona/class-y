@@ -190,6 +190,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
     invites,
     pendingOffers,
     gapContracts,
+    reconsentContracts,
     openDocuments,
     weekItems,
     nextCourse,
@@ -214,9 +215,15 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
   const [docSheet, setDocSheet] = useState<MyBillingDocument | null>(null);
   const [commenting, setCommenting] = useState<MyBillingDocument | null>(null);
   const [contractDrawer, setContractDrawer] = useState<MyContract | null>(null);
+  const [reconsent, setReconsent] = useState(false);
+  const openContract = (c: MyContract, asReconsent = false) => {
+    setReconsent(asReconsent);
+    setContractDrawer(c);
+  };
 
   const requestCount = pendingIncoming.length + invites.length;
-  const otherCount = requestCount + pendingOffers.length + openDocuments.length + gapContracts.length;
+  const otherCount =
+    requestCount + pendingOffers.length + openDocuments.length + gapContracts.length + reconsentContracts.length;
   const todoCount = toConfirm.length + otherCount;
 
   // Begrüßung
@@ -469,7 +476,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
               </>
             )}
 
-            {gapContracts.length + openDocuments.length + pendingOffers.length > 0 && (
+            {gapContracts.length + reconsentContracts.length + openDocuments.length + pendingOffers.length > 0 && (
               <>
                 <GroupLabel icon={FileText}>{M.groupBilling}</GroupLabel>
                 <ul className="divide-y divide-border">
@@ -481,8 +488,21 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
                       sub={fillTemplate(gapContracts.length > 1 ? M.gapHintCompany : M.gapHint, { company: c.company_name })}
                       testId="trainer-home-gap"
                     >
-                      <Button size="sm" variant="outline" onClick={() => setContractDrawer(c)}>
+                      <Button size="sm" variant="outline" onClick={() => openContract(c)}>
                         {H.missingDataAction}
+                      </Button>
+                    </Row>
+                  ))}
+                  {reconsentContracts.map((c) => (
+                    <Row
+                      key={`reconsent-${c.id}`}
+                      icon={FileText}
+                      title={H.reconsent}
+                      sub={fillTemplate(H.reconsentHint, { company: c.company_name })}
+                      testId="trainer-home-reconsent"
+                    >
+                      <Button size="sm" variant="outline" onClick={() => openContract(c, true)}>
+                        {H.reconsentAction}
                       </Button>
                     </Row>
                   ))}
@@ -502,7 +522,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
                   ))}
                   {pendingOffers.map((c) => (
                     <Row key={c.id} icon={PenLine} title={M.offerTitle} sub={fillTemplate(H.offer, { company: c.company_name })}>
-                      <Button size="sm" variant="outline" onClick={() => setContractDrawer(c)}>
+                      <Button size="sm" variant="outline" onClick={() => openContract(c)}>
                         {H.offerAction}
                       </Button>
                     </Row>
@@ -842,7 +862,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
       </BottomSheet>
 
       <CommentDrawer document={commenting} onClose={() => setCommenting(null)} />
-      <ContractAcceptanceDrawer contract={contractDrawer} onClose={() => setContractDrawer(null)} />
+      <ContractAcceptanceDrawer contract={contractDrawer} reconsent={reconsent} onClose={() => setContractDrawer(null)} />
     </div>
   );
 }

@@ -122,11 +122,18 @@ test("Gutschriften: Vertrag mit Stammdaten, Bestätigung, Gutschrift, Korrektur 
     const dialog = trainer.getByRole("dialog", { name: "Vereinbarung annehmen" });
     await dialog.getByRole("button", { name: "Vereinbarung annehmen" }).click();
     await expect(dialog.getByText("Bitte stimme dem Gutschriftverfahren zu")).toBeVisible();
+    // Zustimmung Fassung 2: Regeln zur Prüffrist stehen im Kasten und werden mit gespeichert.
+    const consentBox = dialog.getByTestId("credit-note-consent-box");
+    await expect(consentBox).toContainText("Danach wird die Gutschrift ausgezahlt.");
+    await expect(consentBox).toContainText("Fassung 2 · wird mit Datum und Text gespeichert");
     await dialog.getByRole("button", { name: "Abbrechen" }).click();
 
     await acceptContractOffer(trainer, offer, { name: trainerName, kleinunternehmer: false });
     await expect(offer).toContainText("Aktiv");
     await expect(offer).toContainText("Wartet auf Bestätigung durchs Studio");
+    await expect(offer.getByTestId("my-contract-consent")).toContainText("Gutschriftverfahren · Fassung 2 vom");
+    await offer.getByRole("button", { name: "Text ansehen" }).click();
+    await expect(offer.getByTestId("my-contract-consent-text")).toContainText("Danach wird die Gutschrift ausgezahlt.");
 
     // 4. Admin bestätigt den Vertrag
     await page.goto("/trainers");

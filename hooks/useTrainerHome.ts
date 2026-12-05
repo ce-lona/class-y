@@ -20,7 +20,7 @@ import { isSessionBilled } from "@/lib/courseSessions";
 import { buildMyOccurrences, myOccurrenceState, type MyOccurrence } from "@/lib/myCourseOccurrences";
 import { summarizeBilling } from "@/lib/billingExport";
 import type { MyBillingDocument } from "@/lib/creditNotes";
-import type { MyContract } from "@/lib/contracts";
+import { needsCreditNoteReconsent, type MyContract } from "@/lib/contracts";
 import { formatTimeShort, toLocalISO } from "@/lib/format";
 import { mondayOf } from "@/lib/period";
 import { intlLocale, t } from "@/i18n";
@@ -119,11 +119,16 @@ export function useTrainerHome() {
   const pendingOffers = (contracts ?? []).filter((c) => c.status === "pending");
   // Aktive Vereinbarungen mit fehlenden Stammdaten (z. B. Steuernummer): ohne sie keine Gutschrift.
   const gapContracts = (contracts ?? []).filter((c) => c.status === "active" && (c.master_data_gaps?.length ?? 0) > 0);
+  // Zustimmung zum Gutschriftverfahren in älterer Fassung: „Neue Regeln zur Gutschrift“ (sperrt nichts).
+  const reconsentContracts = (contracts ?? []).filter(
+    (c) => needsCreditNoteReconsent(c) && (c.master_data_gaps?.length ?? 0) === 0,
+  );
   const openDocuments = (documents ?? []).filter(
     (d) => (d.kind === "credit_note" || d.kind === "statement") && d.status === "open",
   );
   const requestCount = pendingIncoming.length + invites.length;
-  const todoCount = toConfirm.length + requestCount + pendingOffers.length + openDocuments.length;
+  const todoCount =
+    toConfirm.length + requestCount + pendingOffers.length + openDocuments.length + reconsentContracts.length;
 
   const weekItems = occurrences.filter((o) => o.isoDate >= weekDays[0] && o.isoDate <= weekDays[6]);
   const weekCount = weekItems.filter((o) => !["away", "cancelled"].includes(stateOf(o))).length;
@@ -203,6 +208,7 @@ export function useTrainerHome() {
     invites,
     pendingOffers,
     gapContracts,
+    reconsentContracts,
     openDocuments,
     requestCount,
     todoCount,

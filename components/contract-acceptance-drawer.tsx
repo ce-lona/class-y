@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,13 @@ import { Label } from "@/components/ui/label";
 import { AddressFields } from "@/components/address-fields";
 import { IbanField } from "@/components/forms/iban-field";
 import { useActingProfile } from "@/hooks/useProfile";
-import { useAcceptContractWithMasterData, useMyBillingDetails } from "@/hooks/useCreditNotes";
-import { creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
+import {
+  useAcceptContractWithMasterData,
+  useAcceptCreditNoteConsent,
+  useMyBillingDetails,
+} from "@/hooks/useCreditNotes";
+import { CREDIT_NOTE_CONSENT_VERSION, REVIEW_DAYS_DEFAULT } from "@/constants/billing";
+import { creditNoteConsentText, creditNoteErrorCode, formatIban } from "@/lib/creditNotes";
 import type { MyContract } from "@/lib/contracts";
 import {
   contractMasterDataSchema,
@@ -20,22 +25,64 @@ import {
 import { fillTemplate as fill } from "@/lib/format";
 import { t } from "@/i18n";
 
+/** Kasten „Zustimmung zum Gutschriftverfahren“ (Fassung 2) mit Checkbox, Regeln und Fassungs-Hinweis. */
+function ConsentBox({
+  intro,
+  points,
+  checkbox,
+  error,
+}: {
+  intro: string;
+  points: string[];
+  checkbox: React.ReactNode;
+  error?: string;
+}) {
+  return (
+    <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3" data-testid="credit-note-consent-box">
+      <label className="flex items-start gap-3 text-sm">
+        {checkbox}
+        <span>{intro}</span>
+      </label>
+      <ul className="ml-7 list-disc space-y-1 pl-4 text-sm text-foreground/85">
+        {points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      <p className="ml-7 text-xs text-muted-foreground">
+        {fill(t.creditNotes.consentVersionNote, { version: CREDIT_NOTE_CONSENT_VERSION })}
+      </p>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 /**
  * Vertragsannahme mit Pflicht-Stammdaten (und bei Freiberufler:innen Zustimmung zum
  * Gutschriftverfahren). Dient auch zum Ergänzen fehlender Daten bei aktiven Verträgen.
+ * `reconsent`: „Neue Regeln zur Gutschrift“ – sind die Stammdaten vollständig, genügt die
+ * Zustimmung in der neuen Fassung; sonst das ganze Formular.
  */
 export function ContractAcceptanceDrawer({
   contract,
   onClose,
+  reconsent = false,
 }: {
   contract: MyContract | null;
   onClose: () => void;
+  reconsent?: boolean;
 }) {
   const { data: profile } = useActingProfile();
   const { data: details } = useMyBillingDetails();
   const accept = useAcceptContractWithMasterData();
+  const acceptConsent = useAcceptCreditNoteConsent();
   const isFreelancer = contract?.employment_type === "freelancer";
   const isCompletion = contract?.status === "active";
+  const consentOnly = reconsent && isFreelancer && (contract?.master_data_gaps?.length ?? 0) === 0;
+  const hasCurrentConsent =
+    !!contract?.credit_note_consent_at && (contract.credit_note_consent_version ?? 1) >= CREDIT_NOTE_CONSENT_VERSION;
+  const [consentOnlyChecked, setConsentOnlyChecked] = useState(false);
+  const company = contract?.company_name ?? "";
+  const consent = creditNoteConsentText(company, contract?.review_days ?? REVIEW_DAYS_DEFAULT);
 
   const {
     register,
@@ -75,8 +122,11 @@ export function ContractAcceptanceDrawer({
       tax_number: details?.tax_number ?? "",
       vat_id: details?.vat_id ?? "",
       kleinunternehmer: profile?.kleinunternehmer ?? true,
-      consent: !!contract.credit_note_consent_at,
+      // Ältere Fassung: neu zustimmen (der Kasten zeigt Fassung 2).
+      consent: hasCurrentConsent,
     });
+    setConsentOnlyChecked(false);
+    acceptConsent.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contract?.id, profile, details, reset]);
 
@@ -95,6 +145,8 @@ export function ContractAcceptanceDrawer({
         vatId: values.vat_id || null,
         kleinunternehmer: isFreelancer ? values.kleinunternehmer : false,
         consent: isFreelancer ? values.consent : false,
+        // Schon in Fassung 2 zugestimmt: Wortlaut nicht neu speichern.
+        consentText: isFreelancer && values.consent && !hasCurrentConsent ? consent.text : null,
       });
       onClose();
     } catch {
@@ -102,10 +154,57 @@ export function ContractAcceptanceDrawer({
     }
   }
 
-  const company = contract?.company_name ?? "";
-  const errorKey = accept.isError
-    ? (creditNoteErrorCode(accept.error) as keyof typeof t.creditNotes.errors)
+  async function onConsentOnly(e: React.FormEvent) {
+    e.preventDefault();
+    if (!contract || !consentOnlyChecked) return;
+    try {
+      await acceptConsent.mutateAsync({ contractId: contract.id, consentText: consent.text });
+      onClose();
+    } catch {
+      // Fehler wird unten angezeigt.
+    }
+  }
+
+  const failed = consentOnly ? acceptConsent : accept;
+  const errorKey = failed.isError
+    ? (creditNoteErrorCode(failed.error) as keyof typeof t.creditNotes.errors)
     : null;
+
+  if (consentOnly) {
+    return (
+      <Drawer
+        open={!!contract}
+        onClose={onClose}
+        title={t.creditNotes.reconsentTitle}
+        description={fill(t.creditNotes.reconsentHint, { company })}
+      >
+        <form onSubmit={onConsentOnly} className="space-y-5" noValidate data-testid="credit-note-reconsent">
+          <ConsentBox
+            intro={consent.intro}
+            points={consent.points}
+            checkbox={
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-primary"
+                checked={consentOnlyChecked}
+                onChange={(ev) => setConsentOnlyChecked(ev.target.checked)}
+                data-testid="credit-note-consent"
+              />
+            }
+          />
+          {errorKey && <p className="text-sm text-destructive">{t.creditNotes.errors[errorKey] ?? t.creditNotes.errors.generic}</p>}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t.common.cancel}
+            </Button>
+            <Button type="submit" disabled={!consentOnlyChecked || acceptConsent.isPending}>
+              {t.creditNotes.reconsentSubmit}
+            </Button>
+          </div>
+        </form>
+      </Drawer>
+    );
+  }
 
   return (
     <Drawer
@@ -171,25 +270,24 @@ export function ContractAcceptanceDrawer({
               <span>{t.creditNotes.kleinunternehmerConfirm}</span>
             </label>
 
-            <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3">
-              <label className="flex items-start gap-3 text-sm">
+            <ConsentBox
+              intro={consent.intro}
+              points={consent.points}
+              error={errors.consent?.message}
+              checkbox={
                 <input
                   type="checkbox"
                   className="mt-0.5 size-4 accent-primary"
                   {...register("consent")}
                   data-testid="credit-note-consent"
                 />
-                <span>{fill(t.creditNotes.consentLabel, { company })}</span>
-              </label>
-              {errors.consent && (
-                <p className="text-sm text-destructive">{errors.consent.message}</p>
-              )}
-            </div>
+              }
+            />
           </>
         )}
 
         {errorKey && (
-          <p className="text-sm text-destructive">{t.creditNotes.errors[errorKey]}</p>
+          <p className="text-sm text-destructive">{t.creditNotes.errors[errorKey] ?? t.creditNotes.errors.generic}</p>
         )}
 
         <div className="flex justify-end gap-2 pt-2">

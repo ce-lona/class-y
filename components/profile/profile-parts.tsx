@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import type { MyContract } from "@/lib/contracts";
+import { needsCreditNoteReconsent, type MyContract } from "@/lib/contracts";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,11 +10,17 @@ import { cn } from "@/lib/utils";
  * Zeilen mit Label links und Wert rechts, Schalter und Icon-Buttons mit kleiner Rückfrage.
  */
 
-/** Offene Angebote und aktive Verträge mit fehlenden Stammdaten: hier ist die Person dran. */
+/**
+ * Offene Angebote, aktive Verträge mit fehlenden Stammdaten und Zustimmungen zum
+ * Gutschriftverfahren in älterer Fassung: hier ist die Person dran.
+ */
 export function countContractsNeedingAction(contracts: MyContract[] | undefined) {
   return (
     contracts?.filter(
-      (c) => c.status === "pending" || (c.status === "active" && (c.master_data_gaps?.length ?? 0) > 0),
+      (c) =>
+        c.status === "pending" ||
+        (c.status === "active" && (c.master_data_gaps?.length ?? 0) > 0) ||
+        needsCreditNoteReconsent(c),
     ).length ?? 0
   );
 }

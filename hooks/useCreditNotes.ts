@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useActingUserId } from "@/hooks/useViewAs";
 import {
   acceptContractWithMasterData,
+  acceptCreditNoteConsent,
   adminApproveBillingDocument,
   approveBillingDocument,
   commentBillingDocument,
@@ -220,6 +221,17 @@ export function useAcceptContractWithMasterData() {
       queryClient.invalidateQueries({ queryKey: ["my-contracts"] });
       queryClient.invalidateQueries({ queryKey: ["profile", "me"] });
       queryClient.invalidateQueries({ queryKey: ["my-billing-details"] });
+    },
+  });
+}
+
+export function useAcceptCreditNoteConsent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ contractId, consentText }: { contractId: string; consentText: string }) =>
+      acceptCreditNoteConsent(contractId, consentText),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-contracts"] });
     },
   });
 }

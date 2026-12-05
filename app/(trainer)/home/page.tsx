@@ -110,6 +110,7 @@ export default function TrainerHomePage() {
     pendingIncoming,
     invites,
     pendingOffers,
+    reconsentContracts,
     openDocuments,
     requestCount,
     todoCount,
@@ -442,10 +443,19 @@ export default function TrainerHomePage() {
                       ))}
                     </TodoGroup>
                   )}
-                  {pendingOffers.length + openDocuments.length > 0 && (
-                    <TodoGroup label={H.groupProfile} count={pendingOffers.length + openDocuments.length}>
+                  {pendingOffers.length + reconsentContracts.length + openDocuments.length > 0 && (
+                    <TodoGroup label={H.groupProfile} count={pendingOffers.length + reconsentContracts.length + openDocuments.length}>
                       {pendingOffers.map((c) => (
                         <TodoRow key={c.id} title={fillTemplate(H.offer, { company: c.company_name })} href="/profile?tab=contracts" action={H.offerAction} />
+                      ))}
+                      {reconsentContracts.map((c) => (
+                        <TodoRow
+                          key={`reconsent-${c.id}`}
+                          title={H.reconsent}
+                          hint={fillTemplate(H.reconsentHint, { company: c.company_name })}
+                          href="/profile?tab=contracts"
+                          action={H.reconsentAction}
+                        />
                       ))}
                       {openDocuments.map((d) => (
                         <TodoRow

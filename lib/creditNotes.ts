@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { COMPANY_NUMBER_DEFAULTS, type IssueDateMode } from "@/lib/numberTemplates";
 
+import { fillTemplate } from "@/lib/format";
 import { t } from "@/i18n";
 
 /**
@@ -293,6 +294,8 @@ export interface ContractMasterDataInput {
   vatId: string | null;
   kleinunternehmer: boolean;
   consent: boolean;
+  /** Wortlaut der Zustimmung (Fassung 2), wie angezeigt; wird mit Datum gespeichert. */
+  consentText: string | null;
 }
 
 const toNumber = (v: unknown): number => Number(v ?? 0);
@@ -345,6 +348,17 @@ export async function acceptContractWithMasterData(input: ContractMasterDataInpu
     p_vat_id: input.vatId,
     p_kleinunternehmer: input.kleinunternehmer,
     p_credit_note_consent: input.consent,
+    p_credit_note_consent_text: input.consent ? input.consentText : null,
+  });
+  if (error) throw error;
+}
+
+/** Neu zustimmen (Fassung 2) ohne Stammdaten-Formular. */
+export async function acceptCreditNoteConsent(contractId: string, consentText: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("accept_credit_note_consent", {
+    target_contract_id: contractId,
+    p_consent_text: consentText,
   });
   if (error) throw error;
 }
@@ -764,4 +778,15 @@ export function creditNoteErrorCode(error: unknown): string {
     "nothing_to_defer",
   ];
   return known.find((code) => message.includes(code)) ?? "generic";
+}
+
+/**
+ * Wortlaut der Zustimmung zum Gutschriftverfahren (Fassung 2) mit eingesetzter Firma und Prüffrist.
+ * `text` wird genau so gespeichert, wie `intro` und `points` angezeigt werden.
+ */
+export function creditNoteConsentText(company: string, days: number): { intro: string; points: string[]; text: string } {
+  const fill = (tpl: string) => fillTemplate(tpl, { company, days });
+  const intro = fill(t.creditNotes.consentLabel);
+  const points = t.creditNotes.consentPoints.map(fill);
+  return { intro, points, text: [intro, ...points.map((p) => `• ${p}`)].join("\n") };
 }

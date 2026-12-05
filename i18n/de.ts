@@ -1963,8 +1963,26 @@ export const de = {
     taxOrVatHint: "Eine von beiden genügt: Steuernummer oder USt-IdNr.",
     taxRequired: "Steuernummer oder USt-IdNr. ist erforderlich",
     addressRequired: "Bitte die vollständige Anschrift angeben",
+    // Zustimmung zum Gutschriftverfahren, Fassung 2 (Variante A). Der angezeigte Wortlaut wird mit
+    // Datum gespeichert (contracts.credit_note_consent_text); Änderungen = neue Fassung.
     consentLabel:
-      "Ich bin einverstanden, dass {company} meine Leistungen per Gutschrift abrechnet (Gutschriftverfahren nach § 14 Abs. 2 S. 5 UStG).",
+      "Ich bin einverstanden, dass {company} meine Leistungen per Gutschrift abrechnet (Gutschriftverfahren nach § 14 Abs. 2 S. 5 UStG). Dafür gilt:",
+    consentPoints: [
+      "Ich bekomme jede Gutschrift in class-y (und per Mail, wenn ich das nicht abgeschaltet habe) und kann sie {days} Tage lang prüfen und Korrekturen anfordern.",
+      "Danach wird die Gutschrift ausgezahlt.",
+      "Fehler kann ich auch danach melden: Fehlende Kurse rechnet {company} mit der nächsten Gutschrift ab, andere Fehler per Storno und neuer Gutschrift. Bereits Bezahltes wird verrechnet.",
+      "{company} kann die Prüffrist zwischen 7 und 30 Tagen ändern. Das gilt nur für Gutschriften, die danach ausgestellt werden.",
+    ],
+    consentVersionNote: "Fassung {version} · wird mit Datum und Text gespeichert",
+    reconsentTitle: "Neue Regeln zur Gutschrift",
+    reconsentHint:
+      "{company} rechnet deine Kurse per Gutschrift ab. Die Regeln dafür sind jetzt genauer beschrieben. Bitte lies sie und stimme zu.",
+    reconsentSubmit: "Zustimmen",
+    consentVersionCurrent: "Gutschriftverfahren · Fassung {version} vom {date}",
+    consentVersionOld: "Gutschriftverfahren · Fassung 1",
+    consentShowText: "Text ansehen",
+    consentHideText: "Text ausblenden",
+    reconsentAction: "Neu zustimmen",
     consentRequired: "Bitte stimme dem Gutschriftverfahren zu",
     kleinunternehmerConfirm: "Ich bin Kleinunternehmer:in nach § 19 UStG (keine Umsatzsteuer auf der Gutschrift).",
     acceptSubmit: "Vereinbarung annehmen",
@@ -2076,6 +2094,9 @@ export const de = {
       contract_not_found_or_not_acceptable: "Das Angebot ist abgelaufen oder bereits beantwortet.",
       month_invoiced: platformInvoicesDe.lockError,
       nothing_to_defer: "Es gibt keine Kurse mehr, die noch nicht abgerechnet sind.",
+      consent_text_invalid: "Der Text der Zustimmung fehlt. Bitte lade die Seite neu.",
+      not_a_freelancer_contract: "Das Gutschriftverfahren gilt nur für freiberufliche Vereinbarungen.",
+      contract_not_found: "Die Vereinbarung wurde nicht gefunden.",
       generic: "Aktion fehlgeschlagen. Bitte versuche es erneut.",
     },
   },

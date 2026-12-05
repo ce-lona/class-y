@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { CREDIT_NOTE_CONSENT_VERSION } from "@/constants/billing";
 
 export type ContractStatus = "pending" | "active" | "ended" | "declined";
 
@@ -21,6 +22,25 @@ export interface MyContract {
   master_data_gaps: string[];
   /** Herkunft der Zustimmung zum Gutschriftverfahren: selbst erteilt oder aus dem Altverfahren. */
   credit_note_consent_source: "user" | "legacy_import" | null;
+  /** Fassung der Zustimmung; null = Fassung 1 (vor Dezember 2026, auch legacy_import). */
+  credit_note_consent_version: number | null;
+  /** Wortlaut der Zustimmung, wie er angezeigt wurde (ab Fassung 2). */
+  credit_note_consent_text: string | null;
+  /** Prüffrist der Firma in Tagen (steht im Text der Zustimmung). */
+  review_days: number;
+}
+
+/**
+ * Aktive Freelancer-Vereinbarung mit Zustimmung in einer älteren Fassung (auch aus dem
+ * Altverfahren): die App bittet um neue Zustimmung. Gesperrt wird nichts.
+ */
+export function needsCreditNoteReconsent(c: MyContract): boolean {
+  return (
+    c.status === "active" &&
+    c.employment_type === "freelancer" &&
+    c.credit_note_consent_at != null &&
+    (c.credit_note_consent_version ?? 1) < CREDIT_NOTE_CONSENT_VERSION
+  );
 }
 
 export interface OfferContractInput {

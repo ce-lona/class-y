@@ -47,6 +47,9 @@ export const trainerHomeDe = {
   creditNote: "Gutschrift {month} prüfen",
   creditNoteHint: "Prüffrist bis {date}",
   creditNoteAction: "Ansehen",
+  reconsent: "Neue Regeln zur Gutschrift",
+  reconsentHint: "{company} · bitte lesen und zustimmen",
+  reconsentAction: "Ansehen",
   moreTodos: "+{count} weitere in Meine Kurse",
 
   subsTitle: "Offene Vertretungen",

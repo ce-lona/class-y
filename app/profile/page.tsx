@@ -19,7 +19,8 @@ import { useMyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
 import { ProfileMasterDataCard } from "@/components/profile/profile-master-data-card";
 import { ProfileNotificationsCard } from "@/components/profile/profile-notifications-card";
 import { Row, SectionHeading, countContractsNeedingAction } from "@/components/profile/profile-parts";
-import type { MyContract } from "@/lib/contracts";
+import { needsCreditNoteReconsent, type MyContract } from "@/lib/contracts";
+import { CREDIT_NOTE_CONSENT_VERSION } from "@/constants/billing";
 import { gapChecks } from "@/lib/contractWorkflow";
 import { employmentTypeLabel, type EmploymentTypeChangeRequest } from "@/lib/employmentType";
 import { fillTemplate, formatDateDE, getInitials } from "@/lib/format";
@@ -42,6 +43,8 @@ function MyContractsColumn({ contracts, isLoading, isError }: {
 }) {
   const respond = useRespondToContract();
   const [accepting, setAccepting] = useState<MyContract | null>(null);
+  // „Neu zustimmen“ (Gutschriftverfahren Fassung 2) öffnet denselben Drawer im Zustimmungs-Modus.
+  const [reconsent, setReconsent] = useState(false);
   const { data: employmentRequests } = useMyEmploymentTypeRequests();
 
   const offers = (contracts ?? []).filter((c) => c.status === "pending");
@@ -76,9 +79,19 @@ function MyContractsColumn({ contracts, isLoading, isError }: {
                   contract={c}
                   requests={employmentRequests ?? []}
                   busy={respond.isPending}
-                  onAccept={() => setAccepting(c)}
+                  onAccept={() => {
+                    setReconsent(false);
+                    setAccepting(c);
+                  }}
                   onDecline={() => respond.mutate({ id: c.id, accept: false })}
-                  onComplete={() => setAccepting(c)}
+                  onComplete={() => {
+                    setReconsent(false);
+                    setAccepting(c);
+                  }}
+                  onReconsent={() => {
+                    setReconsent(true);
+                    setAccepting(c);
+                  }}
                 />
               ))}
             </ul>
@@ -116,7 +129,7 @@ function MyContractsColumn({ contracts, isLoading, isError }: {
       )}
 
       {respond.isError && <p className="mt-2 text-sm text-destructive">{t.contracts.respondError}</p>}
-      <ContractAcceptanceDrawer contract={accepting} onClose={() => setAccepting(null)} />
+      <ContractAcceptanceDrawer contract={accepting} reconsent={reconsent} onClose={() => setAccepting(null)} />
     </section>
   );
 }
@@ -129,6 +142,7 @@ function MyContractCard({
   onAccept,
   onDecline,
   onComplete,
+  onReconsent,
 }: {
   contract: MyContract;
   requests: EmploymentTypeChangeRequest[];
@@ -136,8 +150,15 @@ function MyContractCard({
   onAccept: () => void;
   onDecline: () => void;
   onComplete: () => void;
+  onReconsent: () => void;
 }) {
   const isOffer = c.status === "pending";
+  const [showConsentText, setShowConsentText] = useState(false);
+  const reconsentNeeded = needsCreditNoteReconsent(c);
+  const consentCurrent =
+    c.employment_type === "freelancer" &&
+    !!c.credit_note_consent_at &&
+    (c.credit_note_consent_version ?? 1) >= CREDIT_NOTE_CONSENT_VERSION;
   const gaps = gapChecks(c.master_data_gaps).map((key) => t.contractBoard.drawer.checkLabels[key]);
   const amount = new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "EUR" }).format(
     Number(c.rate_amount)
@@ -168,6 +189,20 @@ function MyContractCard({
               })
             : t.creditNotes.waitingConfirmation,
         },
+        ...(consentCurrent
+          ? [
+              {
+                ok: true,
+                label: fillTemplate(t.creditNotes.consentVersionCurrent, {
+                  version: c.credit_note_consent_version ?? CREDIT_NOTE_CONSENT_VERSION,
+                  date: new Date(c.credit_note_consent_at!).toLocaleDateString(intlLocale()),
+                }),
+                testId: "my-contract-consent",
+              },
+            ]
+          : reconsentNeeded
+            ? [{ ok: false, label: t.creditNotes.consentVersionOld, testId: "my-contract-consent" }]
+            : []),
       ];
 
   return (
@@ -233,7 +268,7 @@ function MyContractCard({
                     !
                   </span>
                 )}
-                <span className="min-w-0">
+                <span className="min-w-0" data-testid={check.detail ? undefined : check.testId}>
                   {check.label}
                   {check.detail && (
                     <span className="text-muted-foreground" data-testid={check.testId}>
@@ -245,6 +280,37 @@ function MyContractCard({
               </li>
             ))}
           </ul>
+        )}
+
+        {consentCurrent && c.credit_note_consent_text && (
+          <div className="text-[13px]">
+            <button
+              type="button"
+              className="font-semibold text-link-600 underline-offset-2 hover:underline dark:text-link-400"
+              aria-expanded={showConsentText}
+              onClick={() => setShowConsentText((v) => !v)}
+            >
+              {showConsentText ? t.creditNotes.consentHideText : t.creditNotes.consentShowText}
+            </button>
+            {showConsentText && (
+              <p
+                className="mt-1 rounded-lg bg-muted/50 px-2.5 py-2 text-xs whitespace-pre-line text-muted-foreground"
+                data-testid="my-contract-consent-text"
+              >
+                {c.credit_note_consent_text}
+              </p>
+            )}
+          </div>
+        )}
+
+        {reconsentNeeded && gaps.length === 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg px-2.5 py-2 text-[13px]">
+            <span className="min-w-0 flex-1">{t.creditNotes.reconsentTitle}</span>
+            <Button size="sm" className="gap-1.5" onClick={onReconsent} data-testid="my-contract-reconsent">
+              <Pencil className="size-3.5" />
+              <span>{t.creditNotes.reconsentAction}</span>
+            </Button>
+          </div>
         )}
 
         {!isOffer && gaps.length > 0 && (
