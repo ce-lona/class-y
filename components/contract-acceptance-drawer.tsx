@@ -81,6 +81,12 @@ export function ContractAcceptanceDrawer({
   const hasCurrentConsent =
     !!contract?.credit_note_consent_at && (contract.credit_note_consent_version ?? 1) >= CREDIT_NOTE_CONSENT_VERSION;
   const [consentOnlyChecked, setConsentOnlyChecked] = useState(false);
+  // Häkchen „Neu zustimmen“ zurücksetzen, sobald eine andere Vereinbarung geöffnet wird.
+  const [consentOnlyFor, setConsentOnlyFor] = useState(contract?.id);
+  if (consentOnlyFor !== contract?.id) {
+    setConsentOnlyFor(contract?.id);
+    setConsentOnlyChecked(false);
+  }
   const company = contract?.company_name ?? "";
   const consent = creditNoteConsentText(company, contract?.review_days ?? REVIEW_DAYS_DEFAULT);
 
@@ -125,7 +131,6 @@ export function ContractAcceptanceDrawer({
       // Ältere Fassung: neu zustimmen (der Kasten zeigt Fassung 2).
       consent: hasCurrentConsent,
     });
-    setConsentOnlyChecked(false);
     acceptConsent.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contract?.id, profile, details, reset]);

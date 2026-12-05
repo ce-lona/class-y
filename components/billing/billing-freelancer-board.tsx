@@ -1225,6 +1225,8 @@ export function BillingFreelancerBoard({
             const period = days === 1 ? K.confirmDaysOne : fill(K.confirmDays, { days });
             const mailText = fill(KT.confirmMail, { period });
             const sum = confirmList.reduce((acc, r) => acc + Number(r.gross), 0);
+            const hasPaid =
+              !isNew && confirmList.some((r) => docs.some((d) => d.id === r.current_document_id && d.paid_at));
             return (
               <>
                 <p className="mb-3 text-sm text-muted-foreground">
@@ -1291,6 +1293,11 @@ export function BillingFreelancerBoard({
                     <span className="text-right tabular-nums">{formatEuro(sum)}</span>
                   </div>
                 </div>
+                {hasPaid && (
+                  <p className="mt-3 text-sm text-muted-foreground" data-testid="confirm-paid-text">
+                    {fill(K.confirmPaidText, { month: formatMonth(transferMonth.slice(0, 7)) })}
+                  </p>
+                )}
                 <div className="mt-4 flex justify-end gap-2">
                   <Button variant="outline" onClick={() => setConfirming(null)}>
                     {t.common.cancel}
@@ -1355,6 +1362,51 @@ export function BillingFreelancerBoard({
               {L.deferConfirm}
             </Button>
           </div>
+        </Modal>
+      )}
+
+      {paidCorrect && (
+        <Modal title={K.paidCorrectTitle} onClose={() => setPaidCorrect(null)}>
+          {(() => {
+            const row = changedFor(paidCorrect);
+            const diff = row ? Number(row.gross) - Number(row.current_gross ?? paidCorrect.gross ?? 0) : null;
+            const option =
+              "flex w-full flex-col items-start gap-0.5 rounded-lg border border-border px-3 py-2.5 text-left hover:bg-muted disabled:opacity-60";
+            return (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  {fill(K.paidCorrectText, { number: paidCorrect.number ?? "" })}
+                </p>
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    className={option}
+                    disabled={deferCorrection.isPending}
+                    onClick={onPaidCorrectNext}
+                    data-testid="paid-correct-next"
+                  >
+                    <span className="text-sm font-semibold">{K.paidCorrectNext}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {fill(K.paidCorrectNextHint, { name: paidCorrect.trainer_name ?? "" })}
+                    </span>
+                  </button>
+                  <button type="button" className={option} onClick={onPaidCorrectStorno} data-testid="paid-correct-storno">
+                    <span className="text-sm font-semibold">{K.paidCorrectStorno}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {diff != null
+                        ? fill(K.paidCorrectStornoHintDiff, { diff: `${diff > 0 ? "+" : ""}${formatEuro(diff)}` })
+                        : K.paidCorrectStornoHint}
+                    </span>
+                  </button>
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <Button variant="outline" onClick={() => setPaidCorrect(null)}>
+                    {t.common.cancel}
+                  </Button>
+                </div>
+              </>
+            );
+          })()}
         </Modal>
       )}
 
