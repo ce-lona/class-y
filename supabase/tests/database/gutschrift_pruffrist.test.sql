@@ -2,7 +2,7 @@
 -- (20261206120000) und Zustimmung zum Gutschriftverfahren in Fassung 2 mit gespeichertem
 -- Wortlaut (20261206122000). Wird zurückgerollt.
 begin;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -43,6 +43,20 @@ update company_billing_settings set review_days = 30 where company_id = '0000000
 reset role;
 select is((select review_days from company_billing_settings where company_id = '00000000-0000-0000-0000-00000000e090'),
   30::smallint, 'Firmen-Admin stellt 30 Tage ein');
+
+-- Bestandswert 3 Tage (wie bene System/beneFit vor der Migration) bleibt erhalten.
+alter table company_billing_settings disable trigger company_billing_settings_review_days_guard;
+update company_billing_settings set review_days = 3 where company_id = '00000000-0000-0000-0000-00000000e090';
+alter table company_billing_settings enable trigger company_billing_settings_review_days_guard;
+select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
+update company_billing_settings set payment_days = 12, review_days = 3
+where company_id = '00000000-0000-0000-0000-00000000e090';
+reset role;
+select is((select review_days from company_billing_settings where company_id = '00000000-0000-0000-0000-00000000e090'),
+  3::smallint, 'Bestandswert 3 Tage bleibt beim Speichern anderer Einstellungen erhalten');
+select throws_ok(
+  $$ update company_billing_settings set review_days = 5 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
+  '23514', null, 'Ändern auf einen anderen Wert unter 7 ist nicht erlaubt');
 
 -- ── Zustimmung Fassung 2 ───────────────────────────────────────
 -- Paula: Vereinbarung aus dem Altverfahren (Zustimmung ohne Fassung = Fassung 1).

@@ -463,6 +463,8 @@ function CreditColumn({
 
   function commitNumber(key: "run_day" | "review_days" | "payment_days", raw: string, min: number, max: number) {
     const n = Number(raw.trim());
+    // Bestandswert (z. B. 3 Tage Prüffrist) darf unverändert stehen bleiben.
+    if (n === settings[key]) return;
     if (!Number.isInteger(n) || n < min || n > max) {
       feedback.markError(fill(T.numberInvalid, { min, max }));
       return;
@@ -521,7 +523,18 @@ function CreditColumn({
           <Row
             icon={Hourglass}
             title={T.reviewTitle}
-            desc={T.reviewDesc}
+            desc={
+              settings.review_days < REVIEW_DAYS_MIN ? (
+                <>
+                  {T.reviewDesc}
+                  <span className="block text-warning" data-testid="billing-review-legacy">
+                    {T.reviewLegacy}
+                  </span>
+                </>
+              ) : (
+                T.reviewDesc
+              )
+            }
             control={
               <UnitInput
                 key={reviewInputKey}

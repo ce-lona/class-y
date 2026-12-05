@@ -16,6 +16,7 @@ export const billingSettingsEn: Messages["billingSettings"] = {
   runDayDesc: "Day in the following month",
   reviewTitle: "Review period",
   reviewDesc: "Then goes to payout, corrections stay possible",
+  reviewLegacy: "Existing value. New values: 7 to 30 days.",
   reviewDialogTitle: "Change review period from {from} to {to} days?",
   reviewDialogText: "Applies to credit notes issued from today. Credit notes already issued keep their period.",
   reviewDialogConfirm: "Change",
