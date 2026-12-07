@@ -470,6 +470,14 @@ verify_jwt = false
 import_map = "./functions/send-billing-notifications/deno.json"
 entrypoint = "./functions/send-billing-notifications/index.ts"
 
+# Benachrichtigungen (Stufe 1). Versand aus, bis jd NOTIFICATIONS_ENABLED=true setzt und den
+# Dispatch einplant (siehe Migration 20261207130000_trainer_notifications).
+[functions.send-notifications]
+enabled = true
+verify_jwt = false
+import_map = "./functions/send-notifications/deno.json"
+entrypoint = "./functions/send-notifications/index.ts"
+
 [functions.resend-access-link]
 enabled = true
 verify_jwt = true

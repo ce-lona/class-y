@@ -10,7 +10,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(fetch(event.request));
 });
 
-// Push nach Kursende: „Kurs gegeben?“ mit den Aktionen Gegeben / Ausgefallen.
+// Push nach Kursende: „Kurs gegeben?“ mit den Aktionen Gegeben / Ausgefallen. Benachrichtigungen
+// (send-notifications) bringen title, body, url und tag mit; ein Tipp öffnet url.
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -24,7 +25,7 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      tag: data.slotId && data.date ? `course-${data.slotId}-${data.date}` : undefined,
+      tag: data.tag || (data.slotId && data.date ? `course-${data.slotId}-${data.date}` : undefined),
       data: { url: data.url || "/courses" },
       actions: data.slotId
         ? [
