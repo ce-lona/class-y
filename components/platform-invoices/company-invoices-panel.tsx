@@ -238,7 +238,7 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
                 <div key={invoice.id} className="border-t border-border px-4 py-2" data-testid="platform-invoice-row">
                   <div className={`${GRID} text-[13px] whitespace-nowrap`}>
                     <b className="truncate">{shortMonth(invoice.period_month.slice(0, 7))}</b>
-                    <span className="truncate tabular-nums">{invoice.number}</span>
+                    <span className="whitespace-normal leading-tight tabular-nums">{invoice.number}</span>
                     <span className="flex">
                       <InvoiceTag invoice={invoice} />
                     </span>
