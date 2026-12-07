@@ -181,7 +181,7 @@ insert into tmp_nt (k, d)
 select 'due', review_due from billing_documents
 where trainer_id = '00000000-0000-0000-0000-0000000007b2' and kind = 'credit_note' and status = 'open';
 
--- Persönlich abbestellt: keine Erinnerung, obwohl die Company sie verschickt.
+-- Persönlich abbestellt: keine Erinnerung.
 select pg_temp.login('00000000-0000-0000-0000-0000000007b2');
 update profiles set mail_review_reminder = false where id = '00000000-0000-0000-0000-0000000007b2';
 reset role;
@@ -207,12 +207,13 @@ select is(
   'Erneuter Lauf am selben Tag erzeugt keine zweite Erinnerung'
 );
 
+-- Der Firmen-Schalter notify_review_reminder wirkt seit 20261206126000 nicht mehr.
 update company_billing_settings set notify_review_reminder = false
 where company_id = '00000000-0000-0000-0000-00000000c090';
 delete from billing_notifications where kind = 'review_reminder';
 select billing_run_daily((select d from tmp_nt where k = 'due'));
-select is((select count(*) from billing_notifications where kind = 'review_reminder'), 0::bigint,
-  'Ausgeschaltet: keine Erinnerung');
+select is((select count(*) from billing_notifications where kind = 'review_reminder'), 1::bigint,
+  'Firmen-Schalter aus: Erinnerung trotzdem (nur das Profil zählt)');
 update company_billing_settings set notify_review_reminder = true
 where company_id = '00000000-0000-0000-0000-00000000c090';
 select billing_run_daily((select d from tmp_nt where k = 'due'));

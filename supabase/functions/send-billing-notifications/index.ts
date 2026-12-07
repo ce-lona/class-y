@@ -22,8 +22,8 @@ import {
 //   BILLING_NOTIFY_SECRET  gemeinsames Secret mit dem Vault-Secret billing_notify_secret
 //   APP_URL                Adresse der App für die Links in den Mails
 //   SUPPORT_SMTP_*         derselbe SMTP-Zugang wie für send-support-message
-// Abbestellen: Beleg-Mails und Erinnerung persönlich im Profil (seit 20261206121000 kein Firmen-
-// Schalter mehr für Beleg-Mails), Erinnerung/Korrekturwünsche zusätzlich Company-weit; das prüft
+// Abbestellen: Beleg-Mails und Erinnerung nur persönlich im Profil (kein Firmen-Schalter mehr seit
+// 20261206121000 bzw. 20261206126000), Korrekturwünsche zusätzlich Company-weit; das prüft
 // schon die Datenbank beim Einreihen bzw. Abholen.
 // Ohne SMTP-Secrets bleiben die Mails in der Outbox liegen (höchstens 7 Tage).
 // Layout: ../_shared/mail-layout.ts (class-y-Logo, Logo der Firma, Petrol).

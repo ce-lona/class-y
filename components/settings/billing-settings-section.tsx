@@ -727,20 +727,6 @@ function MailsCard({
         <SectionLabel extra={<SaveState state={feedback.state} />}>{T.sectionMails}</SectionLabel>
         <div className="rounded-xl border border-border bg-card">
           <Row
-            icon={Hourglass}
-            title={T.reminderMailTitle}
-            desc={T.reminderMailDesc}
-            control={
-              <Toggle
-                checked={settings.notify_review_reminder}
-                label={T.reminderMailTitle}
-                disabled={!canEdit || save.isPending}
-                testId="billing-reminder-mail-toggle"
-                onChange={(next) => void patch({ notify_review_reminder: next })}
-              />
-            }
-          />
-          <Row
             icon={MessageSquare}
             title={T.correctionTitle}
             control={

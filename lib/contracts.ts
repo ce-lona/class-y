@@ -1,5 +1,4 @@
 import { createClient } from "@/lib/supabase/client";
-import { CREDIT_NOTE_CONSENT_VERSION } from "@/constants/billing";
 
 export type ContractStatus = "pending" | "active" | "ended" | "declined";
 
@@ -31,16 +30,14 @@ export interface MyContract {
 }
 
 /**
- * Aktive Freelancer-Vereinbarung mit Zustimmung in einer älteren Fassung (auch aus dem
- * Altverfahren): die App bittet um neue Zustimmung. Gesperrt wird nichts.
+ * Neue Zustimmung für Vereinbarungen mit Zustimmung in einer älteren Fassung (auch aus dem
+ * Altverfahren)? Entscheidung jd 07.12.2026: nein. Fassung 2 gilt nur für neue Vereinbarungen,
+ * Bestandspersonen sehen keinen Hinweis; Fassung 1 bleibt gültig. Die Funktion bleibt als einzige
+ * Stelle, falls eine spätere Fassung doch eine neue Zustimmung braucht.
  */
-export function needsCreditNoteReconsent(c: MyContract): boolean {
-  return (
-    c.status === "active" &&
-    c.employment_type === "freelancer" &&
-    c.credit_note_consent_at != null &&
-    (c.credit_note_consent_version ?? 1) < CREDIT_NOTE_CONSENT_VERSION
-  );
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function needsCreditNoteReconsent(_c: MyContract): boolean {
+  return false;
 }
 
 export interface OfferContractInput {

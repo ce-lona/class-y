@@ -80,6 +80,9 @@ export function ContractAcceptanceDrawer({
   const consentOnly = reconsent && isFreelancer && (contract?.master_data_gaps?.length ?? 0) === 0;
   const hasCurrentConsent =
     !!contract?.credit_note_consent_at && (contract.credit_note_consent_version ?? 1) >= CREDIT_NOTE_CONSENT_VERSION;
+  // Bestehende Zustimmung (auch Fassung 1) bleibt beim Ergänzen der Stammdaten gültig: kein Kasten,
+  // kein neuer Wortlaut (Entscheidung jd 07.12.2026, Fassung 2 nur für neue Vereinbarungen).
+  const keepConsent = hasCurrentConsent || (isCompletion && !!contract?.credit_note_consent_at);
   const [consentOnlyChecked, setConsentOnlyChecked] = useState(false);
   // Häkchen „Neu zustimmen“ zurücksetzen, sobald eine andere Vereinbarung geöffnet wird.
   const [consentOnlyFor, setConsentOnlyFor] = useState(contract?.id);
@@ -128,8 +131,7 @@ export function ContractAcceptanceDrawer({
       tax_number: details?.tax_number ?? "",
       vat_id: details?.vat_id ?? "",
       kleinunternehmer: profile?.kleinunternehmer ?? true,
-      // Ältere Fassung: neu zustimmen (der Kasten zeigt Fassung 2).
-      consent: hasCurrentConsent,
+      consent: keepConsent,
     });
     acceptConsent.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,8 +152,8 @@ export function ContractAcceptanceDrawer({
         vatId: values.vat_id || null,
         kleinunternehmer: isFreelancer ? values.kleinunternehmer : false,
         consent: isFreelancer ? values.consent : false,
-        // Schon in Fassung 2 zugestimmt: Wortlaut nicht neu speichern.
-        consentText: isFreelancer && values.consent && !hasCurrentConsent ? consent.text : null,
+        // Schon zugestimmt: Wortlaut nicht neu speichern.
+        consentText: isFreelancer && values.consent && !keepConsent ? consent.text : null,
       });
       onClose();
     } catch {
@@ -275,19 +277,21 @@ export function ContractAcceptanceDrawer({
               <span>{t.creditNotes.kleinunternehmerConfirm}</span>
             </label>
 
-            <ConsentBox
-              intro={consent.intro}
-              points={consent.points}
-              error={errors.consent?.message}
-              checkbox={
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4 accent-primary"
-                  {...register("consent")}
-                  data-testid="credit-note-consent"
-                />
-              }
-            />
+            {!keepConsent && (
+              <ConsentBox
+                intro={consent.intro}
+                points={consent.points}
+                error={errors.consent?.message}
+                checkbox={
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 accent-primary"
+                    {...register("consent")}
+                    data-testid="credit-note-consent"
+                  />
+                }
+              />
+            )}
           </>
         )}
 
