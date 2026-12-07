@@ -22,6 +22,16 @@ function todayWeekdayDE(): string {
   return WEEKDAYS_DE[jsDay === 0 ? 7 : jsDay];
 }
 
+/**
+ * Wochentag im Kursplan-Dialog auf heute stellen. Der Dialog startet mit Montag; ist heute Montag,
+ * wird nicht geklickt (nach „Kursspecial“ liegt dessen Schalter beim Klick auf „Mo“ im Weg).
+ */
+async function pickTodayWeekday(page: Page) {
+  const radio = page.getByRole("radio", { name: todayWeekdayDE() });
+  if ((await radio.getAttribute("aria-checked")) !== "true") await radio.click();
+  await expect(radio).toHaveAttribute("aria-checked", "true");
+}
+
 function todayISO(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -102,7 +112,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     await page.locator("#plan-valid-from").fill(todayISO());
 
     await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
-    await page.getByRole("radio", { name: todayWeekdayDE() }).click();
+    await pickTodayWeekday(page);
     await page.locator("#slot-start").fill("00:00");
     await page.locator("#slot-end").fill("00:45");
     await page.locator("#slot-course-type").click();
@@ -116,7 +126,7 @@ test("Kurserfassung: Teilnehmerzahl, Kursspecial, Team Teach und Prüfliste", as
     await page.getByRole("button", { name: "Kurs hinzufügen" }).click();
     await page.getByLabel(/Kursspecial/).check();
     // Der Dialog startet bei jedem Kurs neu (Montag): Wochentag wie beim ersten Kurs auf heute.
-    await page.getByRole("radio", { name: todayWeekdayDE() }).click();
+    await pickTodayWeekday(page);
     await page.locator("#slot-title").fill(specialTitle);
     await page.locator("#slot-start").fill("00:00");
     await page.locator("#slot-end").fill("01:00");

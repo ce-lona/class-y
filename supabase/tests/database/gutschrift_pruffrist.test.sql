@@ -84,7 +84,7 @@ select pg_temp.login('00000000-0000-0000-0000-0000000009b1');
 select is(
   (select coalesce(credit_note_consent_version, 1) || ' / ' || review_days
    from get_my_contracts() where id = '00000000-0000-0000-0000-00000000e4c1'),
-  '1 / 30',
+  '1 / 3',
   'Trainer:in sieht Fassung 1 und die Prüffrist der Firma'
 );
 

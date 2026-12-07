@@ -73,6 +73,11 @@ insert into tmp_co (k, id)
 select 's1', id from billing_documents where cancels_id = pg_temp.id('g1');
 insert into tmp_co (k, id)
 select 'g2', id from billing_documents where replaces_id = pg_temp.id('g1');
+-- Erwartete Differenz als Superuser festhalten (Firmen-Admins lesen billing_documents nicht direkt).
+create temp table tmp_co_gross as
+select (select gross from billing_documents where id = pg_temp.id('g2'))
+     + (select gross from billing_documents where id = pg_temp.id('s1')) as diff;
+grant select on tmp_co_gross to authenticated;
 -- Prüffrist der neuen Gutschrift abgelaufen lassen: freigeben.
 select pg_temp.login('00000000-0000-0000-0000-00000000aab1');
 select approve_billing_document(pg_temp.id('g2'));
@@ -105,8 +110,7 @@ select is(
 select is(
   (select sum(gross) from get_payment_documents('00000000-0000-0000-0000-00000000ca90', pg_temp.d('b'))
    where from_month is not null),
-  (select gross from billing_documents where id = pg_temp.id('g2'))
-    + (select gross from billing_documents where id = pg_temp.id('s1')),
+  (select diff from tmp_co_gross),
   'Differenz aus A = neue Gutschrift minus Storno'
 );
 select ok(
