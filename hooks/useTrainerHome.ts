@@ -76,7 +76,7 @@ export function useTrainerHome() {
   const { data: trainerStudios } = useTrainerStudios();
   const { data: billedMonths } = useMyBilledMonths();
   const { data: teamTeachInvites } = useMyTeamTeachInvites();
-  // „Passend“ zum eigenen Filter und ohne „Kann nicht“; die übrigen unter „Alle“.
+  // Passend zum eigenen Filter und ohne „Kann nicht“; die übrigen hinter „N weitere … anzeigen“.
   const { visible: openSubs, hidden: hiddenSubs, declinedIds } = useVisibleOpenSubstitutions();
   const { data: documents } = useMyBillingDocuments();
 

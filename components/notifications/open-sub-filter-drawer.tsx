@@ -46,7 +46,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /**
- * „Welche Ausschreibungen?“: ein Filter für die Liste „Passend“ in „Meine Kurse“ und für die
+ * „Welche Ausschreibungen?“: ein Filter für die Liste „Offene Vertretungen“ in „Meine Kurse“ und für die
  * Benachrichtigungen. Vorschau zählt den Vormonat. Prototyp benachrichtigungen.html, Ansicht T2.
  */
 export function OpenSubFilterDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {

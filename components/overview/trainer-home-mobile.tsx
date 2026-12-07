@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   AlertTriangle,
   Check,
-  ChevronDown,
   ChevronRight,
   CircleX,
   Clock,
@@ -19,6 +18,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { OpenSubMoreToggle, openSubReasonLabel } from "@/components/notifications/open-sub-more";
 import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { BillingStatusBadge } from "@/components/billing-status-badge";
@@ -655,7 +655,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
       />
       <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="trainer-home-open-subs">
         {visibleSubs.length === 0 ? (
-          <p className="px-3 py-4 text-center text-sm text-muted-foreground">{H.subsEmpty}</p>
+          <p className="px-3 py-4 text-center text-sm text-muted-foreground">{hiddenSubs.length > 0 ? N.noneMatching : H.subsEmpty}</p>
         ) : (
           <ul className="divide-y divide-border/60">
             {visibleSubs.map((o) => {
@@ -668,7 +668,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
                   timeSub={dayLabel(o.date, todayIso)}
                   title={o.course_type_name}
                   sub={`${o.studio_name} · ${fillTemplate(M.fromName, { name: o.original_trainer_name })}${
-                    declinedIds.has(o.id) ? ` · ${N.declined}` : isHidden ? ` · ${N.notMatching}` : ""
+                    isHidden ? ` · ${openSubReasonLabel(o, declinedIds.has(o.id))}` : ""
                   }`}
                   className={cn(isHidden && "opacity-55")}
                 >
@@ -719,16 +719,13 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
             })}
           </ul>
         )}
-        {hiddenSubs.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowHidden((v) => !v)}
-            className="flex w-full items-center justify-center gap-1 border-t border-border/60 py-2 text-[13px] font-semibold text-muted-foreground"
-          >
-            {showHidden ? N.matching : `${N.all} (+${hiddenSubs.length})`}
-            <ChevronDown className={cn("size-4 transition-transform", showHidden && "rotate-180")} aria-hidden="true" />
-          </button>
-        )}
+        <OpenSubMoreToggle
+          hidden={hiddenSubs}
+          declinedIds={declinedIds}
+          open={showHidden}
+          onToggle={() => setShowHidden((v) => !v)}
+          className="border-t border-border/60 px-3 py-2"
+        />
       </section>
 
       {/* Abrechnung */}

@@ -126,7 +126,12 @@ export interface OpenSubstitution {
   created_at: string;
   /** Passt zum eigenen Filter (Profil › Benachrichtigungen › Ausgeschriebene Vertretungen). */
   matches: boolean;
+  /** Warum nicht passend (null = passt). */
+  reason: OpenSubReason | null;
 }
+
+/** Gründe aus open_sub_filter_reason (SQL), „other“ als Rückfall. */
+export type OpenSubReason = "slots" | "studio" | "format" | "time" | "blocked" | "lead" | "conflict" | "other";
 
 /** Offene Ausschreibungen in Studios, für die die Person freigegeben ist. */
 export async function getOpenSubstitutions(): Promise<OpenSubstitution[]> {
@@ -185,8 +190,8 @@ export async function setOpenSubstitutionHidden(userId: string, assignmentId: st
 }
 
 /**
- * Teilt offene Vertretungen in „Passend“ (zum Filter, nicht mit „Kann nicht“ ausgeblendet) und
- * die übrigen, die unter „Alle“ dazukommen.
+ * Teilt offene Vertretungen in die Liste (passt zum Filter, nicht mit „Kann nicht“ ausgeblendet) und
+ * die übrigen hinter der Zeile „N weitere passen nicht zu deinem Filter – anzeigen“.
  */
 export function splitOpenSubstitutions(
   open: OpenSubstitution[] | undefined,

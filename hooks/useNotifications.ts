@@ -75,7 +75,7 @@ export function useSaveMyOpenSubFilter() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["open-sub-filter"] }),
-        // „Passend“ in den offenen Vertretungen hängt am Filter.
+        // Was in den offenen Vertretungen als passend gilt, hängt am Filter.
         queryClient.invalidateQueries({ queryKey: ["substitutions", "open"] }),
       ]);
     },

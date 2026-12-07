@@ -108,7 +108,7 @@ export function useOpenSubstitutionPrefs() {
   });
 }
 
-/** Offene Vertretungen, aufgeteilt in „Passend“ und die übrigen (unter „Alle“). */
+/** Offene Vertretungen: passend zum Filter und die übrigen (hinter „N weitere … anzeigen“). */
 export function useVisibleOpenSubstitutions() {
   const open = useOpenSubstitutions();
   const prefs = useOpenSubstitutionPrefs();

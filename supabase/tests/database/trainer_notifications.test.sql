@@ -1,6 +1,6 @@
 -- pgTAP-Test für Benachrichtigungen Stufe 1 (Migration 20261207130000_trainer_notifications).
 begin;
-select plan(40);
+select plan(43);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -134,11 +134,19 @@ select ok((select o.send_after <= now() from notification_outbox o join app_noti
 -- Liste „Passend/Alle“
 select pg_temp.login('00000000-0000-0000-0000-0000000009b3');
 select is((select matches from get_open_substitutions() where id = (select id from tmp_ids where k = 'open')), false,
-  'Lena sieht die Ausschreibung unter „Alle“, nicht als passend');
+  'Lena sieht die Ausschreibung hinter „weitere“, nicht als passend');
+select is((select reason from get_open_substitutions() where id = (select id from tmp_ids where k = 'open')), 'blocked',
+  'Mit Grund: Zeit unter „kann nicht“');
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000009b5');
+select is((select count(*)::int from get_open_substitutions() where id = (select id from tmp_ids where k = 'open')), 0,
+  'Format nicht in der Vereinbarung: gar nicht in der Liste');
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000009b2');
 select is((select matches from get_open_substitutions() where id = (select id from tmp_ids where k = 'open')), true,
   'Marco sieht sie als passend');
+select ok((select reason is null from get_open_substitutions() where id = (select id from tmp_ids where k = 'open')),
+  'Passend: kein Grund');
 select is((select count(*)::int from get_my_notifications() where event = 'sub_open' and done_at is null), 1,
   'Glocke zeigt die Ausschreibung');
 select lives_ok($$ select mark_my_notifications_read(null) $$, 'Alle gelesen');

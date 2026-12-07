@@ -41,6 +41,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { OpenSubFilterDrawer } from "@/components/notifications/open-sub-filter-drawer";
+import { OpenSubMoreToggle, openSubReasonLabel } from "@/components/notifications/open-sub-more";
 import { useToastStore } from "@/store/toastStore";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -2596,9 +2597,11 @@ function occurrenceEntry(item: WeekSlotOccurrence): CalendarEntry {
 }
 
 /**
- * Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. Oben „Passend“
- * (zum eigenen Filter, ohne „Kann nicht“) und „Alle“. „Kann nicht“ blendet eine Ausschreibung
- * aus (mit Rückgängig), „Filter“ öffnet denselben Filter wie im Profil.
+ * Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. Die Liste zeigt,
+ * was zum eigenen Filter passt; darunter eine dezente Zeile „N weitere passen nicht zu deinem
+ * Filter – anzeigen“ (gedimmt mit Grund, auch mit „Kann nicht“ ausgeblendete mit „Wieder zeigen“).
+ * Formate außerhalb der Vereinbarung liefert der Server gar nicht. „Filter“ öffnet denselben Filter
+ * wie im Profil.
  */
 function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null) => void }) {
   const { visible, hidden, declinedIds } = useVisibleOpenSubstitutions();
@@ -2606,7 +2609,7 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
   const setHidden = useSetOpenSubstitutionHidden();
   const pushToast = useToastStore((s) => s.push);
   const readOnly = Boolean(useViewedPerson());
-  const [showAll, setShowAll] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const O = t.notify.openSubs;
   if (visible.length === 0 && hidden.length === 0) return null;
@@ -2636,19 +2639,14 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
     );
   }
 
-  const shown = showAll
-    ? [...visible, ...hidden].sort((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time))
-    : visible;
-
-  const row = (o: (typeof visible)[number]) => {
+  const row = (o: (typeof visible)[number], off: boolean) => {
     const declined = declinedIds.has(o.id);
-    const off = declined || !o.matches;
     return (
       <li
         key={o.id}
-        className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 max-md:px-3", off && "opacity-70")}
+        className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 max-md:px-3", off && "opacity-60")}
         data-testid="open-substitution"
-        data-matches={o.matches ? "true" : "false"}
+        data-matches={off ? "false" : "true"}
       >
         <div>
           <div className="font-heading text-base font-extrabold tabular-nums max-md:text-sm">{formatTimeShort(o.start_time)}</div>
@@ -2661,7 +2659,7 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
           <p className="truncate text-[13px] text-muted-foreground max-md:text-xs">
             {fillTemplate(t.openSubs.from, { name: o.original_trainer_name, company: o.company_name })}
             {o.notes ? ` · ${o.notes}` : ""}
-            {declined ? ` · ${O.declined}` : !o.matches ? ` · ${O.notMatching}` : ""}
+            {off ? ` · ${openSubReasonLabel(o, declined)}` : ""}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -2673,6 +2671,7 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
               disabled={setHidden.isPending}
               onClick={() => setHidden.mutate({ id: o.id, hidden: false })}
               className="text-muted-foreground"
+              data-testid="open-substitution-show-again"
             >
               {O.showAgain}
             </Button>
@@ -2711,33 +2710,9 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
     <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="open-substitutions">
       <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-3 max-md:px-3 max-md:py-2.5">
         <h2 className="min-w-0 flex-1 font-heading text-base font-bold max-md:text-sm">{t.openSubs.panelTitle}</h2>
-        {hidden.length > 0 && (
-          <div className="inline-flex rounded-lg border border-border p-0.5 text-xs font-semibold" role="group">
-            {[
-              { all: false, label: `${O.matching} ${visible.length}` },
-              { all: true, label: `${O.all} ${visible.length + hidden.length}` },
-            ].map((b) => (
-              <button
-                key={String(b.all)}
-                type="button"
-                aria-pressed={showAll === b.all}
-                onClick={() => setShowAll(b.all)}
-                className={cn(
-                  "rounded-md px-2.5 py-1",
-                  showAll === b.all ? "bg-accent text-primary" : "text-muted-foreground hover:text-foreground"
-                )}
-                data-testid={b.all ? "open-substitutions-all" : "open-substitutions-matching"}
-              >
-                {b.label}
-              </button>
-            ))}
-          </div>
-        )}
-        {hidden.length === 0 && (
-          <span className="rounded-md bg-link-500/12 px-2 text-[12.5px] font-bold text-link-600 dark:text-link-400">
-            {visible.length}
-          </span>
-        )}
+        <span className="rounded-md bg-link-500/12 px-2 text-[12.5px] font-bold text-link-600 dark:text-link-400" data-testid="open-substitutions-count">
+          {visible.length}
+        </span>
         {!readOnly && (
           <Button
             type="button"
@@ -2752,11 +2727,23 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
           </Button>
         )}
       </div>
-      {shown.length > 0 ? (
-        <ul className="divide-y divide-border/60">{shown.map((o) => row(o))}</ul>
+      {visible.length > 0 ? (
+        <ul className="divide-y divide-border/60">{visible.map((o) => row(o, false))}</ul>
       ) : (
-        <p className="px-4 py-4 text-sm text-muted-foreground">{fillTemplate(O.noneMatching, { count: hidden.length })}</p>
+        <p className="px-4 py-4 text-sm text-muted-foreground">{O.noneMatching}</p>
       )}
+      {showMore && hidden.length > 0 && (
+        <ul className="divide-y divide-border/60 border-t border-border/60" data-testid="open-substitutions-hidden">
+          {hidden.map((o) => row(o, true))}
+        </ul>
+      )}
+      <OpenSubMoreToggle
+        hidden={hidden}
+        declinedIds={declinedIds}
+        open={showMore}
+        onToggle={() => setShowMore((v) => !v)}
+        className="border-t border-border/60 px-4 py-2 max-md:px-3"
+      />
       <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground max-md:hidden">{t.openSubs.panelHint}</p>
       <OpenSubFilterDrawer open={filterOpen} onClose={() => setFilterOpen(false)} />
     </section>
