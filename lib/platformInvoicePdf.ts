@@ -1,5 +1,5 @@
 import { A4_HEIGHT, fitImage, PdfDocument, type PdfJpeg } from "@/lib/pdf";
-import { formatEuro } from "@/lib/billingExport";
+import { formatEuro, formatMonth } from "@/lib/billingExport";
 import { formatIban } from "@/lib/creditNotes";
 import { fillTemplate as fill, formatDateDE } from "@/lib/format";
 import type { PlatformInvoice, PlatformInvoiceLine, PlatformInvoiceParty } from "@/lib/platformInvoices";
@@ -33,6 +33,13 @@ export function platformInvoiceLineLabel(line: PlatformInvoiceLine): string {
   if (line.key === "discount") {
     const percent = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(Number(line.percent ?? 0));
     return fill(line.base_only ? L.lines.discountBase : L.lines.discount, { label: line.label ?? "", percent });
+  }
+  if (line.key === "adjustment") {
+    return fill(L.lines.adjustment, {
+      month: line.period_month ? formatMonth(line.period_month.slice(0, 7)) : "",
+      number: line.adjusts_number ?? "",
+      kind: line.person_kind ? L.adjustmentKinds[line.person_kind] : "",
+    });
   }
   return L.lines[line.key] ?? line.key;
 }
@@ -153,16 +160,19 @@ export function buildPlatformInvoicePdf(invoice: PlatformInvoice, logo?: PdfJpeg
   const regular = s.lines.filter((l) => l.key !== "discount");
   const discounts = s.lines.filter((l) => l.key === "discount");
   const row = (line: PlatformInvoiceLine) => {
-    if (y + 16 > BOTTOM) {
+    // Lange Bezeichnungen (Nachberechnung) umbrechen statt abschneiden.
+    const label = wrap(pdf, platformInvoiceLineLabel(line), X_QTY - M_LEFT - 50, 9);
+    const extra = Math.max(0, label.length - 1) * 11;
+    if (y + 16 + extra > BOTTOM) {
       pdf.addPage();
       y = 60;
       header();
     }
-    pdf.text(M_LEFT, y, platformInvoiceLineLabel(line), { size: 9, maxWidth: X_QTY - M_LEFT - 50 });
+    label.forEach((text, i) => pdf.text(M_LEFT, y + i * 11, text, { size: 9 }));
     pdf.text(X_QTY, y, String(line.quantity), { size: 9, align: "right" });
     pdf.text(X_UNIT, y, formatEuro(Number(line.unit_price)), { size: 9, align: "right" });
     pdf.text(M_RIGHT, y, formatEuro(Number(line.amount)), { size: 9, align: "right" });
-    y += 16;
+    y += 16 + extra;
   };
   regular.forEach(row);
 

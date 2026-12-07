@@ -182,7 +182,7 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
 
   issuedState: "Issued",
   issuedMeta: "{number} of {date} · {total}",
-  issuedLocked: "The month is locked for the company. Changes that alter the number of active people are only possible after a cancellation.",
+  issuedLocked: "If active people are added afterwards, they are charged on the next invoice.",
   viewPdf: "View PDF",
   reissue: "Cancel and reissue",
   reissueConfirm:
@@ -207,9 +207,9 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
   requestCorrection: "Request correction",
   requestTitle: "Request correction",
   requestDescription:
-    "The month has been billed. Briefly describe what's missing or wrong. We'll then cancel the invoice, you make the corrections, and after that a new invoice follows.",
+    "You don't need to report additional active people: we charge them automatically on the next invoice. For anything else, briefly describe what's wrong. We'll then cancel the invoice and issue it again.",
   requestLabel: "What should be corrected?",
-  requestPlaceholder: "e.g. Two of Anna's classes in November are still missing.",
+  requestPlaceholder: "e.g. A credit note for Anna was cancelled, she was not active in November at all.",
   requestSend: "Send request",
   requestSent: "Request sent. You'll see here as soon as it has been handled.",
   requestStatusOpen: "Correction requested on {date}",
@@ -217,11 +217,11 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
   requestStatusDeclined: "Correction declined",
   requestResponse: "Reply: {text}",
 
-  lockTitle: "Month billed – changes only on request",
+  lockTitle: "Invoiced months stay open",
   lockBody:
-    "class-y has issued invoice {number} for {month}. Classes, documents and agreements that would change the number of active people in this month are locked. Everything else, e.g. credit notes for trainers with classes, continues as normal.",
+    "class-y has already issued invoice {number} for {month}. You can still add anything. If this adds active people, we charge them on the next class-y invoice.",
   lockBodyGeneral:
-    "For invoiced months, changes that would alter the number of active people are locked. If something is still missing, request a correction via “Request correction”.",
+    "You can still add classes, credit notes and agreements after the class-y invoice. If this adds active people, we charge them on the next invoice. If anything else is wrong, use “Request correction”.",
   lockLink: "Request correction",
   lockError:
     "This month has already been billed. The change would alter the class-y invoice. Please clarify under Billing › “Usage fees” → “Request correction”.",
@@ -236,7 +236,14 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
     employees_statement: "Active people, employed with activity statement",
     discount: "{label} {percent} %",
     discountBase: "{label} {percent} % on the base fee",
+    adjustment: "Additional charge {month} (re invoice {number}): {kind}",
   },
+  adjustmentKinds: {
+    freelancers: "active people, freelance",
+    employees: "active people, employed",
+    employees_statement: "active people, employed with activity statement",
+  },
+  adjustmentPending: "+{count} active person(s) added later · charged on the next invoice ({amount})",
 
   issuerTitle: "Your sender details",
   issuerHint:

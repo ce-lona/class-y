@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Lock } from "lucide-react";
+import { Info } from "lucide-react";
 import { formatMonth } from "@/lib/billingExport";
 import { fillTemplate } from "@/lib/format";
 import type { PlatformInvoice } from "@/lib/platformInvoices";
@@ -10,9 +10,9 @@ import { t } from "@/i18n";
 const L = t.platformInvoices;
 
 /**
- * Hinweis für die Company: Der Monat ist von class-y abgerechnet, Änderungen an der
- * Rechnungsgrundlage (aktive Personen) sind gesperrt. Durchgesetzt wird das in der Datenbank
- * (Migration 20261130160000), dieser Hinweis erklärt es nur.
+ * Hinweis für die Company: Der Monat ist von class-y abgerechnet, bleibt aber bearbeitbar.
+ * Nachträglich aktive Personen kommen als Nachberechnung auf die nächste Rechnung
+ * (Migration 20261207210000; die frühere Sperre aus 20261130160000 ist entfallen).
  */
 export function InvoicedMonthNotice({
   invoice,
@@ -26,10 +26,10 @@ export function InvoicedMonthNotice({
   if (!general && !invoice) return null;
   return (
     <div
-      className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning-bg px-4 py-3 text-sm"
+      className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-bg px-4 py-3 text-sm"
       data-testid="invoiced-month-notice"
     >
-      <Lock className="mt-0.5 size-4 shrink-0 text-warning" />
+      <Info className="mt-0.5 size-4 shrink-0 text-info" />
       <div className="space-y-1">
         <p className="font-semibold">{L.lockTitle}</p>
         <p className="text-muted-foreground">

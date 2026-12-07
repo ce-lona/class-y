@@ -126,3 +126,14 @@ Kein Hinweis nötig beim Bearbeitungsgebühr-Abzug: die Freigrenze zählt das Ne
 Die Preise im Text kommen aus `useEffectiveCompanyPrices` (`hooks/usePlatformInvoices.ts`), also mit
 den Konditionen und dem gerade gültigen Rabatt der Firma. Neue preisrelevante Einstellungen bekommen
 denselben Hinweis.
+
+## Nachberechnung statt Monatssperre (ab 07.12.2026)
+
+Abgerechnete Monate bleiben für die Firma bearbeitbar (die frühere Sperre aus Migration
+20261130160000 ist mit 20261207210000 entfallen). Kommen nach dem Ausstellen aktive Personen
+dazu (z. B. nachgereichte Gutschrift), berechnet `platform_invoice_compute` sie auf der nächsten
+Rechnung als Position `adjustment` nach: je Art (freiberuflich, angestellt, mit
+Tätigkeitsnachweis), zum Einzelpreis und prozentualen Rabatt der Ursprungsrechnung, mit Bezug auf
+deren Nummer. Nur nach oben; weniger Personen laufen über „Korrektur anfragen“. Wird die Rechnung
+mit der Nachberechnung storniert, ist die Differenz wieder offen. AGB § 6 Abs. 4.
+Preisänderungen an der regulären Berechnung gehören in `platform_invoice_compute_base`.

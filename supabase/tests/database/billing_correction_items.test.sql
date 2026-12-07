@@ -301,19 +301,17 @@ select lives_ok(
        '[{"kind":"contract_type","employment_type":"minijob"}]') $$,
   'Tom meldet eine andere Vertragsart');
 reset role;
--- Die Sperre prüft wie im Betrieb (deferred) erst den Endstand der Übernahme: Vertragsart
--- umgestellt UND Gutschrift ersetzt. Mit „immediate“ würde sie schon nach der Vertragsart
--- prüfen (Gutschrift noch aktiv, Zählung gleich) und den Endstand in derselben Anweisung
--- nicht mehr ansehen.
+-- Seit 20261207210000 gibt es keine Monatssperre mehr: Die Umstellung im abgerechneten Monat geht
+-- durch, mehr aktive Personen kommen als Nachberechnung auf die nächste class-y-Rechnung.
 set constraints all deferred;
 select pg_temp.login('00000000-0000-0000-0000-0000000041a1');
 select lives_ok(
   $$ select apply_billing_correction_item(pg_temp.item(1, 'c3')) $$,
   'Übernahme der Vertragsart läuft bis zum Ende der Transaktion durch');
 reset role;
-select throws_ok(
+select lives_ok(
   $$ set constraints all immediate $$,
-  'month_invoiced', 'Abgerechneter Monat: Umstellung freiberuflich → angestellt wird abgelehnt');
+  'Abgerechneter Monat: Umstellung freiberuflich → angestellt geht durch (Nachberechnung statt Sperre)');
 
 select * from finish();
 rollback;

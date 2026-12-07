@@ -1,10 +1,9 @@
--- pgTAP-Test für die Monatssperre nach der class-y-Rechnung, Nachreichung und Neuausstellung
--- (Migration 20261130160000). Läuft in einer Transaktion und wird zurückgerollt.
--- Die Sperre ist ein deferred Constraint-Trigger; damit die Prüfung je Anweisung greift, wird sie
--- hier mit „set constraints all immediate“ sofort ausgeführt.
+-- pgTAP-Test für abgerechnete Monate: keine Sperre mehr, Nachberechnung auf der nächsten Rechnung
+-- (Migration 20261207210000, vorher Sperre aus 20261130160000), Nachreichung und Neuausstellung.
+-- Läuft in einer Transaktion und wird zurückgerollt.
 begin;
 set local class_y.allow_future_completed = 'on';
-select plan(28);
+select plan(33);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -73,7 +72,7 @@ reset role;
 
 set constraints all immediate;
 
--- ── Sperre: was die Rechnung nicht ändert, bleibt möglich ──
+-- ── Was die Rechnung nicht ändert, bleibt möglich ──
 select lives_ok($$ update course_sessions set end_time = '11:30' where id = '00000000-0000-0000-0000-00000000e5b1' $$,
   'Kurszeit korrigieren bleibt möglich');
 select lives_ok($$ insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
@@ -89,31 +88,60 @@ select lives_ok($$ insert into course_sessions (studio_id, course_type_id, date,
           (pg_temp.m() - interval '1 month')::date + 3, '10:00', '11:00', '00000000-0000-0000-0000-0000000008b4', 'completed') $$,
   'Nicht abgerechneter Monat ist frei');
 
--- ── Sperre: was die Zahl aktiver Personen ändert, wird abgelehnt ──
-select throws_ok($$ insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
+-- ── Auch was die Zahl aktiver Personen ändert, bleibt möglich (keine Sperre mehr) ──
+select lives_ok($$ insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
   values ('00000000-0000-0000-0000-00000000e190', '00000000-0000-0000-0000-00000000e390', pg_temp.m() + 9, '10:00', '11:00',
           '00000000-0000-0000-0000-0000000008b4', 'completed') $$,
-  'month_invoiced', 'Neue aktive Person im abgerechneten Monat wird abgelehnt');
-select throws_ok($$ update course_sessions set status = 'cancelled' where id = '00000000-0000-0000-0000-00000000e5b2' $$,
-  'month_invoiced', 'Einzigen Kurs einer Person absagen wird abgelehnt');
-select throws_ok($$ delete from course_sessions where id = '00000000-0000-0000-0000-00000000e5b3' $$,
-  'month_invoiced', 'Einzigen Kurs einer Person löschen wird abgelehnt');
-select throws_ok($$ update contracts set employment_type = 'freelancer' where id = '00000000-0000-0000-0000-00000000e4b3' $$,
-  'month_invoiced', 'Beschäftigungsart im abgerechneten Monat ändern wird abgelehnt');
-select throws_ok($$ insert into billing_documents (company_id, trainer_id, month, kind, status, net, gross, snapshot)
+  'Neue aktive Person im abgerechneten Monat ist möglich');
+select lives_ok($$ update course_sessions set status = 'cancelled' where id = '00000000-0000-0000-0000-00000000e5b2' $$,
+  'Einzigen Kurs einer Person absagen ist möglich');
+select lives_ok($$ delete from course_sessions where id = '00000000-0000-0000-0000-00000000e5b3' $$,
+  'Einzigen Kurs einer Person löschen ist möglich');
+select lives_ok($$ update contracts set employment_type = 'freelancer' where id = '00000000-0000-0000-0000-00000000e4b3' $$,
+  'Beschäftigungsart im abgerechneten Monat ändern ist möglich');
+select lives_ok($$ insert into billing_documents (company_id, trainer_id, month, kind, status, net, gross, snapshot)
   values ('00000000-0000-0000-0000-00000000e090', '00000000-0000-0000-0000-0000000008b4', pg_temp.m(), 'statement',
           'issued', 0, 0, '{}') $$,
-  'month_invoiced', 'Nachweis für eine neue Person wird abgelehnt');
+  'Nachweis für eine neue Person ist möglich');
 select lives_ok($$ update contracts set rate_amount = 35 where id = '00000000-0000-0000-0000-00000000e4b3' $$,
   'Vergütung ändern betrifft die class-y-Rechnung nicht');
 
--- Deferred (Standard): Zwischenstände innerhalb der Transaktion zählen nicht, nur der Endstand.
+-- Ersatztermin für die abgesagte Person (Endstand: b1, b2, b4 freiberuflich aktiv).
 set constraints all deferred;
 update course_sessions set status = 'cancelled' where id = '00000000-0000-0000-0000-00000000e5b2';
 insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
 values ('00000000-0000-0000-0000-00000000e190', '00000000-0000-0000-0000-00000000e390', pg_temp.m() + 12, '10:00', '11:00',
         '00000000-0000-0000-0000-0000000008b2', 'completed');
-select lives_ok($$ set constraints all immediate $$, 'Absage plus Ersatztermin derselben Person passt zum Endstand');
+select lives_ok($$ set constraints all immediate $$, 'Absage plus Ersatztermin derselben Person');
+
+-- ── Nachberechnung auf der nächsten Rechnung ──
+-- Rechnung für m: 2 freiberuflich (b1, b2), 1 angestellt (b3). Jetzt: 3 freiberuflich, 0 angestellt.
+-- Nachberechnet wird nur +1 freiberuflich, weniger Angestellte werden nicht gutgeschrieben.
+select is((select count(*)::int from jsonb_array_elements(
+             platform_invoice_compute('00000000-0000-0000-0000-00000000e090', (pg_temp.m() + interval '1 month')::date)->'lines') l
+           where l->>'key' = 'adjustment'), 1,
+  'Folgemonat: genau eine Nachberechnungs-Position');
+select is((select (l->>'amount')::numeric from jsonb_array_elements(
+             platform_invoice_compute('00000000-0000-0000-0000-00000000e090', (pg_temp.m() + interval '1 month')::date)->'lines') l
+           where l->>'key' = 'adjustment' and l->>'person_kind' = 'freelancers'),
+  (select (l->>'unit_price')::numeric from platform_invoices i, jsonb_array_elements(i.snapshot->'lines') l
+   where i.id = pg_temp.id('inv') and l->>'key' = 'freelancers'),
+  'Nachberechnung: 1 freiberufliche Person zum Preis der Ursprungsrechnung');
+
+select pg_temp.login('00000000-0000-0000-0000-0000000008a2');
+select is(jsonb_array_length(get_company_platform_invoice_adjustments('00000000-0000-0000-0000-00000000e090')), 1,
+  'Company-Admin sieht die offene Nachberechnung');
+reset role;
+
+select pg_temp.login('00000000-0000-0000-0000-0000000008a1');
+insert into tmp_lock (k, id)
+select 'next', issue_platform_invoice('00000000-0000-0000-0000-00000000e090', (pg_temp.m() + interval '1 month')::date);
+select is((select count(*)::int from platform_invoices i, jsonb_array_elements(i.snapshot->'lines') l
+           where i.id = pg_temp.id('next') and l->>'key' = 'adjustment'), 1,
+  'Rechnung des Folgemonats enthält die Nachberechnung');
+select is(jsonb_array_length(get_company_platform_invoice_adjustments('00000000-0000-0000-0000-00000000e090')), 0,
+  'Nach dem Ausstellen ist nichts mehr offen');
+reset role;
 
 -- ── Nachreichung anfragen ──
 select pg_temp.login('00000000-0000-0000-0000-0000000008c1');
@@ -147,9 +175,9 @@ select is((select status from platform_invoice_correction_requests where id = pg
 reset role;
 
 select lives_ok($$ insert into course_sessions (studio_id, course_type_id, date, start_time, end_time, trainer_id, status)
-  values ('00000000-0000-0000-0000-00000000e190', '00000000-0000-0000-0000-00000000e390', pg_temp.m() + 9, '10:00', '11:00',
+  values ('00000000-0000-0000-0000-00000000e190', '00000000-0000-0000-0000-00000000e390', pg_temp.m() + 10, '10:00', '11:00',
           '00000000-0000-0000-0000-0000000008b4', 'completed') $$,
-  'Nach Storno ist der Monat wieder frei');
+  'Nach Storno lässt sich der Monat weiter bearbeiten');
 
 select pg_temp.login('00000000-0000-0000-0000-0000000008a1');
 select is(get_platform_invoice_preview('00000000-0000-0000-0000-00000000e090', pg_temp.m())->'previous_invoice'->>'number',

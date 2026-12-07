@@ -186,7 +186,7 @@ export const platformInvoicesDe = {
   // Ausgestellt-Zustand in der Monatsübersicht (Plattform)
   issuedState: "Ausgestellt",
   issuedMeta: "{number} vom {date} · {total}",
-  issuedLocked: "Der Monat ist für die Firma gesperrt. Änderungen, die die Zahl aktiver Personen verändern, gehen erst nach einem Storno.",
+  issuedLocked: "Kommen danach noch aktive Personen dazu, werden sie mit der nächsten Rechnung nachberechnet.",
   viewPdf: "PDF ansehen",
   reissue: "Stornieren und neu ausstellen",
   reissueConfirm:
@@ -213,9 +213,9 @@ export const platformInvoicesDe = {
   requestCorrection: "Korrektur anfragen",
   requestTitle: "Korrektur anfragen",
   requestDescription:
-    "Der Monat ist abgerechnet. Beschreibe kurz, was noch fehlt oder falsch ist. Wir stornieren die Rechnung dann, du korrigierst, und danach kommt eine neue Rechnung.",
+    "Zusätzliche aktive Personen musst du nicht melden: Die berechnen wir mit der nächsten Rechnung automatisch nach. Für alles andere beschreibe kurz, was falsch ist. Wir stornieren die Rechnung dann und stellen sie neu aus.",
   requestLabel: "Was soll korrigiert werden?",
-  requestPlaceholder: "z. B. Zwei Kurse von Anna im November fehlen noch.",
+  requestPlaceholder: "z. B. Eine Gutschrift von Anna wurde storniert, sie war im November gar nicht aktiv.",
   requestSend: "Anfrage senden",
   requestSent: "Anfrage gesendet. Du siehst hier, sobald sie bearbeitet ist.",
   requestStatusOpen: "Korrektur angefragt am {date}",
@@ -223,12 +223,12 @@ export const platformInvoicesDe = {
   requestStatusDeclined: "Korrektur abgelehnt",
   requestResponse: "Antwort: {text}",
 
-  // Monatssperre (Company)
-  lockTitle: "Monat abgerechnet – Änderungen nur nach Rückfrage",
+  // Abgerechnete Monate (Company): keine Sperre, Nachberechnung (Migration 20261207210000)
+  lockTitle: "Abgerechnete Monate bleiben offen",
   lockBody:
-    "Für {month} hat class-y die Rechnung {number} ausgestellt. Kurse, Belege und Vereinbarungen, die die Zahl aktiver Personen in diesem Monat verändern würden, sind gesperrt. Alles andere, z. B. Gutschriften für Trainer:innen mit Kursen, geht weiter.",
+    "Für {month} hat class-y die Rechnung {number} schon ausgestellt. Du kannst trotzdem alles nachtragen. Kommen dadurch aktive Personen dazu, berechnen wir sie mit der nächsten class-y-Rechnung nach.",
   lockBodyGeneral:
-    "Für ausgestellte Monate sind Änderungen gesperrt, die die Zahl aktiver Personen verändern würden. Fehlt noch etwas, frag über „Korrektur anfragen“ nach.",
+    "Du kannst Kurse, Gutschriften und Vereinbarungen auch nach der class-y-Rechnung noch nachtragen. Kommen dadurch aktive Personen dazu, berechnen wir sie mit der nächsten Rechnung nach. Ist sonst etwas falsch, frag über „Korrektur anfragen“ nach.",
   lockLink: "Korrektur anfragen",
   lockError:
     "Dieser Monat ist schon abgerechnet. Die Änderung würde die class-y-Rechnung verändern. Bitte unter Abrechnung › „Nutzungsgebühren“ → „Korrektur anfragen“ klären.",
@@ -244,7 +244,14 @@ export const platformInvoicesDe = {
     employees_statement: "Aktive Personen, angestellt mit Tätigkeitsnachweis",
     discount: "{label} {percent} %",
     discountBase: "{label} {percent} % auf die Grundgebühr",
+    adjustment: "Nachberechnung {month} (zu Rechnung {number}): {kind}",
   },
+  adjustmentKinds: {
+    freelancers: "aktive Personen, freiberuflich",
+    employees: "aktive Personen, angestellt",
+    employees_statement: "aktive Personen, angestellt mit Tätigkeitsnachweis",
+  },
+  adjustmentPending: "+{count} aktive Person(en) nachträglich · kommt mit der nächsten Rechnung ({amount})",
 
   // Absenderin
   issuerTitle: "Deine Absenderdaten",

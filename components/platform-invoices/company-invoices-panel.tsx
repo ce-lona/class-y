@@ -13,6 +13,7 @@ import {
 import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
 import { SepaMandateCard } from "@/components/platform-invoices/sepa-mandate-card";
 import {
+  useCompanyPlatformInvoiceAdjustments,
   useCompanyPlatformInvoiceEstimate,
   useCompanyPricingSummary,
   useCompanyPlatformInvoices,
@@ -39,6 +40,13 @@ function lineLabel(line: PlatformInvoiceLine): string {
       maximumFractionDigits: 2,
     }).format(Number(line.percent ?? 0));
     return fill(line.base_only ? L.lines.discountBase : L.lines.discount, { label: line.label ?? "", percent });
+  }
+  if (line.key === "adjustment") {
+    return fill(L.lines.adjustment, {
+      month: line.period_month ? formatMonth(line.period_month.slice(0, 7)) : "",
+      number: line.adjusts_number ?? "",
+      kind: line.person_kind ? L.adjustmentKinds[line.person_kind] : "",
+    });
   }
   return L.lines[line.key as keyof typeof L.lines] ?? line.key;
 }
@@ -102,6 +110,15 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
   const { data: requests } = useCorrectionRequests(company.id, canRead);
   const estimate = useCompanyPlatformInvoiceEstimate(canRead ? company.id : undefined);
   const { data: pricing } = useCompanyPricingSummary(canRead ? company.id : undefined);
+  const { data: adjustments } = useCompanyPlatformInvoiceAdjustments(canRead ? company.id : undefined);
+  const pendingFor = (invoiceId: string) => {
+    const lines = (adjustments ?? []).filter((l) => l.adjusts_invoice_id === invoiceId);
+    if (lines.length === 0) return null;
+    return {
+      count: lines.reduce((sum, l) => sum + l.quantity, 0),
+      amount: lines.reduce((sum, l) => sum + l.amount, 0),
+    };
+  };
   const pdfPreview = usePdfPreview();
   const [requestFor, setRequestFor] = useState<PlatformInvoice | null>(null);
   const [sent, setSent] = useState(false);
@@ -213,6 +230,8 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
             </div>
             {list.map((invoice) => {
               const request = latestRequest(invoice.id);
+              const pending =
+                invoice.kind === "invoice" && invoice.status !== "cancelled" ? pendingFor(invoice.id) : null;
               const canRequest =
                 isAdmin && invoice.kind === "invoice" && invoice.status !== "cancelled" && request?.status !== "open";
               return (
@@ -258,6 +277,11 @@ export function CompanyInvoicesPanel({ company }: { company: ManagedCompany }) {
                       )}
                     </span>
                   </div>
+                  {pending && (
+                    <p className="mt-0.5 text-[12px] text-info" data-testid="invoice-adjustment-pending">
+                      {fill(L.adjustmentPending, { count: pending.count, amount: formatEuro(pending.amount) })}
+                    </p>
+                  )}
                   {request && (
                     <div className="mt-0.5">
                       <RequestStatus request={request} />

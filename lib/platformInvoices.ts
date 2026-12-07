@@ -11,7 +11,11 @@ export type PlatformInvoiceLineKey =
   | "freelancers"
   | "employees"
   | "employees_statement"
+  | "adjustment"
   | "discount";
+
+/** Personenart einer Nachberechnung (Migration 20261207210000). */
+export type PlatformInvoiceAdjustmentKind = "freelancers" | "employees" | "employees_statement";
 
 export interface PlatformInvoiceLine {
   key: PlatformInvoiceLineKey;
@@ -19,6 +23,14 @@ export interface PlatformInvoiceLine {
   percent?: number;
   /** Rabattzeile: gilt nur für die Grundgebühr. */
   base_only?: boolean;
+  /** Nachberechnung: nachträglich aktive Personen eines früher abgerechneten Monats. */
+  person_kind?: PlatformInvoiceAdjustmentKind;
+  period_month?: string;
+  adjusts_invoice_id?: string;
+  adjusts_number?: string;
+  /** Schon berechnet (Rechnung + frühere Nachberechnungen) und Stand heute. */
+  billed?: number;
+  current?: number;
   quantity: number;
   unit_price: number;
   amount: number;
@@ -332,6 +344,24 @@ export function discountedFee(fee: number, percent: number): number {
 export function invoiceDiscountPercent(invoice: Pick<PlatformInvoice, "snapshot">): number | null {
   const line = invoice.snapshot?.lines?.find((l) => l.key === "discount");
   return line ? Number(line.percent ?? 0) : null;
+}
+
+/**
+ * Offene Nachberechnung der Company: aktive Personen, die nach dem Ausstellen in schon abgerechneten
+ * Monaten dazukamen und mit der nächsten Rechnung berechnet werden (Migration 20261207210000).
+ */
+export async function getCompanyPlatformInvoiceAdjustments(companyId: string): Promise<PlatformInvoiceLine[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_company_platform_invoice_adjustments", {
+    p_company_id: companyId,
+  });
+  if (error) throw error;
+  return ((data ?? []) as PlatformInvoiceLine[]).map((l) => ({
+    ...l,
+    quantity: Number(l.quantity),
+    unit_price: Number(l.unit_price),
+    amount: Number(l.amount),
+  }));
 }
 
 /** Voraussichtliche Rechnung für den laufenden Monat (Stand heute), für die Company selbst. */
