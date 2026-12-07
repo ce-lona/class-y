@@ -1,6 +1,6 @@
 -- pgTAP-Test für Benachrichtigungen Stufe 1 (Migration 20261207130000_trainer_notifications).
 begin;
-select plan(39);
+select plan(40);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -99,6 +99,8 @@ select lives_ok(format($$ select save_my_open_sub_filter('{"blockers": [{"days":
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000009b2');
 -- Marco: nur abends ab 18 (passt)
+select lives_ok($$ select save_my_open_sub_filter('{"availability": [{"days": [1,2,3,4,5,6,7], "from": "18:00", "to": ""}]}') $$,
+  'Leere Uhrzeit (wie aus der App) gilt als „bis Tagesende“');
 select lives_ok($$ select save_my_open_sub_filter('{"availability": [{"days": [1,2,3,4,5,6,7], "from": "18:00"}]}') $$,
   'Filter mit „kann“ speichern');
 reset role;
@@ -190,7 +192,8 @@ select is(get_notification_delivery_live(), false, 'App sieht: Versand ist noch 
 reset role;
 
 -- ── Fail-safe: Fehler beim Benachrichtigen verhindern nie die eigentliche Aktion ──
-create or replace function notify_user(uuid, uuid, text, text, text, uuid, jsonb, text)
+create or replace function notify_user(p_user_id uuid, p_company_id uuid, p_category text, p_event text,
+  p_ref_type text, p_ref_id uuid, p_data jsonb, p_url text)
 returns uuid language plpgsql as $$ begin raise exception 'notify kaputt (Test)'; end; $$;
 
 select pg_temp.login('00000000-0000-0000-0000-0000000009b1');

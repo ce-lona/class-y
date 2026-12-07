@@ -74,7 +74,7 @@ $$;
 
 -- Zeilen für „Wann kannst du?“ / „Wann kannst du nicht?“:
 --   [{"days": [1..7] (ISO, Mo = 1), "from": "HH:MM" | null, "to": "HH:MM" | null}]
---   from null = ab Tagesbeginn, to null = bis Tagesende; beide null = ganztags.
+--   from null/"" = ab Tagesbeginn, to null/"" = bis Tagesende; beide leer = ganztags.
 create or replace function notification_time_rows_valid(p jsonb)
 returns boolean
 language sql
@@ -92,8 +92,8 @@ as $$
            select 1 from jsonb_array_elements(r -> 'days') d
            where jsonb_typeof(d) <> 'number' or d::text::int not between 1 and 7
          )
-         or (r ? 'from' and r -> 'from' <> 'null'::jsonb and (r ->> 'from') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')
-         or (r ? 'to' and r -> 'to' <> 'null'::jsonb and (r ->> 'to') !~ '^([01][0-9]|2[0-4]):[0-5][0-9]$')
+         or (coalesce(r ->> 'from', '') <> '' and (r ->> 'from') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')
+         or (coalesce(r ->> 'to', '') <> '' and (r ->> 'to') !~ '^([01][0-9]|2[0-4]):[0-5][0-9]$')
          or (
            coalesce(r ->> 'from', '') <> '' and coalesce(r ->> 'to', '') <> ''
            and (r ->> 'from') >= (r ->> 'to')
