@@ -27,6 +27,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useTrainerStudioSlots } from "@/hooks/useCourseSessions";
 import {
   useMyNotificationSettings,
+  useNotificationDeliveryLive,
   useOpenSubFilterOptions,
   useSaveMyNotificationSettings,
   useSaveMyOpenSubFilter,
@@ -40,6 +41,16 @@ import { t } from "@/i18n";
 /** Schlüssel in profiles.notices_seen: je „Später einrichten“ einer, nach dem dritten nicht mehr fragen. */
 export const NOTIFY_SETUP_LATER_KEYS = ["notify-setup-later-1", "notify-setup-later-2", "notify-setup-later-3"];
 const SESSION_KEY = "notify-setup";
+/** E2E: Assistent automatisch starten, obwohl der Versand noch aus ist (nur für Tests). */
+export const NOTIFY_SETUP_FORCE_STORAGE_KEY = "class-y:e2e-notify-setup-live";
+
+function forcedLive(): boolean {
+  try {
+    return window.localStorage.getItem(NOTIFY_SETUP_FORCE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type Mode = "can" | "cant" | "slots" | "all";
 type Step = "start" | "channels" | "mode" | "details" | "where" | "done";
@@ -117,6 +128,8 @@ export function NotifySetupWizard({ quiet, onboardingPending }: { quiet: boolean
   const { showTrainerArea, showTrainerSection, viewingPerson, isLoading } = useWorkspace();
   const hasContract = showTrainerArea || showTrainerSection;
   const { data: settings } = useMyNotificationSettings(hasContract && !viewingPerson);
+  // Solange Push/Mail aus sind, nicht von selbst fragen (sonst Push-Erlaubnis ohne Nutzen).
+  const { data: deliveryLive } = useNotificationDeliveryLive(hasContract && !viewingPerson);
   const markSeen = useMarkNoticeSeen();
   const [laterThisSession, setLaterThisSession] = useState(false);
   const [autoDismissed, setAutoDismissed] = useState(false);
@@ -137,6 +150,7 @@ export function NotifySetupWizard({ quiet, onboardingPending }: { quiet: boolean
     !!profile &&
     !!settings &&
     !settings.setup_done_at &&
+    (deliveryLive === true || forcedLive()) &&
     laterCount < NOTIFY_SETUP_LATER_KEYS.length &&
     !referralPending &&
     !pathname?.startsWith("/empfehlungsbonus") &&

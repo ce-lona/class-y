@@ -1,6 +1,6 @@
 -- pgTAP-Test für Benachrichtigungen Stufe 1 (Migration 20261207130000_trainer_notifications).
 begin;
-select plan(33);
+select plan(39);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -184,6 +184,29 @@ select ok(not has_function_privilege('authenticated', 'notify_user(uuid, uuid, t
   'notify_user ist intern');
 select ok((select not (push_enabled or mail_enabled) from notification_delivery),
   'Versand-Schalter stehen auf aus');
+
+select pg_temp.login('00000000-0000-0000-0000-0000000009b2');
+select is(get_notification_delivery_live(), false, 'App sieht: Versand ist noch aus (kein Assistent von selbst)');
+reset role;
+
+-- ── Fail-safe: Fehler beim Benachrichtigen verhindern nie die eigentliche Aktion ──
+create or replace function notify_user(uuid, uuid, text, text, text, uuid, jsonb, text)
+returns uuid language plpgsql as $$ begin raise exception 'notify kaputt (Test)'; end; $$;
+
+select pg_temp.login('00000000-0000-0000-0000-0000000009b1');
+select lives_ok($$ insert into tmp_ids select 'req2', request_substitution((select id from tmp_ids where k = 'slot'),
+  current_date + 16, '00000000-0000-0000-0000-0000000009b2', null) $$, 'Anfrage klappt trotz kaputtem notify_user');
+select lives_ok($$ insert into tmp_ids select 'open2', open_substitution((select id from tmp_ids where k = 'slot'),
+  current_date + 23, 'Test') $$, 'Ausschreibung klappt trotz kaputtem notify_user');
+reset role;
+select is((select count(*)::int from substitute_assignments
+           where id in (select id from tmp_ids where k in ('req2', 'open2'))), 2, 'Beide Vertretungen sind gespeichert');
+select lives_ok($$ insert into billing_documents (id, company_id, trainer_id, month, kind, number, status, net, gross, snapshot)
+  values ('00000000-0000-0000-0000-00000000d901', '00000000-0000-0000-0000-00000000a901',
+          '00000000-0000-0000-0000-0000000009b2', date_trunc('month', current_date - interval '1 month')::date,
+          'credit_note', 'GS-NOTIFY-1', 'open', 40, 40, '{}') $$, 'Beleg wird trotz kaputtem notify_user angelegt');
+select is((select count(*)::int from billing_documents where id = '00000000-0000-0000-0000-00000000d901'), 1,
+  'Beleg ist gespeichert');
 
 select * from finish();
 rollback;

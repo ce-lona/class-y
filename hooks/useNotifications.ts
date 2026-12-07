@@ -11,6 +11,7 @@ import {
   getMyNotifications,
   getMyNotificationSettings,
   getMyOpenSubFilter,
+  getNotificationDeliveryLive,
   markMyNotificationsRead,
   previewOpenSubFilter,
   saveMyNotificationSettings,
@@ -28,6 +29,16 @@ export function useMyNotificationSettings(enabled = true) {
     queryKey: ["notification-settings", userId],
     queryFn: getMyNotificationSettings,
     enabled: enabled && !!userId,
+  });
+}
+
+/** Versand von Push/Mail eingeschaltet? Ändert sich selten (nur durch jd), daher lange gültig. */
+export function useNotificationDeliveryLive(enabled = true) {
+  return useQuery({
+    queryKey: ["notification-delivery-live"],
+    queryFn: getNotificationDeliveryLive,
+    enabled,
+    staleTime: 10 * 60_000,
   });
 }
 

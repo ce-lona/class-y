@@ -7,6 +7,9 @@ import {
   loginAsPlatformAdmin,
 } from "./helpers";
 
+// Gleicher Schlüssel wie NOTIFY_SETUP_FORCE_STORAGE_KEY in components/notifications/notify-setup-wizard.tsx.
+const NOTIFY_SETUP_FORCE_STORAGE_KEY = "class-y:e2e-notify-setup-live";
+
 // Benachrichtigungen für Trainer:innen (Stufe 1, Prototyp design/prototypes/benachrichtigungen.html):
 // Profil-Matrix je Anlass und Kanal, Ruhezeit, Filter für ausgeschriebene Vertretungen, Glocke und
 // der Einrichtungsassistent nach dem Login. Push und Mails werden hier nicht verschickt (Versand ist
@@ -22,6 +25,8 @@ test("Profil: Matrix, Ruhezeit und Filter für Ausschreibungen speichern", async
   await page.goto("/profile");
   const card = page.getByTestId("notification-settings");
   await expect(card.getByText("In der App immer an.")).toBeVisible();
+  // Versand ist bis zur Freigabe aus: Hinweis im Profil.
+  await expect(card.getByTestId("notify-delivery-off")).toBeVisible();
   // WhatsApp gibt es in Phase 1 nicht.
   await expect(card.getByText("WhatsApp")).toHaveCount(0);
 
@@ -93,6 +98,14 @@ test("Einrichtungsassistent: Später einrichten, dann So wie empfohlen", async (
     await trainer.getByRole("dialog", { name: "100 € für deine Studio-Empfehlung" }).getByRole("button", { name: "Überspringen" }).click();
 
     const wizard = trainer.getByRole("dialog", { name: "Wie sollen wir dir Bescheid geben?" });
+    // Solange Push/Mail aus sind, startet der Assistent nicht von selbst.
+    await expect(trainer.getByTestId("trainer-home")).toBeVisible();
+    await trainer.waitForTimeout(1500);
+    await expect(wizard).toHaveCount(0);
+
+    // Für den Rest so tun, als wäre der Versand an (Flag nur für Tests).
+    await trainer.evaluate((key) => window.localStorage.setItem(key, "1"), NOTIFY_SETUP_FORCE_STORAGE_KEY);
+    await trainer.reload();
     await expect(wizard).toBeVisible();
     await expect(wizard.getByRole("button", { name: "Jetzt einrichten" })).toBeVisible();
     await wizard.getByRole("button", { name: "Später einrichten" }).click();

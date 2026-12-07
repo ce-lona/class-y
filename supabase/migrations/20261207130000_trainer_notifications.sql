@@ -534,11 +534,14 @@ security definer
 set search_path = public
 as $$
 declare
-  v_data jsonb := substitution_notification_data(new.course_plan_slot_id, new.date);
-  v_company uuid := (v_data ->> 'company_id')::uuid;
-  v_asker uuid := coalesce(new.requested_by, new.original_trainer_id);
+  v_data jsonb;
+  v_company uuid;
+  v_asker uuid;
   v_user uuid;
 begin
+  v_data := substitution_notification_data(new.course_plan_slot_id, new.date);
+  v_company := (v_data ->> 'company_id')::uuid;
+  v_asker := coalesce(new.requested_by, new.original_trainer_id);
   if v_data is null then
     return null;
   end if;
@@ -597,6 +600,10 @@ begin
     perform notifications_done(new.id, array['sub_request', 'sub_open']);
   end if;
   return null;
+exception when others then
+  -- Benachrichtigen darf die Vertretung selbst nie verhindern (fail-safe).
+  raise warning 'notify_substitute_assignment failed: %', sqlerrm;
+  return null;
 end;
 $$;
 
@@ -634,6 +641,10 @@ begin
                       case when tg_op = 'INSERT' then 'sub_report' else 'sub_report_reminder' end,
                       'substitution_report', new.id, v_data, '/courses?report=' || new.id);
   return null;
+exception when others then
+  -- Benachrichtigen darf die Meldung selbst nie verhindern (fail-safe).
+  raise warning 'notify_substitution_report failed: %', sqlerrm;
+  return null;
 end;
 $$;
 
@@ -655,6 +666,10 @@ begin
                                            'company', (select name from companies where id = new.company_id)),
                         '/courses/billing');
   end if;
+  return null;
+exception when others then
+  -- Benachrichtigen darf den Beleg (Abrechnungslauf) nie verhindern (fail-safe).
+  raise warning 'notify_billing_document failed: %', sqlerrm;
   return null;
 end;
 $$;
@@ -685,11 +700,16 @@ begin
       and d.status = 'open'
       and d.review_due = p_today
   loop
-    if notify_user(r.trainer_id, r.company_id, 'review_reminder', 'review_reminder', 'billing_document', r.id,
-                   jsonb_build_object('kind', r.kind, 'month', r.month, 'review_due', r.review_due, 'company', r.company),
-                   '/courses/billing') is not null then
-      v_n := v_n + 1;
-    end if;
+    begin
+      if notify_user(r.trainer_id, r.company_id, 'review_reminder', 'review_reminder', 'billing_document', r.id,
+                     jsonb_build_object('kind', r.kind, 'month', r.month, 'review_due', r.review_due, 'company', r.company),
+                     '/courses/billing') is not null then
+        v_n := v_n + 1;
+      end if;
+    exception when others then
+      -- Ein fehlerhafter Beleg hält die Erinnerungen der anderen nicht auf.
+      raise warning 'enqueue_review_reminder_notifications failed for %: %', r.id, sqlerrm;
+    end;
   end loop;
   return v_n;
 end;
@@ -707,6 +727,18 @@ security definer
 set search_path = public
 as $$
   select notification_settings_for(effective_user_id());
+$$;
+
+-- Ob Push/Mail schon verschickt werden (Versand-Schalter). Solange nicht, startet der
+-- Einrichtungsassistent nicht von selbst und das Profil zeigt einen Hinweis.
+create or replace function get_notification_delivery_live()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select push_enabled or mail_enabled from notification_delivery limit 1), false);
 $$;
 
 -- Nur bekannte Schlüssel; fehlende bleiben, wie sie sind.
@@ -1169,6 +1201,7 @@ revoke all on function
   enqueue_review_reminder_notifications(date),
   open_sub_filter_from_json(uuid, jsonb),
   get_my_notification_settings(),
+  get_notification_delivery_live(),
   save_my_notification_settings(jsonb),
   get_my_open_sub_filter(),
   save_my_open_sub_filter(jsonb),
@@ -1185,6 +1218,7 @@ from public, anon, authenticated;
 
 grant execute on function
   get_my_notification_settings(),
+  get_notification_delivery_live(),
   save_my_notification_settings(jsonb),
   get_my_open_sub_filter(),
   save_my_open_sub_filter(jsonb),

@@ -14,6 +14,7 @@ import { useTrainerStudioSlots } from "@/hooks/useCourseSessions";
 import {
   useMyNotificationSettings,
   useMyOpenSubFilter,
+  useNotificationDeliveryLive,
   useOpenSubFilterOptions,
   useSaveMyNotificationSettings,
 } from "@/hooks/useNotifications";
@@ -81,6 +82,7 @@ export function ProfileNotificationsCard({
   const { hasAdminRole } = useWorkspace();
   const updateMail = useUpdateMyMailPreferences();
   const { data: settings } = useMyNotificationSettings(hasContracts);
+  const { data: deliveryLive } = useNotificationDeliveryLive(hasContracts);
   const saveSettings = useSaveMyNotificationSettings();
   const { data: filter } = useMyOpenSubFilter(hasContracts);
   const { companies } = useOpenSubFilterOptions(hasContracts);
@@ -302,6 +304,15 @@ export function ProfileNotificationsCard({
             <span>
               <b className="text-foreground">{P.inApp}</b> {P.inAppText}
             </span>
+          </p>
+        )}
+        {hasContracts && deliveryLive === false && (
+          <p
+            className="flex gap-2 border-b border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground"
+            data-testid="notify-delivery-off"
+          >
+            <Info className="mt-0.5 size-3.5 flex-none text-primary" />
+            <span>{P.deliveryOff}</span>
           </p>
         )}
         {userEmail && (

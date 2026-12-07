@@ -7,6 +7,7 @@ export const notifyEn: Messages["notify"] = {
     mailsTo: "Emails to {email}",
     inApp: "Always on in the app.",
     inAppText: "Everything shows up bottom right as a notice and under the bell. Here you choose what comes in addition.",
+    deliveryOff: "Push and email for substitutions are starting soon – until then, in the app only.",
     colWhen: "When?",
     colPush: "Push",
     colMail: "Email",

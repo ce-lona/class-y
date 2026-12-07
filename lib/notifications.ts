@@ -121,6 +121,17 @@ export async function getMyNotificationSettings(): Promise<NotificationSettings>
   return { ...s, quiet_from: hhmm(s.quiet_from), quiet_to: hhmm(s.quiet_to) };
 }
 
+/**
+ * Ob Push/Mail schon verschickt werden (Schalter notification_delivery). Solange nicht, startet der
+ * Einrichtungsassistent nicht von selbst und das Profil zeigt einen Hinweis.
+ */
+export async function getNotificationDeliveryLive(): Promise<boolean> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_notification_delivery_live");
+  if (error) throw error;
+  return data === true;
+}
+
 export async function saveMyNotificationSettings(patch: NotificationSettingsPatch): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.rpc("save_my_notification_settings", { p: patch });

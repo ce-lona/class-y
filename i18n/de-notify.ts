@@ -9,6 +9,7 @@ export const notifyDe = {
     mailsTo: "Mails an {email}",
     inApp: "In der App immer an.",
     inAppText: "Alles erscheint unten rechts als Hinweis und unter der Glocke. Hier stellst du ein, was zusätzlich kommt.",
+    deliveryOff: "Push und E-Mail für Vertretungen starten demnächst – bis dahin nur in der App.",
     colWhen: "Wann?",
     colPush: "Push",
     colMail: "E-Mail",
