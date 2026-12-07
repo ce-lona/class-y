@@ -57,6 +57,9 @@ const C = {
   noticeText: "#7E5106",
 };
 
+/** Gruß unter jeder Mail (jd, 07.12.2026). */
+export const SIGNATURE = "Jennifer von class-y";
+
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 export function escapeHtml(value: string): string {
@@ -194,6 +197,7 @@ ${steps}
 ${notice}
 <div style="padding:22px 0 0">${buttons}</div>
 ${m.afterButtons ? p(m.afterButtons, "font-size:13px;color:" + C.muted) : ""}
+<p style="margin:22px 0 0;font-size:15px;line-height:1.55;color:${C.text}">Viele Grüße<br>${escapeHtml(SIGNATURE)}</p>
 </div>
 <div style="margin-top:20px;padding:18px 28px 22px;background:#FAFAF9;border-top:1px solid ${C.border};font-size:12px;line-height:1.6;color:${C.faint}">
 ${m.footer.map((f) => escapeHtml(f)).join("<br>")}${footerLinks ? `<br>${footerLinks}` : ""}
@@ -222,7 +226,7 @@ export function renderMailText(m: MailContent): string {
   for (const b of m.buttons) lines.push(`${b.label}: ${b.url}`);
   lines.push("");
   if (m.afterButtons) lines.push(m.afterButtons, "");
-  lines.push("Viele Grüße", "class-y", "", "--", ...m.footer);
+  lines.push("Viele Grüße", SIGNATURE, "", "--", ...m.footer);
   for (const l of m.footerLinks ?? []) lines.push(`${l.label}: ${l.url}`);
   return lines.join("\n");
 }
