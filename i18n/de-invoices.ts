@@ -303,6 +303,20 @@ export const platformInvoicesDe = {
   // SEPA-Lastschrift
   sepa: {
     title: "Zahlung per Lastschrift",
+    cardTitle: "Lastschrift",
+    notActive: "Nicht aktiv",
+    inactiveLead: "Rechnungen werden gerade per Überweisung bezahlt.",
+    benefits: ["Kein Überweisen mehr", "Einzug erst zum Fälligkeitsdatum", "Jede Rechnung vorher im Portal"],
+    setup: "Lastschrift einrichten",
+    panelTitle: "Lastschrift einrichten",
+    panelTitleReplace: "Anderes Konto für die Lastschrift",
+    account: "Konto",
+    referenceShort: "Referenz",
+    replaceShort: "Anderes Konto",
+    revokeShort: "Widerrufen",
+    consentSummary:
+      "Ihr erlaubt class-y, die Rechnungsbeträge zum Fälligkeitsdatum von diesem Konto einzuziehen. Jede Rechnung steht vorher hier im Portal. Eine Abbuchung könnt ihr acht Wochen lang bei eurer Bank zurückholen.",
+    showFullText: "Vollständigen Mandatstext lesen",
     hint: "Statt jede Rechnung zu überweisen, zieht class-y den Betrag zum Fälligkeitsdatum von eurem Konto ein. Ihr seht jede Rechnung vorher hier im Portal.",
     hintReadOnly: "Die Lastschrift kann nur ein Firmen-Admin aktivieren oder widerrufen.",
     inactive: "Noch nicht aktiv. Rechnungen werden per Überweisung bezahlt.",

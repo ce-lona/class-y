@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { E2E_IBAN, createCompanyWithSelfAsAdmin, loginAsPlatformAdmin } from "./helpers";
 
 // SEPA-Lastschrift für die class-y-Rechnungen: Plattform-Admin hinterlegt die Gläubiger-ID,
-// Firmen-Admin erteilt unter Abrechnung › „Nutzungsgebühren“ das Mandat (gesperrter Button erklärt sich),
+// Firmen-Admin erteilt unter Abrechnung › „Nutzungsgebühren“ das Mandat im Seitenpanel (gesperrter Button erklärt sich),
 // die Plattform sieht das Mandat in der Liste, danach widerruft der Firmen-Admin es wieder.
 
 test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", async ({ page }) => {
@@ -35,16 +35,25 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
     await expect(card.getByText("Mandat widerrufen.", { exact: false })).toBeVisible();
   }
 
-  await card.locator("#sepa-iban").fill(E2E_IBAN);
-  const activate = card.getByTestId("sepa-activate");
+  // Kompakte Karte in der dritten Spalte, das Formular öffnet im Seitenpanel
+  await card.getByTestId("sepa-setup").click();
+  const panel = page.getByRole("dialog", { name: "Lastschrift einrichten" });
+  await expect(panel).toBeVisible();
+  await panel.locator("#sepa-iban").fill(E2E_IBAN);
+  const activate = panel.getByTestId("sepa-activate");
   await expect(activate).toBeDisabled();
   await expect(activate).toHaveAccessibleDescription("Bitte erst dem Mandat zustimmen.");
   await activate.hover();
   await expect(page.getByRole("tooltip")).toHaveText("Bitte erst dem Mandat zustimmen.");
-  await expect(card.getByText("DE98ZZZ09999999999", { exact: false })).toBeVisible();
-  await card.getByTestId("sepa-consent").check();
+  await expect(panel.getByText("DE98ZZZ09999999999", { exact: false }).first()).toBeVisible();
+  // Kurzfassung sichtbar, voller Mandatstext aufklappbar
+  await expect(panel.getByTestId("sepa-full-text")).toBeHidden();
+  await panel.getByText("Vollständigen Mandatstext lesen").click();
+  await expect(panel.getByTestId("sepa-full-text")).toContainText("Gläubiger-Identifikationsnummer DE98ZZZ09999999999");
+  await panel.getByTestId("sepa-consent").check();
   await expect(activate).toBeEnabled();
   await activate.click();
+  await expect(panel).toHaveCount(0);
 
   const reference = card.getByTestId("sepa-mandate-reference");
   await expect(reference).toHaveText(/^[A-Z0-9]+-[A-Z0-9]{8}-\d{2}$/);
@@ -53,9 +62,9 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
 
   // 3. Plattform sieht das Mandat in den Einstellungen
   await page.goto("/platform-settings");
-  const panel = page.getByTestId("sepa-mandates-panel");
-  await expect(panel.getByText(ref)).toBeVisible();
-  await expect(panel.getByTestId("sepa-mandates-csv")).toBeEnabled();
+  const mandates = page.getByTestId("sepa-mandates-panel");
+  await expect(mandates.getByText(ref)).toBeVisible();
+  await expect(mandates.getByTestId("sepa-mandates-csv")).toBeEnabled();
 
   // 4. Firmen-Admin widerruft
   await page.goto("/billing?tab=invoices");

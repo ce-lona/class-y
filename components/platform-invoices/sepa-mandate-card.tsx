@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Landmark } from "lucide-react";
+import { Check, CheckCircle2, Landmark } from "lucide-react";
 import { z } from "zod";
+import { BillingBlock, Tag } from "@/components/billing/billing-ui";
 import { FormField } from "@/components/forms/form-section";
 import { IbanField, useBankAutofill } from "@/components/forms/iban-field";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Popconfirm } from "@/components/ui/popconfirm";
 import {
@@ -51,114 +52,144 @@ function errorText(error: unknown): string {
 }
 
 /**
- * class-y-Rechnungen › Zahlung per Lastschrift. Company-Admins erteilen oder widerrufen das
- * SEPA-Mandat, die Buchhaltung sieht nur den Stand. Erscheint erst, wenn die Betreiberin
+ * class-y-Rechnungen › Lastschrift: kompakte Karte in der schmalen dritten Spalte von Abrechnung ›
+ * Nutzungsgebühren. Company-Admins richten das SEPA-Mandat im Seitenpanel ein (oder wechseln das Konto)
+ * und widerrufen es hier, die Buchhaltung sieht nur den Stand. Erscheint erst, wenn die Betreiberin
  * eine Gläubiger-ID hinterlegt hat.
  */
 export function SepaMandateCard({ companyId, companyName, canEdit }: { companyId: string; companyName: string; canEdit: boolean }) {
   const { data: creditor } = useSepaCreditor(companyId);
   const { data: mandate, isLoading } = useActiveSepaMandate(companyId);
   const revoke = useRevokeSepaMandate();
-  const [replacing, setReplacing] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   if (!creditor || isLoading) return null;
 
-  const showForm = canEdit && (!mandate || replacing);
+  const signedOn = mandate ? formatDateDE(mandate.signed_at.slice(0, 10)) : "";
+
+  function openPanel() {
+    setMessage(null);
+    setPanelOpen(true);
+  }
 
   return (
-    <section className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6" data-testid="sepa-mandate-card">
-      <div className="flex items-start gap-3.5">
-        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary dark:bg-primary-900/40">
-          <Landmark className="size-4" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="flex flex-wrap items-center gap-2 font-heading text-lg font-bold">
-            {S.title}
-            {mandate && (
-              <Badge variant="secondary" className="gap-1">
-                <CheckCircle2 className="size-3.5" />
-                {fill(S.active, { date: formatDateDE(mandate.signed_at.slice(0, 10)) })}
-              </Badge>
+    <BillingBlock
+      icon={<Landmark />}
+      title={S.cardTitle}
+      hint={
+        mandate ? (
+          <Tag tone="ok">
+            <CheckCircle2 className="size-3" />
+            {fill(S.active, { date: signedOn })}
+          </Tag>
+        ) : (
+          <Tag tone="muted">{S.notActive}</Tag>
+        )
+      }
+      testId="sepa-mandate-card"
+    >
+      <div className="space-y-3 px-4 py-3.5 text-sm">
+        {message && (
+          <p className="flex items-start gap-2 font-medium text-success">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+            {message}
+          </p>
+        )}
+
+        {mandate ? (
+          <>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+              <dt className="text-muted-foreground">{S.account}</dt>
+              <dd className="m-0 min-w-0 font-semibold">
+                <span className="block break-words">{mandate.account_holder}</span>
+                <span className="block font-normal tabular-nums">{maskIbanShort(mandate.iban)}</span>
+              </dd>
+              <dt className="text-muted-foreground">{S.referenceShort}</dt>
+              <dd className="m-0 min-w-0 font-mono text-[13px] font-semibold break-all" data-testid="sepa-mandate-reference">
+                {mandate.reference}
+              </dd>
+            </dl>
+            <p className="text-xs text-muted-foreground">
+              {fill(S.signedBy, { name: mandate.signer_name ?? "–", date: signedOn })}
+              <span className="block">
+                {S.creditorId} <span className="font-mono">{mandate.creditor_id}</span>
+              </span>
+            </p>
+            {canEdit && (
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={openPanel} data-testid="sepa-replace">
+                  {S.replaceShort}
+                </Button>
+                <Popconfirm
+                  trigger={
+                    <Button variant="destructive" size="sm" disabled={revoke.isPending} data-testid="sepa-revoke">
+                      {S.revokeShort}
+                    </Button>
+                  }
+                  title={fill(S.revokeTitle, { reference: mandate.reference })}
+                  hint={S.revokeHint}
+                  actionLabel={S.revoke}
+                  testId="sepa-revoke-popconfirm"
+                  onConfirm={async () => {
+                    setMessage(null);
+                    try {
+                      await revoke.mutateAsync(companyId);
+                      setMessage(S.revoked);
+                    } catch {
+                      // Fehler unten
+                    }
+                  }}
+                />
+              </div>
             )}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{canEdit ? S.hint : S.hintReadOnly}</p>
-        </div>
+            {revoke.isError && <p className="text-destructive">{errorText(revoke.error)}</p>}
+          </>
+        ) : canEdit ? (
+          <>
+            <p>{S.inactiveLead}</p>
+            <ul className="space-y-0.5 text-[13px] text-muted-foreground">
+              {S.benefits.map((benefit) => (
+                <li key={benefit} className="flex items-start gap-2">
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
+                  {benefit}
+                </li>
+              ))}
+            </ul>
+            <Button className="w-full" onClick={openPanel} data-testid="sepa-setup">
+              {S.setup}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p>{S.inactiveLead}</p>
+            <p className="text-xs text-muted-foreground">{S.hintReadOnly}</p>
+          </>
+        )}
       </div>
 
-      {message && (
-        <p className="flex items-center gap-2 text-sm font-medium text-success">
-          <CheckCircle2 className="size-4" />
-          {message}
-        </p>
-      )}
-
-      {mandate ? (
-        <dl className="grid grid-cols-[140px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
-          <dt className="text-muted-foreground">{S.accountHolder}</dt>
-          <dd className="m-0 font-semibold">{mandate.account_holder}</dd>
-          <dt className="text-muted-foreground">{S.iban}</dt>
-          <dd className="m-0 font-semibold tabular-nums">{maskIbanShort(mandate.iban)}</dd>
-          <dt className="text-muted-foreground">{S.reference}</dt>
-          <dd className="m-0 font-mono font-semibold" data-testid="sepa-mandate-reference">
-            {mandate.reference}
-          </dd>
-          <dt className="text-muted-foreground">{S.creditorId}</dt>
-          <dd className="m-0 font-mono">{mandate.creditor_id}</dd>
-          <dd className="col-span-2 m-0 text-xs text-muted-foreground">
-            {fill(S.signedBy, {
-              name: mandate.signer_name ?? "–",
-              date: formatDateDE(mandate.signed_at.slice(0, 10)),
-            })}
-          </dd>
-        </dl>
-      ) : (
-        !showForm && <p className="text-sm text-muted-foreground">{S.inactive}</p>
-      )}
-
-      {canEdit && mandate && !replacing && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => { setMessage(null); setReplacing(true); }}>
-            {S.replace}
-          </Button>
-          <Popconfirm
-            trigger={
-              <Button variant="destructive" size="sm" disabled={revoke.isPending} data-testid="sepa-revoke">
-                {S.revoke}
-              </Button>
-            }
-            title={fill(S.revokeTitle, { reference: mandate.reference })}
-            hint={S.revokeHint}
-            actionLabel={S.revoke}
-            testId="sepa-revoke-popconfirm"
-            onConfirm={async () => {
-              setMessage(null);
-              try {
-                await revoke.mutateAsync(companyId);
-                setMessage(S.revoked);
-              } catch {
-                // Fehler unten
-              }
+      {canEdit && (
+        <Drawer
+          open={panelOpen}
+          onClose={() => setPanelOpen(false)}
+          title={mandate ? S.panelTitleReplace : S.panelTitle}
+          description={S.hint}
+          className="max-w-xl"
+        >
+          <MandateForm
+            companyId={companyId}
+            companyName={mandate?.account_holder ?? companyName}
+            creditor={creditor}
+            replacing={!!mandate}
+            onCancel={() => setPanelOpen(false)}
+            onDone={() => {
+              setPanelOpen(false);
+              setMessage(S.activated);
             }}
           />
-          {revoke.isError && <p className="w-full text-sm text-destructive">{errorText(revoke.error)}</p>}
-        </div>
+        </Drawer>
       )}
-
-      {showForm && (
-        <MandateForm
-          companyId={companyId}
-          companyName={companyName}
-          creditor={creditor}
-          replacing={!!mandate}
-          onCancel={() => setReplacing(false)}
-          onDone={() => {
-            setReplacing(false);
-            setMessage(S.activated);
-          }}
-        />
-      )}
-    </section>
+    </BillingBlock>
   );
 }
 
@@ -236,9 +267,19 @@ function MandateForm({
           {creditor.name}
           {creditor.street ? `, ${creditor.street} ${creditor.house_number ?? ""}`.trimEnd() : ""}
           {creditor.city ? `, ${creditor.postal_code ?? ""} ${creditor.city}` : ""}
+          {" · "}
+          {S.creditorId} <span className="font-mono">{creditor.creditor_id}</span>
         </p>
-        <p className="whitespace-pre-line">{consentText}</p>
-        <label className="flex items-start gap-3 pt-1">
+        <p>{S.consentSummary}</p>
+        <details className="group">
+          <summary className="cursor-pointer text-[13px] font-semibold text-primary select-none hover:underline">
+            {S.showFullText}
+          </summary>
+          <p className="mt-2 text-[13px] whitespace-pre-line text-muted-foreground" data-testid="sepa-full-text">
+            {consentText}
+          </p>
+        </details>
+        <label className="flex items-start gap-3 border-t border-border pt-3">
           <input type="checkbox" className="mt-0.5 size-4 accent-primary" {...register("consent")} data-testid="sepa-consent" />
           <span>{S.consentLabel}</span>
         </label>
@@ -256,11 +297,9 @@ function MandateForm({
         >
           {S.activate}
         </Button>
-        {replacing && (
-          <Button type="button" variant="outline" onClick={onCancel}>
-            {S.cancelReplace}
-          </Button>
-        )}
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {S.cancelReplace}
+        </Button>
       </div>
     </form>
   );

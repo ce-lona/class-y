@@ -292,6 +292,20 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
 
   sepa: {
     title: "Payment by direct debit",
+    cardTitle: "Direct debit",
+    notActive: "Not active",
+    inactiveLead: "Invoices are currently paid by bank transfer.",
+    benefits: ["No more bank transfers", "Collected only on the due date", "Every invoice in the portal beforehand"],
+    setup: "Set up direct debit",
+    panelTitle: "Set up direct debit",
+    panelTitleReplace: "Different account for direct debit",
+    account: "Account",
+    referenceShort: "Reference",
+    replaceShort: "Different account",
+    revokeShort: "Revoke",
+    consentSummary:
+      "You allow class-y to collect the invoice amounts from this account on the due date. Every invoice is available here in the portal beforehand. You can reclaim a debit from your bank within eight weeks.",
+    showFullText: "Read the full mandate text",
     hint: "Instead of transferring each invoice, class-y collects the amount from your account on the due date. You can see every invoice here in the portal beforehand.",
     hintReadOnly: "Only a company admin can activate or revoke direct debit.",
     inactive: "Not active yet. Invoices are paid by bank transfer.",
