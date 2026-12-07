@@ -79,6 +79,8 @@ export interface NotificationData {
   kind?: string;
   month?: string;
   review_due?: string;
+  /** Ausschreibung: filter, selected, studio (Rundfrage). */
+  audience?: string;
 }
 
 export interface AppNotification {

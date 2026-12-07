@@ -18,7 +18,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { OpenSubMoreToggle, openSubReasonLabel } from "@/components/notifications/open-sub-more";
+import { OpenSubMoreToggle, RundfrageBadge, openSubReasonLabel } from "@/components/notifications/open-sub-more";
 import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { BillingStatusBadge } from "@/components/billing-status-badge";
@@ -666,7 +666,15 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
                   accent={o.course_type_name ?? o.id}
                   time={formatTimeShort(o.start_time)}
                   timeSub={dayLabel(o.date, todayIso)}
-                  title={o.course_type_name}
+                  title={
+                    o.audience === "studio" ? (
+                      <>
+                        {o.course_type_name} <RundfrageBadge />
+                      </>
+                    ) : (
+                      o.course_type_name
+                    )
+                  }
                   sub={`${o.studio_name} · ${fillTemplate(M.fromName, { name: o.original_trainer_name })}${
                     isHidden ? ` · ${openSubReasonLabel(o, declinedIds.has(o.id))}` : ""
                   }`}

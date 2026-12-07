@@ -3,7 +3,9 @@ import {
   cancelSubstitutionRequest,
   getCompanyColleagues,
   getCompanyOpenSubstitutions,
+  getOpenSubLink,
   getOpenSubstitutions,
+  previewOpenSubAudience,
   openSubstitution,
   takeOpenSubstitution,
   getMySubstitutions,
@@ -92,6 +94,20 @@ function useSubstitutionMutation<T>(fn: (input: T) => Promise<unknown>) {
 
 export function useOpenSubstitution() {
   return useSubstitutionMutation(openSubstitution);
+}
+
+/** Vorschau „Wer bekommt Bescheid?“ im Dialog „Vertretung finden“ (Admins/Koordination). */
+export function useOpenSubAudiencePreview(input: { slotId: string; date: string; originalTrainerId?: string | null } | null) {
+  return useQuery({
+    queryKey: ["substitutions", "audience-preview", input?.slotId, input?.date, input?.originalTrainerId ?? null],
+    queryFn: () => previewOpenSubAudience(input!),
+    enabled: !!input,
+  });
+}
+
+/** Kurzlink zum Teilen holen bzw. anlegen. */
+export function useOpenSubLink() {
+  return useMutation({ mutationFn: getOpenSubLink });
 }
 
 export function useTakeOpenSubstitution() {

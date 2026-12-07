@@ -56,3 +56,18 @@ export function OpenSubMoreToggle({
     </button>
   );
 }
+
+/** Kennzeichen „Rundfrage“: das Studio fragt alle, auch außerhalb des eigenen Filters. */
+export function RundfrageBadge({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-block rounded-md bg-tag-lavender/15 px-1.5 align-middle text-[11px] leading-[18px] font-bold text-tag-lavender",
+        className,
+      )}
+      data-testid="open-substitution-rundfrage"
+    >
+      {t.notify.openSubs.rundfrage}
+    </span>
+  );
+}

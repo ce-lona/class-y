@@ -21,5 +21,10 @@ export function notificationText(n: Pick<AppNotification, "event" | "data">): { 
     kind,
     month: d.month ? formatMonth(d.month) : "",
   };
-  return { title: fillTemplate(E.title, values), body: fillTemplate(E.body, values).replace(/\s+·\s*$/, "") };
+  const title = fillTemplate(E.title, values);
+  return {
+    // Rundfrage: das Studio fragt alle im Studio (auch außerhalb des eigenen Filters).
+    title: n.event === "sub_open" && d.audience === "studio" ? `${t.notify.openSubs.rundfrage}: ${title}` : title,
+    body: fillTemplate(E.body, values).replace(/\s+·\s*$/, ""),
+  };
 }

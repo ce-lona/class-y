@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Popconfirm } from "@/components/ui/popconfirm";
 import { Popover } from "@base-ui/react/popover";
@@ -41,7 +41,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { OpenSubFilterDrawer } from "@/components/notifications/open-sub-filter-drawer";
-import { OpenSubMoreToggle, openSubReasonLabel } from "@/components/notifications/open-sub-more";
+import { OpenSubMoreToggle, RundfrageBadge, openSubReasonLabel } from "@/components/notifications/open-sub-more";
 import { useToastStore } from "@/store/toastStore";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -2596,6 +2596,9 @@ function occurrenceEntry(item: WeekSlotOccurrence): CalendarEntry {
   };
 }
 
+/** Die URL ändert sich hier nicht ohne Navigation: kein Abo nötig. */
+const noSubscribe = () => () => {};
+
 /**
  * Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. Die Liste zeigt,
  * was zum eigenen Filter passt; darunter eine dezente Zeile „N weitere passen nicht zu deinem
@@ -2609,9 +2612,25 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
   const setHidden = useSetOpenSubstitutionHidden();
   const pushToast = useToastStore((s) => s.push);
   const readOnly = Boolean(useViewedPerson());
-  const [showMore, setShowMore] = useState(false);
+  // null = automatisch: zu, außer der Link zeigt auf eine der übrigen Ausschreibungen.
+  const [showMoreChoice, setShowMore] = useState<boolean | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  // ?open=<id> (Benachrichtigung, Kurzlink /v/<code>): Ausschreibung hervorheben, ggf. aufklappen.
+  const focusId = useSyncExternalStore(
+    noSubscribe,
+    () => new URLSearchParams(window.location.search).get("open"),
+    () => null,
+  );
+  const showMore = showMoreChoice ?? (!!focusId && hidden.some((o) => o.id === focusId));
   const O = t.notify.openSubs;
+  const focusDone = useRef(false);
+  useEffect(() => {
+    if (!focusId || focusDone.current) return;
+    const el = document.querySelector(`[data-open-sub-id="${CSS.escape(focusId)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    focusDone.current = true;
+  }, [focusId, visible, hidden, showMore]);
   if (visible.length === 0 && hidden.length === 0) return null;
 
   async function handleTake(id: string) {
@@ -2644,9 +2663,15 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
     return (
       <li
         key={o.id}
-        className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 max-md:px-3", off && "opacity-60")}
+        className={cn(
+          "grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 max-md:px-3",
+          off && "opacity-60",
+          o.id === focusId && "bg-accent/60",
+        )}
         data-testid="open-substitution"
         data-matches={off ? "false" : "true"}
+        data-open-sub-id={o.id}
+        data-focused={o.id === focusId ? "true" : undefined}
       >
         <div>
           <div className="font-heading text-base font-extrabold tabular-nums max-md:text-sm">{formatTimeShort(o.start_time)}</div>
@@ -2655,6 +2680,7 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
         <div className="min-w-0">
           <p className="truncate font-bold max-md:text-sm">
             {o.course_type_name} · {o.studio_name}
+            {o.audience === "studio" && <RundfrageBadge className="ml-2" />}
           </p>
           <p className="truncate text-[13px] text-muted-foreground max-md:text-xs">
             {fillTemplate(t.openSubs.from, { name: o.original_trainer_name, company: o.company_name })}
@@ -2741,7 +2767,7 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
         hidden={hidden}
         declinedIds={declinedIds}
         open={showMore}
-        onToggle={() => setShowMore((v) => !v)}
+        onToggle={() => setShowMore(!showMore)}
         className="border-t border-border/60 px-4 py-2 max-md:px-3"
       />
       <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground max-md:hidden">{t.openSubs.panelHint}</p>

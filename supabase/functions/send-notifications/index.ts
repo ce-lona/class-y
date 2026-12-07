@@ -105,7 +105,10 @@ export function buildPush(n: PendingNotification): { title: string; body: string
   const at = `${course} · ${when(d)} · ${studio}`;
   switch (n.event) {
     case "sub_open":
-      return { title: `Vertretung gesucht · ${course}`, body: `${when(d)} · ${studio}. Wer zuerst übernimmt, bekommt den Kurs.` };
+      return {
+        title: `${d.audience === "studio" ? "Rundfrage: " : ""}Vertretung gesucht · ${course}`,
+        body: `${when(d)} · ${studio}. Wer zuerst übernimmt, bekommt den Kurs.`,
+      };
     case "sub_request":
       return { title: "Anfrage an dich", body: `${person} fragt: ${at}` };
     case "sub_accepted":
@@ -173,8 +176,14 @@ export function buildMail(n: PendingNotification): { subject: string; content: M
         title: `${hello}für diesen Kurs wird eine Vertretung gesucht`,
         paragraphs: [`${company} sucht eine Vertretung. Wer zuerst übernimmt, bekommt den Kurs.`],
         facts,
-        buttons: [{ label: "In class-y übernehmen", url: link }],
-        afterButtons: "Du bekommst diese Mail, weil die Ausschreibung zu deinem Filter passt.",
+        buttons: [{ label: n.url === "/overview" ? "In class-y ansehen" : "In class-y übernehmen", url: link }],
+        // Empfänger-Auswahl beim Ausschreiben (open_audience): Filter, ausgewählt oder Rundfrage.
+        afterButtons:
+          d.audience === "selected"
+            ? "Du bekommst diese Mail, weil das Studio dich für diese Vertretung ausgewählt hat."
+            : d.audience === "studio"
+              ? "Du bekommst diese Mail, weil das Studio alle im Studio fragt (Rundfrage)."
+              : "Du bekommst diese Mail, weil die Ausschreibung zu deinem Filter passt.",
       },
     };
   }

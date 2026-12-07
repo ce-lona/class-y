@@ -58,6 +58,8 @@ export async function requestSubstitution(input: {
   date: string;
   substituteTrainerId: string;
   notes?: string | null;
+  /** Studio-Verwaltung: für wen die Vertretung gesucht wird (Team Teach); sonst die eingeteilte Person. */
+  originalTrainerId?: string | null;
 }): Promise<string> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("request_substitution", {
@@ -65,6 +67,7 @@ export async function requestSubstitution(input: {
     p_date: input.date,
     p_substitute_trainer_id: input.substituteTrainerId,
     p_notes: input.notes?.trim() || null,
+    ...(input.originalTrainerId ? { p_original_trainer_id: input.originalTrainerId } : {}),
   });
   if (error) throw error;
   return data as string;
@@ -90,14 +93,86 @@ export async function cancelSubstitutionRequest(assignmentId: string): Promise<v
   if (error) throw error;
 }
 
-/** Offene Vertretung: an alle für das Studio freigegebenen Kolleg:innen ausschreiben. */
-export async function openSubstitution(input: { slotId: string; date: string; notes?: string | null }): Promise<string> {
+/**
+ * Wer bei einer Ausschreibung aktiv Bescheid bekommt (Spalte open_audience):
+ * filter = alle, deren Filter passt (Standard, für Trainer:innen die einzige Option),
+ * selected = ausgewählte Personen, studio = Rundfrage an alle im Studio, none = niemanden aktiv.
+ */
+export type OpenSubAudience = "filter" | "selected" | "studio" | "none";
+
+/** Offene Vertretung ausschreiben; Empfänger-Auswahl nur für Firmen-Admins und Kurskoordination. */
+export async function openSubstitution(input: {
+  slotId: string;
+  date: string;
+  notes?: string | null;
+  originalTrainerId?: string | null;
+  audience?: OpenSubAudience;
+  recipientIds?: string[];
+}): Promise<string> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("open_substitution", {
     p_slot_id: input.slotId,
     p_date: input.date,
     p_notes: input.notes?.trim() || null,
+    p_original_trainer_id: input.originalTrainerId ?? null,
+    p_audience: input.audience ?? "filter",
+    p_recipient_ids: input.audience === "selected" ? (input.recipientIds ?? []) : null,
   });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Kandidat:in für eine Ausschreibung (Vorschau im Dialog „Vertretung finden“). */
+export interface OpenSubAudienceCandidate {
+  user_id: string;
+  name: string;
+  /** Wirksame Vereinbarung für das Studio (kann übernehmen). */
+  is_trainer: boolean;
+  /** Firmen-Admin oder Kurskoordination des Studios (nur bei der Rundfrage dabei). */
+  is_manager: boolean;
+  /** Format laut Vereinbarung und eigener Filter passen. */
+  filter_match: boolean;
+  push: boolean;
+  mail: boolean;
+}
+
+export async function previewOpenSubAudience(input: {
+  slotId: string;
+  date: string;
+  originalTrainerId?: string | null;
+}): Promise<OpenSubAudienceCandidate[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("preview_open_sub_audience", {
+    p_slot_id: input.slotId,
+    p_date: input.date,
+    p_original_trainer_id: input.originalTrainerId ?? null,
+  });
+  if (error) throw error;
+  return (data ?? []) as OpenSubAudienceCandidate[];
+}
+
+/** Empfänger:innen je Option aus der Vorschau. */
+export function openSubAudienceRecipients(
+  candidates: OpenSubAudienceCandidate[],
+  audience: OpenSubAudience,
+  selectedIds: string[] = [],
+): OpenSubAudienceCandidate[] {
+  switch (audience) {
+    case "filter":
+      return candidates.filter((c) => c.is_trainer && c.filter_match);
+    case "selected":
+      return candidates.filter((c) => c.is_trainer && selectedIds.includes(c.user_id));
+    case "studio":
+      return candidates;
+    default:
+      return [];
+  }
+}
+
+/** Kurzlink-Code zu einer offenen Ausschreibung (legt ihn beim ersten Mal an). */
+export async function getOpenSubLink(assignmentId: string): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_open_sub_link", { p_assignment_id: assignmentId });
   if (error) throw error;
   return data as string;
 }
@@ -128,6 +203,8 @@ export interface OpenSubstitution {
   matches: boolean;
   /** Warum nicht passend (null = passt). */
   reason: OpenSubReason | null;
+  /** Rundfrage (studio): in der Liste mit Badge, auch für Formate außerhalb der Vereinbarung. */
+  audience: OpenSubAudience;
 }
 
 /** Gründe aus open_sub_filter_reason (SQL), „other“ als Rückfall. */

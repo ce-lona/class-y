@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCheck, Download, MessageSquare, Pencil, Plus, Sparkles, X } from "lucide-react";
+import { ArrowLeft, CheckCheck, Download, MessageSquare, Pencil, Plus, Repeat, Sparkles, X } from "lucide-react";
 import { BulkBar, BulkButton } from "@/components/bulk-bar";
 import { downloadCsv } from "@/lib/csv";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import { PILL_ACTIVE } from "@/lib/pillStyles";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { AdminLogCourseDrawer } from "@/components/admin-log-course-drawer";
 import { AdminEditCourseDrawer } from "@/components/admin-edit-course-drawer";
+import { FindSubstituteDrawer, type FindSubstituteTarget } from "@/components/find-substitute-drawer";
 import { hasCourseStarted } from "@/lib/courseSessions";
 import { Button } from "@/components/ui/button";
 import { PeriodControl } from "@/components/period-control";
@@ -149,6 +150,7 @@ function CoursesView() {
   const [resolveRow, setResolveRow] = useState<MonitoringRow | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [editCourse, setEditCourse] = useState<{ sessionId: string; names: Record<string, string> } | null>(null);
+  const [findSub, setFindSub] = useState<FindSubstituteTarget | null>(null);
   // Liste oder Kalender (Tag/Woche/Monat); Filter, Suche und Studio gelten in beiden Ansichten.
   const [view, setViewState] = useState<"list" | "calendar">("list");
   const [dayOpen, setDayOpen] = useState<string | null>(null);
@@ -484,7 +486,12 @@ function CoursesView() {
           setCourseOpen(null);
           setEditCourse({ sessionId, names });
         }}
+        onFindSub={(target) => {
+          setCourseOpen(null);
+          setFindSub(target);
+        }}
       />
+      <FindSubstituteDrawer target={findSub} onClose={() => setFindSub(null)} />
       <AdminEditCourseDrawer
         open={!!editCourse}
         onClose={() => setEditCourse(null)}
@@ -630,6 +637,7 @@ function AdminCourseDrawer({
   onClose,
   onResolve,
   onEdit,
+  onFindSub,
 }: {
   group: CourseGroup | null;
   fromDay: string | null;
@@ -638,6 +646,8 @@ function AdminCourseDrawer({
   onResolve: (row: MonitoringRow) => void;
   /** Gegebenen Kurs bearbeiten (Admin-Seitenleiste „Kurs bearbeiten“). */
   onEdit: (sessionId: string, names: Record<string, string>) => void;
+  /** Geplanter Kurs aus dem Kursplan: „Vertretung finden“ (ausschreiben oder bestimmte Person fragen). */
+  onFindSub: (target: FindSubstituteTarget) => void;
 }) {
   const C = t.courseCalendar;
   const row = group?.main;
@@ -649,6 +659,18 @@ function AdminCourseDrawer({
   const loggedBy = group ? [...new Set(group.rows.map((r) => r.logged_by_name).filter(Boolean))].join(", ") : "";
   const participants = group ? groupParticipants(group) : null;
   const pending = group?.rows.find((r) => r.pending_substitute_name)?.pending_substitute_name;
+  // Vertretung finden: geplanter Termin aus dem Kursplan (mit Format), heute oder später, noch ohne Vertretung.
+  const findSubRow =
+    row &&
+    row.status === "planned" &&
+    row.course_plan_slot_id &&
+    row.course_type_id &&
+    row.trainer_id &&
+    !row.is_substitution &&
+    !pending &&
+    row.course_date >= toLocalISO(new Date())
+      ? row
+      : undefined;
   return (
     <Drawer
       open={!!group}
@@ -692,6 +714,29 @@ function AdminCourseDrawer({
             <Button type="button" className="gap-1.5" onClick={() => onResolve(resolvable)}>
               <CheckCheck className="size-4" />
               {t.resolveOverdue.action}
+            </Button>
+          )}
+          {findSubRow && (
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() =>
+                onFindSub({
+                  slotId: findSubRow.course_plan_slot_id!,
+                  date: findSubRow.course_date,
+                  startTime: findSubRow.start_time,
+                  endTime: findSubRow.end_time,
+                  courseName: courseName(findSubRow),
+                  studioName: findSubRow.studio_name,
+                  trainerId: findSubRow.trainer_id!,
+                  trainerName: findSubRow.trainer_name ?? findSubRow.trainer_email ?? "",
+                })
+              }
+              data-testid="admin-course-find-sub"
+            >
+              <Repeat className="size-4" />
+              {t.notify.findSub.action}
             </Button>
           )}
           {editable?.session_id && (
