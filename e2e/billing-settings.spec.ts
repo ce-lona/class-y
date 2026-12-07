@@ -26,10 +26,11 @@ test("Einstellungen › Abrechnung: Gutschriften, Tätigkeitsnachweis, Provision
 
   // Prüffrist außerhalb 7–30 wird abgelehnt; eine Änderung fragt nach (Abbrechen setzt das Feld zurück).
   const reviewDays = credit.locator("#billing-review-days");
+  // Gespeicherten Wert vor der ungültigen Eingabe merken (Abbrechen setzt auf ihn zurück).
+  const before = await reviewDays.inputValue();
   await reviewDays.fill("5");
   await reviewDays.press("Enter");
   await expect(credit.getByText("Bitte eine ganze Zahl von 7 bis 30 eingeben.")).toBeVisible();
-  const before = await page.getByTestId("billing-credit").locator("#billing-review-days").inputValue();
   const target = before === "14" ? "12" : "14";
   await page.getByTestId("billing-credit").locator("#billing-review-days").fill(target);
   await page.getByTestId("billing-credit").locator("#billing-review-days").press("Enter");

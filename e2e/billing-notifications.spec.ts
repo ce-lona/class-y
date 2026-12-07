@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { ensureAdminHasCompany, loginAsPlatformAdmin } from "./helpers";
 
-// E-Mail-Benachrichtigungen zu Gutschriften: Firmen-Schalter in Einstellungen → Abrechnung (Erinnerung,
-// Korrekturwünsche mit Auswahl der Empfänger:innen). Mails zu neuen Belegen stellt jede Person nur noch im
-// Profil ein (Profil → Benachrichtigungen). Der Versand selbst ist per pgTAP getestet.
+// E-Mail-Benachrichtigungen zu Gutschriften: Firmen-Schalter in Einstellungen → Abrechnung (Korrekturwünsche
+// mit Auswahl der Empfänger:innen). Mails zu neuen Belegen und die Erinnerung am letzten Prüftag stellt jede
+// Person nur noch im Profil ein (Profil → Benachrichtigungen). Der Versand selbst ist per pgTAP getestet.
 
 test("Abrechnungs-Mails in den Einstellungen: Schalter und Empfänger:innen", async ({ page }) => {
   await loginAsPlatformAdmin(page);
@@ -14,15 +14,8 @@ test("Abrechnungs-Mails in den Einstellungen: Schalter und Empfänger:innen", as
   await expect(mails.getByRole("heading", { name: "E-Mails" })).toBeVisible();
   // Mails zu neuen Belegen sind kein Firmen-Schalter mehr (nur noch im Profil).
   await expect(mails.getByRole("switch", { name: "Neue Belege an Trainer:innen" })).toHaveCount(0);
-  const reminder = mails.getByRole("switch", { name: "Erinnerung am letzten Prüftag" });
-  await expect(reminder).toHaveAttribute("aria-checked", "true");
-  await reminder.click();
-  await expect(reminder).toHaveAttribute("aria-checked", "false");
-  await page.reload();
-  const reminderAfterReload = page.getByTestId("billing-mails").getByRole("switch", { name: "Erinnerung am letzten Prüftag" });
-  await expect(reminderAfterReload).toHaveAttribute("aria-checked", "false");
-  await reminderAfterReload.click();
-  await expect(reminderAfterReload).toHaveAttribute("aria-checked", "true");
+  // Die Erinnerung am letzten Prüftag ist ebenfalls nur noch im Profil einstellbar.
+  await expect(mails.getByRole("switch", { name: "Erinnerung am letzten Prüftag" })).toHaveCount(0);
 
   const toggle = mails.getByRole("switch", { name: "Korrekturwünsche und Kommentare" });
   const coordinators = mails.getByRole("button", { name: "Koordinator:innen des Studios" });
