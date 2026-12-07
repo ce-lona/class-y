@@ -13,6 +13,9 @@ import {
 import { useAuthStore } from "@/store/authStore";
 import { useViewedPerson } from "@/hooks/useViewAs";
 import { useMyContracts, useRespondToContract } from "@/hooks/useContracts";
+import { useContractFormats, useCourseTypeGroups } from "@/hooks/useCourseTypeGroups";
+import { useCourseTypes } from "@/hooks/useCourseTypes";
+import { formatsSummary } from "@/components/contract-formats";
 import { ContractAcceptanceDrawer } from "@/components/contract-acceptance-drawer";
 import { EmploymentTypeRequestSection } from "@/components/employment-type-request";
 import { useMyEmploymentTypeRequests } from "@/hooks/useEmploymentType";
@@ -135,6 +138,22 @@ function MyContractsColumn({ contracts, isLoading, isError }: {
 }
 
 /** Offenes Angebot (dezent hervorgehoben, mit Annehmen/Ablehnen) oder aktiver Vertrag mit Checkliste. */
+/** Formate aus der Vereinbarung (nur wenn eingeschränkt; leer = alle Formate, dann keine Zeile). */
+function MyContractFormatsRow({ contract: c }: { contract: MyContract }) {
+  const { data: formats } = useContractFormats([c.id]);
+  const { data: groups } = useCourseTypeGroups(c.company_id);
+  const { data: types } = useCourseTypes(c.company_id, { approvedOnly: true });
+  const f = formats?.find((x) => x.contract_id === c.id);
+  if (!f || (f.course_type_ids.length === 0 && f.group_ids.length === 0) || !types) return null;
+  return (
+    <Row label={t.formats.agreement.field} compact>
+      <span className="text-sm font-semibold" data-testid="my-contract-formats">
+        {formatsSummary({ courseTypeIds: f.course_type_ids, groupIds: f.group_ids }, types, groups ?? [])}
+      </span>
+    </Row>
+  );
+}
+
 function MyContractCard({
   contract: c,
   requests,
@@ -235,6 +254,8 @@ function MyContractCard({
           </span>
         )}
       </Row>
+
+      {c.status === "active" && <MyContractFormatsRow contract={c} />}
 
       <div className="space-y-2 px-4 pt-1.5">
         {isOffer && <p className="text-xs text-foreground/75">{M.offerNote}</p>}

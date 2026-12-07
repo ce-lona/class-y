@@ -1,0 +1,45 @@
+// English texts for format groups and formats in agreements. Counterpart of de-formats.ts.
+import type { Messages } from "./types";
+
+export const formatsEn: Messages["formats"] = {
+  groups: {
+    title: "Format groups",
+    add: "Group",
+    edit: "edit",
+    empty: "No groups yet. Groups bundle class formats, e.g. “Dance”: Zumba, SH’BAM, Dance Fitness.",
+    note: "Groups appear in agreements (“whole group” also covers new formats) and in trainers’ filter for open substitutions. Course plans and billing are not affected.",
+    newTitle: "New format group",
+    editTitle: "Edit format group",
+    name: "Name",
+    namePlaceholder: "e.g. Dance",
+    color: "Colour",
+    formats: "Formats",
+    formatsHint: "A format can belong to several groups.",
+    create: "Create",
+    save: "Save",
+    cancel: "Cancel",
+    delete: "Delete",
+    deleteTitle: "Delete group?",
+    deleteHint: "Agreements with the whole group keep its formats individually.",
+    nameRequired: "Please enter a name.",
+    nameTaken: "This group already exists.",
+    error: "Saving didn’t work.",
+    columnGroups: "Groups",
+    count: "{count} formats",
+    countOne: "1 format",
+  },
+  agreement: {
+    field: "Formats",
+    hint: "What the person teaches. Group ticked = all formats in it, including new ones. Empty = all formats.",
+    all: "All formats",
+    summary: "{count} formats: {names}",
+    summaryOne: "1 format: {names}",
+    wholeGroups: "Whole group: {groups} · new formats in this group are added automatically",
+    noReconfirm: "The person doesn’t need to confirm changes to formats again.",
+    viaGroup: "Covered by the group. Untick the group to choose individually.",
+    ungrouped: "No group",
+  },
+  plan: {
+    conflictNotClearedFormat: "{name} isn’t cleared for this format",
+  },
+};

@@ -19,6 +19,7 @@ import type { Messages } from "./types";
 import { landingEn } from "./en-landing";
 import { referralEn } from "./en-referral";
 import { substReportsEn } from "./en-substitution-reports";
+import { formatsEn } from "./en-formats";
 
 export const en: Messages = {
   common: {
@@ -3090,6 +3091,7 @@ export const en: Messages = {
   teamGroups: teamGroupsEn,
   listSchema: listSchemaEn,
   personPanel: personPanelEn,
+  formats: formatsEn,
   overviewHome: overviewHomeEn,
   trainerHome: trainerHomeEn,
   courseCalendar: courseCalendarEn,

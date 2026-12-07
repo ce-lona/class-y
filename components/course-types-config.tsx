@@ -16,6 +16,8 @@ import {
   useUpdateCourseType,
 } from "@/hooks/useCourseTypes";
 import { isCourseTypeApproved, type CourseType } from "@/lib/courseTypes";
+import { useCourseTypeGroups } from "@/hooks/useCourseTypeGroups";
+import { GroupDot } from "@/components/course-type-groups-card";
 import type { Studio } from "@/lib/studios";
 import { courseTypeSchema } from "@/lib/validators";
 import { cn } from "@/lib/utils";
@@ -275,6 +277,7 @@ export function CourseTypesConfig({
   mode: CourseTypesMode;
 }) {
   const { data: courseTypes, isLoading } = useCourseTypes(companyId);
+  const { data: groups } = useCourseTypeGroups(companyId);
   const createCourseType = useCreateCourseType(companyId);
   const updateCourseType = useUpdateCourseType(companyId);
   const deleteCourseType = useDeleteCourseType(companyId);
@@ -505,6 +508,25 @@ export function CourseTypesConfig({
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate font-semibold">{ct.name}</span>
+                  {(groups ?? []).some((g) => g.course_type_ids.includes(ct.id)) && (
+                    <span
+                      className="flex shrink-0 items-center gap-1"
+                      title={(groups ?? [])
+                        .filter((g) => g.course_type_ids.includes(ct.id))
+                        .map((g) => g.name)
+                        .join(", ")}
+                      aria-label={`${t.formats.groups.columnGroups}: ${(groups ?? [])
+                        .filter((g) => g.course_type_ids.includes(ct.id))
+                        .map((g) => g.name)
+                        .join(", ")}`}
+                    >
+                      {(groups ?? [])
+                        .filter((g) => g.course_type_ids.includes(ct.id))
+                        .map((g) => (
+                          <GroupDot key={g.id} color={g.color} />
+                        ))}
+                    </span>
+                  )}
                   {pending && (
                     <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">
                       {t.roleModel.awaitingApproval}

@@ -16,6 +16,7 @@ import { correctionsDe } from "./de-corrections";
 import { landingDe } from "./de-landing";
 import { referralDe } from "./de-referral";
 import { substReportsDe } from "./de-substitution-reports";
+import { formatsDe } from "./de-formats";
 
 export const de = {
   common: {
@@ -3098,6 +3099,7 @@ export const de = {
   teamGroups: teamGroupsDe,
   listSchema: listSchemaDe,
   personPanel: personPanelDe,
+  formats: formatsDe,
   overviewHome: overviewHomeDe,
   trainerHome: trainerHomeDe,
   courseCalendar: courseCalendarDe,

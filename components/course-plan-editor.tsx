@@ -1,5 +1,7 @@
 "use client";
 
+import { useCompanyContractFormats, useCourseTypeGroups } from "@/hooks/useCourseTypeGroups";
+import { allowedCourseTypeIds } from "@/lib/courseTypeGroups";
 import { DurationChoice, durationForCourseType, keptDuration, minutesBetween } from "@/components/duration-choice";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -120,6 +122,8 @@ export function CoursePlanEditor({
   const { data: allStudios } = useStudios(companyId);
   const { data: companySlots } = useCompanyActiveSlots(companyId, allStudios ?? []);
   const { data: contracts } = useCompanyContracts(companyId);
+  const { data: contractFormats } = useCompanyContractFormats(companyId);
+  const { data: formatGroups } = useCourseTypeGroups(companyId);
   const diff = useMemo(() => diffPlan(originalSlots, draftSlots), [originalSlots, draftSlots]);
   const warnings = useMemo(() => {
     const result: Record<string, string> = {};
@@ -149,8 +153,15 @@ export function CoursePlanEditor({
           (c) => c.status === "active" && c.trainer_email.toLowerCase() === (person.email ?? "").toLowerCase()
         );
         const restricted = !!contract?.studio_ids?.length && !contract.studio_ids.includes(studioId);
+        // Formate aus der Vereinbarung (leer = alle Formate): nur Warnung, Einplanen bleibt möglich.
+        const allowedTypes = contract
+          ? allowedCourseTypeIds(contractFormats?.find((f) => f.contract_id === contract.id), formatGroups)
+          : null;
+        const formatRestricted = !!slot.course_type_id && !!allowedTypes && !allowedTypes.has(slot.course_type_id);
         if (restricted) {
           result[slot.id] = fillTemplate(t.plans.conflictNotCleared, { name: person.name });
+        } else if (formatRestricted) {
+          result[slot.id] = fillTemplate(t.formats.plan.conflictNotClearedFormat, { name: person.name });
         } else if (elsewhere) {
           result[slot.id] = fillTemplate(t.plans.conflictOtherStudio, {
             name: person.name,
@@ -162,7 +173,7 @@ export function CoursePlanEditor({
       }
     }
     return result;
-  }, [draftSlots, companySlots, contracts, studioId]);
+  }, [draftSlots, companySlots, contracts, contractFormats, formatGroups, studioId]);
 
   function handleAddSlot(nextSlot: SlotDraft) {
     setPublishError(null);

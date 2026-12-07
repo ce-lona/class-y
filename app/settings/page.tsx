@@ -7,6 +7,7 @@ import { CourseSettingsCard } from "@/components/course-settings-card";
 import { AuditLogSection } from "@/components/settings/audit-log-section";
 import { CompanyBentoSection } from "@/components/settings/company-bento-section";
 import { CourseTypesConfig } from "@/components/course-types-config";
+import { CourseTypeGroupsCard } from "@/components/course-type-groups-card";
 import { BillingSettingsSection } from "@/components/settings/billing-settings-section";
 import { StudioAdminPermissionsCard } from "@/components/studio-admin-permissions-card";
 import { StudiosSection } from "@/components/settings/studios-section";
@@ -220,6 +221,9 @@ function SettingsContent() {
                 studios={studios ?? []}
                 mode={courseTypesMode}
               />
+            </div>
+            <div id="course-type-groups" className="scroll-mt-6">
+              <CourseTypeGroupsCard companyId={company.id} canEdit={courseTypesMode === "admin"} />
             </div>
           </>
         )}

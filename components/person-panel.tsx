@@ -25,6 +25,9 @@ import { TeamRoleSection } from "@/components/team-role-change";
 import { gdprErrorMessage } from "@/components/privacy/company-privacy-panel";
 import { useBillingSettings, useConfirmContract } from "@/hooks/useCreditNotes";
 import { useEndContract, useReviewContract, useSetContractStudios } from "@/hooks/useContracts";
+import { useCompanyContractFormats, useCourseTypeGroups, useSetContractCourseTypes } from "@/hooks/useCourseTypeGroups";
+import { useCourseTypes } from "@/hooks/useCourseTypes";
+import { ContractFormatsPicker, formatsSummary, type FormatsValue } from "@/components/contract-formats";
 import { useSetContractBillingOptions } from "@/hooks/useBillingRules";
 import { useDecideEmploymentTypeChange, useSetContractEmploymentType } from "@/hooks/useEmploymentType";
 import { useCompanyPeople, useDeleteUser, useExportUserData } from "@/hooks/useGdpr";
@@ -373,6 +376,15 @@ export function PersonPanel({
   const setEmployment = useSetContractEmploymentType(companyId);
   const setOptions = useSetContractBillingOptions(companyId);
   const setStudios = useSetContractStudios(companyId);
+  const setFormats = useSetContractCourseTypes();
+  const { data: companyCourseTypes } = useCourseTypes(companyId, { approvedOnly: true });
+  const { data: formatGroups } = useCourseTypeGroups(companyId);
+  const { data: contractFormats } = useCompanyContractFormats(c ? companyId : undefined);
+  const savedFormats: FormatsValue = (() => {
+    const f = c ? contractFormats?.find((x) => x.contract_id === c.id) : undefined;
+    return { courseTypeIds: f?.course_type_ids ?? [], groupIds: f?.group_ids ?? [] };
+  })();
+  const hasFormats = (companyCourseTypes?.length ?? 0) > 0;
   const saveMaster = useSetMemberMasterData(companyId);
   const endContract = useEndContract(companyId);
   const people = useCompanyPeople(isFullAdmin ? companyId : "");
@@ -390,16 +402,23 @@ export function PersonPanel({
   const [deleting, setDeleting] = useState(false);
 
   // Entwürfe der Abschnitte
-  const [agDraft, setAgDraft] = useState<{ art: EmploymentType | null; form: CreditNoteForm; label: string; studios: string[] }>({
+  const [agDraft, setAgDraft] = useState<{
+    art: EmploymentType | null;
+    form: CreditNoteForm;
+    label: string;
+    studios: string[];
+    formats: FormatsValue;
+  }>({
     art: null,
     form: "list",
     label: "",
     studios: [],
+    formats: { courseTypeIds: [], groupIds: [] },
   });
   const [mdDraft, setMdDraft] = useState<MemberMasterData | null>(null);
 
   const busy =
-    setEmployment.isPending || setOptions.isPending || setStudios.isPending || saveMaster.isPending;
+    setEmployment.isPending || setOptions.isPending || setStudios.isPending || setFormats.isPending || saveMaster.isPending;
 
   function blocked(): boolean {
     if (!editing) return false;
@@ -436,6 +455,7 @@ export function PersonPanel({
         form: billingOptions?.credit_note_form ?? "list",
         label: billingOptions?.credit_note_label ?? t.billingBlocks.contract.defaultSummaryLabel,
         studios: c.studio_ids ?? [],
+        formats: savedFormats,
       });
     }
     if (key === "master") {
@@ -558,6 +578,14 @@ export function PersonPanel({
       const before = [...(c.studio_ids ?? [])].sort().join();
       if (isFullAdmin && multiStudio && before !== [...agDraft.studios].sort().join()) {
         await setStudios.mutateAsync({ contractId: c.id, studioIds: agDraft.studios });
+      }
+      const key = (v: FormatsValue) => `${[...v.courseTypeIds].sort().join()}|${[...v.groupIds].sort().join()}`;
+      if (isFullAdmin && hasFormats && key(savedFormats) !== key(agDraft.formats)) {
+        await setFormats.mutateAsync({
+          contractId: c.id,
+          courseTypeIds: agDraft.formats.courseTypeIds,
+          groupIds: agDraft.formats.groupIds,
+        });
       }
       cancelEdit();
       onMessage(P.saved);
@@ -808,6 +836,20 @@ export function PersonPanel({
               <p className="text-[12.5px] text-muted-foreground">{P.edit.studiosHint}</p>
             </EditField>
           )}
+          {isFullAdmin && hasFormats && (
+            <EditField label={t.formats.agreement.field}>
+              <ContractFormatsPicker
+                value={agDraft.formats}
+                onChange={(formats) => {
+                  setConfirm(null);
+                  setAgDraft((d) => ({ ...d, formats }));
+                }}
+                types={companyCourseTypes ?? []}
+                groups={formatGroups ?? []}
+              />
+              <p className="text-[12.5px] text-muted-foreground">{t.formats.agreement.noReconfirm}</p>
+            </EditField>
+          )}
         </div>
       ) : (
         <>
@@ -834,6 +876,13 @@ export function PersonPanel({
             {multiStudio && (
               <Field label={P.fields.studios}>
                 {(c.studio_ids?.length ?? 0) === 0 ? P.values.allStudios : namesOf(c.studio_ids ?? [])}
+              </Field>
+            )}
+            {hasFormats && (
+              <Field label={t.formats.agreement.field}>
+                <span data-testid="agreement-formats">
+                  {formatsSummary(savedFormats, companyCourseTypes ?? [], formatGroups ?? [])}
+                </span>
               </Field>
             )}
           </dl>
