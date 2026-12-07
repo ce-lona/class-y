@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/logo";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import {
   CompanySwitcher,
   PLATFORM_PATHS,
@@ -422,6 +423,10 @@ export function Sidebar({
         <Link href="/" className="text-[22px]" aria-label={t.common.appName}>
           {collapsed ? <LogoMark className="text-primary" /> : <Logo aria-hidden="true" />}
         </Link>
+        {/* Glocke für alle mit Vereinbarung (Benachrichtigungen gibt es nur für Trainer:innen). */}
+        {(showTrainerArea || showTrainerSection) && (
+          <NotificationBell className={cn(!collapsed && "ml-auto")} />
+        )}
         {canToggle && (
           <button
             type="button"
@@ -430,7 +435,7 @@ export function Sidebar({
             title={collapsed ? t.shell.expand : t.shell.collapse}
             className={cn(
               "grid place-items-center rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground",
-              !collapsed && "ml-auto",
+              !collapsed && !(showTrainerArea || showTrainerSection) && "ml-auto",
             )}
           >
             <PanelLeft className="size-4" />

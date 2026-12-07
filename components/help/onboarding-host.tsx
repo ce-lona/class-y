@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { GuidedTour } from "@/components/help/guided-tour";
 import { ReferralNotice } from "@/components/referral/referral-notice";
+import { NotifySetupWizard } from "@/components/notifications/notify-setup-wizard";
 import { useAuthStore } from "@/store/authStore";
 import { useTourStore } from "@/store/tourStore";
 import { useMyProfile } from "@/hooks/useProfile";
@@ -143,6 +144,7 @@ export function OnboardingHost() {
     <>
       <WelcomeDialog />
       <ReferralNotice quiet={quiet} onboardingPending={onboardingPending} />
+      <NotifySetupWizard quiet={quiet} onboardingPending={onboardingPending} />
       <GuidedTour />
       <Notice />
     </>

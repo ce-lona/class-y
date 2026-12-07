@@ -20,6 +20,7 @@ import { landingEn } from "./en-landing";
 import { referralEn } from "./en-referral";
 import { substReportsEn } from "./en-substitution-reports";
 import { formatsEn } from "./en-formats";
+import { notifyEn } from "./en-notify";
 
 export const en: Messages = {
   common: {
@@ -214,10 +215,6 @@ export const en: Messages = {
     panelHint: "Whoever takes it first gets the class. You only see studios you are approved for.",
     from: "posted by {name} · {company}",
     take: "Take over",
-    hide: "Hide",
-    unhide: "Show again",
-    showHidden: "Show {count} hidden",
-    hideHidden: "Hide {count} hidden",
     errorTaken: "Too late: someone else has already taken the class.",
     errorExists: "There is already a cover or open request for this slot.",
   },
@@ -3092,6 +3089,7 @@ export const en: Messages = {
   listSchema: listSchemaEn,
   personPanel: personPanelEn,
   formats: formatsEn,
+  notify: notifyEn,
   overviewHome: overviewHomeEn,
   trainerHome: trainerHomeEn,
   courseCalendar: courseCalendarEn,

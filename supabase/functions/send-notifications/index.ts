@@ -45,7 +45,7 @@ const SMTP_FROM = Deno.env.get("SUPPORT_SMTP_FROM") ?? SMTP_USER;
 const SMTP_SECURE = (Deno.env.get("SUPPORT_SMTP_SECURE") ?? String(SMTP_PORT === 465)) !== "false";
 
 const BATCH_SIZE = 100;
-const SETTINGS_URL = `${APP_URL}/profile#mail-preferences`;
+const SETTINGS_URL = `${APP_URL}/profile#notifications`;
 
 export interface PendingNotification {
   id: string;

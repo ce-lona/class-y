@@ -17,6 +17,7 @@ import { landingDe } from "./de-landing";
 import { referralDe } from "./de-referral";
 import { substReportsDe } from "./de-substitution-reports";
 import { formatsDe } from "./de-formats";
+import { notifyDe } from "./de-notify";
 
 export const de = {
   common: {
@@ -211,10 +212,6 @@ export const de = {
     panelHint: "Wer zuerst übernimmt, bekommt den Kurs. Du siehst nur Studios, für die du freigegeben bist.",
     from: "ausgeschrieben von {name} · {company}",
     take: "Übernehmen",
-    hide: "Ausblenden",
-    unhide: "Wieder einblenden",
-    showHidden: "{count} ausgeblendete zeigen",
-    hideHidden: "{count} ausgeblendete verbergen",
     errorTaken: "Zu spät: Jemand anderes hat den Kurs schon übernommen.",
     errorExists: "Für diesen Termin gibt es schon eine Vertretung oder Ausschreibung.",
   },
@@ -3100,6 +3097,7 @@ export const de = {
   listSchema: listSchemaDe,
   personPanel: personPanelDe,
   formats: formatsDe,
+  notify: notifyDe,
   overviewHome: overviewHomeDe,
   trainerHome: trainerHomeDe,
   courseCalendar: courseCalendarDe,

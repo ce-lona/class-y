@@ -22,8 +22,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Eye,
-  EyeOff,
   CalendarCheck,
   CalendarDays,
   List,
@@ -36,11 +34,14 @@ import {
   MapPin,
   Plus,
   Repeat,
+  SlidersHorizontal,
   Trash2,
   Users,
   X,
   XCircle,
 } from "lucide-react";
+import { OpenSubFilterDrawer } from "@/components/notifications/open-sub-filter-drawer";
+import { useToastStore } from "@/store/toastStore";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
@@ -2595,15 +2596,19 @@ function occurrenceEntry(item: WeekSlotOccurrence): CalendarEntry {
 }
 
 /**
- * Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. Zähler oben
- * rechts; je Ausschreibung „Ausblenden“; ausgeblendete (einzeln oder per Studio-Auswahl im Profil)
- * stehen eingeklappt unter „N ausgeblendete zeigen“.
+ * Offene Vertretungen anderer: „Übernehmen“, wer zuerst klickt, bekommt den Kurs. Oben „Passend“
+ * (zum eigenen Filter, ohne „Kann nicht“) und „Alle“. „Kann nicht“ blendet eine Ausschreibung
+ * aus (mit Rückgängig), „Filter“ öffnet denselben Filter wie im Profil.
  */
 function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null) => void }) {
-  const { visible, hidden } = useVisibleOpenSubstitutions();
+  const { visible, hidden, declinedIds } = useVisibleOpenSubstitutions();
   const take = useTakeOpenSubstitution();
   const setHidden = useSetOpenSubstitutionHidden();
-  const [showHidden, setShowHidden] = useState(false);
+  const pushToast = useToastStore((s) => s.push);
+  const readOnly = Boolean(useViewedPerson());
+  const [showAll, setShowAll] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const O = t.notify.openSubs;
   if (visible.length === 0 && hidden.length === 0) return null;
 
   async function handleTake(id: string) {
@@ -2618,85 +2623,142 @@ function OpenSubstitutionsPanel({ onError }: { onError: (message: string | null)
     }
   }
 
-  const row = (o: (typeof visible)[number], isHidden: boolean) => (
-    <li
-      key={o.id}
-      className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 max-md:px-3", isHidden && "opacity-70")}
-      data-testid="open-substitution"
-    >
-      <div>
-        <div className="font-heading text-base font-extrabold tabular-nums max-md:text-sm">{formatTimeShort(o.start_time)}</div>
-        <div className="text-xs text-muted-foreground">{formatShortDayMonth(o.date)}</div>
-      </div>
-      <div className="min-w-0">
-        <p className="truncate font-bold max-md:text-sm">
-          {o.course_type_name} · {o.studio_name}
-        </p>
-        <p className="truncate text-[13px] text-muted-foreground max-md:text-xs">
-          {fillTemplate(t.openSubs.from, { name: o.original_trainer_name, company: o.company_name })}
-          {o.notes ? ` · ${o.notes}` : ""}
-        </p>
-      </div>
-      <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={setHidden.isPending}
-          onClick={() => setHidden.mutate({ id: o.id, hidden: !isHidden })}
-          aria-label={isHidden ? t.openSubs.unhide : t.openSubs.hide}
-          title={isHidden ? t.openSubs.unhide : t.openSubs.hide}
-          className="text-muted-foreground"
-        >
-          {isHidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          disabled={take.isPending}
-          onClick={() => handleTake(o.id)}
-          aria-label={t.openSubs.take}
-          className="gap-1.5 max-md:size-8 max-md:px-0"
-        >
-          <Check className="size-3.5" />
-          <span className="max-md:sr-only">{t.openSubs.take}</span>
-        </Button>
-      </div>
-    </li>
-  );
+  function decline(o: (typeof visible)[number]) {
+    setHidden.mutate(
+      { id: o.id, hidden: true },
+      {
+        onSuccess: () =>
+          pushToast({
+            title: fillTemplate(O.cantDone, { course: `${o.course_type_name} ${formatShortDayMonth(o.date)}` }),
+            action: { label: O.undo, onClick: () => setHidden.mutate({ id: o.id, hidden: false }) },
+          }),
+      }
+    );
+  }
+
+  const shown = showAll
+    ? [...visible, ...hidden].sort((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time))
+    : visible;
+
+  const row = (o: (typeof visible)[number]) => {
+    const declined = declinedIds.has(o.id);
+    const off = declined || !o.matches;
+    return (
+      <li
+        key={o.id}
+        className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 max-md:px-3", off && "opacity-70")}
+        data-testid="open-substitution"
+        data-matches={o.matches ? "true" : "false"}
+      >
+        <div>
+          <div className="font-heading text-base font-extrabold tabular-nums max-md:text-sm">{formatTimeShort(o.start_time)}</div>
+          <div className="text-xs text-muted-foreground">{formatShortDayMonth(o.date)}</div>
+        </div>
+        <div className="min-w-0">
+          <p className="truncate font-bold max-md:text-sm">
+            {o.course_type_name} · {o.studio_name}
+          </p>
+          <p className="truncate text-[13px] text-muted-foreground max-md:text-xs">
+            {fillTemplate(t.openSubs.from, { name: o.original_trainer_name, company: o.company_name })}
+            {o.notes ? ` · ${o.notes}` : ""}
+            {declined ? ` · ${O.declined}` : !o.matches ? ` · ${O.notMatching}` : ""}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {declined ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={setHidden.isPending}
+              onClick={() => setHidden.mutate({ id: o.id, hidden: false })}
+              className="text-muted-foreground"
+            >
+              {O.showAgain}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={setHidden.isPending}
+              onClick={() => decline(o)}
+              aria-label={O.cant}
+              className="gap-1.5 max-md:size-8 max-md:px-0"
+              data-testid="open-substitution-cant"
+            >
+              <X className="size-3.5" />
+              <span className="max-md:sr-only">{O.cant}</span>
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            disabled={take.isPending}
+            onClick={() => handleTake(o.id)}
+            aria-label={t.openSubs.take}
+            className="gap-1.5 max-md:size-8 max-md:px-0"
+          >
+            <Check className="size-3.5" />
+            <span className="max-md:sr-only">{t.openSubs.take}</span>
+          </Button>
+        </div>
+      </li>
+    );
+  };
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="open-substitutions">
-      {visible.length > 0 && (
-        <>
-          <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3 max-md:px-3 max-md:py-2.5">
-            <h2 className="font-heading text-base font-bold max-md:text-sm">{t.openSubs.panelTitle}</h2>
-            <span className="rounded-md bg-link-500/12 px-2 text-[12.5px] font-bold text-link-600 dark:text-link-400">
-              {visible.length}
-            </span>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-3 max-md:px-3 max-md:py-2.5">
+        <h2 className="min-w-0 flex-1 font-heading text-base font-bold max-md:text-sm">{t.openSubs.panelTitle}</h2>
+        {hidden.length > 0 && (
+          <div className="inline-flex rounded-lg border border-border p-0.5 text-xs font-semibold" role="group">
+            {[
+              { all: false, label: `${O.matching} ${visible.length}` },
+              { all: true, label: `${O.all} ${visible.length + hidden.length}` },
+            ].map((b) => (
+              <button
+                key={String(b.all)}
+                type="button"
+                aria-pressed={showAll === b.all}
+                onClick={() => setShowAll(b.all)}
+                className={cn(
+                  "rounded-md px-2.5 py-1",
+                  showAll === b.all ? "bg-accent text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+                data-testid={b.all ? "open-substitutions-all" : "open-substitutions-matching"}
+              >
+                {b.label}
+              </button>
+            ))}
           </div>
-          <ul className="divide-y divide-border/60">{visible.map((o) => row(o, false))}</ul>
-          <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground max-md:hidden">{t.openSubs.panelHint}</p>
-        </>
-      )}
-      {hidden.length > 0 && (
-        <>
-          <button
+        )}
+        {hidden.length === 0 && (
+          <span className="rounded-md bg-link-500/12 px-2 text-[12.5px] font-bold text-link-600 dark:text-link-400">
+            {visible.length}
+          </span>
+        )}
+        {!readOnly && (
+          <Button
             type="button"
-            aria-expanded={showHidden}
-            onClick={() => setShowHidden((v) => !v)}
-            className={cn(
-              "flex w-full items-center justify-center gap-1 px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground",
-              visible.length > 0 && "border-t border-border/60"
-            )}
-            data-testid="open-substitutions-hidden-toggle"
+            variant="ghost"
+            size="sm"
+            onClick={() => setFilterOpen(true)}
+            className="gap-1.5 text-muted-foreground"
+            data-testid="open-substitutions-filter"
           >
-            {fillTemplate(showHidden ? t.openSubs.hideHidden : t.openSubs.showHidden, { count: hidden.length })}
-            <ChevronDown className={cn("size-3.5 transition-transform", showHidden && "rotate-180")} />
-          </button>
-          {showHidden && <ul className="divide-y divide-border/60 border-t border-border/60">{hidden.map((o) => row(o, true))}</ul>}
-        </>
+            <SlidersHorizontal className="size-3.5" />
+            {O.filter}
+          </Button>
+        )}
+      </div>
+      {shown.length > 0 ? (
+        <ul className="divide-y divide-border/60">{shown.map((o) => row(o))}</ul>
+      ) : (
+        <p className="px-4 py-4 text-sm text-muted-foreground">{fillTemplate(O.noneMatching, { count: hidden.length })}</p>
       )}
+      <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground max-md:hidden">{t.openSubs.panelHint}</p>
+      <OpenSubFilterDrawer open={filterOpen} onClose={() => setFilterOpen(false)} />
     </section>
   );
 }

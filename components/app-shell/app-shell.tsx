@@ -23,6 +23,8 @@ import { MobileHeaderActionsContext } from "@/components/app-shell/mobile-header
 import { ViewAsBar } from "@/components/app-shell/view-as-bar";
 import { ReadOnlyHint } from "@/components/app-shell/read-only-hint";
 import { CompanyLegalBanner } from "@/components/legal/company-legal-banner";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import { NotificationToaster } from "@/components/notifications/notification-toaster";
 import { t } from "@/i18n";
 
 const standalonePrefixes = [
@@ -148,6 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <span className="flex-1" />
             <span ref={setHeaderActions} className="flex items-center gap-1 empty:hidden" />
+            {mobileTrainer && <NotificationBell />}
             {!onHelp && (
               <Link
                 href="/help"
@@ -192,6 +195,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       {mobileTrainer && <TrainerBottomBar />}
       {mobileTrainer && !viewingPerson && <LogCourseSheet />}
+      {/* Hinweise zu neuen Benachrichtigungen; Toasts (z. B. „Rückgängig“) auch ohne Vereinbarung. */}
+      <NotificationToaster listen={mobileTrainer && !viewingPerson} />
     </div>
   );
 }

@@ -124,6 +124,8 @@ export interface OpenSubstitution {
   original_trainer_name: string;
   notes: string | null;
   created_at: string;
+  /** Passt zum eigenen Filter (Profil › Benachrichtigungen › Ausgeschriebene Vertretungen). */
+  matches: boolean;
 }
 
 /** Offene Ausschreibungen in Studios, für die die Person freigegeben ist. */
@@ -162,25 +164,16 @@ export function substitutionErrorCode(error: unknown): string {
     : "";
 }
 
-/** Eigene Anzeige-Wünsche zu offenen Vertretungen: einzeln ausgeblendet und gewählte Studios. */
+/** Eigene Anzeige-Wünsche zu offenen Vertretungen: einzeln mit „Kann nicht“ ausgeblendet. */
 export interface OpenSubstitutionPrefs {
   hiddenIds: string[];
-  /** Leer = alle Studios. */
-  studioIds: string[];
 }
 
 export async function getOpenSubstitutionPrefs(): Promise<OpenSubstitutionPrefs> {
   const supabase = createClient();
-  const [hidden, studios] = await Promise.all([
-    supabase.from("open_substitution_hidden").select("assignment_id"),
-    supabase.from("open_substitution_studios").select("studio_id"),
-  ]);
-  if (hidden.error) throw hidden.error;
-  if (studios.error) throw studios.error;
-  return {
-    hiddenIds: (hidden.data ?? []).map((r) => r.assignment_id as string),
-    studioIds: (studios.data ?? []).map((r) => r.studio_id as string),
-  };
+  const { data, error } = await supabase.from("open_substitution_hidden").select("assignment_id");
+  if (error) throw error;
+  return { hiddenIds: (data ?? []).map((r) => r.assignment_id as string) };
 }
 
 export async function setOpenSubstitutionHidden(userId: string, assignmentId: string, hidden: boolean) {
@@ -191,30 +184,20 @@ export async function setOpenSubstitutionHidden(userId: string, assignmentId: st
   if (error) throw error;
 }
 
-/** Studios für offene Vertretungen festlegen; leere Liste = alle Studios. */
-export async function setOpenSubstitutionStudios(userId: string, studioIds: string[]) {
-  const supabase = createClient();
-  const { error: delError } = await supabase.from("open_substitution_studios").delete().eq("user_id", userId);
-  if (delError) throw delError;
-  if (studioIds.length === 0) return;
-  const { error } = await supabase
-    .from("open_substitution_studios")
-    .insert(studioIds.map((studio_id) => ({ user_id: userId, studio_id })));
-  if (error) throw error;
-}
-
-/** Teilt offene Vertretungen in sichtbare und ausgeblendete (einzeln oder per Studio-Auswahl). */
+/**
+ * Teilt offene Vertretungen in „Passend“ (zum Filter, nicht mit „Kann nicht“ ausgeblendet) und
+ * die übrigen, die unter „Alle“ dazukommen.
+ */
 export function splitOpenSubstitutions(
   open: OpenSubstitution[] | undefined,
   prefs: OpenSubstitutionPrefs | undefined,
-): { visible: OpenSubstitution[]; hidden: OpenSubstitution[] } {
-  const hiddenIds = new Set(prefs?.hiddenIds ?? []);
-  const studios = new Set(prefs?.studioIds ?? []);
+): { visible: OpenSubstitution[]; hidden: OpenSubstitution[]; declinedIds: Set<string> } {
+  const declinedIds = new Set(prefs?.hiddenIds ?? []);
   const visible: OpenSubstitution[] = [];
   const hidden: OpenSubstitution[] = [];
   for (const o of open ?? []) {
-    if (hiddenIds.has(o.id) || (studios.size > 0 && !studios.has(o.studio_id))) hidden.push(o);
+    if (declinedIds.has(o.id) || o.matches === false) hidden.push(o);
     else visible.push(o);
   }
-  return { visible, hidden };
+  return { visible, hidden, declinedIds };
 }

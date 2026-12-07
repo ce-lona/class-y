@@ -76,8 +76,8 @@ export function useTrainerHome() {
   const { data: trainerStudios } = useTrainerStudios();
   const { data: billedMonths } = useMyBilledMonths();
   const { data: teamTeachInvites } = useMyTeamTeachInvites();
-  // Ohne ausgeblendete Ausschreibungen und Studios, die die Person in den Benachrichtigungen abgewählt hat.
-  const { visible: openSubs, hidden: hiddenSubs } = useVisibleOpenSubstitutions();
+  // „Passend“ zum eigenen Filter und ohne „Kann nicht“; die übrigen unter „Alle“.
+  const { visible: openSubs, hidden: hiddenSubs, declinedIds } = useVisibleOpenSubstitutions();
   const { data: documents } = useMyBillingDocuments();
 
   const logSession = useLogCourseSession();
@@ -219,6 +219,7 @@ export function useTrainerHome() {
     afterNext,
     openSubs: openSubs ?? [],
     hiddenSubs: hiddenSubs ?? [],
+    declinedIds,
     monthLabel,
     summary,
     givenCount,

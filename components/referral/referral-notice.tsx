@@ -17,7 +17,7 @@ import { t } from "@/i18n";
 /** E2E-Tests setzen dieses Flag, damit der Hinweis bestehende Abläufe nicht überdeckt. */
 export const SKIP_NOTICES_STORAGE_KEY = "class-y:e2e-skip-notices";
 
-function noticesSkipped(): boolean {
+export function noticesSkipped(): boolean {
   try {
     return window.localStorage.getItem(SKIP_NOTICES_STORAGE_KEY) === "1";
   } catch {
@@ -28,7 +28,7 @@ function noticesSkipped(): boolean {
 /** „Später erinnern“ gilt bis zum Schließen des Browsers bzw. der App, also bis zum nächsten Login. */
 const LATER_STORAGE_PREFIX = "class-y:notice-later:";
 
-function remindedLater(key: string): boolean {
+export function remindedLater(key: string): boolean {
   try {
     return window.sessionStorage.getItem(LATER_STORAGE_PREFIX + key) === "1";
   } catch {
@@ -36,7 +36,7 @@ function remindedLater(key: string): boolean {
   }
 }
 
-function rememberLater(key: string) {
+export function rememberLater(key: string) {
   try {
     window.sessionStorage.setItem(LATER_STORAGE_PREFIX + key, "1");
   } catch {

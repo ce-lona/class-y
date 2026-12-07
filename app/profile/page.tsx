@@ -421,7 +421,7 @@ function ProfileContent() {
         {!mobileList && (
           <MyContractsColumn contracts={myContracts} isLoading={contractsLoading} isError={contractsError} />
         )}
-        <ProfileNotificationsCard userEmail={email} showPush={hasContracts && !viewed} />
+        <ProfileNotificationsCard userEmail={email} hasContracts={hasContracts} viewed={!!viewed} />
         <ProfileAppCard />
       </div>
     </div>

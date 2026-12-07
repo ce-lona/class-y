@@ -11,7 +11,6 @@ import {
   respondSubstitution,
   getOpenSubstitutionPrefs,
   setOpenSubstitutionHidden,
-  setOpenSubstitutionStudios,
   splitOpenSubstitutions,
 } from "@/lib/substitutions";
 import { useAuthStore } from "@/store/authStore";
@@ -99,7 +98,7 @@ export function useTakeOpenSubstitution() {
   return useSubstitutionMutation(takeOpenSubstitution);
 }
 
-/** Eigene Anzeige-Wünsche zu offenen Vertretungen (ausgeblendet, Studios). */
+/** Eigene Anzeige-Wünsche zu offenen Vertretungen („Kann nicht“). */
 export function useOpenSubstitutionPrefs() {
   const userId = useAuthStore((s) => s.session?.user.id);
   return useQuery({
@@ -109,7 +108,7 @@ export function useOpenSubstitutionPrefs() {
   });
 }
 
-/** Offene Vertretungen, aufgeteilt in sichtbar und ausgeblendet. */
+/** Offene Vertretungen, aufgeteilt in „Passend“ und die übrigen (unter „Alle“). */
 export function useVisibleOpenSubstitutions() {
   const open = useOpenSubstitutions();
   const prefs = useOpenSubstitutionPrefs();
@@ -125,11 +124,3 @@ export function useSetOpenSubstitutionHidden() {
   });
 }
 
-export function useSetOpenSubstitutionStudios() {
-  const queryClient = useQueryClient();
-  const userId = useAuthStore((s) => s.session?.user.id);
-  return useMutation({
-    mutationFn: (studioIds: string[]) => setOpenSubstitutionStudios(userId ?? "", studioIds),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["substitutions", "open-prefs"] }),
-  });
-}

@@ -10,7 +10,6 @@ import {
   CircleX,
   Clock,
   Download,
-  EyeOff,
   FileText,
   Hand,
   MapPin,
@@ -44,6 +43,7 @@ import type { MyContract } from "@/lib/contracts";
 import { fillTemplate, formatDateDE, formatShortDayMonth, formatTimeShort, getCourseTypeAccent } from "@/lib/format";
 import { isoWeek } from "@/lib/period";
 import { cn } from "@/lib/utils";
+import { useToastStore } from "@/store/toastStore";
 import { t } from "@/i18n";
 
 /** So viele Kurse zum Bestätigen stehen direkt im Block, der Rest über Meine Kurse. */
@@ -177,6 +177,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
   const respondSub = useRespondSubstitution();
   const takeOpen = useTakeOpenSubstitution();
   const setHidden = useSetOpenSubstitutionHidden();
+  const pushToast = useToastStore((s) => s.push);
   const approve = useApproveBillingDocument();
   const {
     now,
@@ -197,6 +198,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
     afterNext,
     openSubs,
     hiddenSubs,
+    declinedIds,
     monthLabel,
     plannedCount,
     plannedAmount,
@@ -251,6 +253,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
   const selRequests = pendingIncoming.filter((s) => s.date === selDay);
   const visibleSubs = showHidden ? [...openSubs, ...hiddenSubs] : openSubs;
   const hiddenIds = new Set(hiddenSubs.map((s) => s.id));
+  const N = t.notify.openSubs;
 
   return (
     <div className="mx-auto max-w-xl pb-2" data-testid="trainer-home-mobile">
@@ -664,20 +667,41 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
                   time={formatTimeShort(o.start_time)}
                   timeSub={dayLabel(o.date, todayIso)}
                   title={o.course_type_name}
-                  sub={`${o.studio_name} · ${fillTemplate(M.fromName, { name: o.original_trainer_name })}`}
+                  sub={`${o.studio_name} · ${fillTemplate(M.fromName, { name: o.original_trainer_name })}${
+                    declinedIds.has(o.id) ? ` · ${N.declined}` : isHidden ? ` · ${N.notMatching}` : ""
+                  }`}
                   className={cn(isHidden && "opacity-55")}
                 >
-                  {!isHidden && (
+                  {declinedIds.has(o.id) ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 text-xs text-muted-foreground"
+                      disabled={busy !== null}
+                      onClick={() => run(o.id, () => setHidden.mutateAsync({ id: o.id, hidden: false }))}
+                    >
+                      {N.showAgain}
+                    </Button>
+                  ) : (
                     <Button
                       variant="outline"
                       size="icon-sm"
                       className={iconBtn}
-                      title={M.hide}
-                      aria-label={M.hide}
+                      title={N.cant}
+                      aria-label={N.cant}
                       disabled={busy !== null}
-                      onClick={() => run(o.id, () => setHidden.mutateAsync({ id: o.id, hidden: true }), M.hidden)}
+                      data-testid="open-substitution-cant"
+                      onClick={() =>
+                        run(o.id, async () => {
+                          await setHidden.mutateAsync({ id: o.id, hidden: true });
+                          pushToast({
+                            title: fillTemplate(N.cantDone, { course: `${o.course_type_name} ${dayLabel(o.date, todayIso)}` }),
+                            action: { label: N.undo, onClick: () => setHidden.mutate({ id: o.id, hidden: false }) },
+                          });
+                        })
+                      }
                     >
-                      <EyeOff className="size-4" aria-hidden="true" />
+                      <X className="size-4" aria-hidden="true" />
                     </Button>
                   )}
                   <Button
@@ -701,7 +725,7 @@ export function TrainerHomeMobile({ home }: { home: TrainerHome }) {
             onClick={() => setShowHidden((v) => !v)}
             className="flex w-full items-center justify-center gap-1 border-t border-border/60 py-2 text-[13px] font-semibold text-muted-foreground"
           >
-            {showHidden ? M.hideHidden : fillTemplate(M.showHidden, { count: hiddenSubs.length })}
+            {showHidden ? N.matching : `${N.all} (+${hiddenSubs.length})`}
             <ChevronDown className={cn("size-4 transition-transform", showHidden && "rotate-180")} aria-hidden="true" />
           </button>
         )}
