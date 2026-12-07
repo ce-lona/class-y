@@ -31,6 +31,7 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   const revoke = card.getByTestId("sepa-revoke");
   if (await revoke.isVisible()) {
     await revoke.click();
+    await page.getByTestId("sepa-revoke-popconfirm-confirm").click();
     await expect(card.getByText("Mandat widerrufen.", { exact: false })).toBeVisible();
   }
 
@@ -59,6 +60,7 @@ test("Lastschrift: Gläubiger-ID hinterlegen, Mandat erteilen und widerrufen", a
   // 4. Firmen-Admin widerruft
   await page.goto("/billing?tab=invoices");
   await card.getByTestId("sepa-revoke").click();
+  await page.getByTestId("sepa-revoke-popconfirm-confirm").click();
   await expect(card.getByText("Mandat widerrufen.", { exact: false })).toBeVisible();
   await expect(card.getByTestId("sepa-mandate-reference")).toHaveCount(0);
 });

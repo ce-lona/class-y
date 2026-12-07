@@ -10,6 +10,7 @@ import { IbanField, useBankAutofill } from "@/components/forms/iban-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popconfirm } from "@/components/ui/popconfirm";
 import {
   useActiveSepaMandate,
   useGrantSepaMandate,
@@ -120,13 +121,17 @@ export function SepaMandateCard({ companyId, companyName, canEdit }: { companyId
           <Button variant="outline" size="sm" onClick={() => { setMessage(null); setReplacing(true); }}>
             {S.replace}
           </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            disabled={revoke.isPending}
-            data-testid="sepa-revoke"
-            onClick={async () => {
-              if (!window.confirm(fill(S.revokeConfirm, { reference: mandate.reference }))) return;
+          <Popconfirm
+            trigger={
+              <Button variant="destructive" size="sm" disabled={revoke.isPending} data-testid="sepa-revoke">
+                {S.revoke}
+              </Button>
+            }
+            title={fill(S.revokeTitle, { reference: mandate.reference })}
+            hint={S.revokeHint}
+            actionLabel={S.revoke}
+            testId="sepa-revoke-popconfirm"
+            onConfirm={async () => {
               setMessage(null);
               try {
                 await revoke.mutateAsync(companyId);
@@ -135,9 +140,7 @@ export function SepaMandateCard({ companyId, companyName, canEdit }: { companyId
                 // Fehler unten
               }
             }}
-          >
-            {S.revoke}
-          </Button>
+          />
           {revoke.isError && <p className="w-full text-sm text-destructive">{errorText(revoke.error)}</p>}
         </div>
       )}

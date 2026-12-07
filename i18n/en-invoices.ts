@@ -309,8 +309,9 @@ export const platformInvoicesEn: Messages["platformInvoices"] = {
     activate: "Activate direct debit",
     activated: "Direct debit active. Collection starts with the next invoice.",
     revoke: "Revoke mandate",
-    revokeConfirm:
-      "Revoke direct debit mandate {reference}? You'll then have to pay new invoices by bank transfer again. If needed, we'll clarify invoices already issued with a direct debit note directly with you.",
+    revokeTitle: "Revoke direct debit mandate {reference}?",
+    revokeHint:
+      "You'll then have to pay new invoices by bank transfer again. If needed, we'll clarify invoices already issued with a direct debit note directly with you.",
     revoked: "Mandate revoked. New invoices are paid by bank transfer again.",
     replace: "Use a different account",
     cancelReplace: "Cancel",

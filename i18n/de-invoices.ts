@@ -320,8 +320,9 @@ export const platformInvoicesDe = {
     activate: "Lastschrift aktivieren",
     activated: "Lastschrift aktiv. Ab der nächsten Rechnung wird eingezogen.",
     revoke: "Mandat widerrufen",
-    revokeConfirm:
-      "Lastschriftmandat {reference} widerrufen? Neue Rechnungen müsst ihr dann wieder überweisen. Bereits ausgestellte Rechnungen mit Lastschrift-Hinweis klären wir bei Bedarf direkt.",
+    revokeTitle: "Lastschriftmandat {reference} widerrufen?",
+    revokeHint:
+      "Neue Rechnungen müsst ihr dann wieder überweisen. Bereits ausgestellte Rechnungen mit Lastschrift-Hinweis klären wir bei Bedarf direkt.",
     revoked: "Mandat widerrufen. Neue Rechnungen werden wieder per Überweisung bezahlt.",
     replace: "Anderes Konto verwenden",
     cancelReplace: "Abbrechen",
