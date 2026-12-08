@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Ban,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -41,6 +42,7 @@ import {
   useBillingDocuments,
   useBillingPreview,
   useBillingSettings,
+  useCancelBillingDocument,
   useDeferBillingCorrection,
   useDeferBillingCourses,
   useIssueBillingDocuments,
@@ -215,6 +217,7 @@ export function BillingFreelancerBoard({
   const reject = useRejectCorrectionRequest(company.id);
   const defer = useDeferBillingCourses(company.id);
   const deferCorrection = useDeferBillingCorrection(company.id);
+  const cancelDoc = useCancelBillingDocument(company.id);
   const undoDefer = useUndoBillingCourseDeferral(company.id);
   const { data: billingOptions } = useContractBillingOptions(company.id, isAdmin && isCredit);
   const { data: platformInvoices } = useCompanyPlatformInvoices(canReadAll ? company.id : undefined);
@@ -234,6 +237,8 @@ export function BillingFreelancerBoard({
   const [deferring, setDeferring] = useState<BillingPreviewRow | null>(null);
   const [approving, setApproving] = useState<BillingDocumentListItem | null>(null);
   const [rejectComment, setRejectComment] = useState("");
+  const [cancelling, setCancelling] = useState<BillingDocumentListItem | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
   const [correcting, setCorrecting] = useState<CorrectionRequestContext | null>(null);
   // Korrekturwunsch zu einer bezahlten Gutschrift: Auswahl „Auf nächste Gutschrift“ / „Storno und neue Gutschrift“.
   const [paidCorrect, setPaidCorrect] = useState<BillingDocumentListItem | null>(null);
@@ -356,6 +361,18 @@ export function BillingFreelancerBoard({
       const code = creditNoteErrorCode(err) as keyof typeof C.errors;
       setActionError(C.errors[code] ?? C.errors.generic);
     }
+  }
+
+  async function onCancelDoc() {
+    if (!cancelling || !cancelReason.trim()) return;
+    const doc = cancelling;
+    const reason = cancelReason.trim();
+    setCancelling(null);
+    setCancelReason("");
+    await run(
+      () => cancelDoc.mutateAsync({ documentId: doc.id, reason }),
+      fill(doc.paid_at ? K.cancelDonePaid : K.cancelDone, { number: doc.number ?? "", name: doc.trainer_name ?? "" }),
+    );
   }
 
   async function onReject() {
@@ -1094,6 +1111,22 @@ export function BillingFreelancerBoard({
                           <Pencil className="size-4" />
                         </IconAction>
                       )}
+                    {canIssue &&
+                      kind === "credit_note" &&
+                      d.kind === "credit_note" &&
+                      status !== "cancelled" && (
+                        <IconAction
+                          label={K.cancelDoc}
+                          testId="cancel-document"
+                          disabled={cancelDoc.isPending}
+                          onClick={() => {
+                            setCancelReason("");
+                            setCancelling(d);
+                          }}
+                        >
+                          <Ban className="size-4" />
+                        </IconAction>
+                      )}
                     {docPdfButton(d)}
                     {d.can_view_amounts && (
                       <IconAction
@@ -1479,6 +1512,48 @@ export function BillingFreelancerBoard({
               </>
             );
           })()}
+        </Modal>
+      )}
+
+      {cancelling && (
+        <Modal
+          title={fill(K.cancelTitle, { number: cancelling.number ?? "" })}
+          onClose={() => setCancelling(null)}
+        >
+          <p className="mb-3 text-sm text-muted-foreground">
+            {fill(cancelling.paid_at ? K.cancelTextPaid : K.cancelText, {
+              name: cancelling.trainer_name ?? "",
+              amount: cancelling.gross != null ? formatEuro(Number(cancelling.gross)) : "",
+            })}
+          </p>
+          <p className="mb-3 text-xs text-muted-foreground">{K.cancelCoursesHint}</p>
+          <Label htmlFor="cancel-reason" className="text-xs text-muted-foreground">
+            {K.cancelReasonLabel}
+          </Label>
+          <textarea
+            id="cancel-reason"
+            rows={3}
+            maxLength={500}
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            placeholder={K.cancelReasonPlaceholder}
+            className="mt-1 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setCancelling(null)}>
+              {t.common.cancel}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={onCancelDoc}
+              disabled={!cancelReason.trim() || cancelDoc.isPending}
+              className="gap-1.5"
+              data-testid="confirm-cancel-document"
+            >
+              <Ban className="size-4" />
+              {K.cancelConfirm}
+            </Button>
+          </div>
         </Modal>
       )}
 

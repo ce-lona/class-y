@@ -18,6 +18,20 @@ export const billingColumnsDe = {
   adminCorrect: "Korrigieren",
   adminCorrectNotice:
     "Wähle den Kurs von {name}, der falsch ist, und speichere. Danach steht {name} unter „Korrekturen“: neu ausstellen oder, wenn schon bezahlt, auf die nächste Gutschrift.",
+  // Gutschrift stornieren ohne neue Gutschrift (Migration 20261208150000)
+  cancelDoc: "Stornieren",
+  cancelTitle: "Gutschrift {number} stornieren",
+  cancelText:
+    "Die Gutschrift für {name} über {amount} ist noch nicht ausgezahlt. Es entsteht eine Stornogutschrift, ausgezahlt wird nichts.",
+  cancelTextPaid:
+    "Die Gutschrift für {name} über {amount} ist schon bezahlt. Es entsteht eine Stornogutschrift; der Betrag wird mit der nächsten Überweisung an {name} verrechnet.",
+  cancelCoursesHint:
+    "Die Kurse gelten danach als nicht abgerechnet. Stehen sie weiter im Monat, erscheint die Person wieder unter „Neu“.",
+  cancelReasonLabel: "Grund (steht auf der Stornogutschrift)",
+  cancelReasonPlaceholder: "z. B. Lief über die Lohnliste",
+  cancelConfirm: "Stornieren",
+  cancelDone: "{number} storniert.",
+  cancelDonePaid: "{number} storniert. Der Betrag wird mit der nächsten Überweisung an {name} verrechnet.",
   // Nachberechnung auf der nächsten class-y-Rechnung, wenn der Monat schon abgerechnet ist
   surchargeOne:
     "Auf der {month}-Rechnung berechnet class-y durch die nachgereichten Korrekturen zusätzlich +{count} aktive Person, {amount}.",

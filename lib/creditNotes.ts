@@ -246,7 +246,10 @@ export interface BillingSnapshot {
     cancellation_number: string;
     cancellation_date: string;
   };
-  cancels?: { number: string; issue_date: string };
+  cancels?: { number: string; issue_date: string; paid?: boolean };
+  /** Storno ohne neue Gutschrift (Migration 20261208150000) mit Grund. */
+  standalone?: boolean;
+  cancel_reason?: string;
   correction_request?: string | null;
   extras?: BillingExtras;
   purpose?: BillingPurpose;
@@ -613,6 +616,20 @@ export interface DeferResult {
 
 /** „Auf nächste Gutschrift“: noch nicht abgerechnete Kurse der Person aus einem vergangenen Monat. */
 /** Korrekturwunsch „Auf nächste Gutschrift“: nicht abgerechnete Kurse als Nachmeldung, Gutschrift wieder freigegeben. */
+/** Gutschrift stornieren ohne neue Gutschrift (bezahlt: Verrechnung mit der nächsten Überweisung). */
+export async function cancelBillingDocument(params: {
+  documentId: string;
+  reason: string;
+}): Promise<{ cancellation_id: string; cancellation_number: string | null; paid: boolean }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("cancel_billing_document", {
+    target_document_id: params.documentId,
+    p_reason: params.reason,
+  });
+  if (error) throw error;
+  return data as { cancellation_id: string; cancellation_number: string | null; paid: boolean };
+}
+
 export async function deferBillingCorrection(documentId: string): Promise<DeferResult> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("defer_billing_correction", { target_document_id: documentId });
@@ -784,6 +801,8 @@ export function creditNoteErrorCode(error: unknown): string {
     "month_invoiced",
     "document_not_correction_requested",
     "nothing_to_defer",
+    "document_not_cancellable",
+    "reason_required",
   ];
   return known.find((code) => message.includes(code)) ?? "generic";
 }

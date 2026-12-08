@@ -280,9 +280,10 @@ export async function buildCreditNotePdf(
     if (late) paragraph(fill(P.lateIntroStatement, { months: lateMonths }), 8.5);
   } else if (isCancellation) {
     paragraph(
-      fill(P.cancellationIntro, {
+      fill(s.standalone ? P.cancellationIntroStandalone : P.cancellationIntro, {
         number: s.cancels?.number ?? "",
         date: s.cancels ? formatDateDE(s.cancels.issue_date) : "",
+        reason: s.cancel_reason ?? "",
       }),
     );
   } else {
@@ -467,7 +468,13 @@ export async function buildCreditNotePdf(
     const iban = formatIban(recipient.iban);
     const due = formatDateDE(s.payment_due);
     if (isCancellation) {
-      paragraph(P.cancellationClosing);
+      paragraph(
+        s.standalone
+          ? s.cancels?.paid
+            ? P.cancellationClosingPaid
+            : P.cancellationClosingUnpaid
+          : P.cancellationClosing,
+      );
     } else if (s.replaces) {
       const difference = Number(doc.gross) - Number(s.replaces.gross);
       paragraph(

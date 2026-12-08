@@ -16,6 +16,19 @@ export const billingColumnsEn: Messages["billingColumns"] = {
   adminCorrect: "Correct",
   adminCorrectNotice:
     "Pick the class of {name} that is wrong and save. {name} then appears under “Corrections”: reissue or, if already paid, move to the next credit note.",
+  cancelDoc: "Cancel",
+  cancelTitle: "Cancel credit note {number}",
+  cancelText:
+    "The credit note for {name} of {amount} has not been paid out yet. A cancellation credit note is created, nothing is paid out.",
+  cancelTextPaid:
+    "The credit note for {name} of {amount} has already been paid. A cancellation credit note is created; the amount is offset against the next transfer to {name}.",
+  cancelCoursesHint:
+    "Its classes then count as unbilled. If they remain in the month, the person shows up under “New” again.",
+  cancelReasonLabel: "Reason (printed on the cancellation)",
+  cancelReasonPlaceholder: "e.g. Paid via payroll",
+  cancelConfirm: "Cancel credit note",
+  cancelDone: "{number} cancelled.",
+  cancelDonePaid: "{number} cancelled. The amount will be offset against the next transfer to {name}.",
   surchargeOne:
     "On the {month} invoice, class-y additionally charges +{count} active person for the late corrections, {amount}.",
   surcharge:

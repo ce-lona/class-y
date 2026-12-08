@@ -2023,6 +2023,10 @@ export const en: Messages = {
         "Reference: This credit note replaces credit note no. {number} of {date}, cancelled with cancellation credit note no. {cancellation} of {cancellationDate}.",
       cancellationIntro:
         "We hereby cancel credit note no. {number} of {date} in full. The corrected billing follows with a new credit note.",
+      cancellationIntroStandalone: "We hereby cancel credit note no. {number} of {date} in full. Reason: {reason}",
+      cancellationClosingPaid:
+        "The credit note has already been paid out. The amount will be offset against the next credit note or payout.",
+      cancellationClosingUnpaid: "The credit note has not been paid out yet. No payment will be made.",
       cancellationClosing:
         "No repayment is required. The cancelled amount is offset against the new credit note.",
       statementIntro:
@@ -2084,6 +2088,8 @@ export const en: Messages = {
       contract_not_found_or_not_acceptable: "The offer has expired or has already been answered.",
       month_invoiced: platformInvoicesEn.lockError,
       nothing_to_defer: "There are no unbilled courses left.",
+      document_not_cancellable: "This credit note can no longer be cancelled.",
+      reason_required: "Please enter a reason.",
       document_not_correction_requested: "There is no open correction request for this credit note anymore.",
       consent_text_invalid: "The consent text is missing. Please reload the page.",
       not_a_freelancer_contract: "Self-billing only applies to freelance agreements.",

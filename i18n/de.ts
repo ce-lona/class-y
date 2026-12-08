@@ -2031,6 +2031,10 @@ export const de = {
         "Bezug: Diese Gutschrift ersetzt die Gutschrift Nr. {number} vom {date}, storniert mit Stornogutschrift Nr. {cancellation} vom {cancellationDate}.",
       cancellationIntro:
         "Hiermit stornieren wir die Gutschrift Nr. {number} vom {date} in voller Höhe. Die berichtigte Abrechnung erfolgt mit einer neuen Gutschrift.",
+      cancellationIntroStandalone: "Hiermit stornieren wir die Gutschrift Nr. {number} vom {date} in voller Höhe. Grund: {reason}",
+      cancellationClosingPaid:
+        "Die Gutschrift wurde bereits ausgezahlt. Der Betrag wird mit der nächsten Gutschrift bzw. Auszahlung verrechnet.",
+      cancellationClosingUnpaid: "Die Gutschrift wurde noch nicht ausgezahlt. Es erfolgt keine Zahlung.",
       cancellationClosing:
         "Eine Rückzahlung ist nicht erforderlich. Der Stornobetrag wird mit der neuen Gutschrift verrechnet.",
       statementIntro:
@@ -2092,6 +2096,8 @@ export const de = {
       contract_not_found_or_not_acceptable: "Das Angebot ist abgelaufen oder bereits beantwortet.",
       month_invoiced: platformInvoicesDe.lockError,
       nothing_to_defer: "Es gibt keine Kurse mehr, die noch nicht abgerechnet sind.",
+      document_not_cancellable: "Diese Gutschrift lässt sich nicht mehr stornieren.",
+      reason_required: "Bitte gib einen Grund an.",
       document_not_correction_requested: "Zu dieser Gutschrift ist kein Korrekturwunsch mehr offen.",
       consent_text_invalid: "Der Text der Zustimmung fehlt. Bitte lade die Seite neu.",
       not_a_freelancer_contract: "Das Gutschriftverfahren gilt nur für freiberufliche Vereinbarungen.",
