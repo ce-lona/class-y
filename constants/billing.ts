@@ -1,5 +1,5 @@
 /** Prüffrist für Gutschriften und Nachweise in Tagen (DB-Check in company_billing_settings.review_days). */
-export const REVIEW_DAYS_MIN = 7;
+export const REVIEW_DAYS_MIN = 1;
 export const REVIEW_DAYS_MAX = 30;
 export const REVIEW_DAYS_DEFAULT = 10;
 

@@ -1963,7 +1963,7 @@ export const en: Messages = {
       "I receive every credit note in class-y (and by email unless I have turned that off) and can review it for {days} days and request corrections.",
       "After that, the credit note is paid out.",
       "I can still report mistakes afterwards: {company} bills missing courses with the next credit note, other mistakes by cancellation and a new credit note. Amounts already paid are offset.",
-      "{company} can change the review period to between 7 and 30 days. This only applies to credit notes issued afterwards.",
+      "{company} can change the review period to between 1 and 30 days. This only applies to credit notes issued afterwards.",
     ],
     consentVersionNote: "Version {version} · saved with date and text",
     reconsentTitle: "New rules for credit notes",

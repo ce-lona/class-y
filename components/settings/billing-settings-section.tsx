@@ -523,18 +523,7 @@ function CreditColumn({
           <Row
             icon={Hourglass}
             title={T.reviewTitle}
-            desc={
-              settings.review_days < REVIEW_DAYS_MIN ? (
-                <>
-                  {T.reviewDesc}
-                  <span className="block text-warning" data-testid="billing-review-legacy">
-                    {T.reviewLegacy}
-                  </span>
-                </>
-              ) : (
-                T.reviewDesc
-              )
-            }
+            desc={T.reviewDesc}
             control={
               <UnitInput
                 key={reviewInputKey}

@@ -1,5 +1,5 @@
--- pgTAP-Test für die Gutschrift-Prüffrist (Variante A): Prüffrist 7–30 Tage, Standard 10
--- (20261206120000) und Zustimmung zum Gutschriftverfahren in Fassung 2 mit gespeichertem
+-- pgTAP-Test für die Gutschrift-Prüffrist (Variante A): Prüffrist 1–30 Tage, Standard 10
+-- (20261206120000, 20261208160000) und Zustimmung zum Gutschriftverfahren in Fassung 2 mit gespeichertem
 -- Wortlaut (20261206122000). Wird zurückgerollt.
 begin;
 select plan(18);
@@ -32,11 +32,17 @@ select is((select review_days from company_billing_settings where company_id = '
   10::smallint, 'Neue Einstellungen starten mit 10 Tagen');
 
 select throws_ok(
-  $$ update company_billing_settings set review_days = 6 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
-  '23514', null, 'Weniger als 7 Tage sind nicht erlaubt');
+  $$ update company_billing_settings set review_days = 0 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
+  '23514', null, '0 Tage sind nicht erlaubt');
 select throws_ok(
   $$ update company_billing_settings set review_days = 31 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
   '23514', null, 'Mehr als 30 Tage sind nicht erlaubt');
+
+select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
+update company_billing_settings set review_days = 1 where company_id = '00000000-0000-0000-0000-00000000e090';
+reset role;
+select is((select review_days from company_billing_settings where company_id = '00000000-0000-0000-0000-00000000e090'),
+  1::smallint, 'Firmen-Admin stellt 1 Tag ein');
 
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 update company_billing_settings set review_days = 30 where company_id = '00000000-0000-0000-0000-00000000e090';
@@ -45,18 +51,13 @@ select is((select review_days from company_billing_settings where company_id = '
   30::smallint, 'Firmen-Admin stellt 30 Tage ein');
 
 -- Bestandswert 3 Tage (wie bene System/beneFit vor der Migration) bleibt erhalten.
-alter table company_billing_settings disable trigger company_billing_settings_review_days_guard;
 update company_billing_settings set review_days = 3 where company_id = '00000000-0000-0000-0000-00000000e090';
-alter table company_billing_settings enable trigger company_billing_settings_review_days_guard;
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 update company_billing_settings set payment_days = 12, review_days = 3
 where company_id = '00000000-0000-0000-0000-00000000e090';
 reset role;
 select is((select review_days from company_billing_settings where company_id = '00000000-0000-0000-0000-00000000e090'),
   3::smallint, 'Bestandswert 3 Tage bleibt beim Speichern anderer Einstellungen erhalten');
-select throws_ok(
-  $$ update company_billing_settings set review_days = 5 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
-  '23514', null, 'Ändern auf einen anderen Wert unter 7 ist nicht erlaubt');
 
 -- ── Zustimmung Fassung 2 ───────────────────────────────────────
 -- Paula: Vereinbarung aus dem Altverfahren (Zustimmung ohne Fassung = Fassung 1).

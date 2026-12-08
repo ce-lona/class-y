@@ -17,7 +17,6 @@ export const billingSettingsDe = {
   runDayDesc: "Tag im Folgemonat",
   reviewTitle: "Prüffrist",
   reviewDesc: "Danach in die Auszahlung, Korrekturen bleiben möglich",
-  reviewLegacy: "Bestandswert. Neue Werte: 7 bis 30 Tage.",
   reviewDialogTitle: "Prüffrist von {from} auf {to} Tage ändern?",
   reviewDialogText: "Gilt für Gutschriften, die ab heute ausgestellt werden. Bereits ausgestellte behalten ihre Frist.",
   reviewDialogConfirm: "Ändern",
