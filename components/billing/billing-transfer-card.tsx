@@ -60,13 +60,11 @@ export function BillingTransferCard({
   // Firmenkonto-Einstellungen öffnen nur Firmen-Admins.
   const canEditSettings = company.role === "company_admin";
   const [executionDate, setExecutionDate] = useState<string>(() => nextBusinessDay());
-  const [exportedFor, setExportedFor] = useState<string | null>(null);
   const [markedCount, setMarkedCount] = useState<number | null>(null);
   const [sepaOpen, setSepaOpen] = useState(false);
   const documents = usePaymentDocuments(company.id, month);
   const { data: rules } = usePaymentSettings(company.id);
   const markPaid = useMarkDocumentsPaid(company.id);
-  const exported = exportedFor === month;
 
   const today = todayISO();
   // Übersprungene Personen stehen links unter „Zu prüfen“, hier nur die Belege.
@@ -118,14 +116,12 @@ export function BillingTransferCard({
     downloadFile(content, fill(P.fileXml, { month: fileMonth }), "application/xml");
     logExport("sepa", executionDate);
     setSepaOpen(false);
-    setExportedFor(month);
     setMarkedCount(null);
   }
 
   function onCsv() {
     downloadCsv(fill(P.fileCsv, { month: fileMonth }), [...P.csvHeader], paymentCsvRows(run.transfers, reference));
     logExport("csv");
-    setExportedFor(month);
     setMarkedCount(null);
   }
 
@@ -285,13 +281,13 @@ export function BillingTransferCard({
                 variant="ghost"
                 size="sm"
                 className="gap-1 text-primary hover:text-primary"
-                disabled={!exported || markPaid.isPending || markedCount != null || run.transfers.length === 0}
+                disabled={markPaid.isPending || markedCount != null || run.transfers.length === 0}
                 disabledReason={
                   markPaid.isPending
                     ? null
                     : markedCount != null
                       ? P.disabledMarked
-                      : noTransfersReason ?? (!exported ? t.billingPage.transfer.disabledNotExported : null)
+                      : noTransfersReason
                 }
                 onClick={onMarkPaid}
                 data-testid="mark-paid"

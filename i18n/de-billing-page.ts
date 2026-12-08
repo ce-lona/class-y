@@ -118,7 +118,6 @@ export const billingPageDe = {
     csv: "Als CSV herunterladen",
     fileHint: "SEPA-XML (pain.001) für die Sammelüberweisung im Online-Banking. class-y überweist selbst kein Geld.",
     markPaid: "Als bezahlt markieren",
-    disabledNotExported: "Erst die Überweisungsdatei erstellen.",
   },
 
   // Lohnliste (rechte Spalte Angestellte)

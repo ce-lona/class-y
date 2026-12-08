@@ -10,6 +10,7 @@ import {
   Download,
   Forward,
   Info,
+  Pencil,
   Plus,
   RefreshCw,
   Repeat,
@@ -28,7 +29,6 @@ import { CorrectionReviewDrawer } from "@/components/billing-corrections/correct
 import { CollapseToggle, CompactFilterBar, FilterPill, ListAvatar, useCollapsedList } from "@/components/list-page";
 import { matchesSearch } from "@/components/list-toolbar";
 import { usePdfPreview, type PdfPreviewItem } from "@/components/pdf-viewer";
-import { InvoicedMonthNotice } from "@/components/platform-invoices/invoiced-month-notice";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { HintBadge, StatusTag } from "@/components/status-tag";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,11 @@ import {
   useRejectCorrectionRequest,
   useUndoBillingCourseDeferral,
 } from "@/hooks/useCreditNotes";
-import { useCompanyPlatformInvoices } from "@/hooks/usePlatformInvoices";
+import {
+  useCompanyPlatformInvoiceAdjustments,
+  useCompanyPlatformInvoices,
+  useEffectiveCompanyPrices,
+} from "@/hooks/usePlatformInvoices";
 import { useStudioAdminPermissions } from "@/hooks/useStudioAdminPermissions";
 import { useStudios } from "@/hooks/useStudios";
 import { useCompanySubstitutionReports } from "@/hooks/useSubstitutionReports";
@@ -216,6 +220,8 @@ export function BillingFreelancerBoard({
   const { data: platformInvoices } = useCompanyPlatformInvoices(canReadAll ? company.id : undefined);
   const { data: studios } = useStudios(company.id);
   const invoicedBy = activeInvoiceForMonth(platformInvoices, month);
+  const { data: adjustments } = useCompanyPlatformInvoiceAdjustments(canReadAll && invoicedBy ? company.id : undefined);
+  const prices = useEffectiveCompanyPrices(company.id, canReadAll && !!invoicedBy);
   const pdfPreview = usePdfPreview();
 
   const [confirming, setConfirming] = useState<"new" | "changed" | null>(null);
@@ -812,6 +818,57 @@ export function BillingFreelancerBoard({
   };
   const freshRows = useCollapsedList(fresh);
 
+  // ── Nachberechnung auf der nächsten class-y-Rechnung (Migration 20261207210000) ──
+  // Ist der Monat schon über class-y abgerechnet, zeigt die Karte „Neu“ bzw. „Korrekturen“, wie viele
+  // aktive Personen die nächste Rechnung zusätzlich berechnet: was die Datenbank schon zählt (Personen
+  // mit erfassten Kursen ohne Gutschrift, neue Belege) plus Korrekturen, die eine bestehende Gutschrift
+  // erst über die Freigrenze heben.
+  const nextInvoiceMonth = (() => {
+    const current = `${new Date().toISOString().slice(0, 7)}-01`;
+    let m = shiftMonth(month, 1);
+    while (m < current && activeInvoiceForMonth(platformInvoices, m)) m = shiftMonth(m, 1);
+    return m;
+  })();
+  const surcharge = (() => {
+    if (!invoicedBy) return null;
+    const lines = (adjustments ?? []).filter((l) => l.adjusts_invoice_id === invoicedBy.id);
+    let count = lines.reduce((sum, l) => sum + l.quantity, 0);
+    let amount = lines.reduce((sum, l) => sum + l.amount, 0);
+    if (isCredit) {
+      const unit =
+        Number(invoicedBy.snapshot.lines.find((l) => l.key === "freelancers")?.unit_price ?? 0) || prices.freelancerAmount;
+      const deduction = (r: BillingPreviewRow) => Number(r.extras?.deduction?.amount ?? 0);
+      for (const r of changed) {
+        if (r.purpose !== "courses" || (r.employment_type ?? "freelancer") !== "freelancer") continue;
+        const current = docs.find((d) => d.id === r.current_document_id);
+        if (!current || current.net == null) continue;
+        const before = Number(current.net) + deduction(r);
+        const after = Number(r.net) + deduction(r);
+        if (before < prices.freelancerMinNet && after >= prices.freelancerMinNet) {
+          count += 1;
+          amount += unit;
+        }
+      }
+    }
+    return count > 0 ? { count, amount } : null;
+  })();
+  const surchargeHint = (testId: string) =>
+    surcharge ? (
+      <p
+        className="flex items-start gap-2 border-t border-border bg-info-bg px-3.5 py-2 text-xs text-info"
+        data-testid={testId}
+      >
+        <Info className="mt-px size-3.5 shrink-0" />
+        <span>
+          {fill(surcharge.count === 1 ? K.surchargeOne : K.surcharge, {
+            month: formatMonth(nextInvoiceMonth.slice(0, 7)).split(" ")[0],
+            count: surcharge.count,
+            amount: formatEuro(surcharge.amount),
+          })}
+        </span>
+      </p>
+    ) : null;
+
   const correctionsCard = (
     <BillingBlock
       icon={<RefreshCw />}
@@ -861,6 +918,7 @@ export function BillingFreelancerBoard({
           ))}
           <CollapseToggle list={changedRows} testId="billing-corrections-toggle" />
           <p className="border-t border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">{KT.correctionsHint}</p>
+          {surchargeHint("billing-corrections-surcharge")}
         </>
       )}
       {cases.some((c) => c.items.length > 0) && <CorrectionHistoryAdmin cases={cases} />}
@@ -896,6 +954,7 @@ export function BillingFreelancerBoard({
             />
           ))}
           <CollapseToggle list={freshRows} testId="billing-fresh-toggle" />
+          {changed.length === 0 && surchargeHint("billing-fresh-surcharge")}
         </>
       )}
     </BillingBlock>
@@ -1020,6 +1079,21 @@ export function BillingFreelancerBoard({
                         <Check className="size-4" />
                       </IconAction>
                     )}
+                    {canIssue &&
+                      d.kind === kind &&
+                      (status === "open" || status === "released" || status === "approved" || status === "paid") && (
+                        <IconAction
+                          label={K.adminCorrect}
+                          testId="admin-correct"
+                          onClick={() => {
+                            setActionError(null);
+                            setNotice(fill(K.adminCorrectNotice, { name: d.trainer_name ?? "" }));
+                            setCorrecting({ ...correctionContext(d), body: "", createdAt: d.issue_date });
+                          }}
+                        >
+                          <Pencil className="size-4" />
+                        </IconAction>
+                      )}
                     {docPdfButton(d)}
                     {d.can_view_amounts && (
                       <IconAction
@@ -1046,8 +1120,6 @@ export function BillingFreelancerBoard({
 
   return (
     <div className="space-y-4">
-      <InvoicedMonthNotice invoice={invoicedBy} showLink={isAdmin} />
-
       {/* Monatskarte mit Checks */}
       <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="billing-month-head">
         <div className="px-4 py-3">

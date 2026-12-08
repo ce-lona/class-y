@@ -128,15 +128,17 @@ export function AdminEditCourseDrawer({
       onClose={close}
       title={E.title}
       description={
-        request
-          ? fill(request.number ? E.descriptionRequest : E.descriptionRequestNoNumber, { number: request.number ?? "" })
-          : E.description
+        request && !request.body
+          ? fill(E.descriptionAdmin, { number: request.number ?? "" })
+          : request
+            ? fill(request.number ? E.descriptionRequest : E.descriptionRequestNoNumber, { number: request.number ?? "" })
+            : E.description
       }
       className="max-w-lg"
     >
       {open && (
         <div className="space-y-5" data-testid="admin-edit-course">
-          {request && <CommentBox request={request} />}
+          {request?.body && <CommentBox request={request} />}
           {currentId ? (
             <>
               {!sessionId && (

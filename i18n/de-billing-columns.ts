@@ -14,6 +14,15 @@ export const billingColumnsDe = {
   reject: "Ablehnen",
   correct: "Korrigieren",
   correctionReady: "Korrektur steht unter „Korrekturen“ bereit.",
+  // Korrektur durch Admin direkt an einer erstellten Gutschrift (ohne Korrekturwunsch)
+  adminCorrect: "Korrigieren",
+  adminCorrectNotice:
+    "Wähle den Kurs von {name}, der falsch ist, und speichere. Danach steht {name} unter „Korrekturen“: neu ausstellen oder, wenn schon bezahlt, auf die nächste Gutschrift.",
+  // Nachberechnung auf der nächsten class-y-Rechnung, wenn der Monat schon abgerechnet ist
+  surchargeOne:
+    "Auf der {month}-Rechnung berechnet class-y durch die nachgereichten Korrekturen zusätzlich +{count} aktive Person, {amount}.",
+  surcharge:
+    "Auf der {month}-Rechnung berechnet class-y durch die nachgereichten Korrekturen zusätzlich +{count} aktive Personen, {amount}.",
   // Korrekturwunsch zu einer schon bezahlten Gutschrift
   paidSub: "{month} · bezahlt am {date}",
   correctMenu: "Korrigieren ▾",
@@ -181,6 +190,7 @@ export const editCourseDe = {
   description: "Änderungen an einem eingetragenen Kurs.",
   descriptionRequest: "Aus dem Korrekturwunsch zu {number}",
   descriptionRequestNoNumber: "Aus einem Korrekturwunsch",
+  descriptionAdmin: "Korrektur zu {number}: betroffenen Kurs wählen",
   requestFrom: "Korrekturwunsch von {name} · {date}",
   otherCourse: "Anderen Kurs wählen",
   pickTitle: "Welcher Kurs ist betroffen?",

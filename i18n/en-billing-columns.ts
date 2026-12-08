@@ -13,6 +13,13 @@ export const billingColumnsEn: Messages["billingColumns"] = {
   reject: "Decline",
   correct: "Correct",
   correctionReady: "The correction is ready under “Corrections”.",
+  adminCorrect: "Correct",
+  adminCorrectNotice:
+    "Pick the class of {name} that is wrong and save. {name} then appears under “Corrections”: reissue or, if already paid, move to the next credit note.",
+  surchargeOne:
+    "On the {month} invoice, class-y additionally charges +{count} active person for the late corrections, {amount}.",
+  surcharge:
+    "On the {month} invoice, class-y additionally charges +{count} active people for the late corrections, {amount}.",
   paidSub: "{month} · paid on {date}",
   correctMenu: "Correct ▾",
   paidCorrectTitle: "Correction for a paid credit note",
@@ -172,6 +179,7 @@ export const editCourseEn: Messages["editCourse"] = {
   description: "Changes to a logged course.",
   descriptionRequest: "From the correction request on {number}",
   descriptionRequestNoNumber: "From a correction request",
+  descriptionAdmin: "Correction to {number}: pick the affected class",
   requestFrom: "Correction request from {name} · {date}",
   otherCourse: "Choose another course",
   pickTitle: "Which course is affected?",

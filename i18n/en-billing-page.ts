@@ -113,7 +113,6 @@ export const billingPageEn: Messages["billingPage"] = {
     fileHint:
       "SEPA XML (pain.001) for the bulk transfer in online banking. class-y does not transfer any money itself.",
     markPaid: "Mark as paid",
-    disabledNotExported: "Create the transfer file first.",
   },
 
   payroll: {
