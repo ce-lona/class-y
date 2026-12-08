@@ -473,6 +473,11 @@ function CreditColumn({
       if (n !== settings.review_days) setReviewDialog(n);
       return;
     }
+    // Zahltag auf dem Beleg erst nach der Freigabe (Tag nach Fristende; DB-Check payment_days > review_days).
+    if (key === "payment_days" && n <= settings.review_days) {
+      feedback.markError(fill(T.payBelowReview, { days: settings.review_days + 1 }));
+      return;
+    }
     void patch({ [key]: n });
   }
 
@@ -649,6 +654,11 @@ function CreditColumn({
           onClose={cancelReviewDialog}
         >
           <p className="mb-4 text-sm text-muted-foreground">{T.reviewDialogText}</p>
+          {reviewDialog >= settings.payment_days && (
+            <p className="mb-4 text-sm text-muted-foreground" data-testid="billing-review-raises-payment">
+              {fill(T.reviewDialogPayment, { days: reviewDialog + 1 })}
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={cancelReviewDialog}>
               {T.cancel}
@@ -658,7 +668,10 @@ function CreditColumn({
               onClick={() => {
                 const days = reviewDialog;
                 setReviewDialog(null);
-                void patch({ review_days: days });
+                // Prüffrist nicht kürzer als das Zahlungsziel: Zahlungsziel auf Prüffrist + 1 anheben.
+                void patch(
+                  days >= settings.payment_days ? { review_days: days, payment_days: days + 1 } : { review_days: days },
+                );
               }}
             >
               {T.reviewDialogConfirm}

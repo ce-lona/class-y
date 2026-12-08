@@ -19,6 +19,8 @@ export const billingSettingsEn: Messages["billingSettings"] = {
   reviewDialogTitle: "Change review period from {from} to {to} days?",
   reviewDialogText: "Applies to credit notes issued from today. Credit notes already issued keep their period.",
   reviewDialogConfirm: "Change",
+  reviewDialogPayment: "The payment term is raised to {days} days as well, so the payment date on the document falls after the review period ends.",
+  payBelowReview: "The payment term must be longer than the review period: at least {days} days.",
   payTitle: "Payment term",
   payDesc: "after issue",
   days: "days",

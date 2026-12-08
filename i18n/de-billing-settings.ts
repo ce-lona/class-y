@@ -20,6 +20,8 @@ export const billingSettingsDe = {
   reviewDialogTitle: "Prüffrist von {from} auf {to} Tage ändern?",
   reviewDialogText: "Gilt für Gutschriften, die ab heute ausgestellt werden. Bereits ausgestellte behalten ihre Frist.",
   reviewDialogConfirm: "Ändern",
+  reviewDialogPayment: "Das Zahlungsziel steigt mit auf {days} Tage, damit der Zahltag auf dem Beleg erst nach dem Ende der Prüffrist liegt.",
+  payBelowReview: "Das Zahlungsziel muss länger sein als die Prüffrist: mindestens {days} Tage.",
   payTitle: "Zahlungsziel",
   payDesc: "nach Ausstellung",
   days: "Tage",
