@@ -216,6 +216,12 @@ test("Abrechnungs-Bausteine: Abzug, Summenzeile, Überweisung mit Bezahlt-Status
     const payRow = page.getByTestId("billing-created").getByTestId("billing-document-row").filter({ hasText: trainerName });
     await expect(payRow).toContainText("68,43");
     await expect(payRow).toContainText("Freigegeben");
+    // „Qonto“ lädt die CSV im Format der Qonto-Sammelüberweisung (Komma, Punkt als Dezimalzeichen)
+    const [qonto] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-payment-qonto").click()]);
+    expect(qonto.suggestedFilename()).toMatch(/^qonto-ueberweisungen-\d{4}-\d{2}\.csv$/);
+    const qontoText = Buffer.concat(await (await qonto.createReadStream()).toArray()).toString("utf8");
+    expect(qontoText.startsWith("beneficiary_name,iban,amount,currency,reference\r\n")).toBe(true);
+    expect(qontoText).toContain(",68.43,EUR,");
     // „SEPA-Datei“ öffnet den Dialog mit Ausführungsdatum und Zusammenfassung
     await page.getByTestId("download-sepa").click();
     const sepa = page.getByRole("dialog", { name: "SEPA-Datei erstellen" });

@@ -83,6 +83,8 @@ export interface PaymentTransfer {
   trainerId: string;
   name: string;
   iban: string;
+  /** Zweck der Überweisung; null, wenn Zwecke zusammengefasst werden mussten. */
+  purpose: BillingPurpose | null;
   amount: number;
   /** Gutschriften und verrechnete Stornos dieser Überweisung. */
   numbers: string[];
@@ -96,6 +98,8 @@ export interface PaymentRun {
   /** Aus Vormonaten in diese Überweisung übernommen (je Person und Monat; + Korrektur, − Überzahlung). */
   carryIn: PaymentCarryIn[];
   total: number;
+  /** Personen mit Überweisung (eine Person kann zwei Überweisungen haben). */
+  recipientCount: number;
   excludedCount: number;
   paidCount: number;
 }
@@ -145,7 +149,33 @@ export async function logPaymentExport(
 
 const CURRENT_CREDIT = new Set(["open", "approved", "auto_approved", "correction_requested"]);
 
-/** Entscheidet je Beleg, ob er in die Datei kommt, und bildet eine Überweisung je Person. */
+/**
+ * Teilt die Posten einer Person in eine Überweisung je Zweck (Kurse, Kurskoordination „-K“), damit
+ * jede Gutschrift mit eigenem Betrag und eigener Nummer auf dem Konto ankommt. Ein Storno zählt zum
+ * Zweck seiner Gutschrift. Bliebe ein Teil bei 0 € oder darunter, geht alles in einer Überweisung.
+ */
+function splitByPurpose(
+  credits: PaymentItem[],
+  offsets: PaymentItem[],
+): { purpose: BillingPurpose | null; credits: PaymentItem[]; offsets: PaymentItem[] }[] {
+  const purposes = [...new Set(credits.map((c) => c.purpose))];
+  if (purposes.length < 2) return [{ purpose: purposes[0] ?? null, credits, offsets }];
+  const parts = PURPOSE_ORDER.filter((p) => purposes.includes(p)).map((purpose) => ({
+    purpose,
+    credits: credits.filter((c) => c.purpose === purpose),
+    offsets: offsets.filter((o) => o.purpose === purpose),
+  }));
+  const allPlaced = parts.reduce((n, p) => n + p.offsets.length, 0) === offsets.length;
+  const allPositive = parts.every((p) => cents([...p.credits, ...p.offsets].reduce((acc, i) => acc + i.amount, 0)) > 0);
+  return allPlaced && allPositive ? parts : [{ purpose: null, credits, offsets }];
+}
+
+const PURPOSE_ORDER: BillingPurpose[] = ["courses", "coordination"];
+
+/**
+ * Entscheidet je Beleg, ob er in die Datei kommt, und bildet die Überweisungen: je Person und Zweck
+ * eine (Kurs-Gutschrift und Kurskoordinations-Gutschrift „-K“ getrennt), verrechnet wird je Person.
+ */
 export function buildPaymentRun(
   documents: PaymentDocument[],
   skipped: SkippedPerson[],
@@ -216,15 +246,18 @@ export function buildPaymentRun(
       }
       continue;
     }
-    transfers.push({
-      trainerId,
-      name: credits[0].name,
-      iban: credits[0].iban ?? "",
-      amount: sum,
-      numbers: credits.map((c) => c.number ?? "").filter(Boolean),
-      offsetNumbers: offsets.map((o) => o.number ?? "").filter(Boolean),
-      documentIds: [...credits, ...offsets].map((i) => i.documentId!),
-    });
+    for (const part of splitByPurpose(credits, offsets)) {
+      transfers.push({
+        trainerId,
+        name: credits[0].name,
+        iban: credits[0].iban ?? "",
+        purpose: part.purpose,
+        amount: cents([...part.credits, ...part.offsets].reduce((acc, i) => acc + i.amount, 0)),
+        numbers: part.credits.map((c) => c.number ?? "").filter(Boolean),
+        offsetNumbers: part.offsets.map((o) => o.number ?? "").filter(Boolean),
+        documentIds: [...part.credits, ...part.offsets].map((i) => i.documentId!),
+      });
+    }
     const earlier = new Map<string, number>();
     for (const i of [...credits, ...offsets]) {
       if (i.fromMonth) earlier.set(i.fromMonth, (earlier.get(i.fromMonth) ?? 0) + i.amount);
@@ -261,6 +294,7 @@ export function buildPaymentRun(
     transfers,
     carryIn,
     total: cents(transfers.reduce((acc, t) => acc + t.amount, 0)),
+    recipientCount: new Set(transfers.map((t) => t.trainerId)).size,
     excludedCount: items.filter((i) => i.state === "excluded").length,
     paidCount: items.filter((i) => i.state === "paid").length,
   };
@@ -364,6 +398,25 @@ export function paymentCsvRows(
     t.iban.replace(/\s+/g, "").toUpperCase(),
     cents(t.amount).toFixed(2).replace(".", ","),
     reference(t).slice(0, 140),
+  ]);
+}
+
+/**
+ * Zeilen für die Qonto-Sammelüberweisung (Vorlage: beneficiary_name,iban,amount,currency,reference;
+ * Komma als Trenner, Punkt als Dezimalzeichen, keine Sonderzeichen, Verwendungszweck max. 140).
+ */
+export const QONTO_CSV_HEADER = ["beneficiary_name", "iban", "amount", "currency", "reference"];
+
+export function paymentQontoCsvRows(
+  transfers: PaymentTransfer[],
+  reference: (transfer: PaymentTransfer) => string,
+): string[][] {
+  return transfers.map((t) => [
+    sepaText(t.name, 70),
+    t.iban.replace(/\s+/g, "").toUpperCase(),
+    amountDot(t.amount),
+    "EUR",
+    sepaText(reference(t), 140),
   ]);
 }
 

@@ -95,6 +95,8 @@ export const billingColumnsDe = {
     showInList: "In der Liste zeigen",
     sepa: "SEPA-Datei",
     csv: "CSV",
+    csvQonto: "Qonto",
+    csvQontoTitle: "CSV für die Qonto-Sammelüberweisung (Qonto › Überweisungen › Sammelüberweisung)",
     markPaid: "Als bezahlt markieren",
     reviewHint: "Gutschriften in Prüfung kommen dazu, sobald sie freigegeben oder zur Zahlung freigegeben sind.",
     execution: "Ausführung am",

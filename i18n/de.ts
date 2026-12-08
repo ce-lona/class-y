@@ -2284,6 +2284,7 @@ export const de = {
       csvHeader: ["Empfänger", "IBAN", "Betrag", "Verwendungszweck"],
       fileXml: "sammelueberweisung-{month}.xml",
       fileCsv: "ueberweisungen-{month}.csv",
+      fileQonto: "qonto-ueberweisungen-{month}.csv",
     },
     payroll: {
       subtitle: "Minijob und Festanstellung je Person und Studio, für das Lohnbüro.",
