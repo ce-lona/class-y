@@ -19,8 +19,6 @@ import {
   logPaymentExport,
   nextBusinessDay,
   paymentCsvRows,
-  paymentQontoCsvRows,
-  QONTO_CSV_HEADER,
   type PaymentTransfer,
 } from "@/lib/paymentRun";
 import { cn } from "@/lib/utils";
@@ -126,16 +124,6 @@ export function BillingTransferCard({
 
   function onCsv() {
     downloadCsv(fill(P.fileCsv, { month: fileMonth }), [...P.csvHeader], paymentCsvRows(run.transfers, reference));
-    logExport("csv");
-    setExportedFor(month);
-    setMarkedCount(null);
-  }
-
-  function onQontoCsv() {
-    downloadCsv(fill(P.fileQonto, { month: fileMonth }), QONTO_CSV_HEADER, paymentQontoCsvRows(run.transfers, reference), {
-      separator: ",",
-      bom: false,
-    });
     logExport("csv");
     setExportedFor(month);
     setMarkedCount(null);
@@ -269,7 +257,7 @@ export function BillingTransferCard({
             )}
           </div>
           <div className="flex flex-col items-center gap-2 border-t border-border px-4 pt-3 pb-3.5">
-            <div className="grid w-full grid-cols-[1fr_auto_auto] gap-2">
+            <div className="grid w-full grid-cols-[1fr_auto] gap-2">
               <Button
                 className="gap-1.5"
                 disabled={!!xmlBlockedReason}
@@ -290,18 +278,6 @@ export function BillingTransferCard({
               >
                 <Download className="size-4" />
                 {T.csv}
-              </Button>
-              <Button
-                variant="outline"
-                className="gap-1.5"
-                title={T.csvQontoTitle}
-                disabled={!!noTransfersReason}
-                disabledReason={noTransfersReason}
-                onClick={onQontoCsv}
-                data-testid="download-payment-qonto"
-              >
-                <Download className="size-4" />
-                {T.csvQonto}
               </Button>
             </div>
             {!readOnly && (

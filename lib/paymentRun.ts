@@ -401,25 +401,6 @@ export function paymentCsvRows(
   ]);
 }
 
-/**
- * Zeilen für die Qonto-Sammelüberweisung (Vorlage: beneficiary_name,iban,amount,currency,reference;
- * Komma als Trenner, Punkt als Dezimalzeichen, keine Sonderzeichen, Verwendungszweck max. 140).
- */
-export const QONTO_CSV_HEADER = ["beneficiary_name", "iban", "amount", "currency", "reference"];
-
-export function paymentQontoCsvRows(
-  transfers: PaymentTransfer[],
-  reference: (transfer: PaymentTransfer) => string,
-): string[][] {
-  return transfers.map((t) => [
-    sepaText(t.name, 70),
-    t.iban.replace(/\s+/g, "").toUpperCase(),
-    amountDot(t.amount),
-    "EUR",
-    sepaText(reference(t), 140),
-  ]);
-}
-
 /** Nächster Bankarbeitstag nach heute (ohne Feiertage), als YYYY-MM-DD. */
 export function nextBusinessDay(now = new Date()): string {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);

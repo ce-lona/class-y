@@ -2277,7 +2277,6 @@ export const en: Messages = {
       csvHeader: ["Empfänger", "IBAN", "Betrag", "Verwendungszweck"],
       fileXml: "sammelueberweisung-{month}.xml",
       fileCsv: "ueberweisungen-{month}.csv",
-      fileQonto: "qonto-ueberweisungen-{month}.csv",
     },
     payroll: {
       subtitle: "Minijob and permanent employment per person and studio, for the payroll office.",

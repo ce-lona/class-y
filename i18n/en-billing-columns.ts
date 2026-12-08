@@ -91,8 +91,6 @@ export const billingColumnsEn: Messages["billingColumns"] = {
     showInList: "Show in the list",
     sepa: "SEPA file",
     csv: "CSV",
-    csvQonto: "Qonto",
-    csvQontoTitle: "CSV for a Qonto bulk transfer (Qonto › Transfers › Bulk transfer)",
     markPaid: "Mark as paid",
     reviewHint: "Credit notes in review are added once they are approved or released for payment.",
     execution: "Execution on",
