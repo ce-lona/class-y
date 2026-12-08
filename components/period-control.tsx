@@ -26,7 +26,6 @@ const units: { value: StepUnit; label: string }[] = [
   { value: "week", label: t.period.week },
   { value: "month", label: t.period.month },
   { value: "quarter", label: t.period.quarter },
-  { value: "year", label: t.period.year },
 ];
 
 const buttonClass =
@@ -34,9 +33,9 @@ const buttonClass =
 
 /**
  * Zeitraum-Steuerung: ‹ › zum Blättern
- * (unbegrenzt) und ein Klick aufs Label öffnet die Auswahl (Kalender, KW, Monat, Quartal, Jahr).
+ * (unbegrenzt) und ein Klick aufs Label öffnet die Auswahl (Kalender, KW, Monat, Quartal).
  * Das Label hat je Einheit eine feste Breite, damit Pfeile und „Heute“ beim Blättern nicht springen.
- * Rechts daneben der Umschalter Tag | Woche | Monat | Quartal | Jahr, damit er nicht mitwandert.
+ * Rechts daneben der Umschalter Tag | Woche | Monat | Quartal, damit er nicht mitwandert.
  */
 export function PeriodControl({
   value,
@@ -192,10 +191,7 @@ function PeriodPicker({ value, onPick }: { value: Period; onPick: (p: Period) =>
   if (unit === "day" || unit === "week") {
     return <CalendarPicker unit={unit} selected={selected} onPick={onPick} />;
   }
-  if (unit === "month" || unit === "quarter") {
-    return <MonthPicker unit={unit} selected={selected} onPick={onPick} />;
-  }
-  return <YearPicker selected={selected} onPick={onPick} />;
+  return <MonthPicker unit={unit} selected={selected} onPick={onPick} />;
 }
 
 function PickerHeader({
@@ -373,44 +369,6 @@ function MonthPicker({
               )}
             >
               {it.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function YearPicker({ selected, onPick }: { selected: Date; onPick: (p: Period) => void }) {
-  const [first, setFirst] = useState(selected.getFullYear() - 4);
-  const now = new Date();
-  const years = Array.from({ length: 12 }, (_, i) => first + i);
-
-  return (
-    <div>
-      <PickerHeader
-        title={`${years[0]}–${years[years.length - 1]}`}
-        prevLabel={t.period.prevYears}
-        nextLabel={t.period.nextYears}
-        onPrev={() => setFirst(first - 12)}
-        onNext={() => setFirst(first + 12)}
-      />
-      <div className="grid grid-cols-3 gap-1">
-        {years.map((y) => {
-          const active = y === selected.getFullYear();
-          return (
-            <button
-              key={y}
-              type="button"
-              onClick={() => onPick(periodContaining("year", new Date(y, 0, 1), now))}
-              className={cn(
-                cellBase,
-                "h-9",
-                active ? cellSelected : "hover:bg-muted",
-                !active && y === now.getFullYear() && "ring-1 ring-primary ring-inset",
-              )}
-            >
-              {y}
             </button>
           );
         })}

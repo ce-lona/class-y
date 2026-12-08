@@ -62,7 +62,7 @@ test("Studio-Monitoring: erfasste Ad-hoc-Vertretung erscheint in Kurs- und Train
   await expect(chips).toHaveCount(0);
   await expect(courseRow).toBeVisible();
   // Kalender-Ansicht (Umschalter neben dem Zeitraum): Woche als Studio × Tag, Tag als Zeitraster,
-  // Klick auf den Kurs öffnet das Detail in der Seitenleiste. Quartal/Jahr gibt es nur in der Liste.
+  // Klick auf den Kurs öffnet das Detail in der Seitenleiste. Quartal gibt es nur in der Liste.
   await page.getByRole("tab", { name: "Kalender" }).click();
   const calendar = page.getByTestId("monitoring-calendar");
   await expect(calendar).toContainText(courseTypeName);

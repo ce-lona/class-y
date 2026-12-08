@@ -1,7 +1,7 @@
 import { fillTemplate, toLocalISO } from "@/lib/format";
 import { t } from "@/i18n";
 
-export type PeriodUnit = "day" | "week" | "month" | "quarter" | "year" | "custom";
+export type PeriodUnit = "day" | "week" | "month" | "quarter" | "custom";
 
 /** Zeitraum relativ zu heute: offset 0 = heute/aktuelle Woche/Monat/…, -1 = davor (unbegrenzt zurück). */
 export interface Period {
@@ -51,10 +51,6 @@ function bounds(period: Period, now = new Date()): { start: Date; end: Date } {
       const start = new Date(now.getFullYear(), q * 3, 1);
       return { start, end: new Date(start.getFullYear(), start.getMonth() + 3, 0) };
     }
-    case "year": {
-      const start = new Date(now.getFullYear() + period.offset, 0, 1);
-      return { start, end: new Date(start.getFullYear(), 11, 31) };
-    }
     case "custom": {
       const today = toLocalISO(now);
       const from = period.from ?? today;
@@ -90,8 +86,6 @@ export function periodContaining(unit: Exclude<PeriodUnit, "custom">, date: Date
           Math.floor(date.getMonth() / 3) -
           Math.floor(now.getMonth() / 3),
       };
-    case "year":
-      return { unit, offset: date.getFullYear() - now.getFullYear() };
   }
 }
 
@@ -131,8 +125,6 @@ export function periodLabel(period: Period, now = new Date()): string {
         quarter: Math.floor(start.getMonth() / 3) + 1,
         year: start.getFullYear(),
       });
-    case "year":
-      return String(start.getFullYear());
     case "custom":
       return `${dmy(start)}–${dmy(end)}`;
   }
@@ -154,14 +146,12 @@ export function widestPeriodLabel(unit: PeriodUnit): string {
     }
     case "quarter":
       return fillTemplate(t.period.quarterLabel, { quarter: 8, year: 8888 });
-    case "year":
-      return "8888";
     case "custom":
       return "88.88.8888–88.88.8888";
   }
 }
 
-/** Alle Tage im Zeitraum (für Listen über Tag, Woche, Monat, Quartal, Jahr). */
+/** Alle Tage im Zeitraum (für Listen über Tag, Woche, Monat, Quartal). */
 export function getDaysInRange(
   period: Period,
   now = new Date(),
@@ -176,11 +166,11 @@ export function getDaysInRange(
   return days;
 }
 
-/** Einheiten, die der Kurs-Kalender anbietet (Quartal und Jahr gibt es nur in der Liste). */
+/** Einheiten, die der Kurs-Kalender anbietet (Quartal gibt es nur in der Liste). */
 export const CALENDAR_UNITS = ["day", "week", "month"] as const;
 
 /**
- * Zeitraum für den Kalender: Tag, Woche und Monat bleiben, Quartal/Jahr/eigener Zeitraum werden zum
+ * Zeitraum für den Kalender: Tag, Woche und Monat bleiben, Quartal/eigener Zeitraum werden zum
  * Monat (der aktuelle, falls heute im Zeitraum liegt, sonst der erste Monat des Zeitraums).
  */
 export function toCalendarPeriod(period: Period, now = new Date()): Period {
