@@ -260,7 +260,7 @@ function CoursesView() {
   }
 
   return (
-    <ListPage width={1200}>
+    <ListPage width={1040}>
       <ListHeader
         title={t.courses.title}
         subtitle={fillTemplate(t.courses.subtitle, { scope: scopeLabel })}
@@ -870,7 +870,7 @@ function CourseRow({
   const initials = (p: (typeof people)[number]) => (p.trainerId || p.name ? getInitials(p.name, p.email) : "?");
 
   return (
-    <ListRow selected={selected}>
+    <ListRow selected={selected} className="h-[42px]">
       {selectable && (
         <ListCell className="pr-0">
           <input
@@ -910,6 +910,7 @@ function CourseRow({
             {people.map((p, i) => (
               <ListAvatar
                 key={i}
+                small
                 initials={initials(p)}
                 className={cn(
                   "bg-accent text-accent-foreground",
