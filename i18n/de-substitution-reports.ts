@@ -112,6 +112,14 @@ export const substReportsDe = {
   // ── Kurse › Vertretungen (Admins, Kurskoordination) ────────────
   tabCourses: "Kurse",
   tabReports: "Vertretungen",
+  sectionTitle: "Vertretungen offen",
+  colDate: "Datum",
+  colCourse: "Kurs",
+  colStudio: "Studio",
+  colSubstitute: "Vertretung",
+  colOriginal: "Statt",
+  colState: "Stand",
+  colActions: "Aktionen",
   filters: {
     studio: "Studio entscheidet",
     party: "Wartet auf Trainer:in",

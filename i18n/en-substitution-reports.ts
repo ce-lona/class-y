@@ -101,6 +101,14 @@ export const substReportsEn: Messages["substReports"] = {
 
   tabCourses: "Classes",
   tabReports: "Substitutions",
+  sectionTitle: "Open substitutions",
+  colDate: "Date",
+  colCourse: "Class",
+  colStudio: "Studio",
+  colSubstitute: "Substitute",
+  colOriginal: "Instead of",
+  colState: "Status",
+  colActions: "Actions",
   filters: {
     studio: "Studio decides",
     party: "Waiting for trainer",

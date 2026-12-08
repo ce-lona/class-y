@@ -91,14 +91,13 @@ test("Vertretung melden, bestätigen und freigeben", async ({ page, browser }, t
     await confirmCard.getByTestId("subst-confirm-yes").click();
     await expect(confirmCard).toHaveCount(0);
 
-    // 3. Admin gibt unter Kurse › Vertretungen die Übergabe frei
-    await page.goto("/monitoring?view=substitutions");
-    const row = page.getByTestId("subst-admin-row").filter({ hasText: courseTypeName });
+    // 3. Admin gibt unter Kurse (Section „Vertretungen offen“) die Übergabe frei
+    await page.goto("/monitoring");
+    const row = page.getByTestId("substitution-reports-section").getByTestId("subst-admin-row").filter({ hasText: courseTypeName });
     await expect(row).toContainText("Wartet auf Studio");
-    await row.getByRole("button", { name: "Übergabe bestätigen" }).click();
+    await row.getByRole("button", { name: "Bestätigen" }).click();
     await page.getByTestId("subst-approve-confirm").click();
-    await page.getByTestId("subst-filter").getByRole("radio", { name: /Erledigt/ }).click();
-    await expect(page.getByTestId("subst-admin-row").filter({ hasText: courseTypeName })).toContainText("Übergeben");
+    await expect(row).toHaveCount(0);
 
     // 4. Der Kurs zählt bei Marco (Vertretung) und ist bei Lena durchgestrichen
     await marcoPage.goto("/courses");

@@ -696,7 +696,7 @@ export function BillingFreelancerBoard({
                     : fill(t.substReports.billingHint, { count: openSubstReports })}
                 </span>
                 <Link
-                  href="/monitoring?view=substitutions"
+                  href="/monitoring#vertretungen-offen"
                   className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-semibold whitespace-nowrap text-primary hover:bg-accent"
                 >
                   {t.substReports.billingHintLink}

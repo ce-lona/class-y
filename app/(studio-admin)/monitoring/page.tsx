@@ -9,8 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStudioFilter } from "@/hooks/useStudioFilter";
 import { CourseReviewList } from "@/components/course-review-list";
 import { CourseReviewPanel } from "@/components/course-review-panel";
-import { SubstitutionReportsAdmin, useOpenSubstitutionReportCount } from "@/components/substitution-reports-admin";
-import { PILL_ACTIVE } from "@/lib/pillStyles";
+import { SubstitutionReportsSection } from "@/components/substitution-reports-admin";
 import { ResolveOverdueDrawer } from "@/components/resolve-overdue-drawer";
 import { AdminLogCourseDrawer } from "@/components/admin-log-course-drawer";
 import { AdminEditCourseDrawer } from "@/components/admin-edit-course-drawer";
@@ -69,7 +68,7 @@ import { matchesSearch } from "@/components/list-toolbar";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
-type MonitoringTab = "courses" | "review" | "substitutions";
+type MonitoringTab = "courses" | "review";
 
 /** Status-Werte der Liste; „Vertretung“ kommt zusätzlich zum eigentlichen Status vor. */
 type StatusValue = MonitoringStatus | "substitution";
@@ -132,13 +131,9 @@ function CoursesView() {
   const router = useRouter();
   const pathname = usePathname();
   // Prüf-Verlauf über ?view=review (Link aus der Prüf-Card), zurück zur Liste ohne Parameter.
-  // Vertretungsmeldungen über ?view=substitutions (Tab „Vertretungen“).
+  // Offene Vertretungsmeldungen stehen als Section über der Liste (alte Links ?view=substitutions landen hier).
   const viewParam = searchParams.get("view");
-  const tab: MonitoringTab = viewParam === "review" ? "review" : viewParam === "substitutions" ? "substitutions" : "courses";
-  const openReportCount = useOpenSubstitutionReportCount(companyId, queryStudioId);
-  function setTab(next: "courses" | "substitutions") {
-    router.replace(next === "courses" ? pathname : `${pathname}?view=substitutions`, { scroll: false });
-  }
+  const tab: MonitoringTab = viewParam === "review" ? "review" : "courses";
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   // Checkboxen nur im Export-Modus (Knopf neben der Monatsauswahl), da der Export selten gebraucht wird.
@@ -237,7 +232,7 @@ function CoursesView() {
     return map;
   }, [rows]);
   const filteredGroups = [...new Set(filteredRows.map((r) => groupByRow.get(r.row_key)).filter((g) => g != null))];
-  const colCount = (multiStudio ? 7 : 6) + (exportMode ? 1 : 0);
+  const colCount = (multiStudio ? 8 : 7) + (exportMode ? 1 : 0);
 
   // Kalender: ein Eintrag je Kurs (Team Teach zusammengefasst).
   const calendarEntries = filteredGroups.map(groupToEntry);
@@ -286,52 +281,19 @@ function CoursesView() {
         }
       />
 
-      {/* Tabs Kurse | Vertretungen, Ansicht, Zeitauswahl rechts */}
+      {/* Ansicht, Zeitauswahl rechts */}
       <div className="flex flex-wrap items-center gap-2">
-        {tab !== "review" && (
-          <div role="tablist" aria-label={t.courses.title} className="inline-flex rounded-[9px] border border-border bg-card p-0.5" data-testid="courses-tabs">
-            {(
-              [
-                { key: "courses", label: t.substReports.tabCourses },
-                { key: "substitutions", label: t.substReports.tabReports, count: openReportCount },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.key}
-                onClick={() => setTab(item.key)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[13px] font-semibold",
-                  tab === item.key ? PILL_ACTIVE : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-                {"count" in item && item.count > 0 && (
-                  <span className="min-w-4 rounded-full bg-warning px-1 text-[10px] leading-4 font-extrabold text-card tabular-nums">
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
         {tab === "courses" && <ViewToggle value={view} onChange={setView} />}
-        {tab !== "substitutions" && (
-          <div className="ml-auto">
-            <PeriodControl
-              value={period}
-              onChange={setPeriod}
-              allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
-            />
-          </div>
-        )}
+        <div className="ml-auto">
+          <PeriodControl
+            value={period}
+            onChange={setPeriod}
+            allowedUnits={view === "calendar" ? [...CALENDAR_UNITS] : undefined}
+          />
+        </div>
       </div>
 
-      {tab === "substitutions" ? (
-        <SubstitutionReportsAdmin companyId={companyId} studioId={queryStudioId} multiStudio={multiStudio} />
-      ) : tab === "review" ? (
+      {tab === "review" ? (
         <div className="space-y-3">
           <button
             type="button"
@@ -346,6 +308,9 @@ function CoursesView() {
       ) : (
         <>
           {/* Hinweis auf offene Prüfungen nur in der Liste, nicht im Kalender */}
+          {view === "list" && (
+            <SubstitutionReportsSection companyId={companyId} studioId={queryStudioId} multiStudio={multiStudio} />
+          )}
           {view === "list" && <CourseReviewPanel companyId={companyId} studioId={queryStudioId} />}
 
           <FilterBar
@@ -401,6 +366,7 @@ function CoursesView() {
                   <ListTh>{t.monitoring.colNotes}</ListTh>
                   <ListTh>{t.monitoring.colParticipants}</ListTh>
                   <ListTh filter={<ColumnFilter list={list} column="status" />}>{t.monitoring.colStatus}</ListTh>
+                  <ListTh align="right">{t.monitoring.colActions}</ListTh>
                 </tr>
               </thead>
               <tbody>
@@ -867,6 +833,28 @@ function CourseRow({
   const trainerTitle = people
     .map((p) => [p.label, p.extra, p.absent ? `(${t.monitoring.absentTag})` : null].filter(Boolean).join(" "))
     .join(", ");
+  // Bei Team Teach mit Namen, damit klar ist, wen der Hinweis betrifft.
+  const who = (p: (typeof people)[number]) => (group.isTeamTeach ? `${p.label}: ` : "");
+  const infoTags = people.flatMap((p) => {
+    const own = p.row.trainer_id === p.trainerId;
+    return [
+      own && p.row.is_substitution
+        ? {
+            label: p.row.scheduled_trainer_name
+              ? fillTemplate(t.monitoring.insteadOf, { name: p.row.scheduled_trainer_name })
+              : t.trainer.substitutionBadge,
+            color: STATUS_COLOR.substitution,
+          }
+        : null,
+      own && p.row.pending_substitute_name
+        ? {
+            label: `${who(p)}${t.monitoring.pendingSubstitutionBadge}: ${p.row.pending_substitute_name}`,
+            color: STATUS_COLOR.overdue,
+          }
+        : null,
+      p.absent ? { label: `${who(p)}${t.monitoring.absentTag}`, color: STATUS_COLOR.cancelled } : null,
+    ].filter((x): x is { label: string; color: TagColor } => x !== null);
+  });
   const initials = (p: (typeof people)[number]) => (p.trainerId || p.name ? getInitials(p.name, p.email) : "?");
 
   return (
@@ -933,29 +921,26 @@ function CourseRow({
                 >
                   {p.label}
                 </span>
-                {p.extra && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">{p.extra}</span>}
-                {p.absent && (
-                  <Badge className="ml-1.5 bg-destructive-bg text-[11px] text-destructive">
-                    {t.monitoring.absentTag}
-                  </Badge>
-                )}
-                {p.row.trainer_id === p.trainerId && p.row.pending_substitute_name && (
-                  <span className="ml-1.5 text-xs font-semibold text-warning">
-                    {t.monitoring.pendingSubstitutionBadge}: {p.row.pending_substitute_name}
-                  </span>
-                )}
               </span>
             ))}
           </span>
         </span>
       </ListCell>
-      <ListCell fill title={details || undefined}>
-        {details && (
-          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-            <MessageSquare className="size-3.5 shrink-0" aria-label={t.listSchema.courses.notesHint} />
-            <span className="min-w-0 truncate">{details}</span>
-          </span>
-        )}
+      {/* Info: Hinweise zur Besetzung (Vertretung, angefragt, nicht dabei), danach der Kommentar gekürzt. */}
+      <ListCell fill>
+        <span className="flex min-w-0 items-center gap-1.5">
+          {infoTags.map((tag, i) => (
+            <StatusTag key={i} color={tag.color} className="shrink-0 text-xs">
+              {tag.label}
+            </StatusTag>
+          ))}
+          {details && (
+            <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground" title={details}>
+              <MessageSquare className="size-3.5 shrink-0" aria-label={t.listSchema.courses.notesHint} />
+              <span className="min-w-0 truncate">{details}</span>
+            </span>
+          )}
+        </span>
       </ListCell>
       <ListCell className="text-muted-foreground tabular-nums">{participants ?? ""}</ListCell>
       <ListCell>
@@ -964,19 +949,21 @@ function CourseRow({
           {group.rows.some((r) => r.is_substitution) && (
             <StatusTag color={STATUS_COLOR.substitution}>{t.trainer.substitutionBadge}</StatusTag>
           )}
-          {resolvable && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1 px-2 text-xs"
-              onClick={() => onResolve(resolvable)}
-            >
-              <CheckCheck className="size-3.5" />
-              <span>{t.resolveOverdue.action}</span>
-            </Button>
-          )}
         </span>
+      </ListCell>
+      <ListCell align="right" stop>
+        {resolvable && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 w-[6.5rem] justify-center gap-1 px-2 text-xs"
+            onClick={() => onResolve(resolvable)}
+          >
+            <CheckCheck className="size-3.5" />
+            <span>{t.resolveOverdue.action}</span>
+          </Button>
+        )}
       </ListCell>
     </ListRow>
   );
