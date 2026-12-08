@@ -1969,7 +1969,7 @@ export const de = {
       "Ich bekomme jede Gutschrift in class-y (und per Mail, wenn ich das nicht abgeschaltet habe) und kann sie {days} Tage lang prüfen und Korrekturen anfordern.",
       "Danach wird die Gutschrift ausgezahlt.",
       "Fehler kann ich auch danach melden: Fehlende Kurse rechnet {company} mit der nächsten Gutschrift ab, andere Fehler per Storno und neuer Gutschrift. Bereits Bezahltes wird verrechnet.",
-      "{company} kann die Prüffrist zwischen 1 und 30 Tagen ändern. Das gilt nur für Gutschriften, die danach ausgestellt werden.",
+      "{company} kann die Prüffrist zwischen 1 und 15 Tagen ändern. Das gilt nur für Gutschriften, die danach ausgestellt werden.",
     ],
     consentVersionNote: "Fassung {version} · wird mit Datum und Text gespeichert",
     reconsentTitle: "Neue Regeln zur Gutschrift",

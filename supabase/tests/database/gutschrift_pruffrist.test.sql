@@ -1,5 +1,5 @@
--- pgTAP-Test für die Gutschrift-Prüffrist (Variante A): Prüffrist 1–30 Tage, Standard 10
--- (20261206120000, 20261208160000) und Zustimmung zum Gutschriftverfahren in Fassung 2 mit gespeichertem
+-- pgTAP-Test für die Gutschrift-Prüffrist (Variante A): Prüffrist 1–15 Tage, Standard 10
+-- (20261206120000, 20261208160000, 20261208180000) und Zustimmung zum Gutschriftverfahren in Fassung 2 mit gespeichertem
 -- Wortlaut (20261206122000), Zahlungsziel länger als die Prüffrist (20261208170000). Wird zurückgerollt.
 begin;
 select plan(22);
@@ -35,8 +35,8 @@ select throws_ok(
   $$ update company_billing_settings set review_days = 0 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
   '23514', null, '0 Tage sind nicht erlaubt');
 select throws_ok(
-  $$ update company_billing_settings set review_days = 31 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
-  '23514', null, 'Mehr als 30 Tage sind nicht erlaubt');
+  $$ update company_billing_settings set review_days = 16 where company_id = '00000000-0000-0000-0000-00000000e090' $$,
+  '23514', null, 'Mehr als 15 Tage sind nicht erlaubt');
 
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
 update company_billing_settings set review_days = 1 where company_id = '00000000-0000-0000-0000-00000000e090';
@@ -45,10 +45,10 @@ select is((select review_days from company_billing_settings where company_id = '
   1::smallint, 'Firmen-Admin stellt 1 Tag ein');
 
 select pg_temp.login('00000000-0000-0000-0000-0000000009a1');
-update company_billing_settings set review_days = 30, payment_days = 31 where company_id = '00000000-0000-0000-0000-00000000e090';
+update company_billing_settings set review_days = 15, payment_days = 16 where company_id = '00000000-0000-0000-0000-00000000e090';
 reset role;
 select is((select review_days from company_billing_settings where company_id = '00000000-0000-0000-0000-00000000e090'),
-  30::smallint, 'Firmen-Admin stellt 30 Tage ein');
+  15::smallint, 'Firmen-Admin stellt 15 Tage ein');
 
 -- Bestandswert 3 Tage (wie bene System/beneFit vor der Migration) bleibt erhalten.
 update company_billing_settings set review_days = 3 where company_id = '00000000-0000-0000-0000-00000000e090';

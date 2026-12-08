@@ -30,7 +30,7 @@
 ## § 5 Pflichten des Kunden
 
 1. Der Kunde ist für alle Inhalte verantwortlich, die er und seine Nutzer:innen in class-y eingeben. Er stellt sicher, dass er zur Verarbeitung der Daten seiner Trainer:innen und sonstigen Nutzer:innen berechtigt ist und diese über die Verarbeitung informiert hat.
-2. Der Kunde prüft erfasste Kurse, Vertragsdaten und Abrechnungsvorschauen vor Ausstellung von Gutschriften und Tätigkeitsnachweisen. Für ausgestellte Gutschriften und Nachweise gilt eine Prüffrist für die jeweiligen Trainer:innen. Der Kunde stellt die Prüffrist in class-y ein (1 bis 30 Tage). Danach gibt class-y den Beleg zur Zahlung frei. Ob Schweigen der Trainer:innen als Zustimmung gilt, richtet sich nach der Vereinbarung zwischen Kunde und Trainer:in.
+2. Der Kunde prüft erfasste Kurse, Vertragsdaten und Abrechnungsvorschauen vor Ausstellung von Gutschriften und Tätigkeitsnachweisen. Für ausgestellte Gutschriften und Nachweise gilt eine Prüffrist für die jeweiligen Trainer:innen. Der Kunde stellt die Prüffrist in class-y ein (1 bis 15 Tage). Danach gibt class-y den Beleg zur Zahlung frei. Ob Schweigen der Trainer:innen als Zustimmung gilt, richtet sich nach der Vereinbarung zwischen Kunde und Trainer:in.
 3. Der Kunde darf class-y nicht missbräuchlich nutzen, insbesondere keine rechtswidrigen Inhalte speichern, keine Schadsoftware einbringen und die Sicherheitsmechanismen nicht umgehen.
 4. Der Kunde meldet erkennbare Mängel und Sicherheitsvorfälle unverzüglich.
 
